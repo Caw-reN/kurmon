@@ -43,7 +43,8 @@ export default function TabPengaturanUser(props) {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
 
-  const rolePermissions = props.rolePermissions || useAppStore((state) => state.rolePermissions) || {};
+  const storeRolePermissions = useAppStore((state) => state.rolePermissions);
+  const rolePermissions = useMemo(() => props.rolePermissions || storeRolePermissions || {}, [props.rolePermissions, storeRolePermissions]);
   const customRoleKeys = useMemo(() => Object.keys(rolePermissions || {}).filter(k => k.startsWith('custom_')), [rolePermissions]);
 
   useEffect(() => {
