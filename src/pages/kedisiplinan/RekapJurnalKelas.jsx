@@ -680,14 +680,14 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
                       setSelectedKelas(c.kelas);
                       setCurrentPage(1);
                     }}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-black transition-all cursor-pointer flex items-center gap-1.5 border ${
+                    className={`px-2.5 py-1 rounded-[var(--ui-radius-control)] text-[11px] font-black transition-all cursor-pointer flex items-center gap-1.5 border ${
                       isCurrent
-                        ? 'bg-[var(--ui-primary)] text-white border-[var(--ui-primary)] shadow-xs'
+                        ? 'bg-[var(--ui-primary)] text-white border-[var(--ui-primary)]'
                         : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
                     }`}
                   >
                     <span>{c.kelas}</span>
-                    <span className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-bold ${
+                    <span className={`text-[9.5px] px-1.5 py-0.2 rounded-[var(--ui-radius-small)] font-bold ${
                       isCurrent ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'
                     }`}>
                       {c.total_jurnal}
