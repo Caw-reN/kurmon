@@ -1181,6 +1181,7 @@ export default function DashboardPage({
             <div className="relative z-10 flex items-center justify-between gap-2">
               {(() => {
                 const st = String(myAttendanceInfo?.status || '').toLowerCase();
+                const hr = new Date().getHours();
                 let mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
                 let headline = 'Jangan Lupa Absen!';
                 if (dashboardMessages && dashboardMessages.length > 0) {
@@ -1193,16 +1194,38 @@ export default function DashboardPage({
                   } else if (st.includes('izin') || st.includes('sakit')) {
                     mascotSrc = '/maskot/05-Ekspresi/kara-sedih.svg';
                     headline = 'Semoga Lekas Membaik!';
+                  } else if (hr >= 12 && hr < 13) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
+                    headline = 'Waktunya Istirahat!';
+                  } else if (hr >= 17 || hr < 5) {
+                    mascotSrc = '/maskot/11-Pose-sosial/kara-apresiasi.svg';
+                    headline = 'Terima Kasih Hari Ini!';
+                  } else if (hr < 10) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
+                    headline = 'Semangat Mengajar!';
+                  } else if (hr < 12) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
+                    headline = 'Terus Menginspirasi!';
                   } else {
                     mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
-                    const hr = new Date().getHours();
-                    headline = hr < 11 ? 'Semangat Mengajar!' : hr < 15 ? 'Terus Menginspirasi!' : 'Tetap Semangat!';
+                    headline = 'Tetap Semangat!';
                   }
                 } else {
-                  const hr = new Date().getHours();
-                  if (hr >= 15) {
+                  if (hr >= 0 && hr < 5) {
                     mascotSrc = '/maskot/05-Ekspresi/kara-mengantuk.svg';
+                    headline = 'Sudah Waktunya Istirahat!';
+                  } else if (hr >= 5 && hr < 7) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
+                    headline = 'Selamat Pagi, Semangat!';
+                  } else if (hr >= 12 && hr < 13) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
+                    headline = 'Sudah Waktunya Istirahat!';
+                  } else if (hr >= 13 && hr < 17) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
                     headline = 'Belum Ada Data Absen';
+                  } else if (hr >= 17) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-mengantuk.svg';
+                    headline = 'Sudah Waktunya Istirahat!';
                   }
                 }
                 return (
@@ -1347,6 +1370,7 @@ export default function DashboardPage({
 
           {(() => {
             const st = String(myAttendanceInfo?.status || '').toLowerCase();
+            const hr = new Date().getHours();
             let mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
             if (dashboardMessages && dashboardMessages.length > 0) {
               mascotSrc = '/maskot/11-Pose-sosial/kara-pengumuman.svg';
@@ -1355,11 +1379,17 @@ export default function DashboardPage({
                 mascotSrc = '/maskot/05-Ekspresi/kara-kaget.svg';
               } else if (st.includes('izin') || st.includes('sakit')) {
                 mascotSrc = '/maskot/05-Ekspresi/kara-sedih.svg';
+              } else if (hr >= 12 && hr < 13) {
+                mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
+              } else if (hr >= 17 || hr < 5) {
+                mascotSrc = '/maskot/11-Pose-sosial/kara-apresiasi.svg';
               } else {
                 mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
               }
-            } else if (new Date().getHours() >= 15) {
+            } else if (hr >= 17 || hr < 5) {
               mascotSrc = '/maskot/05-Ekspresi/kara-mengantuk.svg';
+            } else if (hr >= 5 && hr < 7 || (hr >= 12 && hr < 13)) {
+              mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
             }
             return (
               <div className="relative z-10 flex items-center gap-4 min-w-0 flex-1">
