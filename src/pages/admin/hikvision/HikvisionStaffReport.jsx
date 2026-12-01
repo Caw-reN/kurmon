@@ -606,26 +606,26 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             
             const isHolidayCell = dayData.isHoliday || dayData.status === "Libur" || dayData.in === "Libur" || dayData.out === "Libur";
             if (isHolidayCell) {
-              fillColor = [255, 228, 230];
-              textColor = [159, 18, 57];
+              fillColor = [243, 232, 255];
+              textColor = [107, 33, 168];
             } else if (isMissingIn) {
-              fillColor = [254, 243, 199]; 
-              textColor = [180, 83, 9];
+              fillColor = [234, 218, 203];
+              textColor = [99, 59, 36];
             } else if (status === 'Hadir') {
               fillColor = [220, 252, 231]; 
               textColor = [22, 101, 52];
             } else if (status === 'Terlambat') {
-              fillColor = [254, 226, 226]; 
-              textColor = [153, 27, 27];
+              fillColor = [255, 237, 213]; 
+              textColor = [154, 52, 18];
             } else if (status === 'Sakit') {
-              fillColor = [254, 243, 199]; 
-              textColor = [146, 64, 14];
+              fillColor = [254, 249, 195]; 
+              textColor = [133, 77, 14];
             } else if (status === 'Izin') {
               fillColor = [219, 234, 254]; 
-              textColor = [30, 58, 138];
+              textColor = [30, 64, 175];
             } else if (status === 'Alpa' || status === 'Alpa (Tanpa Keterangan)') {
-              fillColor = [76, 5, 25]; 
-              textColor = [255, 228, 230];
+              fillColor = [254, 226, 226]; 
+              textColor = [153, 27, 27];
             }
 
             if (content.includes(':')) {

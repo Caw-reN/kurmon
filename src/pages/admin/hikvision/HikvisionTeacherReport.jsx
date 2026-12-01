@@ -672,26 +672,26 @@ export default function HikvisionTeacherReport({ isNested = false }) {
             let textColor = [51, 65, 85];
             
             if (isHolidayCell) {
-              fillColor = [255, 228, 230];
-              textColor = [159, 18, 57];
+              fillColor = [243, 232, 255];
+              textColor = [107, 33, 168];
             } else if (isMissingIn) {
-              fillColor = [254, 243, 199]; 
-              textColor = [180, 83, 9];
+              fillColor = [234, 218, 203];
+              textColor = [99, 59, 36];
             } else if (statusForColor === 'Hadir') {
               fillColor = [220, 252, 231]; 
               textColor = [22, 101, 52];
             } else if (statusForColor === 'Terlambat') {
-              fillColor = [254, 226, 226]; 
-              textColor = [153, 27, 27];
+              fillColor = [255, 237, 213]; 
+              textColor = [154, 52, 18];
             } else if (statusForColor === 'Sakit') {
-              fillColor = [254, 243, 199]; 
-              textColor = [146, 64, 14];
+              fillColor = [254, 249, 195]; 
+              textColor = [133, 77, 14];
             } else if (statusForColor === 'Izin' || statusForColor === 'Dinas Luar') {
               fillColor = [219, 234, 254]; 
-              textColor = [30, 58, 138];
+              textColor = [30, 64, 175];
             } else if (statusForColor === 'Alpa' || statusForColor === 'Alpa (Tanpa Keterangan)') {
-              fillColor = [76, 5, 25]; 
-              textColor = [255, 228, 230];
+              fillColor = [254, 226, 226]; 
+              textColor = [153, 27, 27];
             }
 
             if (content.includes(':')) {

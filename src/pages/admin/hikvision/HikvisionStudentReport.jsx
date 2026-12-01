@@ -1023,22 +1023,22 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
             if ((status === "Libur" || effectiveDayData.isHoliday || Boolean(holidayInfo)) && !hasRealTaps) {
               const note = effectiveDayData.note || holidayInfo?.reason || 'Libur';
               content = isDetailed ? `LIBUR\n${note}` : "L";
-              fillColor = [255, 228, 230]; textColor = [159, 18, 57];
+              fillColor = [243, 232, 255]; textColor = [107, 33, 168];
             } else if (status === "Alpa" || status === "Alpa (Tanpa Keterangan)" || effectiveDayData.in === "Alpa") {
               content = "A";
-              fillColor = [76, 5, 25]; textColor = [255, 228, 230];
+              fillColor = [254, 226, 226]; textColor = [153, 27, 27];
             } else if (status === "Sakit") {
               content = "S";
-              fillColor = [254, 243, 199]; textColor = [146, 64, 14];
+              fillColor = [254, 249, 195]; textColor = [133, 77, 14];
             } else if (status === "Izin") {
               content = "I";
-              fillColor = [219, 234, 254]; textColor = [30, 58, 138];
+              fillColor = [219, 234, 254]; textColor = [30, 64, 175];
             } else if (status === "PKL" || String(status || '').startsWith("PKL") || effectiveDayData.isPkl) {
               content = "PKL";
-              fillColor = [224, 242, 254]; textColor = [3, 105, 161];
+              fillColor = [223, 244, 255]; textColor = [7, 89, 133];
             } else if (status === "PraPKL" || status === "Pra-PKL") {
               content = "PRA";
-              fillColor = [204, 251, 241]; textColor = [17, 94, 89];
+              fillColor = [244, 232, 208]; textColor = [92, 68, 35];
             } else if (status === "Terlambat" || dayData.isLate) {
               if (isDetailed && (dayData.in || dayData.out)) {
                 const tIn = formatAttendanceTime(dayData.in) || '--:--';
@@ -1047,7 +1047,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
               } else {
                 content = "T";
               }
-              fillColor = [254, 226, 226]; textColor = [153, 27, 27];
+              fillColor = [255, 237, 213]; textColor = [154, 52, 18];
             } else if (dayData.in || dayData.out || status === "Hadir") {
               const inTimeVal = formatAttendanceTime(dayData.in);
               const outTimeVal = formatAttendanceTime(dayData.out);
@@ -1060,7 +1060,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                 content = isMissingIn ? "TM" : "H";
               }
               if (isMissingIn) {
-                fillColor = [254, 243, 199]; textColor = [180, 83, 9];
+                fillColor = [234, 218, 203]; textColor = [99, 59, 36];
               } else {
                 fillColor = [220, 252, 231]; textColor = [22, 101, 52];
               }
