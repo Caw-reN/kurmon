@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { LogIn, X, Menu, HelpCircle, Info, MessageSquare, Mail, BookOpen, ArrowUpRight, ExternalLink, ChevronDown, Clock } from 'lucide-react';
+import { LogIn, X, Menu, HelpCircle, Info, MessageSquare, Mail, BookOpen, ArrowUpRight, ExternalLink, ChevronDown, Clock, Sun, SunMedium, CloudSun, CloudRain, CloudDrizzle, CloudLightning, Moon } from 'lucide-react';
 import { PublicHelpModal } from '../landing/LandingModals.jsx';
 
 const InstagramIcon = ({ size = 14, className = "" }) => (
@@ -24,7 +24,7 @@ const YoutubeIcon = ({ size = 14, className = "" }) => (
   </svg>
 );
 
-export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolProfile, onPanduanClick }) {
+export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolProfile, onPanduanClick, weatherWidget }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
@@ -309,21 +309,21 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
       <header role="banner" className="landing-navbar fixed top-0 left-0 right-0 w-full z-50 flex flex-col shadow-xs select-none">
         {/* 1. TOP RIBBON: SMK KARYA GUNA 2 BEKASI & PORTAL LAYANAN */}
         <div 
-          className={`w-full text-white text-[11px] font-bold border-b transition-all duration-300 ${
+          className={`w-full text-white text-[10.5px] font-bold border-b transition-all duration-300 ${
             scrolled 
               ? 'max-h-0 py-0 opacity-0 overflow-hidden border-b-0 pointer-events-none' 
-              : 'max-h-12 py-2 opacity-100'
+              : 'max-h-10 py-1 opacity-100'
           }`}
           style={{ 
             backgroundColor: appSettings?.topRibbonColor || primaryColor || '#153f32',
             borderBottomColor: 'rgba(255, 255, 255, 0.15)'
           }}
         >
-          <div className="max-w-[1400px] mx-auto px-6 md:px-8 flex items-center justify-between">
+          <div className="max-w-[1600px] mx-auto px-5 md:px-10 flex items-center justify-between">
             <span className="tracking-wider uppercase font-mono font-bold text-white">
               {appSettings?.topRibbonLeftText || schoolName.toUpperCase()}
             </span>
-            <span className="text-emerald-100/80 font-medium hidden sm:inline text-[11.5px]">
+            <span className="text-emerald-100/80 font-medium hidden sm:inline text-[10.5px]">
               {appSettings?.topRibbonRightText || `${t('Portal layanan akademik - ', 'Academic service portal - ')}${schoolName}`}
             </span>
           </div>
@@ -337,17 +337,17 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               : 'bg-white/95 backdrop-blur-xl border-b border-slate-200/90 shadow-2xs'
           }`}
         >
-          <div className={`max-w-[1400px] mx-auto px-6 md:px-8 flex items-center justify-between transition-all duration-300 ${
-            scrolled ? 'h-[60px] sm:h-[64px]' : 'h-[68px] sm:h-[72px]'
+          <div className={`max-w-[1600px] mx-auto px-5 md:px-10 flex items-center justify-between transition-all duration-300 ${
+            scrolled ? 'h-[50px] sm:h-[52px]' : 'h-[54px] sm:h-[56px]'
           }`}>
             {/* Kiri: Logo Kotak Hijau & Teks Brand */}
-            <Link to="/" className="flex items-center gap-3.5 select-none no-underline group">
+            <Link to="/" className="flex items-center gap-2.5 select-none no-underline group">
               <div 
-                className="w-10 h-10 lg:w-11 lg:h-11 rounded-2xl flex items-center justify-center text-white font-black text-lg shadow-2xs group-hover:scale-105 transition-all duration-300 shrink-0"
+                className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-2xs group-hover:scale-105 transition-all duration-300 shrink-0"
                 style={{ backgroundColor: primaryColor || '#153f32' }}
               >
                 {logoUrl ? (
-                  <img src={logoUrl} alt="Logo" className="w-7 h-7 object-contain" />
+                  <img src={logoUrl} alt="Logo" className="w-5 h-5 object-contain" />
                 ) : (
                   <span>{logoText || "2"}</span>
                 )}
@@ -356,17 +356,17 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               <div className="flex flex-col text-left">
                 <div className="flex items-baseline">
                   <span 
-                    className="text-lg lg:text-[21px] font-black tracking-tight leading-none"
+                    className="text-base lg:text-lg font-black tracking-tight leading-none"
                     style={{ color: '#0f172a' }}
                   >
                     {appName}
                   </span>
-                  <span className="font-black text-lg lg:text-[21px] leading-none ml-0.5" style={{ color: primaryColor || '#059669' }}>
+                  <span className="font-black text-base lg:text-lg leading-none ml-0.5" style={{ color: primaryColor || '#059669' }}>
                     .
                   </span>
                 </div>
                 <span 
-                  className="text-[9.5px] lg:text-[10px] font-black uppercase tracking-[0.2em] mt-1 leading-none font-mono"
+                  className="text-[8.5px] lg:text-[9px] font-black uppercase tracking-[0.18em] mt-0.5 leading-none font-mono"
                   style={{ color: '#64748b' }}
                 >
                   {appSettings?.logoSmallText || t("SISTEM INFORMASI AKADEMIK", "ACADEMIC INFORMATION SYSTEM")}
@@ -375,42 +375,58 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
             </Link>
 
             {/* Kanan: Navigasi Menu, Ganti Bahasa, dan Tombol Masuk Akun (Desktop) */}
-            <div className="hidden md:flex items-center gap-7 lg:gap-8">
+            <div className="hidden md:flex items-center gap-5 lg:gap-6">
               {navMenus.length > 0 && (
-                <nav className="flex items-center gap-6 lg:gap-7 font-sans">
+                <nav className="flex items-center gap-4 lg:gap-5 font-sans">
                   {navMenus.map((item) => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={(e) => handleMenuItemClick(item, e)}
-                      className="text-xs lg:text-[13.5px] font-bold transition-colors cursor-pointer bg-transparent border-none p-0 hover:text-[var(--ui-primary)] flex items-center gap-1.5"
+                      className="text-xs font-bold transition-colors cursor-pointer bg-transparent border-none p-0 hover:text-[var(--ui-primary)] flex items-center gap-1"
                       style={{ color: '#334155' }}
                     >
                       <span>{item.label}</span>
-                      {item.type === 'external' && <ExternalLink size={12} className="text-slate-400" />}
+                      {item.type === 'external' && <ExternalLink size={11} className="text-slate-400" />}
                     </button>
                   ))}
                 </nav>
               )}
 
+              {/* Weather Icon Button (Moved from Hero) */}
+              {weatherWidget && (
+                <button
+                  type="button"
+                  onClick={weatherWidget.onOpenModal}
+                  className="w-8 h-8 rounded-lg bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                  title={weatherWidget.title || "Info Cuaca Sekolah"}
+                >
+                  {weatherWidget.condition === 'malam' && <Moon size={15} className="text-indigo-500" />}
+                  {weatherWidget.condition === 'badai' && <CloudLightning size={15} className="text-amber-500" />}
+                  {weatherWidget.condition === 'hujan_lebat' && <CloudRain size={15} className="text-sky-600" />}
+                  {weatherWidget.condition === 'hujan_ringan' && <CloudDrizzle size={15} className="text-sky-500" />}
+                  {weatherWidget.condition === 'terik' && <Sun size={15} className="text-amber-500" />}
+                  {weatherWidget.condition === 'berawan' && <CloudSun size={15} className="text-amber-500" />}
+                  {(!weatherWidget.condition || weatherWidget.condition === 'cerah') && <SunMedium size={15} className="text-amber-500" />}
+                </button>
+              )}
+
               {/* Improved Language Switcher (Segmented Control dengan Radius Serasi) */}
               {showLangSwitch && (
                 <div 
-                  className={`inline-flex items-center p-1 rounded-xl shadow-2xs transition-all duration-300 ${
+                  className={`inline-flex items-center p-0.5 rounded-lg shadow-2xs transition-all duration-300 ${
                     scrolled ? 'bg-slate-100/60 border border-slate-200/60' : 'bg-slate-100/90 border border-slate-200/90'
                   }`}
-                  style={{ borderRadius: '12px' }}
                 >
                   <button
                     type="button"
                     onClick={() => setActiveLang('ID')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-all cursor-pointer border-none ${
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all cursor-pointer border-none ${
                       activeLang === 'ID'
                         ? 'bg-white shadow-2xs font-extrabold'
                         : 'bg-transparent hover:text-slate-900 font-semibold'
                     }`}
                     style={{
-                      borderRadius: '8px',
                       color: activeLang === 'ID' ? '#0f172a' : '#64748b'
                     }}
                     title="Bahasa Indonesia"
@@ -421,13 +437,12 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                   <button
                     type="button"
                     onClick={() => setActiveLang('EN')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-all cursor-pointer border-none ${
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all cursor-pointer border-none ${
                       activeLang === 'EN'
                         ? 'bg-white shadow-2xs font-extrabold'
                         : 'bg-transparent hover:text-slate-900 font-semibold'
                     }`}
                     style={{
-                      borderRadius: '8px',
                       color: activeLang === 'EN' ? '#0f172a' : '#64748b'
                     }}
                     title="English"
@@ -443,7 +458,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                 <button
                   type="button"
                   onClick={() => setIsLoginModalOpen && setIsLoginModalOpen(true)}
-                  className="rounded-xl text-white text-xs lg:text-sm font-bold flex items-center gap-2 px-5 py-2.5 shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer border-none"
+                  className="rounded-lg text-white text-xs font-bold flex items-center gap-1.5 px-3.5 py-2 shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer border-none"
                   style={{ backgroundColor: primaryButtonColor, color: '#ffffff' }}
                   title={t("Buka Portal & Masuk Akun", "Open Portal & Sign In")}
                 >

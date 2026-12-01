@@ -1466,7 +1466,24 @@ export default function LandingPage() {
       {/* DESKTOP FULL-WIDTH HEADER */}
 
       <div className="hidden md:block">
-        <HeaderNavbar setIsLoginModalOpen={setIsLoginModalOpen} appSettings={appSettings} onPanduanClick={() => setShowPublicGuide(true)} />
+        <HeaderNavbar
+          setIsLoginModalOpen={setIsLoginModalOpen}
+          appSettings={appSettings}
+          onPanduanClick={() => setShowPublicGuide(true)}
+          weatherWidget={{
+            condition: weatherCondition,
+            title: `${locationDisplayName}${weatherTemp ? ` ${weatherTemp}°C` : ''} — ${
+              weatherCondition === 'malam' ? (weatherDetails.intensityLabel || 'Malam') :
+              weatherCondition === 'badai' ? 'Badai' :
+              weatherCondition === 'hujan_lebat' ? 'Hujan Lebat' :
+              weatherCondition === 'hujan_ringan' ? 'Hujan Ringan' :
+              weatherCondition === 'terik' ? 'Panas Terik' :
+              weatherCondition === 'berawan' ? (weatherDetails.intensityLabel || 'Teduh') :
+              (weatherDetails.intensityLabel || 'Cerah')
+            } (Klik untuk detail cuaca)`,
+            onOpenModal: () => setIsWeatherModalOpen(true),
+          }}
+        />
       </div>
 
       {/* MOBILE APP LANDING VIEW (Scrollable App Screen) */}
@@ -2130,7 +2147,7 @@ export default function LandingPage() {
       </div>
 
       {/* DESKTOP VIEW RESPONSIVE NATURAL WRAPPER */}
-      <div className="hidden md:flex flex-col w-full max-w-[1400px] mx-auto px-6 md:px-8 relative z-10 select-none pt-[106px] lg:pt-[116px] pb-6 lg:pb-8 desktop-layout-wrapper">
+      <div className="hidden md:flex flex-col w-full max-w-[1600px] mx-auto px-5 md:px-10 relative z-10 select-none pt-[88px] lg:pt-[94px] pb-6 lg:pb-8 desktop-layout-wrapper">
 
         {/* DESKTOP RAIN ALERT BANNER */}
         {isRainyWeather && !isRainAlertDismissed && (
@@ -2200,9 +2217,9 @@ export default function LandingPage() {
 
           {/* Left Column (Banner / Hero Text) */}
           <div className="flex-1 flex flex-col justify-center min-h-0 text-left max-w-[620px]">
-            {/* Top Tag & Live Weather Badge */}
-            <div className="flex flex-wrap items-center gap-2.5 mb-4">
-              {appSettings.heroBadgeText ? (
+            {/* Top Tag */}
+            {appSettings.heroBadgeText && (
+              <div className="flex flex-wrap items-center gap-2.5 mb-4">
                 <div 
                   className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl shadow-xs backdrop-blur-md"
                   style={{
@@ -2221,51 +2238,8 @@ export default function LandingPage() {
                     {appSettings.heroBadgeText}
                   </span>
                 </div>
-              ) : null}
-
-              {/* Live Weather Badge */}
-              <button
-                type="button"
-                onClick={() => setIsWeatherModalOpen(true)}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 active:scale-95 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-all"
-                style={{ borderRadius: '12px' }}
-                title="Klik untuk membuka data telemetri satelit cuaca presisi sekolah"
-              >
-                {weatherCondition === 'malam' && <Moon size={12} className="text-amber-200 shrink-0" />}
-                {weatherCondition === 'badai' && <CloudLightning size={12} className="text-amber-300 shrink-0 animate-pulse" />}
-                {weatherCondition === 'hujan_lebat' && <CloudRain size={12} className="text-sky-300 shrink-0 animate-bounce" />}
-                {weatherCondition === 'hujan_ringan' && <CloudDrizzle size={12} className="text-sky-200 shrink-0" />}
-                {weatherCondition === 'terik' && <Sun size={12} className="text-amber-400 shrink-0 animate-spin" style={{ animationDuration: '12s' }} />}
-                {weatherCondition === 'berawan' && <CloudSun size={12} className="text-slate-300 shrink-0" />}
-                {weatherCondition === 'cerah' && <SunMedium size={12} className="text-amber-300 shrink-0" />}
-                <span>
-                  {locationDisplayName} {weatherTemp ? `${weatherTemp}°C` : ''} - {
-                    weatherCondition === 'malam' ? (weatherDetails.intensityLabel || 'Malam') :
-                    weatherCondition === 'badai' ? 'Badai' :
-                    weatherCondition === 'hujan_lebat' ? 'Hujan Lebat' :
-                    weatherCondition === 'hujan_ringan' ? 'Hujan Ringan' :
-                    weatherCondition === 'terik' ? 'Panas Terik' :
-                    weatherCondition === 'berawan' ? (weatherDetails.intensityLabel || 'Teduh') :
-                    (weatherDetails.intensityLabel || 'Cerah')
-                  }
-                </span>
-                <span 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCycleWeather();
-                  }}
-                  className="text-[9.5px] font-black px-1.5 py-0.5 rounded-md transition-transform active:scale-90"
-                  style={{
-                    backgroundColor: manualWeather ? '#f59e0b' : (accentColor || '#a3e635'),
-                    color: manualWeather ? '#ffffff' : '#064e3b',
-                    borderRadius: '6px'
-                  }}
-                  title="Klik untuk simulasi siklus cuaca"
-                >
-                  {manualWeather ? 'Manual' : 'Live'}
-                </span>
-              </button>
-            </div>
+              </div>
+            )}
 
             {/* Main Headline */}
             <h1 
