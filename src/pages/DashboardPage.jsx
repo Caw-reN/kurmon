@@ -1754,7 +1754,7 @@ export default function DashboardPage({
         {showMobileNotif && (
           <>
             <div className="fixed inset-0 z-[998] bg-transparent" onClick={() => setShowMobileNotif(false)} />
-            <div className="fixed left-4 right-4 top-16 bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
+            <div className="fixed left-4 right-4 top-[calc(4rem+env(safe-area-inset-top,0px))] bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
 
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 shrink-0">
@@ -2777,7 +2777,7 @@ export default function DashboardPage({
       {showMobileNotif && (
         <>
           <div className="fixed inset-0 z-[998] bg-transparent" onClick={() => setShowMobileNotif(false)} />
-          <div className="fixed left-4 right-4 top-16 bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
+          <div className="fixed left-4 right-4 top-[calc(4rem+env(safe-area-inset-top,0px))] bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
 
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 shrink-0">
