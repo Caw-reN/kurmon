@@ -1031,28 +1031,6 @@ export default function LandingPage() {
     },
   ], [appSettings, activeLang, t]);
 
-  const filteredAcademicServices = useMemo(() => {
-    if (!academicServiceQuery.trim()) return academicServices;
-    const q = academicServiceQuery.toLowerCase();
-    return academicServices.filter(s => 
-      s.title.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q)
-    );
-  }, [academicServices, academicServiceQuery]);
-
-  useEffect(() => {
-    const handleSlashKey = (e) => {
-      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
-        e.preventDefault();
-        const searchEl = document.getElementById('academic-service-search');
-        if (searchEl) {
-          searchEl.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleSlashKey);
-    return () => window.removeEventListener('keydown', handleSlashKey);
-  }, []);
-
   useEffect(() => {
     if (window.location.hash) {
       const id = window.location.hash.replace('#', '');
@@ -2217,8 +2195,8 @@ export default function LandingPage() {
           </div>
         )}
 
-        {/* TOP ROW: HERO AKADEMIK & AKSES AKUN CARD */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10 lg:gap-14 pt-4 md:pt-6 lg:pt-8 pb-12 md:pb-16 lg:pb-20 min-h-0 relative z-10">
+        {/* TOP ROW: HERO AKADEMIK */}
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10 lg:gap-14 pt-8 md:pt-14 lg:pt-20 pb-20 md:pb-28 lg:pb-36 min-h-0 relative z-10">
 
           {/* Left Column (Banner / Hero Text) */}
           <div className="flex-1 flex flex-col justify-center min-h-0 text-left max-w-[620px]">
@@ -2372,8 +2350,8 @@ export default function LandingPage() {
           <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-6 sm:p-8 lg:p-8 xl:p-9 w-full mb-0 relative z-10 text-left">
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-8">
               
-              {/* Kolom Kiri: Judul, Subtitle, & Search Input */}
-              <div className="w-full lg:w-72 xl:w-80 shrink-0 flex flex-col justify-between self-stretch">
+              {/* Kolom Kiri: Judul & Subtitle */}
+              <div className="w-full lg:w-64 xl:w-72 shrink-0 flex flex-col justify-center">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
                     {t("Layanan akademik", "Academic Services")}
@@ -2382,40 +2360,13 @@ export default function LandingPage() {
                     {t("Pilih layanan untuk melanjutkan aktivitasmu.", "Select a service to continue your activities.")}
                   </p>
                 </div>
-
-                {/* Search Bar Input */}
-                <div className="w-full mt-4 lg:mt-6 relative">
-                  <Search size={16} strokeWidth={2.4} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  <input 
-                    type="text" 
-                    placeholder={t("Cari layanan: jadwal, materi, PKL...", "Search services: schedule, materials, internship...")} 
-                    value={academicServiceQuery}
-                    onChange={(e) => setAcademicServiceQuery(e.target.value)}
-                    id="academic-service-search"
-                    className="w-full h-11 pl-10 pr-10 bg-slate-50/70 border border-slate-200/80 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-primary)]/15 focus:border-[var(--ui-primary)] focus:bg-white transition-all shadow-2xs"
-                  />
-                  {academicServiceQuery ? (
-                    <button
-                      type="button"
-                      onClick={() => setAcademicServiceQuery('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer bg-transparent border-none"
-                      title={t("Hapus pencarian", "Clear search")}
-                    >
-                      <X size={14} />
-                    </button>
-                  ) : (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[11px] font-mono text-slate-400 shadow-2xs pointer-events-none">
-                      /
-                    </span>
-                  )}
-                </div>
               </div>
 
               {/* Kolom Kanan: Kartu Layanan Otomatis 1 Baris di Desktop */}
               <div className="flex-1 w-full min-w-0 flex flex-col justify-center">
                 {/* Grid Layanan: Otomatis Tepat 1 Baris di Layar Lebar (Ikon & Judul Bersih Tanpa Panah / Deskripsi) */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-none lg:grid-flow-col lg:auto-cols-fr gap-2 sm:gap-2.5 xl:gap-3 w-full">
-                  {filteredAcademicServices.map((service) => {
+                  {academicServices.map((service) => {
                     const IconComp = service.icon;
                     const activeColor = service.customColor || service.defaultColor;
 
@@ -2455,11 +2406,6 @@ export default function LandingPage() {
                       </div>
                     );
                   })}
-                  {filteredAcademicServices.length === 0 && (
-                    <div className="col-span-full py-8 text-center text-slate-400 font-semibold text-xs">
-                      {t(`Tidak ada layanan akademik yang sesuai dengan "${academicServiceQuery}"`, `No academic services found matching "${academicServiceQuery}"`)}
-                    </div>
-                  )}
                 </div>
               </div>
 
