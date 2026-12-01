@@ -140,15 +140,12 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
   // Sinkronisasi tab saat navigasi menu sidebar dipanggil
   React.useEffect(() => {
-    if (activeTab === "surat") {
-      setActiveTab("matriks");
-    }
     if (isWalasReport) {
       setActiveTab("matriks");
     } else if (routeTab === "keterangan_massal") {
       setActiveTab("keterangan");
     }
-  }, [routeTab, isWalasReport, activeTab]);
+  }, [routeTab, isWalasReport]);
 
   // Fallback pengamanan hak akses tab keterangan massal
   React.useEffect(() => {
@@ -1945,26 +1942,36 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
   return (
     <div className="flex flex-col gap-2.5 sm:gap-6 animate-fade-in w-full pb-20 sm:pb-6">
       {/* Mobile Segmented Tabs */}
-      {!isNested && !isWalasReport && (
-        <div className="sm:hidden shrink-0 p-1 bg-white border border-slate-200/80 rounded-2xl">
+      {!isNested && (
+        <div className="sm:hidden shrink-0 p-1 bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)]">
           {/* Segmented Pill Tabs */}
-          <div className="bg-slate-100/90 rounded-xl p-1 flex items-center gap-1 border border-slate-200/60">
+          <div className="bg-slate-100/90 rounded-[var(--ui-radius-control)] p-1 flex items-center gap-1 border border-slate-200/60">
             <button
               type="button"
               onClick={() => setActiveTab('matriks')}
-              className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all border-none cursor-pointer text-center ${activeTab === 'matriks'
-                ? 'bg-white text-emerald-700 shadow-2xs'
+              className={`flex-1 py-1.5 px-2 rounded-[var(--ui-radius-small)] text-[10px] font-black uppercase tracking-wider transition-all border-none cursor-pointer text-center truncate ${activeTab === 'matriks'
+                ? 'bg-white text-[var(--ui-primary)]'
                 : 'text-slate-500 hover:text-slate-700 bg-transparent'
                 }`}
             >
-              MATRIKS BULANAN
+              MATRIKS
             </button>
-            {canManageBulkRemarks && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('terajin')}
+              className={`flex-1 py-1.5 px-2 rounded-[var(--ui-radius-small)] text-[10px] font-black uppercase tracking-wider transition-all border-none cursor-pointer text-center truncate ${activeTab === 'terajin'
+                ? 'bg-white text-[var(--ui-primary)]'
+                : 'text-slate-500 hover:text-slate-700 bg-transparent'
+                }`}
+            >
+              TERAJIN
+            </button>
+            {canManageBulkRemarks && !isWalasReport && (
               <button
                 type="button"
                 onClick={() => setActiveTab('keterangan')}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all border-none cursor-pointer text-center ${activeTab === 'keterangan'
-                  ? 'bg-white text-emerald-700 shadow-2xs'
+                className={`flex-1 py-1.5 px-2 rounded-[var(--ui-radius-small)] text-[10px] font-black uppercase tracking-wider transition-all border-none cursor-pointer text-center truncate ${activeTab === 'keterangan'
+                  ? 'bg-white text-[var(--ui-primary)]'
                   : 'text-slate-500 hover:text-slate-700 bg-transparent'
                   }`}
               >
@@ -2034,6 +2041,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
             filter={filter}
             setFilter={setFilter}
             isWalasReport={isWalasReport}
+            isKesiswaanOrAdmin={isKesiswaanOrAdmin}
             user={user}
             onSelectStudent={(student) => setSelectedStudentDetail(student)}
             showToast={showToast}

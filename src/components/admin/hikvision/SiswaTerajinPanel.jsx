@@ -57,21 +57,60 @@ function isWeekdayInMonth(year, month, dayNum) {
   return dow >= 1 && dow <= 5; // Hanya Senin (1) s.d. Jumat (5); Sabtu (6) & Minggu (0) tidak dihitung
 }
 
+function extractMajorFromClass(clsObjOrName) {
+  if (clsObjOrName && typeof clsObjOrName === 'object') {
+    const explicit = clsObjOrName.major || clsObjOrName.jurusan || clsObjOrName.department;
+    if (explicit) return String(explicit).trim().toUpperCase();
+    clsObjOrName = clsObjOrName.name || clsObjOrName.class_name || clsObjOrName.kelas || '';
+  }
+  const str = String(clsObjOrName || '').trim().toUpperCase();
+  if (!str) return '';
+  const parts = str.split(/\s+/);
+  if (parts.length >= 2 && /^(X|XI|XII|10|11|12)$/.test(parts[0])) {
+    return parts[1];
+  }
+  return '';
+}
+
 export default function SiswaTerajinPanel({
   data = [],
   classes = [],
   filter,
   setFilter,
   isWalasReport = false,
+  isKesiswaanOrAdmin = false,
   user,
   onSelectStudent,
   showToast,
   loading = false
 }) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [majorFilter, setMajorFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isExporting, setIsExporting] = useState(false);
+
+  const isWalasOnly = Boolean((isWalasReport || (user?.isWalas && user?.walasClass)) && !isKesiswaanOrAdmin);
+
+  const majorOptions = useMemo(() => {
+    const set = new Set();
+    (classes || []).forEach(c => {
+      const m = extractMajorFromClass(c);
+      if (m) set.add(m);
+    });
+    (data || []).forEach(d => {
+      const m = extractMajorFromClass(d.class_name);
+      if (m) set.add(m);
+    });
+    return Array.from(set).sort();
+  }, [classes, data]);
+
+  const availableClasses = useMemo(() => {
+    return (classes || []).filter(c => {
+      if (majorFilter === 'all') return true;
+      return extractMajorFromClass(c) === majorFilter;
+    });
+  }, [classes, majorFilter]);
 
   const monthName = MONTH_NAMES[(Number(filter?.month || 1) - 1)] || "";
   const currentYear = new Date().getFullYear();
@@ -87,7 +126,16 @@ export default function SiswaTerajinPanel({
     const targetYear = Number(filter?.year || new Date().getFullYear());
 
     const enriched = (data || [])
-      .filter(d => !d.is_mutasi)
+      .filter(d => {
+        if (d.is_mutasi) return false;
+        if (isWalasOnly && user?.walasClass) {
+          return String(d.class_name || '').trim().toLowerCase() === String(user.walasClass).trim().toLowerCase();
+        }
+        if (majorFilter !== 'all' && extractMajorFromClass(d.class_name) !== majorFilter) {
+          return false;
+        }
+        return true;
+      })
       .map(student => {
         let hadir = 0;
         let terlambat = 0;
@@ -183,7 +231,7 @@ export default function SiswaTerajinPanel({
       ...item,
       rank: idx + 1
     }));
-  }, [data, filter?.month, filter?.year]);
+  }, [data, filter?.month, filter?.year, isWalasOnly, user?.walasClass, majorFilter]);
 
   const filteredRanked = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -197,7 +245,7 @@ export default function SiswaTerajinPanel({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filter?.month, filter?.year, filter?.class_name]);
+  }, [searchQuery, majorFilter, filter?.month, filter?.year, filter?.class_name]);
 
   const paginatedRanked = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
@@ -320,7 +368,7 @@ export default function SiswaTerajinPanel({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-2 border-t border-slate-100`}>
           {/* Search */}
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -329,7 +377,7 @@ export default function SiswaTerajinPanel({
               placeholder="Cari nama, NIS, atau kelas..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[var(--ui-primary)]/20"
+              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[var(--ui-primary)]/20"
             />
           </div>
 
@@ -339,7 +387,7 @@ export default function SiswaTerajinPanel({
             <select
               value={filter?.month}
               onChange={(e) => setFilter(prev => ({ ...prev, month: Number(e.target.value) }))}
-              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
+              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
             >
               {MONTH_NAMES.map((m, idx) => (
                 <option key={m} value={idx + 1}>{m}</option>
@@ -351,26 +399,43 @@ export default function SiswaTerajinPanel({
           <select
             value={filter?.year}
             onChange={(e) => setFilter(prev => ({ ...prev, year: Number(e.target.value) }))}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
           >
             {yearOptions.map(y => (
               <option key={y} value={y}>Tahun {y}</option>
             ))}
           </select>
 
+          {/* Jurusan Filter (Untuk Kesiswaan/Admin/Role Keseluruhan) */}
+          {!isWalasOnly && (
+            <select
+              value={majorFilter}
+              onChange={(e) => {
+                setMajorFilter(e.target.value);
+                setFilter(prev => ({ ...prev, class_name: 'all' }));
+              }}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
+            >
+              <option value="all">Semua Jurusan</option>
+              {majorOptions.map(m => (
+                <option key={m} value={m}>Jurusan {m}</option>
+              ))}
+            </select>
+          )}
+
           {/* Class */}
-          {isWalasReport && user?.walasClass ? (
-            <div className="px-3 py-2 bg-emerald-50/70 border border-emerald-200/80 rounded-xl text-xs font-black text-emerald-800 flex items-center justify-between">
+          {isWalasOnly && user?.walasClass ? (
+            <div className="px-3 py-2 bg-emerald-50/70 border border-emerald-200/80 rounded-[var(--ui-radius-control)] text-xs font-black text-emerald-800 flex items-center justify-between">
               <span>Kelas Binaan: {user.walasClass}</span>
             </div>
           ) : (
             <select
               value={filter?.class_name || "all"}
               onChange={(e) => setFilter(prev => ({ ...prev, class_name: e.target.value }))}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
             >
               <option value="all">Semua Kelas</option>
-              {(classes || []).map(c => {
+              {availableClasses.map(c => {
                 const cName = typeof c === 'string' ? c : (c.name || c.class_name);
                 return <option key={cName} value={cName}>{cName}</option>;
               })}
