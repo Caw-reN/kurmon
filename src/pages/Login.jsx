@@ -324,13 +324,6 @@ export default function Login({
                   </button>
                 </div>
 
-                {/* Divider */}
-                <div className="relative flex items-center py-0.5">
-                  <div className="flex-grow border-t-2 border-[#e5e5e5]" />
-                  <span className="flex-shrink-0 mx-3 text-[#afafaf] text-[10px] font-bold uppercase tracking-widest">Atau</span>
-                  <div className="flex-grow border-t-2 border-[#e5e5e5]" />
-                </div>
-
                 <Button
                   type="submit"
                   disabled={isLoggingIn}

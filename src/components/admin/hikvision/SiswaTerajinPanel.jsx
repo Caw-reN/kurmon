@@ -1,8 +1,9 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import {
   Trophy, Award, Medal, Clock, CheckCircle2, Search,
-  FileSpreadsheet, Users, Calendar, ChevronRight, Sparkles
+  FileSpreadsheet, Users, ChevronRight, Sparkles
 } from 'lucide-react';
+import { CustomSelect } from '../../CustomSelect.jsx';
 import { PaginationControls } from '../../ui/PaginationControls.jsx';
 
 const MONTH_NAMES = [
@@ -341,10 +342,10 @@ export default function SiswaTerajinPanel({
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
       {/* Toolbar Filter Periode, Kelas, Search & Export */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs space-y-3">
+      <div className="bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[var(--ui-radius-control)] bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
               <Trophy size={18} />
             </div>
             <div>
@@ -361,14 +362,14 @@ export default function SiswaTerajinPanel({
             type="button"
             onClick={handleExportExcel}
             disabled={isExporting || filteredRanked.length === 0}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0 self-start lg:self-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 disabled:opacity-50 text-white text-xs font-bold transition-all cursor-pointer shrink-0 self-start lg:self-auto"
           >
             <FileSpreadsheet size={14} />
             <span>{isExporting ? "Menyiapkan..." : "Export Excel"}</span>
           </button>
         </div>
 
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-2 border-t border-slate-100`}>
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-2.5 border-t border-slate-100 items-center`}>
           {/* Search */}
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -377,69 +378,64 @@ export default function SiswaTerajinPanel({
               placeholder="Cari nama, NIS, atau kelas..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[var(--ui-primary)]/20"
+              className="w-full h-[38px] pl-8 pr-3 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[var(--ui-primary)] transition-all"
             />
           </div>
 
-          {/* Month */}
-          <div className="relative">
-            <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            <select
-              value={filter?.month}
-              onChange={(e) => setFilter(prev => ({ ...prev, month: Number(e.target.value) }))}
-              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
-            >
-              {MONTH_NAMES.map((m, idx) => (
-                <option key={m} value={idx + 1}>{m}</option>
-              ))}
-            </select>
-          </div>
+          {/* Month (CustomSelect) */}
+          <CustomSelect
+            value={filter?.month}
+            onChange={(val) => setFilter(prev => ({ ...prev, month: Number(val) }))}
+            options={MONTH_NAMES.map((m, idx) => ({ value: idx + 1, label: m }))}
+            searchable={false}
+            className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+          />
 
-          {/* Year */}
-          <select
+          {/* Year (CustomSelect) */}
+          <CustomSelect
             value={filter?.year}
-            onChange={(e) => setFilter(prev => ({ ...prev, year: Number(e.target.value) }))}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
-          >
-            {yearOptions.map(y => (
-              <option key={y} value={y}>Tahun {y}</option>
-            ))}
-          </select>
+            onChange={(val) => setFilter(prev => ({ ...prev, year: Number(val) }))}
+            options={yearOptions.map(y => ({ value: y, label: `Tahun ${y}` }))}
+            searchable={false}
+            className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+          />
 
-          {/* Jurusan Filter (Untuk Kesiswaan/Admin/Role Keseluruhan) */}
+          {/* Jurusan Filter (CustomSelect - Untuk Kesiswaan/Admin/Role Keseluruhan) */}
           {!isWalasOnly && (
-            <select
+            <CustomSelect
               value={majorFilter}
-              onChange={(e) => {
-                setMajorFilter(e.target.value);
+              onChange={(val) => {
+                setMajorFilter(val);
                 setFilter(prev => ({ ...prev, class_name: 'all' }));
               }}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
-            >
-              <option value="all">Semua Jurusan</option>
-              {majorOptions.map(m => (
-                <option key={m} value={m}>Jurusan {m}</option>
-              ))}
-            </select>
+              options={[
+                { value: 'all', label: 'Semua Jurusan' },
+                ...majorOptions.map(m => ({ value: m, label: `Jurusan ${m}` }))
+              ]}
+              searchable={false}
+              className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+            />
           )}
 
-          {/* Class */}
+          {/* Class (CustomSelect or Walas badge) */}
           {isWalasOnly && user?.walasClass ? (
-            <div className="px-3 py-2 bg-emerald-50/70 border border-emerald-200/80 rounded-[var(--ui-radius-control)] text-xs font-black text-emerald-800 flex items-center justify-between">
-              <span>Kelas Binaan: {user.walasClass}</span>
+            <div className="h-[38px] px-3 bg-emerald-50/70 border border-emerald-200/80 rounded-[var(--ui-radius-control)] text-xs font-black text-emerald-800 flex items-center justify-between">
+              <span className="truncate">Kelas Binaan: {user.walasClass}</span>
             </div>
           ) : (
-            <select
+            <CustomSelect
               value={filter?.class_name || "all"}
-              onChange={(e) => setFilter(prev => ({ ...prev, class_name: e.target.value }))}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 focus:outline-none focus:bg-white cursor-pointer"
-            >
-              <option value="all">Semua Kelas</option>
-              {availableClasses.map(c => {
-                const cName = typeof c === 'string' ? c : (c.name || c.class_name);
-                return <option key={cName} value={cName}>{cName}</option>;
-              })}
-            </select>
+              onChange={(val) => setFilter(prev => ({ ...prev, class_name: val }))}
+              options={[
+                { value: 'all', label: 'Semua Kelas' },
+                ...availableClasses.map(c => {
+                  const cName = typeof c === 'string' ? c : (c.name || c.class_name);
+                  return { value: cName, label: cName };
+                })
+              ]}
+              searchable={true}
+              className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+            />
           )}
         </div>
       </div>
@@ -454,11 +450,11 @@ export default function SiswaTerajinPanel({
               <div
                 key={`podium_${student.nis}_${student.rank}`}
                 onClick={() => onSelectStudent?.(student)}
-                className={`rounded-2xl border p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between gap-3 ${st.card}`}
+                className={`rounded-[var(--ui-radius-card)] border p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 ${st.card}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs ${st.iconBg}`}>
+                    <div className={`w-10 h-10 rounded-[var(--ui-radius-control)] border flex items-center justify-center shrink-0 ${st.iconBg}`}>
                       <RankIcon size={18} />
                     </div>
                     <div className="min-w-0">

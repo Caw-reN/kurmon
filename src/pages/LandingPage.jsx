@@ -2243,7 +2243,7 @@ export default function LandingPage() {
 
             {/* Main Headline */}
             <h1 
-              className="text-3xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.12] drop-shadow-sm"
+              className="text-3xl sm:text-4xl lg:text-[48px] xl:text-[52px] font-black tracking-tight leading-[1.12] drop-shadow-sm"
               style={{ color: appSettings.heroTitleColor || '#ffffff' }}
             >
               {appSettings.heroTitle ? (
@@ -2263,7 +2263,7 @@ export default function LandingPage() {
 
             {/* Subtitle */}
             <p 
-              className="text-xs sm:text-sm lg:text-[14px] font-medium mt-3.5 mb-6 max-w-[480px] leading-relaxed drop-shadow-xs"
+              className="text-sm sm:text-base lg:text-[15px] font-medium mt-4 mb-7 max-w-[540px] leading-relaxed drop-shadow-xs"
               style={{ color: appSettings.heroSubtitleColor || '#e2e8f0' }}
             >
               {appSettings.heroSubtitle && appSettings.heroSubtitle !== "Sistem informasi terpadu guru dan siswa untuk jadwal, denah, hingga materi ajar."
@@ -2276,11 +2276,11 @@ export default function LandingPage() {
               <button 
                 type="button"
                 onClick={() => setIsLoginModalOpen(true)} 
-                className="h-11 px-6 rounded-xl text-white text-xs sm:text-sm font-black flex items-center gap-2 shadow-md hover:shadow-lg hover:scale-[1.02] transition-all active:scale-95 cursor-pointer border-none"
+                className="h-11 px-6 rounded-xl text-white text-sm font-black flex items-center gap-2 shadow-md hover:shadow-lg hover:scale-[1.02] transition-all active:scale-95 cursor-pointer border-none"
                 style={{ backgroundColor: appSettings.primaryButtonColor || primaryColor || '#059669' }}
               >
                 <span>{t("Masuk ke Sistem", "Sign In to Portal")}</span>
-                <ArrowUpRight size={15} strokeWidth={2.8} />
+                <ArrowUpRight size={16} strokeWidth={2.8} />
               </button>
 
               <button
@@ -2291,10 +2291,10 @@ export default function LandingPage() {
                     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 }}
-                className="h-11 px-5 rounded-xl bg-white/90 hover:bg-white text-slate-900 border border-white/60 text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer backdrop-blur-md"
+                className="h-11 px-6 rounded-xl bg-white/90 hover:bg-white text-slate-900 border border-white/60 text-sm font-bold flex items-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer backdrop-blur-md"
               >
                 <span>{t("Lihat Layanan", "Explore Services")}</span>
-                <ArrowDown size={14} strokeWidth={2.6} className="text-slate-600" />
+                <ArrowDown size={16} strokeWidth={2.6} className="text-slate-600" />
               </button>
             </div>
 
@@ -2321,7 +2321,7 @@ export default function LandingPage() {
         {/* LAYANAN AKADEMIK SECTION */}
         <div id="layanan-akademik" className="shrink-0 mb-3.5 lg:mb-4 middle-layanan-section relative z-10 w-full scroll-mt-28">
           {/* 1. KARTU BESAR LAYANAN AKADEMIK (SPLIT DESKTOP DENGAN KARTU DI KANAN MENGISI RUANG KOSONG) */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-6 sm:p-8 lg:p-8 xl:p-9 w-full mb-0 relative z-10 text-left">
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 lg:p-8 xl:p-9 w-full mb-0 relative z-10 text-left">
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-8">
               
               {/* Kolom Kiri: Judul & Subtitle */}
@@ -2482,14 +2482,14 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setShowPublicHelp(true)}
-              className="font-black text-xs sm:text-sm px-5 py-3 rounded-xl flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer border-none shrink-0"
+              className="h-11 px-6 rounded-xl font-black text-sm flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer border-none shrink-0"
               style={{
                 backgroundColor: appSettings.actionButtonColor || accentColor || '#c8ed69',
                 color: primaryColor ? `color-mix(in srgb, ${primaryColor} 90%, #000000)` : '#153f32'
               }}
             >
               <span>{appSettings.helpBannerButtonText || t("Panduan & Bantuan", "Guide & Support")}</span>
-              <ArrowUpRight size={15} strokeWidth={2.8} />
+              <ArrowUpRight size={16} strokeWidth={2.8} />
             </button>
           </div>
         </div>

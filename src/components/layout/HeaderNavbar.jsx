@@ -414,7 +414,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               {/* Improved Language Switcher (Segmented Control dengan Radius Serasi) */}
               {showLangSwitch && (
                 <div 
-                  className={`inline-flex items-center p-0.5 rounded-lg shadow-2xs transition-all duration-300 ${
+                  className={`h-8 inline-flex items-center p-0.5 rounded-lg shadow-2xs transition-all duration-300 ${
                     scrolled ? 'bg-slate-100/60 border border-slate-200/60' : 'bg-slate-100/90 border border-slate-200/90'
                   }`}
                 >
@@ -458,7 +458,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                 <button
                   type="button"
                   onClick={() => setIsLoginModalOpen && setIsLoginModalOpen(true)}
-                  className="rounded-lg text-white text-xs font-bold flex items-center gap-1.5 px-3.5 py-2 shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer border-none"
+                  className="h-8 px-3.5 rounded-lg text-white text-xs font-bold flex items-center gap-1.5 shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer border-none"
                   style={{ backgroundColor: primaryButtonColor, color: '#ffffff' }}
                   title={t("Buka Portal & Masuk Akun", "Open Portal & Sign In")}
                 >

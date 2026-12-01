@@ -29,6 +29,7 @@ Seluruh komponen wajib membaca variabel CSS dinamis yang diatur dari Pengaturan 
   - Kontrol / tombol / input: `rounded-[var(--ui-radius-control)]`
   - Badge / pill / chip kecil: `rounded-[var(--ui-radius-small)]`
 - **Badge Indikator & Legenda Matriks:** Menggunakan *badge pill pastel* dengan border tipis dan ikon terpusat (`rounded-[var(--ui-radius-small)]`).
+- **Dropdown Ber-CSS (`CustomSelect`):** Setiap dropdown/select baru wajib menggunakan komponen `<CustomSelect />` (`src/components/CustomSelect.jsx`) dengan tinggi kontrol seragam, radius `--ui-radius-control`, dan warna fokus `--ui-primary` (dilarang memakai `<select>` polos bawaan browser tanpa CSS).
 
 ---
 
