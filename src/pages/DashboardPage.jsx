@@ -1784,83 +1784,94 @@ export default function DashboardPage({
         {showMobileNotif && (
           <>
             <div className="fixed inset-0 z-[998] bg-transparent" onClick={() => setShowMobileNotif(false)} />
-            <div className="fixed left-4 right-4 top-[calc(4rem+env(safe-area-inset-top,0px))] bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
+            <div className="fixed left-4 right-4 top-[calc(4rem+env(safe-area-inset-top,0px))] bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-md z-[999] max-h-[60vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
 
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
-                    <Bell size={16} strokeWidth={2.5} />
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5 shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
+                    <Bell size={14} strokeWidth={2.5} />
                   </div>
                   <div className="flex flex-col text-left">
                     <h3 className="font-extrabold text-xs text-slate-800 tracking-tight leading-none">Notifikasi</h3>
-                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">Info &amp; Pengingat Hari Ini</p>
+                    <p className="text-[9.5px] text-slate-500 font-medium mt-0.5">Info &amp; Pengingat Hari Ini</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowMobileNotif(false)}
-                  className="w-7 h-7 rounded-full bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
+                  className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
                 >
-                  <X size={14} strokeWidth={2.5} />
+                  <X size={13} strokeWidth={2.5} />
                 </button>
               </div>
 
               {/* Scrollable Content */}
-              <div className="flex flex-col gap-4 p-4 overflow-y-auto custom-scrollbar">
+              <div className="flex flex-col gap-2.5 p-3 overflow-y-auto custom-scrollbar">
 
-                {/* Realtime Notification Consent Prompt */}
-                <div className="bg-[var(--ui-primary)]/10 border border-[var(--ui-primary)]/20 rounded-[16px] p-4 flex flex-col gap-3 shrink-0 relative overflow-hidden">
-                  <div className="flex items-start gap-3 relative z-10">
-                    <div className="bg-white p-1.5 rounded-full text-[var(--ui-primary)] shrink-0">
-                      <BellRing className="w-4 h-4" strokeWidth={2.5} />
+                {/* Compact Realtime Notification Strip */}
+                <div className="bg-[var(--ui-primary)]/10 border border-[var(--ui-primary)]/20 rounded-[var(--ui-radius-control)] px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="bg-white p-1 rounded-[var(--ui-radius-small)] text-[var(--ui-primary)] shrink-0">
+                      <BellRing className="w-3.5 h-3.5" strokeWidth={2.5} />
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-[13px] font-black text-slate-800 leading-tight">Notifikasi Realtime</span>
-                      <span className="text-[11px] font-medium text-slate-500 mt-1 leading-snug">Terima info absensi & piket langsung di layar Anda secara instan.</span>
+                    <div className="flex flex-col min-w-0 text-left">
+                      <span className="text-[11.5px] font-black text-slate-800 leading-tight truncate">Notifikasi Realtime</span>
+                      <span className="text-[10px] font-medium text-slate-500 truncate">Info absensi &amp; jadwal instan</span>
                     </div>
                   </div>
-                  <button
-                    onClick={() => {
-                      if ("Notification" in window) {
-                        Notification.requestPermission().then(p => {
-                          if (p === 'granted') alert('Notifikasi realtime diaktifkan!');
-                        });
-                      }
-                    }}
-                    className="w-full py-2.5 text-white font-bold text-xs rounded-2xl active:scale-95 transition-all border-none cursor-pointer flex items-center justify-center gap-2 relative z-10"
-                    style={{ backgroundColor: "var(--ui-primary)" }}
-                  >
-                    <CheckCircle2 size={16} strokeWidth={2.5} /> Izinkan Sekarang
-                  </button>
+                  {typeof Notification !== 'undefined' && Notification.permission === 'granted' ? (
+                    <span className="px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-100 text-emerald-800 text-[10px] font-black shrink-0">
+                      Aktif
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if ("Notification" in window) {
+                          Notification.requestPermission().then(p => {
+                            if (p === 'granted') alert('Notifikasi realtime diaktifkan!');
+                          });
+                        }
+                      }}
+                      className="px-2.5 py-1 text-white font-bold text-[10.5px] rounded-[var(--ui-radius-small)] active:scale-95 transition-all border-none cursor-pointer shrink-0"
+                      style={{ backgroundColor: "var(--ui-primary)" }}
+                    >
+                      Aktifkan
+                    </button>
+                  )}
                 </div>
 
-                {/* TODAY'S CLASS REMINDERS */}
-                <div className="flex flex-col gap-3 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-4 rounded-full bg-indigo-500" />
-                    <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
+                {/* TODAY'S CLASS REMINDERS (Compact Rows) */}
+                <div className="flex flex-col gap-1.5 shrink-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
                       Jadwal Mengajar
                     </span>
+                    {todayClasses?.length > 0 && (
+                      <span className="text-[9.5px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded-[var(--ui-radius-small)]">
+                        {todayClasses.length} Sesi
+                      </span>
+                    )}
                   </div>
                   {!todayClasses || todayClasses.length === 0 ? (
-                    <div className="text-xs font-bold text-slate-400 py-4 text-center bg-slate-50 rounded-2xl border border-slate-100 border-dashed">
+                    <div className="text-[11px] font-semibold text-slate-400 py-2.5 text-center bg-slate-50 rounded-[var(--ui-radius-small)] border border-slate-100 border-dashed">
                       Tidak ada jadwal mengajar hari ini.
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-1">
                       {todayClasses.map((item, idx) => (
-                        <div key={idx} className="flex gap-3 p-3 bg-white border border-slate-200/80 rounded-2xl hover:border-indigo-200 transition-all cursor-pointer group">
-                          <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                            <Clock3 className="w-5 h-5" strokeWidth={2.5} />
-                          </div>
-                          <div className="flex flex-col min-w-0 text-left justify-center">
-                            <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5 group-hover:text-indigo-600 transition-colors">
+                        <div key={idx} className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50/70 border border-slate-200/70 rounded-[var(--ui-radius-small)]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                              <Clock3 className="w-3.5 h-3.5" strokeWidth={2.3} />
+                            </div>
+                            <span className="text-[11.5px] font-extrabold text-slate-800 truncate">
                               {item.subject}
                             </span>
-                            <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500">
-                              <span className="bg-slate-100 px-2 py-0.5 rounded-[var(--ui-radius-small)] text-slate-600">{item.className}</span>
-                              <span>Jam {item.jamStart === item.jamEnd ? item.jamStart : `${item.jamStart}-${item.jamEnd}`}</span>
-                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 shrink-0">
+                            <span className="bg-white border border-slate-200/70 px-1.5 py-0.5 rounded-[var(--ui-radius-small)] text-slate-700">{item.className}</span>
+                            <span>Jam {item.jamStart === item.jamEnd ? item.jamStart : `${item.jamStart}-${item.jamEnd}`}</span>
                           </div>
                         </div>
                       ))}
@@ -1868,28 +1879,20 @@ export default function DashboardPage({
                   )}
                 </div>
 
-                {/* STATUS KEHADIRAN HARI INI */}
-                <div className="flex flex-col gap-3 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-4 rounded-full bg-[var(--ui-primary)]" />
-                    <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
-                      Notifikasi Kehadiran
-                    </span>
+                {/* STATUS KEHADIRAN HARI INI (Compact) */}
+                <div className="flex items-center gap-2.5 px-2.5 py-2 bg-slate-50/80 border border-slate-200/70 rounded-[var(--ui-radius-small)] text-left shrink-0">
+                  <div className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </div>
-                  <div className="flex gap-3 p-3 bg-slate-50/80 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-left">
-                    <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-5 h-5" strokeWidth={2.5} />
-                    </div>
-                    <div className="flex flex-col min-w-0 justify-center">
-                      <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5">
-                        {myAttendanceInfo?.status ? `Status Hari Ini: ${myAttendanceInfo.status}` : 'Presensi Hari Ini'}
-                      </span>
-                      <span className="text-[11px] font-medium text-slate-500 truncate">
-                        {myAttendanceInfo?.time
-                          ? `Tercatat hadir pukul ${myAttendanceInfo.time}`
-                          : 'Belum ada data scan presensi hari ini'}
-                      </span>
-                    </div>
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span className="text-[11px] font-extrabold text-slate-800 truncate">
+                      {myAttendanceInfo?.status ? `Status: ${myAttendanceInfo.status}` : 'Presensi Hari Ini'}
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-500 truncate">
+                      {myAttendanceInfo?.time
+                        ? `Tercatat hadir pukul ${myAttendanceInfo.time}`
+                        : 'Belum ada data scan presensi hari ini'}
+                    </span>
                   </div>
                 </div>
 
@@ -2807,83 +2810,94 @@ export default function DashboardPage({
       {showMobileNotif && (
         <>
           <div className="fixed inset-0 z-[998] bg-transparent" onClick={() => setShowMobileNotif(false)} />
-          <div className="fixed left-4 right-4 top-[calc(4rem+env(safe-area-inset-top,0px))] bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
+          <div className="fixed left-4 right-4 top-[calc(4rem+env(safe-area-inset-top,0px))] bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-md z-[999] max-h-[60vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
 
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
-                  <Bell size={16} strokeWidth={2.5} />
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
+                  <Bell size={14} strokeWidth={2.5} />
                 </div>
                 <div className="flex flex-col text-left">
                   <h3 className="font-extrabold text-xs text-slate-800 tracking-tight leading-none">Notifikasi</h3>
-                  <p className="text-[10px] text-slate-500 font-medium mt-0.5">Info &amp; Pengingat Hari Ini</p>
+                  <p className="text-[9.5px] text-slate-500 font-medium mt-0.5">Info &amp; Pengingat Hari Ini</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowMobileNotif(false)}
-                className="w-7 h-7 rounded-full bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
+                className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
               >
-                <X size={14} strokeWidth={2.5} />
+                <X size={13} strokeWidth={2.5} />
               </button>
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex flex-col gap-4 p-4 overflow-y-auto custom-scrollbar">
+            <div className="flex flex-col gap-2.5 p-3 overflow-y-auto custom-scrollbar">
 
-              {/* Realtime Notification Consent Prompt */}
-              <div className="bg-[var(--ui-primary)]/10 border border-[var(--ui-primary)]/20 rounded-[16px] p-4 flex flex-col gap-3 shrink-0 relative overflow-hidden">
-                <div className="flex items-start gap-3 relative z-10">
-                  <div className="bg-white p-1.5 rounded-full text-[var(--ui-primary)] shrink-0">
-                    <BellRing className="w-4 h-4" strokeWidth={2.5} />
+              {/* Compact Realtime Notification Strip */}
+              <div className="bg-[var(--ui-primary)]/10 border border-[var(--ui-primary)]/20 rounded-[var(--ui-radius-control)] px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="bg-white p-1 rounded-[var(--ui-radius-small)] text-[var(--ui-primary)] shrink-0">
+                    <BellRing className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </div>
-                  <div className="flex flex-col">
-                    <span className="text-[13px] font-black text-slate-800 leading-tight">Notifikasi Realtime</span>
-                    <span className="text-[11px] font-medium text-slate-500 mt-1 leading-snug">Terima info absensi & piket langsung di layar Anda secara instan.</span>
+                  <div className="flex flex-col min-w-0 text-left">
+                    <span className="text-[11.5px] font-black text-slate-800 leading-tight truncate">Notifikasi Realtime</span>
+                    <span className="text-[10px] font-medium text-slate-500 truncate">Info absensi &amp; jadwal instan</span>
                   </div>
                 </div>
-                <button
-                  onClick={() => {
-                    if ("Notification" in window) {
-                      Notification.requestPermission().then(p => {
-                        if (p === 'granted') alert('Notifikasi realtime diaktifkan!');
-                      });
-                    }
-                  }}
-                  className="w-full py-2.5 text-white font-bold text-xs rounded-2xl active:scale-95 transition-all border-none cursor-pointer flex items-center justify-center gap-2 relative z-10"
-                  style={{ backgroundColor: "var(--ui-primary)" }}
-                >
-                  <CheckCircle2 size={16} strokeWidth={2.5} /> Izinkan Sekarang
-                </button>
+                {typeof Notification !== 'undefined' && Notification.permission === 'granted' ? (
+                  <span className="px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-100 text-emerald-800 text-[10px] font-black shrink-0">
+                    Aktif
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if ("Notification" in window) {
+                        Notification.requestPermission().then(p => {
+                          if (p === 'granted') alert('Notifikasi realtime diaktifkan!');
+                        });
+                      }
+                    }}
+                    className="px-2.5 py-1 text-white font-bold text-[10.5px] rounded-[var(--ui-radius-small)] active:scale-95 transition-all border-none cursor-pointer shrink-0"
+                    style={{ backgroundColor: "var(--ui-primary)" }}
+                  >
+                    Aktifkan
+                  </button>
+                )}
               </div>
 
-              {/* TODAY'S CLASS REMINDERS */}
-              <div className="flex flex-col gap-3 shrink-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-4 rounded-full bg-indigo-500" />
-                  <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
+              {/* TODAY'S CLASS REMINDERS (Compact Rows) */}
+              <div className="flex flex-col gap-1.5 shrink-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
                     Jadwal Mengajar
                   </span>
+                  {todayClasses?.length > 0 && (
+                    <span className="text-[9.5px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded-[var(--ui-radius-small)]">
+                      {todayClasses.length} Sesi
+                    </span>
+                  )}
                 </div>
                 {!todayClasses || todayClasses.length === 0 ? (
-                  <div className="text-xs font-bold text-slate-400 py-4 text-center bg-slate-50 rounded-2xl border border-slate-100 border-dashed">
+                  <div className="text-[11px] font-semibold text-slate-400 py-2.5 text-center bg-slate-50 rounded-[var(--ui-radius-small)] border border-slate-100 border-dashed">
                     Tidak ada jadwal mengajar hari ini.
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1">
                     {todayClasses.map((item, idx) => (
-                      <div key={idx} className="flex gap-3 p-3 bg-white border border-slate-200/80 rounded-2xl hover:border-indigo-200 transition-all cursor-pointer group">
-                        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                          <Clock3 className="w-5 h-5" strokeWidth={2.5} />
-                        </div>
-                        <div className="flex flex-col min-w-0 text-left justify-center">
-                          <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5 group-hover:text-indigo-600 transition-colors">
+                      <div key={idx} className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50/70 border border-slate-200/70 rounded-[var(--ui-radius-small)]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <Clock3 className="w-3.5 h-3.5" strokeWidth={2.3} />
+                          </div>
+                          <span className="text-[11.5px] font-extrabold text-slate-800 truncate">
                             {item.subject}
                           </span>
-                          <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500">
-                            <span className="bg-slate-100 px-2 py-0.5 rounded-[var(--ui-radius-small)] text-slate-600">{item.className}</span>
-                            <span>Jam {item.jamStart === item.jamEnd ? item.jamStart : `${item.jamStart}-${item.jamEnd}`}</span>
-                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 shrink-0">
+                          <span className="bg-white border border-slate-200/70 px-1.5 py-0.5 rounded-[var(--ui-radius-small)] text-slate-700">{item.className}</span>
+                          <span>Jam {item.jamStart === item.jamEnd ? item.jamStart : `${item.jamStart}-${item.jamEnd}`}</span>
                         </div>
                       </div>
                     ))}
@@ -2891,28 +2905,20 @@ export default function DashboardPage({
                 )}
               </div>
 
-              {/* SYSTEM NOTIFICATION STATUS */}
-              <div className="flex flex-col gap-3 shrink-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-4 rounded-full bg-[var(--ui-primary)]" />
-                  <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
-                    Notifikasi Sistem
-                  </span>
+              {/* SYSTEM NOTIFICATION STATUS (Compact) */}
+              <div className="flex items-center gap-2.5 px-2.5 py-2 bg-slate-50/80 border border-slate-200/70 rounded-[var(--ui-radius-small)] text-left shrink-0">
+                <div className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2.5} />
                 </div>
-                <div className="flex gap-3 p-3 bg-slate-50/80 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-left">
-                  <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-5 h-5" strokeWidth={2.5} />
-                  </div>
-                  <div className="flex flex-col min-w-0 justify-center">
-                    <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5">
-                      Monitoring Real-Time Aktif
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-500 truncate">
-                      {typeof Notification !== 'undefined' && Notification.permission === 'granted'
-                        ? 'Izin notifikasi browser sudah aktif'
-                        : 'Aktifkan notifikasi realtime di atas untuk info instan'}
-                    </span>
-                  </div>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-[11px] font-extrabold text-slate-800 truncate">
+                    Monitoring Real-Time Aktif
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-500 truncate">
+                    {typeof Notification !== 'undefined' && Notification.permission === 'granted'
+                      ? 'Izin notifikasi browser sudah aktif'
+                      : 'Aktifkan notifikasi realtime di atas untuk info instan'}
+                  </span>
                 </div>
               </div>
 
