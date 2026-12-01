@@ -292,7 +292,7 @@ function TeachingScheduleCard({
           </div>
           {/* Integrated Segmented Class Switcher Tabs (Inside Card Header) */}
           {todayClasses.length > 1 && (
-            <div className="bg-slate-100/90 p-1 rounded-[var(--ui-radius-control)] flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className={`bg-slate-100/90 p-1 rounded-[var(--ui-radius-control)] grid gap-1 ${todayClasses.length <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
               {todayClasses.map((cItem, cIdx) => {
                 const isSelected = selectedTodayClassIdx === cIdx;
                 let itemOngoing = false;
@@ -306,8 +306,8 @@ function TeachingScheduleCard({
                     key={cIdx}
                     type="button"
                     onClick={() => setSelectedTodayClassIdx && setSelectedTodayClassIdx(cIdx)}
-                    className={`flex-1 min-w-[120px] py-1.5 px-2.5 rounded-[var(--ui-radius-small)] text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer truncate border-none ${isSelected
-                      ? 'bg-[var(--ui-primary)] text-white shadow-2xs'
+                    className={`w-full min-w-0 py-1.5 px-2 rounded-[var(--ui-radius-small)] text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer border-none ${isSelected
+                      ? 'bg-[var(--ui-primary)] text-white'
                       : 'bg-transparent text-slate-500 hover:text-slate-700'
                       }`}
                   >
