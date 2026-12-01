@@ -598,17 +598,17 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
         onBack={onBack}
       />
       
-      {/* ── CARD 1: KONTROL FILTER KELAS & PERIODE (OVERHAULED UI) ── */}
-      <div className="bg-white rounded-[var(--ui-radius-card)] p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+      {/* ── CARD 1: KONTROL FILTER KELAS & PERIODE (CLEAN & RESPONSIVE) ── */}
+      <div className="bg-white rounded-[var(--ui-radius-card)] p-3 sm:p-5 border border-slate-200/80 space-y-2.5 sm:space-y-4">
         
         {/* Header Bar: Selector Kelas, Info Walas, dan Tombol Ekspor */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3.5 border-b border-slate-100">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 pb-2.5 sm:pb-3.5 border-b border-slate-100">
           
           {/* Sisi Kiri: Selector Kelas Terpadu */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-[200px] sm:min-w-[240px]">
-              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-                <GraduationCap size={13} className="text-[var(--ui-primary)]" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-full sm:w-60 min-w-0">
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                <GraduationCap size={12} className="text-[var(--ui-primary)] shrink-0" />
                 <span>Pilih Kelas Target</span>
               </label>
               <CustomSelect
@@ -625,15 +625,15 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
             </div>
 
             {/* Badge Info Wali Kelas & Jumlah Siswa */}
-            <div className="flex items-center gap-3 px-3.5 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] transition-all">
-              <div className="w-8 h-8 rounded-full bg-[var(--ui-primary)] text-white flex items-center justify-center font-black text-xs shadow-xs shrink-0">
+            <div className="flex items-center gap-2.5 px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-[var(--ui-radius-control)] min-w-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[var(--ui-primary)] text-white flex items-center justify-center font-black text-[11px] sm:text-xs shrink-0">
                 {selectedKelas.split(' ')[0] || 'K'}
               </div>
-              <div className="text-left">
-                <div className="text-xs font-black text-slate-800 leading-tight">
+              <div className="text-left min-w-0 flex-1">
+                <div className="text-[11.5px] sm:text-xs font-black text-slate-800 leading-tight truncate">
                   Wali Kelas: <span className="text-[var(--ui-primary)]">{currentClassInfo.walasName || '-'}</span>
                 </div>
-                <div className="text-[10.5px] text-slate-500 font-medium mt-0.5">
+                <div className="text-[10px] sm:text-[10.5px] text-slate-500 font-medium mt-0.5 truncate">
                   {currentClassInfo.studentCount} Siswa Terdaftar {currentClassInfo.walasNip && `• NIP: ${currentClassInfo.walasNip}`}
                 </div>
               </div>
@@ -641,36 +641,35 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
           </div>
 
           {/* Sisi Kanan: Action Buttons (Excel & PDF) */}
-          <div className="flex items-center gap-2 self-start lg:self-center shrink-0">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto lg:self-center shrink-0">
             <button
               type="button"
               onClick={handleExportExcel}
               disabled={isLoading || filteredJurnals.length === 0}
-              className="px-3.5 py-2 rounded-[var(--ui-radius-control)] font-black text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-98 disabled:opacity-50"
+              className="px-3 py-2 rounded-[var(--ui-radius-control)] font-black text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-98 disabled:opacity-50"
             >
-              <Download size={14} className="text-emerald-600" />
+              <Download size={14} className="text-emerald-600 shrink-0" />
               <span>Export Excel</span>
             </button>
             <button
               type="button"
               onClick={handlePrintPdf}
               disabled={isLoading || filteredJurnals.length === 0}
-              className="px-3.5 py-2 rounded-[var(--ui-radius-control)] font-black text-xs bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-98 disabled:opacity-50"
+              className="px-3 py-2 rounded-[var(--ui-radius-control)] font-black text-xs bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-98 disabled:opacity-50"
             >
-              <Printer size={14} />
-              <span>Cetak Rekap PDF</span>
+              <Printer size={14} className="shrink-0" />
+              <span>Cetak PDF</span>
             </button>
           </div>
         </div>
 
         {/* Quick Class Shortcuts (Pills kelas yang terisi jurnal) */}
         {classesSummary.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs no-scrollbar">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1 mr-0.5">
               <Sparkles size={11} className="text-amber-500" /> Kelas Ada KBM:
             </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {classesSummary.slice(0, 8).map(c => {
+            {classesSummary.slice(0, 8).map(c => {
                 const isCurrent = c.kelas.toLowerCase().trim() === selectedKelas.toLowerCase().trim();
                 return (
                   <button
@@ -695,59 +694,58 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
                   </button>
                 );
               })}
-            </div>
           </div>
         )}
 
         {/* Baris Kontrol Rentang Waktu (Pills Preset & Dropdown Semester Ber-CSS Rapi) */}
-        <div className="pt-2 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="pt-1 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
           
           {/* Pills Pilihan Mode Periode */}
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-[var(--ui-radius-control)] border border-slate-200/80 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-[var(--ui-radius-control)] border border-slate-200/80">
             {[
-              { id: 'semester', label: '1 Semester Penuh' },
-              { id: 'semua', label: 'Semua Riwayat' },
-              { id: 'bulan', label: '1 Bulan Ini' },
-              { id: 'minggu', label: '1 Minggu Ini' },
-              { id: 'custom', label: 'Kustom Rentang' },
+              { id: 'semester', label: '1 Semester Penuh', shortLabel: 'Semester' },
+              { id: 'semua', label: 'Semua Riwayat', shortLabel: 'Semua' },
+              { id: 'bulan', label: '1 Bulan Ini', shortLabel: '1 Bulan' },
+              { id: 'minggu', label: '1 Minggu Ini', shortLabel: '1 Minggu' },
+              { id: 'custom', label: 'Kustom Rentang', shortLabel: 'Kustom' },
             ].map(tab => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => { setPeriodeMode(tab.id); setCurrentPage(1); }}
-                className={`px-3 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-black transition-all cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-[var(--ui-radius-small)] text-[11px] sm:text-xs font-black transition-all cursor-pointer ${
                   periodeMode === tab.id
-                    ? 'bg-white text-[var(--ui-primary)] shadow-xs font-black'
+                    ? 'bg-white text-[var(--ui-primary)] font-black'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {tab.label}
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             ))}
           </div>
 
           {/* Sub-Filter Jika Semester Dipilih (Custom Stylized Dropdowns) */}
           {periodeMode === 'semester' && (
-            <div className="flex items-center gap-2 text-xs">
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] px-2.5 py-1 shadow-2xs">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 text-xs w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] px-2.5 py-1.5 min-w-0">
                 <Calendar size={13} className="text-[var(--ui-primary)] shrink-0" />
-                <span className="text-[11px] font-bold text-slate-500">Semester:</span>
                 <select
                   value={semesterChoice}
                   onChange={e => { setSemesterChoice(e.target.value); setCurrentPage(1); }}
-                  className="bg-transparent text-xs font-black text-slate-800 focus:outline-none cursor-pointer pr-1"
+                  className="bg-transparent text-xs font-black text-slate-800 focus:outline-none cursor-pointer w-full min-w-0 truncate"
                 >
-                  <option value="ganjil">Semester Ganjil (Jul - Des)</option>
-                  <option value="genap">Semester Genap (Jan - Jun)</option>
+                  <option value="ganjil">Ganjil (Jul - Des)</option>
+                  <option value="genap">Genap (Jan - Jun)</option>
                 </select>
               </div>
 
-              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] px-2.5 py-1 shadow-2xs">
-                <span className="text-[11px] font-bold text-slate-500">T.A.</span>
+              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] px-2.5 py-1.5 min-w-0">
+                <span className="text-[11px] font-bold text-slate-500 shrink-0">T.A.</span>
                 <select
                   value={tahunAjaran}
                   onChange={e => { setTahunAjaran(parseInt(e.target.value, 10)); setCurrentPage(1); }}
-                  className="bg-transparent text-xs font-black text-slate-800 focus:outline-none cursor-pointer pr-1"
+                  className="bg-transparent text-xs font-black text-slate-800 focus:outline-none cursor-pointer w-full min-w-0"
                 >
                   {[2024, 2025, 2026, 2027].map(yr => (
                     <option key={yr} value={yr}>{yr}/{yr + 1}</option>
