@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';
 import { Lock, User, CalendarDays, MapPin, BookOpenText, Calendar, Briefcase, HelpCircle, ShieldCheck, BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, Users, Sparkles, LogIn, FileText, Sun, CloudRain, Moon, CloudSun, Trophy, Droplets, Wind, Umbrella, Bell, AlertTriangle, RefreshCw, Compass, CloudLightning, CloudDrizzle, SunMedium, Cloud } from 'lucide-react';
-import { X, Search, ArrowRight, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Check, Info, ArrowDown, KeyRound } from 'lucide-react';
+import { X, Search, ArrowRight, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Check, Info, ArrowDown } from 'lucide-react';
 import { PublicHelpModal } from '../components/landing/LandingModals.jsx';
 import HeaderNavbar from '../components/layout/HeaderNavbar.jsx';
 import PublicFooter from '../components/layout/PublicFooter.jsx';
@@ -2361,87 +2361,6 @@ export default function LandingPage() {
               <span className="text-xs font-medium text-slate-200 drop-shadow-xs">
                 {t("Informasi umum dapat dibuka melalui menu layanan.", "General information can be accessed via the services menu.")}
               </span>
-            </div>
-          </div>
-
-          {/* Right Column: Kartu Putih Akses Akun */}
-          <div id="akses-akun" className="w-full lg:w-[430px] shrink-0 flex justify-center lg:justify-end scroll-mt-32">
-            <div className="bg-white/98 backdrop-blur-xl rounded-3xl border border-white/60 shadow-xl hover:shadow-2xl transition-shadow p-6 sm:p-7 lg:p-8 w-full max-w-[430px] text-left relative">
-              {/* Top Header of the Card */}
-              <div className="flex items-center gap-2 text-slate-700">
-                <KeyRound size={16} strokeWidth={2.4} style={{ color: primaryColor || '#059669' }} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-800 font-mono">
-                  {appSettings.loginCardBadge || t("Akses Akun", "Account Access")}
-                </span>
-              </div>
-
-              {/* Welcome Heading */}
-              <h2 className="text-2xl sm:text-[25px] font-black text-slate-900 tracking-tight mt-4 leading-tight">
-                {appSettings.loginCardTitle || t("Selamat datang kembali.", "Welcome back.")}
-              </h2>
-              <p className="text-xs sm:text-[13px] font-semibold text-slate-400 mt-1 mb-5">
-                {appSettings.loginCardSubtitle || t("Lanjutkan melalui akun sekolah yang sudah kamu miliki.", "Continue using your registered school account.")}
-              </p>
-
-              <div className="border-t border-slate-100 my-4" />
-
-              {/* Roles List */}
-              <div className="space-y-3.5 my-4">
-                {/* 01 Siswa */}
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-slate-100/90 border border-slate-200/70 text-slate-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                    01
-                  </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-black text-slate-900 leading-tight">
-                      {appSettings.loginCardRole1Title || t("Siswa", "Student")}
-                    </h4>
-                    <p className="text-[11px] sm:text-xs font-semibold text-slate-400 mt-0.5 leading-snug">
-                      {appSettings.loginCardRole1Subtitle || t("Akses kegiatan belajar dan layanan siswa.", "Access learning activities and student services.")}
-                    </p>
-                  </div>
-                </div>
-
-                {/* 02 Guru & Tenaga Kependidikan */}
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-slate-100/90 border border-slate-200/70 text-slate-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                    02
-                  </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-black text-slate-900 leading-tight">
-                      {appSettings.loginCardRole2Title || t("Guru & tenaga kependidikan", "Teachers & Staff")}
-                    </h4>
-                    <p className="text-[11px] sm:text-xs font-semibold text-slate-400 mt-0.5 leading-snug">
-                      {appSettings.loginCardRole2Subtitle || t("Akses layanan sesuai kewenangan akun.", "Access services according to account authority.")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Button: Buka Portal & Masuk Akun */}
-              <button
-                type="button"
-                onClick={() => setIsLoginModalOpen(true)}
-                className="w-full mt-6 h-12 rounded-xl text-white font-bold text-xs sm:text-sm px-5 flex items-center justify-between shadow-xs hover:shadow-md transition-all active:scale-[0.99] cursor-pointer border-none"
-                style={{ backgroundColor: appSettings.primaryButtonColor || primaryColor || '#059669' }}
-              >
-                <span>{appSettings.loginCardButtonText || t("Buka Portal & Masuk Akun", "Open Portal & Sign In")}</span>
-                <ArrowUpRight size={16} strokeWidth={2.4} />
-              </button>
-
-              {/* Sub notes */}
-              <div className="mt-3.5 text-center">
-                <p className="text-[11px] font-semibold text-slate-400">
-                  {appSettings.loginCardFooterNote || t("Proses masuk dilanjutkan di sistem akademik sekolah.", "Sign in continues in the school academic system.")}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowPublicHelp(true)}
-                  className="mt-1 text-xs font-bold underline transition-colors cursor-pointer bg-transparent border-none p-0 inline-block text-slate-700 hover:text-emerald-800"
-                >
-                  {appSettings.loginCardHelpText || t("Butuh bantuan akses akun?", "Need account access help?")}
-                </button>
-              </div>
             </div>
           </div>
 
