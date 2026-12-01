@@ -1113,18 +1113,19 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
             if (rowItem) {
               const v = checkViolation(rowItem, daysToRender);
               if (v.level === 4) {
-                data.cell.styles.fillColor = [159, 18, 57];
+                data.cell.styles.fillColor = [136, 19, 55];
                 data.cell.styles.textColor = [255, 255, 255];
                 data.cell.styles.fontStyle = 'bold';
               } else if (v.level === 3) {
-                data.cell.styles.fillColor = [254, 226, 226];
-                data.cell.styles.textColor = [153, 27, 27];
+                data.cell.styles.fillColor = [248, 113, 113];
+                data.cell.styles.textColor = [255, 255, 255];
+                data.cell.styles.fontStyle = 'bold';
               } else if (v.level === 2) {
-                data.cell.styles.fillColor = [255, 237, 213];
-                data.cell.styles.textColor = [194, 65, 12];
+                data.cell.styles.fillColor = [253, 186, 116];
+                data.cell.styles.textColor = [124, 45, 18];
               } else if (v.level === 1) {
-                data.cell.styles.fillColor = [254, 243, 199];
-                data.cell.styles.textColor = [146, 64, 14];
+                data.cell.styles.fillColor = [254, 240, 138];
+                data.cell.styles.textColor = [113, 63, 18];
               }
             }
 
@@ -1204,10 +1205,10 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       ], finalY + 5);
 
       drawLegendRow([
-        [[254, 243, 199], "Kuning: Peringatan (>= 3x)"],
-        [[255, 237, 213], "Oranye: Pelanggaran Sedang (>= 5x)"],
-        [[254, 226, 226], "Merah: Pelanggaran Berat (>= 7x)"],
-        [[159, 18, 57], "Merah Gelap: SP (>= 10x)"],
+        [[254, 240, 138], "Kuning: Peringatan (>= 3x)"],
+        [[253, 186, 116], "Oranye: Pelanggaran Sedang (>= 5x)"],
+        [[248, 113, 113], "Merah: Pelanggaran Berat (>= 7x)"],
+        [[136, 19, 55], "Merah Gelap: SP (>= 10x)"],
       ], finalY + 10.5);
 
       doc.save(`Laporan_Absensi_Siswa_${filter.class_name}_${filter.year}_${filter.month}.pdf`);
@@ -1616,10 +1617,10 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
           <div style="margin-top: 10px; font-size: 8.5px; border-top: 1px solid #cbd5e1; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: #475569;">
             <span style="font-weight: bold;">Keterangan Sorotan Peringatan:</span>
-            <span><span style="display:inline-block; width:9px; height:9px; background:#fef3c7; border:1px solid #fde68a; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Kuning: Peringatan (Telat ≥3x / Alpa ≥3x)</span>
-            <span><span style="display:inline-block; width:9px; height:9px; background:#ffedd5; border:1px solid #fed7aa; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Orange: Pelanggaran Sedang (≥5x)</span>
-            <span><span style="display:inline-block; width:9px; height:9px; background:#fee2e2; border:1px solid #fca5a5; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Merah: Pelanggaran Berat (≥7x)</span>
-            <span><span style="display:inline-block; width:9px; height:9px; background:#9f1239; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Merah Gelap: Pelanggaran SP (≥10x)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; background:#fef08a; border:1px solid #eab308; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Kuning: Peringatan (Telat ≥3x / Alpa ≥3x)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; background:#fdba74; border:1px solid #f97316; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Orange: Pelanggaran Sedang (≥5x)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; background:#f87171; border:1px solid #ef4444; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Merah: Pelanggaran Berat (≥7x)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; background:#881337; border-radius:2px; vertical-align:middle; margin-right:3px;"></span> Merah Gelap: Pelanggaran SP (≥10x)</span>
           </div>
 
           <div class="sig-section">
