@@ -558,28 +558,28 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
       <div className="flex flex-col border-b border-slate-200/80 bg-slate-50/40">
         {/* Quick Filter Status Pills Row */}
         <div className="p-2 sm:p-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 w-full">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 py-0.5 w-full">
             {[
-              { id: "all", label: "Semua Record", shortLabel: "Semua", count: statusCounts.all, activeBg: "bg-[var(--ui-primary-btn,var(--ui-primary))] text-white border-[var(--ui-primary-btn,var(--ui-primary))] shadow-2xs" },
-              { id: "pending", label: "Menunggu Persetujuan", shortLabel: "Pending", count: statusCounts.pending, activeBg: "bg-amber-500 text-white border-amber-500 shadow-2xs" },
-              { id: "Sakit", label: "Sakit", shortLabel: "Sakit", count: statusCounts.Sakit, activeBg: "bg-amber-500 text-white border-amber-500 shadow-2xs" },
-              { id: "Izin", label: "Izin", shortLabel: "Izin", count: statusCounts.Izin, activeBg: "bg-[var(--ui-primary)] text-white border-indigo-600 shadow-2xs" },
-              { id: "Alpa", label: "Alpa", shortLabel: "Alpa", count: statusCounts.Alpa, activeBg: "bg-rose-600 text-white border-rose-600 shadow-2xs" },
-              { id: "Terlambat", label: "Dispensasi", shortLabel: "Dispensasi", count: statusCounts.Terlambat, activeBg: "bg-orange-500 text-white border-orange-500 shadow-2xs" },
+              { id: "all", label: "Semua Record", shortLabel: "Semua", count: statusCounts.all, activeBg: "bg-[var(--ui-primary-btn,var(--ui-primary))] text-white border-[var(--ui-primary-btn,var(--ui-primary))]" },
+              { id: "pending", label: "Menunggu Persetujuan", shortLabel: "Pending", count: statusCounts.pending, activeBg: "bg-amber-500 text-white border-amber-500" },
+              { id: "Sakit", label: "Sakit", shortLabel: "Sakit", count: statusCounts.Sakit, activeBg: "bg-amber-500 text-white border-amber-500" },
+              { id: "Izin", label: "Izin", shortLabel: "Izin", count: statusCounts.Izin, activeBg: "bg-[var(--ui-primary)] text-white border-[var(--ui-primary)]" },
+              { id: "Alpa", label: "Alpa", shortLabel: "Alpa", count: statusCounts.Alpa, activeBg: "bg-rose-600 text-white border-rose-600" },
+              { id: "Terlambat", label: "Dispensasi", shortLabel: "Dispensasi", count: statusCounts.Terlambat, activeBg: "bg-orange-500 text-white border-orange-500" },
             ].map(tab => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setFilterStatus(tab.id)}
-                className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer border flex items-center gap-1.5 shrink-0 active:scale-95 ${
+                className={`px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-[var(--ui-radius-control)] text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer border flex items-center justify-center sm:justify-start gap-1.5 shrink-0 active:scale-95 ${
                   filterStatus === tab.id
                     ? `${tab.activeBg} font-black`
                     : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100/80"
                 }`}
               >
-                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="sm:hidden truncate">{tab.shortLabel}</span>
                 <span className="hidden sm:inline">{tab.label}</span>
-                <span className={`text-[9.5px] font-black px-1.5 py-0.2 rounded-full ${
+                <span className={`text-[9.5px] font-black px-1.5 py-0.2 rounded-[var(--ui-radius-small)] ${
                   filterStatus === tab.id ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                 }`}>
                   {tab.count}

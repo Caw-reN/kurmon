@@ -2049,7 +2049,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       ) : (
         <>
           {/* Sticky Top Section on Mobile (KPI + Validasi + Search/Filter + Matriks Header) */}
-          <div className="sticky -top-4 z-30 bg-[var(--ui-bg,#f8fafc)] pt-4 -mt-4 -mx-4 px-4 pb-2 flex flex-col gap-2 md:static md:p-0 md:m-0 md:bg-transparent md:gap-4">
+          <div className="sticky -top-1.5 z-30 bg-[var(--ui-bg,#f8fafc)] pt-1.5 -mt-1.5 -mx-4 px-4 pb-2 flex flex-col gap-2 md:static md:p-0 md:m-0 md:bg-transparent md:gap-4">
           {/* Daily Attendance KPI Summary Cards (Ramping & 3 Kolom Sejajar) */}
           {isCurrentMonthYear && data.length > 0 && (!isHolidayOrWeekendToday || presentStudentsToday.length > 0) && (
             <div className="grid grid-cols-3 gap-1.5 sm:gap-4 shrink-0">

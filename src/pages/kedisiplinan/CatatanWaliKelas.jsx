@@ -1014,10 +1014,10 @@ export default function CatatanWaliKelas({
         onBack={onBack}
       />
 
-      {/* === TOP KPI & PEMETAAN OVERVIEW CARDS (Compact Swipeable on Mobile) === */}
-      <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-0.5 shrink-0">
+      {/* === TOP KPI & PEMETAAN OVERVIEW CARDS (2x2+1 Grid on Mobile, 5-Col on Desktop) === */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 shrink-0">
         {/* Card 1: Total Siswa Binaan */}
-        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-2.5 shrink-0 min-w-[130px] sm:min-w-0">
+        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
             <Users size={16} strokeWidth={2.2} />
           </div>
@@ -1031,7 +1031,7 @@ export default function CatatanWaliKelas({
         </div>
 
         {/* Card 2: Siswa Terbina (Ada Catatan) */}
-        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-2.5 shrink-0 min-w-[130px] sm:min-w-0">
+        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
             <UserCheck size={16} strokeWidth={2.2} />
           </div>
@@ -1045,7 +1045,7 @@ export default function CatatanWaliKelas({
         </div>
 
         {/* Card 3: Siswa Belum Ada Catatan */}
-        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-2.5 shrink-0 min-w-[130px] sm:min-w-0">
+        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
             <UserX size={16} strokeWidth={2.2} />
           </div>
@@ -1059,7 +1059,7 @@ export default function CatatanWaliKelas({
         </div>
 
         {/* Card 4: Siswa Berpoin / Perlu Perhatian */}
-        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-2.5 shrink-0 min-w-[130px] sm:min-w-0">
+        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
             <ShieldAlert size={16} strokeWidth={2.2} />
           </div>
@@ -1073,7 +1073,7 @@ export default function CatatanWaliKelas({
         </div>
 
         {/* Card 5: Total Catatan Terbit */}
-        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-2.5 shrink-0 min-w-[130px] sm:min-w-0 col-span-2 sm:col-span-2 lg:col-span-1">
+        <div className="ui-card p-2.5 sm:p-3.5 bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-2.5 min-w-0 col-span-2 lg:col-span-1">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
             <MessageSquare size={16} strokeWidth={2.2} />
           </div>
