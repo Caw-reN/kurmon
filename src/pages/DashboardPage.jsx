@@ -235,6 +235,9 @@ function TeachingScheduleCard({
     }
   }
 
+  const [showAllTabs, setShowAllTabs] = React.useState(false);
+  const visibleClasses = (!showAllTabs && todayClasses.length > 2) ? todayClasses.slice(0, 2) : todayClasses;
+
   return (
     <div className="flex flex-col gap-2 text-left">
       {/* Main Integrated Card (All-in-One Box) */}
@@ -277,23 +280,34 @@ function TeachingScheduleCard({
         <div className="ui-card rounded-[var(--ui-radius-card)] p-3.5 sm:p-4 bg-white border border-slate-200/80 flex flex-col gap-3 transition-all">
           {/* Card Header Inside 1 Box */}
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-slate-800 tracking-tight">Jadwal Mengajar Hari Ini</h3>
+            <h3 className="text-sm font-black text-slate-800 tracking-tight truncate">Jadwal Mengajar Hari Ini</h3>
             {todayClasses.length > 0 && (
-              <span
-                className="px-2.5 py-0.5 rounded-[var(--ui-radius-small)] text-[10.5px] font-extrabold border border-slate-200/60 shrink-0"
-                style={{
-                  backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
-                  color: "var(--ui-primary, #16a34a)"
-                }}
-              >
-                {todayClasses.length} Sesi
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span
+                  className="px-2.5 py-0.5 rounded-[var(--ui-radius-small)] text-[10.5px] font-extrabold border border-slate-200/60"
+                  style={{
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+                    color: "var(--ui-primary, #16a34a)"
+                  }}
+                >
+                  {todayClasses.length} Sesi
+                </span>
+                {todayClasses.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTabs(prev => !prev)}
+                    className="px-2.5 py-0.5 rounded-[var(--ui-radius-small)] text-[10.5px] font-extrabold bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200/80 cursor-pointer transition-colors"
+                  >
+                    {showAllTabs ? 'Ringkas' : 'Lihat Semua'}
+                  </button>
+                )}
+              </div>
             )}
           </div>
-          {/* Integrated Segmented Class Switcher Tabs (Inside Card Header) */}
+          {/* Integrated Segmented Class Switcher Tabs (1 Row Default + Expandable) */}
           {todayClasses.length > 1 && (
-            <div className={`bg-slate-100/90 p-1 rounded-[var(--ui-radius-control)] grid gap-1 ${todayClasses.length <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
-              {todayClasses.map((cItem, cIdx) => {
+            <div className={`bg-slate-100/90 p-1 rounded-[var(--ui-radius-control)] grid gap-1 ${(!showAllTabs || todayClasses.length <= 2) ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
+              {visibleClasses.map((cItem, cIdx) => {
                 const isSelected = selectedTodayClassIdx === cIdx;
                 let itemOngoing = false;
                 if (cItem.timeLabel && cItem.timeLabel.includes('-')) {
