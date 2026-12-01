@@ -92,17 +92,17 @@ export default function Login({
     }
   };
 
-  const inputClass = "w-full border border-[var(--ui-border-soft)] bg-white py-2.5 px-3.5 text-base font-semibold text-slate-900 placeholder:text-slate-400 transition-all focus:outline-none focus:border-[var(--ui-primary)] focus:shadow-[var(--ui-focus-ring)] hover:border-slate-300 shadow-[var(--ui-shadow-control)]";
+  const inputClass = "w-full border border-[var(--ui-border-soft,#e5e5e5)] bg-[var(--ui-surface-muted,#f7f7f7)] py-2.5 px-3.5 text-sm font-medium text-[var(--ui-text,#4b4b4b)] placeholder:text-[#afafaf] transition-colors focus:outline-none focus:bg-white focus:border-[var(--ui-primary,#58cc02)] hover:border-[#d4d4d4] rounded-lg";
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col justify-center items-center p-5 sm:p-8 relative bg-white font-sans overflow-hidden"
+      className="min-h-screen w-full flex flex-col justify-center items-center p-5 sm:p-8 relative bg-white text-[#4b4b4b] font-sans overflow-hidden"
       style={uiTheme}
     >
-      <div className="w-full max-w-[340px] flex flex-col relative z-10">
+      <div className="w-full max-w-[380px] bg-white rounded-xl p-6 sm:p-8 flex flex-col relative z-10">
 
         {/* Logo */}
-        <div className="flex justify-center mb-6">
+        <div className="flex justify-center mb-5">
           <img 
             src={resolvedLogoUrl} 
             alt={effectiveAppSettings?.appName || "Logo Sekolah"} 
@@ -111,19 +111,19 @@ export default function Login({
                 e.currentTarget.src = "/logo-kg2.png";
               }
             }}
-            className="w-[76px] h-[76px] object-contain drop-shadow-sm transition-transform duration-300 hover:scale-105"
+            className="w-[68px] h-[68px] object-contain"
           />
         </div>
 
           {/* Title */}
-          <div className="text-center mb-8">
-            <h1 className="text-[24px] font-black text-slate-900 mb-1.5 tracking-tight">
+          <div className="text-center mb-7">
+            <h1 className="text-2xl font-bold text-[#4b4b4b] mb-1.5 tracking-tight">
               {viewMode === "forgot" ? "Lupa Kata Sandi" : "Masuk ke Akun"}
             </h1>
-            <p className="text-[13px] text-slate-500 font-medium">
+            <p className="text-sm text-[#777777] font-medium">
               {viewMode === "forgot"
                 ? "Minta reset kata sandi ke Administrator"
-                : <span>Portal akademik <span className="text-[var(--ui-primary)] font-bold">{effectiveAppSettings.appName || "KG2 School"}</span></span>
+                : <span>Portal akademik <span className="text-[var(--ui-primary,#58cc02)] font-bold">{effectiveAppSettings.appName || "KG2 School"}</span></span>
               }
             </p>
           </div>
@@ -318,23 +318,23 @@ export default function Login({
                   <button
                     type="button"
                     onClick={() => setViewMode("forgot")}
-                    className="text-[12px] font-bold text-[var(--ui-primary)] hover:underline cursor-pointer border-none bg-transparent p-0"
+                    className="text-xs font-bold text-[var(--ui-primary,#58cc02)] hover:underline cursor-pointer border-none bg-transparent p-0"
                   >
                     Lupa Sandi?
                   </button>
                 </div>
 
                 {/* Divider */}
-                <div className="relative flex items-center py-0.5 opacity-60">
-                  <div className="flex-grow border-t border-slate-200" />
-                  <span className="flex-shrink-0 mx-3 text-slate-400 text-[9px] font-black uppercase tracking-widest">Atau</span>
-                  <div className="flex-grow border-t border-slate-200" />
+                <div className="relative flex items-center py-0.5">
+                  <div className="flex-grow border-t-2 border-[#e5e5e5]" />
+                  <span className="flex-shrink-0 mx-3 text-[#afafaf] text-[10px] font-bold uppercase tracking-widest">Atau</span>
+                  <div className="flex-grow border-t-2 border-[#e5e5e5]" />
                 </div>
 
                 <Button
                   type="submit"
                   disabled={isLoggingIn}
-                  className="w-full flex items-center justify-center gap-2 h-11 text-[13px] font-bold shadow-lg shadow-[var(--ui-primary)]/20"
+                  className="w-full flex items-center justify-center gap-2 h-12 text-sm font-bold"
                 >
                   {isLoggingIn ? (
                     <span className="flex items-center gap-2">
@@ -353,8 +353,8 @@ export default function Login({
           )}
 
           {/* Footer links */}
-          <div className="mt-8 text-center text-[11px] font-medium text-slate-400 space-y-1.5">
-            <Link to="/" className="block text-slate-500 hover:text-[var(--ui-primary)] transition-colors font-semibold">
+          <div className="mt-7 text-center text-xs font-medium text-[#777777] space-y-1.5">
+            <Link to="/" className="block text-[var(--ui-primary,#58cc02)] hover:underline font-bold">
               ← Kembali ke Beranda
             </Link>
             <p>

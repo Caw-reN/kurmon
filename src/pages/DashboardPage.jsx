@@ -34,7 +34,7 @@ import {
   Edit3,
   UserCheck,
   Search,
-  Loader2, MessageSquare, ChevronLeft, ChevronRight, ChevronDown, Megaphone, Bell, BellRing, Sliders, Zap, MoreVertical, Pin, Layers, Tv, LogOut, User
+  Loader2, MessageSquare, ChevronLeft, ChevronRight, ChevronDown, Megaphone, Bell, BellRing, Sliders, Zap, MoreVertical, Pin, Layers, Tv, LogOut, User, Plus
 } from 'lucide-react';
 import { useAppStore } from "../store/useAppStore";
 import { useDataStore } from "../store/useDataStore.js";
@@ -237,30 +237,16 @@ function TeachingScheduleCard({
 
   return (
     <div className="flex flex-col gap-2 text-left">
-      {/* Clean Section Header */}
-      <div className="flex items-center justify-between px-0.5">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-black text-slate-800 tracking-tight">Jadwal Mengajar Hari Ini</h3>
-          {todayClasses.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-100 text-emerald-800">
-              {todayClasses.length} Sesi
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setActiveTab('jurnal_harian')}
-          className="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer bg-transparent border-none p-0 flex items-center gap-1"
-        >
-          <span>Buka Jurnal KBM</span>
-          <ChevronRight size={13} strokeWidth={2.5} />
-        </button>
-      </div>
-
-      {/* Main Integrated Card */}
+      {/* Main Integrated Card (All-in-One Box) */}
       {!selectedClass ? (
         <div className="ui-card rounded-[var(--ui-radius-card)] p-4 sm:p-5 bg-white border border-slate-200/80 text-center flex flex-col items-center justify-center gap-2.5">
-          <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div
+            className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center"
+            style={{
+              backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+              color: "var(--ui-primary, #16a34a)"
+            }}
+          >
             <Calendar size={18} strokeWidth={2.2} />
           </div>
           <div>
@@ -273,7 +259,7 @@ function TeachingScheduleCard({
             <button
               type="button"
               onClick={() => setActiveTab('jurnal_harian')}
-              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all flex items-center gap-1.5"
+              className="px-3.5 py-1.5 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all flex items-center gap-1.5 border-none"
             >
               <FileText size={13} strokeWidth={2.2} />
               <span>Buka Jurnal KBM</span>
@@ -281,7 +267,7 @@ function TeachingScheduleCard({
             <button
               type="button"
               onClick={() => setActiveTab('generate')}
-              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all"
+              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/70 font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all"
             >
               Lihat Jadwal
             </button>
@@ -289,9 +275,24 @@ function TeachingScheduleCard({
         </div>
       ) : (
         <div className="ui-card rounded-[var(--ui-radius-card)] p-3.5 sm:p-4 bg-white border border-slate-200/80 flex flex-col gap-3 transition-all">
+          {/* Card Header Inside 1 Box */}
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-slate-800 tracking-tight">Jadwal Mengajar Hari Ini</h3>
+            {todayClasses.length > 0 && (
+              <span
+                className="px-2.5 py-0.5 rounded-[var(--ui-radius-small)] text-[10.5px] font-extrabold border border-slate-200/60 shrink-0"
+                style={{
+                  backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+                  color: "var(--ui-primary, #16a34a)"
+                }}
+              >
+                {todayClasses.length} Sesi
+              </span>
+            )}
+          </div>
           {/* Integrated Segmented Class Switcher Tabs (Inside Card Header) */}
           {todayClasses.length > 1 && (
-            <div className="bg-slate-100/80 p-1 rounded-[var(--ui-radius-control)] flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="bg-slate-100/90 p-1 rounded-[var(--ui-radius-control)] flex items-center gap-1 overflow-x-auto no-scrollbar">
               {todayClasses.map((cItem, cIdx) => {
                 const isSelected = selectedTodayClassIdx === cIdx;
                 let itemOngoing = false;
@@ -305,16 +306,16 @@ function TeachingScheduleCard({
                     key={cIdx}
                     type="button"
                     onClick={() => setSelectedTodayClassIdx && setSelectedTodayClassIdx(cIdx)}
-                    className={`flex-1 min-w-[120px] py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer truncate ${isSelected
-                      ? 'bg-white text-slate-900 border border-slate-200/80'
-                      : 'text-slate-500 hover:text-slate-700'
+                    className={`flex-1 min-w-[120px] py-1.5 px-2.5 rounded-[var(--ui-radius-small)] text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer truncate border-none ${isSelected
+                      ? 'bg-[var(--ui-primary)] text-white shadow-2xs'
+                      : 'bg-transparent text-slate-500 hover:text-slate-700'
                       }`}
                   >
                     {itemOngoing && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span className={`w-1.5 h-1.5 rounded-full animate-pulse shrink-0 ${isSelected ? 'bg-white' : 'bg-[var(--ui-primary)]'}`} />
                     )}
                     <span className="truncate">{cItem.className}</span>
-                    <span className={`text-[10px] shrink-0 font-medium ${isSelected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                    <span className={`text-[10px] shrink-0 font-semibold ${isSelected ? 'text-white/85' : 'text-slate-400'}`}>
                       ({cItem.jamLabel?.replace('Jam ', '') || cItem.jamLabel})
                     </span>
                   </button>
@@ -323,52 +324,57 @@ function TeachingScheduleCard({
             </div>
           )}
 
-          {/* Time Slot & Status Header */}
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <Clock3 size={14} strokeWidth={2.4} />
-              </div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-extrabold text-slate-800">
-                  {selectedClass.jamLabel}
-                </span>
-                {selectedClass.timeLabel && (
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    • {selectedClass.timeLabel} WIB
+          {/* Theme-Consistent Inner Detail Box */}
+          <div
+            className="rounded-[var(--ui-radius-control)] p-3 border border-slate-200/70 flex flex-col gap-2.5"
+            style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 6%, #ffffff)" }}
+          >
+            {/* Time Slot & Status Header */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div
+                  className="w-7 h-7 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border border-slate-200/60"
+                  style={{
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 14%, #ffffff)",
+                    color: "var(--ui-primary, #16a34a)"
+                  }}
+                >
+                  <Clock3 size={14} strokeWidth={2.4} />
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-extrabold text-slate-800">
+                    {selectedClass.jamLabel}
                   </span>
-                )}
+                  {selectedClass.timeLabel && (
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      • {selectedClass.timeLabel} WIB
+                    </span>
+                  )}
+                </div>
               </div>
+
+              <span className={`px-2.5 py-0.5 rounded-[var(--ui-radius-small)] text-[10px] font-bold tracking-wide flex items-center gap-1.5 shrink-0 border ${isOngoing ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : stLabel === 'Akan Datang' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-white text-slate-600 border-slate-200/80'}`}>
+                {isOngoing && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />}
+                <span>{stLabel}</span>
+              </span>
             </div>
 
-            <span className={`px-2.5 py-1 rounded-full text-[10px] tracking-wide flex items-center gap-1.5 shrink-0 ${stBadgeClass}`}>
-              {isOngoing && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />}
-              <span>{stLabel}</span>
-            </span>
-          </div>
-
-          {/* Subject & Clean Metadata Chips */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between gap-2">
+            {/* Subject & JP */}
+            <div className="flex items-baseline justify-between gap-2 pt-0.5">
               <h4 className="text-base sm:text-lg font-black text-slate-900 leading-snug tracking-tight">
                 {selectedClass.subject}
               </h4>
               {selectedClass.totalHours > 0 && (
-                <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md shrink-0">
+                <span
+                  className="text-xs font-extrabold px-2.5 py-0.5 rounded-[var(--ui-radius-small)] shrink-0 border border-slate-200/60"
+                  style={{
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+                    color: "var(--ui-primary, #16a34a)"
+                  }}
+                >
                   {selectedClass.totalHours} JP
                 </span>
               )}
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap text-xs font-bold text-slate-600">
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/60">
-                <GraduationCap size={13} className="text-indigo-500 shrink-0" strokeWidth={2.2} />
-                <span>Kelas {selectedClass.className}</span>
-              </div>
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/60">
-                <DoorOpen size={13} className="text-amber-500 shrink-0" strokeWidth={2.2} />
-                <span>Ruang {selectedClass.room || 'Kelas'}</span>
-              </div>
             </div>
           </div>
 
@@ -376,11 +382,12 @@ function TeachingScheduleCard({
           <button
             type="button"
             onClick={() => setActiveTab('jurnal_harian')}
-            className="w-full py-2.5 px-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm rounded-xl flex items-center justify-between cursor-pointer transition-all touch-manipulation select-none group"
+            className="w-full py-2.5 px-3.5 hover:opacity-95 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm rounded-[var(--ui-radius-control)] flex items-center justify-between cursor-pointer transition-all touch-manipulation select-none group border-none shadow-2xs"
+            style={{ background: "linear-gradient(135deg, var(--ui-primary-btn, var(--ui-primary, #16a34a)) 0%, color-mix(in srgb, var(--ui-primary-btn, var(--ui-primary, #16a34a)) 78%, #000000) 100%)" }}
           >
             <div className="flex items-center gap-2">
               <FileText size={15} strokeWidth={2.2} className="text-white shrink-0" />
-              <span>Isi Jurnal & Absen Kelas {selectedClass.className}</span>
+              <span>Isi Jurnal &amp; Absen Kelas {selectedClass.className}</span>
             </div>
             <ChevronRight size={15} strokeWidth={2.5} className="text-white/80 group-hover:translate-x-0.5 transition-transform shrink-0" />
           </button>
@@ -1006,9 +1013,9 @@ export default function DashboardPage({
   // ===================== GURU VIEW (early return) =====================
   if (isTeacher) {
     return (
-      <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-2.5 sm:gap-3.5 animate-in fade-in duration-300 pb-28 sm:pb-8">
-        {/* ======= MOBILE APP HERO GREETING CARD ======= */}
-        <div className="ui-card sm:hidden flex items-center justify-between gap-3 p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-4 animate-in fade-in duration-300 pb-6 sm:pb-8">
+        {/* ======= MOBILE APP HERO GREETING HEADER (REFERENCE STYLE) ======= */}
+        <div className="sm:hidden flex items-center justify-between gap-3 pt-1.5 pb-1 relative z-20">
           <div className="relative flex-1 min-w-0">
             <button
               type="button"
@@ -1018,24 +1025,18 @@ export default function DashboardPage({
             >
               <div className="relative shrink-0">
                 <div
-                  className="w-11 h-11 rounded-full text-white font-black text-xs flex items-center justify-center border-2 border-white group-active:scale-95 transition-transform"
+                  className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-black text-xs flex items-center justify-center border border-white/60 group-active:scale-95 transition-transform"
                   style={{ backgroundColor: "var(--ui-primary, #064e3b)" }}
                 >
                   {getInitials(currentUser?.name || currentUser?.username)}
                 </div>
-                <span
-                  className="w-3 h-3 rounded-full border-2 border-white absolute bottom-0 right-0 bg-emerald-500"
-                />
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-white absolute -bottom-0.5 -right-0.5 bg-emerald-500" />
               </div>
               <div className="flex flex-col min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Selamat Bertugas</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                </div>
-                <h1 className="text-xs sm:text-sm font-black text-slate-800 tracking-tight leading-snug truncate group-hover:text-[var(--ui-primary)] transition-colors">
-                  {currentUser?.name || currentUser?.username || 'Bapak/Ibu Guru'}
+                <h1 className="text-sm font-black text-slate-800 tracking-tight leading-snug truncate group-hover:text-[var(--ui-primary)] transition-colors">
+                  Hai, {currentUser?.name || currentUser?.username || 'Bapak/Ibu Guru'}
                 </h1>
-                <span className="text-[9.5px] text-slate-400 font-medium truncate mt-0.5">
+                <span className="text-[11px] text-slate-400 font-semibold truncate">
                   {userRolesDisplay}
                 </span>
               </div>
@@ -1044,7 +1045,7 @@ export default function DashboardPage({
             {/* ======= TOP-LEFT DROPDOWN PROFILE POPOVER ======= */}
             {showMobileProfileModal && (
               <div
-                className="absolute left-0 top-14 w-[calc(100vw-32px)] max-w-[320px] bg-white border border-slate-200/80 rounded-2xl shadow-xl p-4 z-[999999] flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-200 text-left"
+                className="absolute left-0 top-14 w-[calc(100vw-32px)] max-w-[320px] bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] shadow-xl p-4 z-[999999] flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-200 text-left"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2 shrink-0">
@@ -1058,7 +1059,7 @@ export default function DashboardPage({
                   </button>
                 </div>
 
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/70 flex items-center gap-3">
+                <div className="bg-slate-50 rounded-[var(--ui-radius-control)] p-3 border border-slate-200/70 flex items-center gap-3">
                   <div
                     className="w-11 h-11 rounded-full text-white font-black text-xs flex items-center justify-center border-2 border-white shrink-0"
                     style={{ background: "var(--ui-primary)" }}
@@ -1114,7 +1115,7 @@ export default function DashboardPage({
                     }}
                     className="w-full py-2.5 px-3 rounded-[var(--ui-radius-control)] bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer border border-[var(--ui-border-soft)] active:scale-98"
                   >
-                    <User size={14} strokeWidth={2.2} /> Edit Profil & Kata Sandi
+                    <User size={14} strokeWidth={2.2} /> Edit Profil &amp; Kata Sandi
                   </button>
 
                   <button
@@ -1132,33 +1133,135 @@ export default function DashboardPage({
             )}
           </div>
 
-          <div className="shrink-0 flex items-center gap-1.5">
-            <span className="text-[10px] font-extrabold text-slate-600 bg-slate-100/90 border border-[var(--ui-border-soft)] px-2.5 py-1.5 rounded-[var(--ui-radius-control)]">
-              {todayShort}
-            </span>
+          <div className="shrink-0 flex items-center">
+            <button
+              type="button"
+              onClick={() => setShowMobileNotif(true)}
+              className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
+              title="Notifikasi"
+            >
+              <Bell size={16} strokeWidth={2.1} />
+              {todayClasses && todayClasses.length > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white absolute -top-1 -right-1">
+                  {todayClasses.length}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
         {/* ======= MOBILE REFERENCE DASHBOARD LAYOUT (< sm) ======= */}
         <div className="sm:hidden flex flex-col gap-4 text-left mb-2">
 
-          {/* 1. KARTU INFORMASI (DIATAS JADWAL MENGAJAR - TANPA HEADER TEKS) */}
-          <div className="flex flex-col gap-2 text-left">
-            {dashboardMessages && dashboardMessages.length > 2 && (
-              <div className="flex items-center justify-end px-0.5">
-                <button
-                  type="button"
-                  onClick={handleLihatSemuaPengumuman}
-                  className="text-xs font-bold text-[var(--ui-primary)] hover:underline cursor-pointer bg-transparent border-none p-0 touch-manipulation"
-                >
-                  Lihat Semua
-                </button>
-              </div>
-            )}
+          {/* 1. HERO BANNER PROMO / PENGUMUMAN (COLORFUL GRADIENT + CONSISTENT RADIUS) */}
+          <div
+            role="button"
+            tabIndex="0"
+            onClick={() => {
+              if (dashboardMessages && dashboardMessages.length > 0) {
+                setActiveAnnouncementDetail(dashboardMessages[0]);
+              } else {
+                setActiveTab('absensiguru');
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                if (dashboardMessages && dashboardMessages.length > 0) {
+                  setActiveAnnouncementDetail(dashboardMessages[0]);
+                } else {
+                  setActiveTab('absensiguru');
+                }
+              }
+            }}
+            className="relative overflow-hidden rounded-[var(--ui-radius-card)] p-4 text-white cursor-pointer active:scale-[0.99] transition-transform"
+            style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+          >
+            <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/15 pointer-events-none" />
+            <div className="absolute right-8 -bottom-10 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              {(() => {
+                const st = String(myAttendanceInfo?.status || '').toLowerCase();
+                let mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
+                let headline = 'Jangan Lupa Absen!';
+                if (dashboardMessages && dashboardMessages.length > 0) {
+                  mascotSrc = '/maskot/11-Pose-sosial/kara-pengumuman.svg';
+                  headline = dashboardMessages[0].title;
+                } else if (myAttendanceInfo?.isAttended) {
+                  if (st.includes('terlambat') || st.includes('telat')) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-kaget.svg';
+                    headline = 'Jangan Terlambat Lagi!';
+                  } else if (st.includes('izin') || st.includes('sakit')) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-sedih.svg';
+                    headline = 'Semoga Lekas Membaik!';
+                  } else {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
+                    const hr = new Date().getHours();
+                    headline = hr < 11 ? 'Semangat Mengajar!' : hr < 15 ? 'Terus Menginspirasi!' : 'Tetap Semangat!';
+                  }
+                } else {
+                  const hr = new Date().getHours();
+                  if (hr >= 15) {
+                    mascotSrc = '/maskot/05-Ekspresi/kara-mengantuk.svg';
+                    headline = 'Belum Ada Data Absen';
+                  }
+                }
+                return (
+                  <>
+                    <div className="min-w-0 flex-1 flex flex-col gap-2">
+                      {dashboardMessages && dashboardMessages.length > 0 && (
+                        <span className="inline-flex self-start items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur-xs">
+                          Informasi Sekolah
+                        </span>
+                      )}
+                      <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight truncate">
+                        {headline}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] text-[10.5px] font-bold bg-white/20 text-white backdrop-blur-xs border border-white/20">
+                          <Clock3 size={11} className="shrink-0" />
+                          <span>
+                            {myAttendanceInfo.isAttended
+                              ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
+                              : 'Belum Absen'}
+                          </span>
+                        </span>
+                        <span className="px-2 py-1 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[10px] font-bold backdrop-blur-xs">
+                          {todayShort}
+                        </span>
+                      </div>
+                    </div>
+                    <img
+                      src={mascotSrc}
+                      alt="Maskot Kara"
+                      className="w-24 h-24 -my-3 -mr-1 object-contain shrink-0 select-none pointer-events-none transition-transform duration-300"
+                      onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
+                    />
+                  </>
+                );
+              })()}
+            </div>
+          </div>
 
+          {/* 2. JADWAL MENGAJAR HARI INI (1 BOX ISI JURNAL - SEPERTI SEBELUMNYA) */}
+          <TeachingScheduleCard
+            todayClasses={todayClasses}
+            selectedClass={selectedClass}
+            selectedTodayClassIdx={selectedTodayClassIdx}
+            setSelectedTodayClassIdx={setSelectedTodayClassIdx}
+            setActiveTab={setActiveTab}
+          />
+
+          {/* 3. KARTU INFORMASI / PENGUMUMAN */}
+          <div className="flex flex-col gap-2 text-left">
             {(!dashboardMessages || dashboardMessages.length === 0) ? (
               <div className="ui-card bg-white p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-slate-100 border border-slate-200/60 flex items-center justify-center text-slate-400 shrink-0">
+                <div
+                  className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 10%, #ffffff)",
+                    color: "var(--ui-primary, #16a34a)"
+                  }}
+                >
                   <Megaphone size={18} strokeWidth={2.2} />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -1173,15 +1276,27 @@ export default function DashboardPage({
                   role="button"
                   tabIndex="0"
                   onClick={() => setActiveAnnouncementDetail(msg)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveAnnouncementDetail(msg) }}
-                  className="ui-card bg-white p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-3 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition-all touch-manipulation relative z-10"
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveAnnouncementDetail(msg); }}
+                  className="ui-card bg-white p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-3 cursor-pointer hover:bg-slate-50 active:scale-[0.98] transition-all touch-manipulation"
                 >
-                  <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shrink-0">
+                  <div
+                    className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+                      color: "var(--ui-primary, #16a34a)"
+                    }}
+                  >
                     <Megaphone size={18} strokeWidth={2.2} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <span className="bg-rose-100 text-rose-700 text-[8.5px] font-black px-1.5 py-0.2 rounded uppercase">
+                      <span
+                        className="text-[8.5px] font-black px-1.5 py-0.2 rounded-[var(--ui-radius-small)] uppercase"
+                        style={{
+                          backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 15%, #ffffff)",
+                          color: "var(--ui-primary, #16a34a)"
+                        }}
+                      >
                         {msg.priority === 'high' ? 'PENTING' : 'INFO'}
                       </span>
                       <span className="text-[10px] text-slate-400 font-semibold">{msg.date || 'Hari ini'}</span>
@@ -1194,112 +1309,99 @@ export default function DashboardPage({
             )}
           </div>
 
-          {/* 2. JADWAL ANDA SEKARANG / STATUS KBM */}
-          <TeachingScheduleCard
-            todayClasses={todayClasses}
-            selectedClass={selectedClass}
-            selectedTodayClassIdx={selectedTodayClassIdx}
-            setSelectedTodayClassIdx={setSelectedTodayClassIdx}
-            setActiveTab={setActiveTab}
-          />
-
-          {/* 3. PINTASAN CEPAT (DYNAMIC SHORTCUTS) */}
-          <div className="flex flex-col gap-2 text-left">
-            <h3 className="text-sm font-black text-slate-800 tracking-tight px-0.5">Pintasan Cepat</h3>
-            <div className="grid grid-cols-4 sm:grid-cols-4 gap-2">
-              {teacherShortcuts.map((shortcut, idx) => {
-                const pastelBgs = [
-                  "bg-indigo-50 text-indigo-600 border-indigo-100",
-                  "bg-amber-50 text-amber-600 border-amber-100",
-                  "bg-rose-50 text-rose-600 border-rose-100",
-                  "bg-purple-50 text-purple-600 border-purple-100",
-                  "bg-teal-50 text-teal-600 border-teal-100",
-                  "bg-emerald-50 text-emerald-600 border-emerald-100",
-                  "bg-cyan-50 text-cyan-600 border-cyan-100",
-                  "bg-indigo-50 text-indigo-600 border-indigo-100"
-                ];
-                const bg = pastelBgs[idx % pastelBgs.length];
-                return (
+          {/* 3. WHITE CARD: PINTASAN CEPAT (1 BOX - 4 KOLOM) */}
+          {teacherShortcuts.length > 0 && (
+            <div className="ui-card bg-white p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/80">
+              <div className="grid grid-cols-4 gap-x-2 gap-y-3">
+                {teacherShortcuts.slice(0, 12).map((shortcut, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => setActiveTab(shortcut.tab)}
-                    className="flex flex-col items-center gap-1 group cursor-pointer border-none bg-transparent p-0 focus:outline-none touch-manipulation active:scale-90 transition-transform select-none relative z-10"
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer border-none bg-transparent p-1 focus:outline-none touch-manipulation active:scale-90 transition-transform select-none"
                   >
-                    <div className={`w-10 h-10 rounded-[var(--ui-radius-control)] ${bg} border flex items-center justify-center transition-all pointer-events-none`}>
-                      <img src={shortcut.icon} className="w-5 h-5 object-contain pointer-events-none" alt="" />
+                    <div
+                      className="w-11 h-11 rounded-[var(--ui-radius-control)] border border-slate-200/70 flex items-center justify-center transition-all"
+                      style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 8%, #ffffff)" }}
+                    >
+                      <img src={shortcut.icon} className="w-5 h-5 object-contain" alt="" />
                     </div>
-                    <span className="text-[9.5px] font-bold text-slate-700 text-center leading-tight line-clamp-2 px-0.5 pointer-events-none">
+                    <span className="text-[10px] font-bold text-slate-700 text-center leading-tight line-clamp-2">
                       {shortcut.label}
                     </span>
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
-
-          {/* 4. RINGKASAN STATISTIK (DYNAMIC STAT CARDS) */}
-          <div className="flex flex-col gap-2 text-left">
-            <h3 className="text-sm font-black text-slate-800 tracking-tight px-0.5">Ringkasan Statistik</h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {teacherStatCards.map((stat, idx) => {
-                const pastelBgs = [
-                  "bg-cyan-50 text-cyan-600 border-cyan-100",
-                  "bg-amber-50 text-amber-600 border-amber-100",
-                  "bg-indigo-50 text-indigo-600 border-indigo-100",
-                  "bg-emerald-50 text-emerald-600 border-emerald-100"
-                ];
-                const bg = pastelBgs[idx % pastelBgs.length];
-                return (
-                  <div key={idx} className="ui-card bg-white p-3 rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-3 active:scale-[0.98] transition-transform">
-                    <div className={`w-10 h-10 rounded-[var(--ui-radius-control)] ${bg} border flex items-center justify-center shrink-0`}>
-                      <img src={stat.icon} className="w-6 h-6 object-contain" alt="" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="text-base font-black text-slate-800 leading-none">{stat.value}</h4>
-                      <p className="text-[9.5px] font-black text-slate-400 uppercase tracking-wider mt-1 truncate">{stat.label}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
         </div>
 
-        {/* ======= MINIMALIST DESKTOP HERO BANNER (GURU) ======= */}
-        <div className="hidden sm:flex items-center justify-between gap-4 py-3 px-4 bg-white border border-slate-200/80 rounded-xl mb-1 shadow-2xs">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
-            <div className="w-12 h-12 shrink-0 flex items-center justify-center select-none drop-shadow-2xs">
-              <img 
-                src="/maskot/kara-gana/kara-bust.svg" 
-                alt="Kara Menyapa" 
-                className="w-full h-full object-contain hover:scale-110 transition-transform"
-                onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
-              />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-                Selamat Datang, <span className="text-primary font-black">{currentUser?.name || teacherData.name || currentUser?.username}</span>!
-              </h1>
-            </div>
-            <div className="flex items-center gap-2.5 shrink-0 sm:ml-auto">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-full">
-                <LayoutGrid size={12} strokeWidth={2.4} /> Guru / Pengajar
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                <Calendar size={13} strokeWidth={2} className="text-slate-400" /> {todayShort}
-              </span>
-            </div>
-          </div>
+        {/* ======= COLORFUL & CLEAN DESKTOP HERO BANNER (GURU) ======= */}
+        <div
+          className="hidden sm:flex relative overflow-hidden items-center justify-between gap-4 py-4 px-5 text-white rounded-[var(--ui-radius-card,12px)] mb-1"
+          style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+        >
+          <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/15 pointer-events-none" />
+          <div className="absolute right-20 -bottom-12 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
 
-          <div className="flex items-center shrink-0">
+          {(() => {
+            const st = String(myAttendanceInfo?.status || '').toLowerCase();
+            let mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
+            if (dashboardMessages && dashboardMessages.length > 0) {
+              mascotSrc = '/maskot/11-Pose-sosial/kara-pengumuman.svg';
+            } else if (myAttendanceInfo?.isAttended) {
+              if (st.includes('terlambat') || st.includes('telat')) {
+                mascotSrc = '/maskot/05-Ekspresi/kara-kaget.svg';
+              } else if (st.includes('izin') || st.includes('sakit')) {
+                mascotSrc = '/maskot/05-Ekspresi/kara-sedih.svg';
+              } else {
+                mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
+              }
+            } else if (new Date().getHours() >= 15) {
+              mascotSrc = '/maskot/05-Ekspresi/kara-mengantuk.svg';
+            }
+            return (
+              <div className="relative z-10 flex items-center gap-4 min-w-0 flex-1">
+                <div className="w-16 h-16 -my-2 shrink-0 flex items-center justify-center select-none">
+                  <img
+                    src={mascotSrc}
+                    alt="Kara Menyapa"
+                    className="w-full h-full object-contain hover:scale-110 transition-transform"
+                    onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-lg font-black text-white tracking-tight truncate">
+                    Selamat Datang, {currentUser?.name || teacherData.name || currentUser?.username}!
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/20 text-white border border-white/25 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] backdrop-blur-xs">
+                      <Clock3 size={12} strokeWidth={2.4} />
+                      {myAttendanceInfo.isAttended
+                        ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
+                        : 'Belum Absen'}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/15 text-white border border-white/20 px-2.5 py-0.5 rounded-[var(--ui-radius-small)]">
+                      <LayoutGrid size={12} strokeWidth={2.4} /> Guru / Pengajar
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-black/20 text-white px-2.5 py-0.5 rounded-[var(--ui-radius-small)]">
+                      <Calendar size={12} strokeWidth={2} /> {todayShort}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="relative z-10 flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setShowPanduan(true)}
               title="Panduan Guru"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ui-radius-control)] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition-all cursor-pointer active:scale-95 backdrop-blur-xs"
             >
-              <HelpCircle size={14} strokeWidth={2.2} className="text-slate-500" />
+              <HelpCircle size={14} strokeWidth={2.2} />
               <span>Panduan</span>
             </button>
           </div>
@@ -1648,32 +1750,33 @@ export default function DashboardPage({
           <SharedDashboardLogs onLogsFetched={setDashLogs} />
         </div>
 
-        {/* Mobile Notification Modal (Desktop Style) */}
+        {/* Mobile Notification Popover (Non-Modal Dropdown) */}
         {showMobileNotif && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-            <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] w-full max-w-sm max-h-[85vh] flex flex-col animate-in zoom-in-95 duration-300 overflow-hidden">
+          <>
+            <div className="fixed inset-0 z-[998] bg-transparent" onClick={() => setShowMobileNotif(false)} />
+            <div className="fixed left-4 right-4 top-16 bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
 
-              {/* Header (Sticky) */}
-              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 backdrop-blur-md px-5 py-4 shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
-                    <Bell size={18} strokeWidth={2.5} />
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
+                    <Bell size={16} strokeWidth={2.5} />
                   </div>
-                  <div className="flex flex-col">
-                    <h3 className="font-extrabold text-sm text-slate-800 tracking-tight leading-none">Notifikasi</h3>
-                    <p className="text-[10px] text-slate-500 font-medium mt-1">Info & Pembaruan Sistem</p>
+                  <div className="flex flex-col text-left">
+                    <h3 className="font-extrabold text-xs text-slate-800 tracking-tight leading-none">Notifikasi</h3>
+                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">Info &amp; Pengingat Hari Ini</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowMobileNotif(false)}
-                  className="w-8 h-8 rounded-full bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
+                  className="w-7 h-7 rounded-full bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
                 >
-                  <X size={16} strokeWidth={2.5} />
+                  <X size={14} strokeWidth={2.5} />
                 </button>
               </div>
 
               {/* Scrollable Content */}
-              <div className="flex flex-col gap-6 p-5 overflow-y-auto custom-scrollbar">
+              <div className="flex flex-col gap-4 p-4 overflow-y-auto custom-scrollbar">
 
                 {/* Realtime Notification Consent Prompt */}
                 <div className="bg-[var(--ui-primary)]/10 border border-[var(--ui-primary)]/20 rounded-[16px] p-4 flex flex-col gap-3 shrink-0 relative overflow-hidden">
@@ -1735,42 +1838,34 @@ export default function DashboardPage({
                   )}
                 </div>
 
-                {/* ANNOUNCEMENTS / MESSAGES */}
+                {/* STATUS KEHADIRAN HARI INI */}
                 <div className="flex flex-col gap-3 shrink-0">
                   <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-4 rounded-full bg-rose-500" />
+                    <div className="w-1.5 h-4 rounded-full bg-[var(--ui-primary)]" />
                     <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
-                      Pengumuman Terbaru
+                      Notifikasi Kehadiran
                     </span>
                   </div>
-                  {!dashboardMessages || dashboardMessages.length === 0 ? (
-                    <div className="text-xs font-bold text-slate-400 py-4 text-center bg-slate-50 rounded-2xl border border-slate-100 border-dashed">
-                      Belum ada pengumuman terbaru.
+                  <div className="flex gap-3 p-3 bg-slate-50/80 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-left">
+                    <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-5 h-5" strokeWidth={2.5} />
                     </div>
-                  ) : (
-                    <div className="flex flex-col gap-2">
-                      {dashboardMessages.slice(0, 3).map((item, idx) => (
-                        <div key={idx} className="flex gap-3 p-3 bg-white border border-slate-200/80 rounded-2xl text-left cursor-pointer hover:bg-slate-50 hover:border-rose-200 transition-all group" onClick={() => { setShowMobileNotif(false); setActiveAnnouncementDetail(item); }}>
-                          <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                            <MessageSquare className="w-5 h-5" strokeWidth={2.5} />
-                          </div>
-                          <div className="flex flex-col min-w-0 justify-center">
-                            <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5 group-hover:text-rose-600 transition-colors">
-                              {item.title}
-                            </span>
-                            <span className="text-[10px] font-medium text-slate-500 truncate">
-                              {item.sender} • {item.date || 'Hari ini'}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="flex flex-col min-w-0 justify-center">
+                      <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5">
+                        {myAttendanceInfo?.status ? `Status Hari Ini: ${myAttendanceInfo.status}` : 'Presensi Hari Ini'}
+                      </span>
+                      <span className="text-[11px] font-medium text-slate-500 truncate">
+                        {myAttendanceInfo?.time
+                          ? `Tercatat hadir pukul ${myAttendanceInfo.time}`
+                          : 'Belum ada data scan presensi hari ini'}
+                      </span>
                     </div>
-                  )}
+                  </div>
                 </div>
 
               </div>
             </div>
-          </div>
+          </>
         )}
 
         {/* Spacer comment */}
@@ -2029,121 +2124,160 @@ export default function DashboardPage({
   }
 
   return (
-    <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-2.5 sm:gap-3.5 animate-in fade-in duration-300 pb-8">
+    <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-3.5 sm:gap-3.5 animate-in fade-in duration-300 pb-6 sm:pb-8">
 
-      {/* ======= MOBILE REFINED GREETING BAR ======= */}
-      <div className="sm:hidden flex items-center justify-between gap-3 pt-1 pb-0.5">
+      {/* ======= MOBILE REFINED GREETING BAR (REFERENCE STYLE) ======= */}
+      <div className="sm:hidden flex items-center justify-between gap-3 pt-1.5 pb-1">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="w-10 h-10 rounded-full text-white font-extrabold text-xs flex items-center justify-center shrink-0"
+            className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-extrabold text-xs flex items-center justify-center shrink-0 border border-white/60"
             style={{ background: "var(--ui-primary)" }}
           >
             {(currentUser?.name || currentUser?.username || 'AD').slice(0, 2).toUpperCase()}
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-[11px] text-slate-500 font-semibold truncate leading-tight">
-              Hai, {currentUser?.name || currentUser?.username || 'Pengguna'}!
-            </span>
-            <h1 className="text-sm font-extrabold text-slate-800 tracking-tight leading-snug truncate">
-              Siap pantau hari ini?
+            <h1 className="text-sm font-black text-slate-800 tracking-tight leading-snug truncate">
+              Hai, {currentUser?.name || currentUser?.username || 'Pengguna'}
             </h1>
+            <span className="text-[11px] text-slate-400 font-semibold truncate leading-tight">
+              {dashboardMode.label || activeRole}
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="bg-primary/10 text-primary border border-primary/20 text-[10.5px] font-bold px-2.5 py-1 rounded-[var(--ui-radius-pill)]">
-            {todayShort}
-          </span>
+        <div className="flex items-center shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowMobileNotif(true)}
+            className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
+            title="Notifikasi"
+          >
+            <Bell size={16} strokeWidth={2.1} />
+            {todayClasses && todayClasses.length > 0 && (
+              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white absolute -top-1 -right-1">
+                {todayClasses.length}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
       {/* ======= MOBILE REFERENCE DASHBOARD LAYOUT (ADMIN/MANAGEMENT) (< sm) ======= */}
-      <div className="sm:hidden flex flex-col gap-3 text-left mb-2">
+      <div className="sm:hidden flex flex-col gap-4 text-left mb-2">
 
-        {/* 1. STATUS PEMANTAAN / HERO CARD (Disembunyikan untuk Waka sesuai request) */}
-        {!isWaka && (
-          <div className="ui-card p-4 relative overflow-hidden flex flex-col gap-3 bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80">
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-pill)] bg-primary/10 text-primary border border-primary/20 text-[10.5px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                <span>Sistem Terpantau Aktif</span>
-              </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-600 border border-slate-200">
-                {activeRole}
+        {/* 1. HERO BANNER CARD (COLORFUL GRADIENT + CONSISTENT UI RADIUS) */}
+        <div
+          role="button"
+          tabIndex="0"
+          onClick={() => {
+            if (dashboardMessages && dashboardMessages.length > 0) {
+              setActiveAnnouncementDetail(dashboardMessages[0]);
+            } else {
+              setActiveTab(dashboardMode.actions?.[0]?.tab || 'generate');
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              if (dashboardMessages && dashboardMessages.length > 0) {
+                setActiveAnnouncementDetail(dashboardMessages[0]);
+              } else {
+                setActiveTab(dashboardMode.actions?.[0]?.tab || 'generate');
+              }
+            }
+          }}
+          className="relative overflow-hidden rounded-[var(--ui-radius-card)] p-4 text-white cursor-pointer active:scale-[0.99] transition-transform"
+          style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+        >
+          <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/15 pointer-events-none" />
+          <div className="absolute right-8 -bottom-10 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white mb-1.5 backdrop-blur-xs">
+                {dashboardMessages && dashboardMessages.length > 0 ? 'Informasi Sekolah' : (activeRole || 'Sistem Sekolah')}
+              </span>
+              <h2 className="text-base font-black tracking-tight leading-snug truncate">
+                {dashboardMessages && dashboardMessages.length > 0 ? dashboardMessages[0].title : (dashboardMode.label || "Kurikulum & KBM Sekolah")}
+              </h2>
+              <p className="text-[11px] font-medium text-white/90 truncate mt-0.5">
+                {dashboardMessages && dashboardMessages.length > 0
+                  ? (dashboardMessages[0].content || dashboardMessages[0].body)
+                  : (dashboardMode.subtitle || `Total ${classes.length} Kelas • ${teachers.length} Guru Terdaftar`)}
+              </p>
+              <span className="inline-block mt-2 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[10px] font-bold backdrop-blur-xs">
+                {todayShort}
               </span>
             </div>
-
-            <div className="flex flex-col gap-0.5">
-              <h2 className="text-base font-extrabold text-slate-800 tracking-tight leading-snug">
-                {dashboardMode.label || "Kurikulum & KBM Sekolah"}
-              </h2>
-              <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                {dashboardMode.subtitle || `Total ${classes.length} Kelas • ${teachers.length} Guru Terdaftar`}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => setActiveTab(dashboardMode.actions?.[0]?.tab || (isWalas ? 'walas_report' : 'absensiguru'))}
-                className="flex-1 py-2 px-3 bg-primary text-white font-bold text-xs rounded-[var(--ui-radius-control)] flex items-center justify-center gap-1.5 cursor-pointer hover:bg-primary-hover active:scale-98 transition-all border-none"
-              >
-                <CheckCircle2 size={14} strokeWidth={2.5} />
-                <span>{dashboardMode.actions?.[0]?.label ? `Buka ${dashboardMode.actions[0].label}` : (isWalas ? "Buka Laporan Walas" : "Presensi Mandiri Guru")}</span>
-              </button>
-            </div>
+            <img
+              src={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/11-Pose-sosial/kara-pengumuman.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
+              alt="Maskot Kara"
+              className="w-24 h-24 -my-3 -mr-1 object-contain shrink-0 select-none pointer-events-none"
+              onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
+            />
           </div>
-        )}
+        </div>
 
-        {/* PENGUMUMAN SEKOLAH (Ringkas & Nyaman) */}
-        {(!dashboardMessages || dashboardMessages.length === 0) ? (
-          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-[var(--ui-radius-card)] bg-slate-50/90 border border-slate-200/80 text-slate-500 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <Megaphone size={13} className="text-slate-400 shrink-0" strokeWidth={2.2} />
-              <span className="text-[11px] font-semibold text-slate-500 truncate">Tidak ada pengumuman baru hari ini</span>
-            </div>
-            <span className="text-[10px] font-bold text-slate-400 shrink-0 uppercase tracking-wider">Info Sekolah</span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2 text-left">
-            <div className="flex items-center justify-between px-0.5">
-              <h3 className="text-sm font-black text-slate-800 tracking-tight flex items-center gap-1.5">
-                <Megaphone size={14} className="text-rose-500 shrink-0" strokeWidth={2.4} />
-                <span>Pemberitahuan & Informasi</span>
-              </h3>
-              <button
-                type="button"
-                onClick={handleLihatSemuaPengumuman}
-                className="text-xs font-bold text-[var(--ui-primary)] hover:underline cursor-pointer bg-transparent border-none p-0 touch-manipulation"
-              >
-                Lihat Semua
-              </button>
-            </div>
-
-            {dashboardMessages.slice(0, 2).map((msg, idx) => (
-              <div
-                key={idx}
-                role="button"
-                tabIndex="0"
-                onClick={() => setActiveAnnouncementDetail(msg)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveAnnouncementDetail(msg) }}
-                className="ui-card bg-white p-3 rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-3 cursor-pointer hover:bg-slate-50 transition-colors relative z-10 active:scale-[0.99]"
-              >
-                <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shrink-0">
-                  <Megaphone size={16} strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="bg-rose-100 text-rose-700 text-[8.5px] font-black px-1.5 py-0.2 rounded uppercase">
-                      {msg.priority === 'high' ? 'PENTING' : 'INFO'}
+        {/* 2. 2-COLUMN SPLIT SUMMARY CARD (COLORFUL + CONSISTENT UI RADIUS) */}
+        {!isWaka && (
+          <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 overflow-hidden">
+            <div className="grid grid-cols-2 divide-x divide-slate-200/80 p-4">
+              <div className="pr-3 flex flex-col justify-between gap-2.5">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                    <span className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center shrink-0">
+                      <Building2 size={12} />
                     </span>
-                    <span className="text-[10px] text-slate-400 font-semibold">{msg.date || 'Hari ini'}</span>
+                    <span className="truncate">{isTU ? 'Total Siswa' : 'Total Kelas'}</span>
                   </div>
-                  <h4 className="text-xs font-black text-slate-800 truncate leading-snug">{msg.title}</h4>
-                  <p className="text-[10.5px] text-slate-500 font-medium truncate mt-0.5">{msg.content || msg.body}</p>
+                  <div className="text-xl font-black text-slate-900 tracking-tight mt-1.5 leading-none">
+                    {isTU ? `${useDataStore.getState()?.students?.length || 0}` : `${classes.length} Kelas`}
+                  </div>
+                  <p className="text-[10.5px] font-semibold text-slate-400 mt-1 truncate">
+                    {isTU ? 'Siswa terdaftar' : `${rooms.length} Ruang tersedia`}
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(dashboardMode.actions?.[0]?.tab || (isTU ? 'siswa' : 'generate'))}
+                  className="w-full py-2 px-3 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer border-none active:scale-95 shadow-2xs"
+                >
+                  <span className="truncate">{dashboardMode.actions?.[0]?.label || (isTU ? 'Data Siswa' : 'Jadwal')}</span>
+                  <ChevronRight size={12} className="shrink-0" />
+                </button>
               </div>
-            ))}
+
+              <div className="pl-3 flex flex-col justify-between gap-2.5">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                    <span className="w-6 h-6 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 border border-indigo-200/70 flex items-center justify-center shrink-0">
+                      <Users size={12} />
+                    </span>
+                    <span className="truncate">Guru Aktif</span>
+                  </div>
+                  <div className="text-xl font-black text-slate-900 tracking-tight mt-1.5 leading-none">
+                    {teachers.length} Guru
+                  </div>
+                  <p className="text-[10.5px] font-semibold text-slate-400 mt-1 truncate">
+                    {scheduleSlots} Slot terjadwal
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(isTU ? 'laporan_absensi' : (isKepsek ? 'laporan_absensi' : 'absensiguru'))}
+                  className="w-full py-2 px-3 rounded-[var(--ui-radius-control)] bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer border-none active:scale-95 shadow-2xs"
+                >
+                  <span className="truncate">{isTU || isKepsek ? 'Laporan' : 'Absensi'}</span>
+                  <ChevronRight size={12} className="shrink-0" />
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab(isTU ? 'laporan_absensi' : (isKepsek ? 'laporan_absensi' : 'data_pegawai'))}
+              className="w-full py-2 px-4 text-[11px] font-bold text-[var(--ui-primary)] hover:opacity-80 border-t border-slate-100 cursor-pointer transition-opacity border-x-0 border-b-0"
+              style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 10%, #ffffff)" }}
+            >
+              Lihat detail ringkasan
+            </button>
           </div>
         )}
 
@@ -2158,10 +2292,9 @@ export default function DashboardPage({
           />
         )}
 
-        {/* 2. PINTASAN CEPAT (8 DYNAMIC PASTEL SVG ICON CARDS - TAILORED PER ROLE) */}
-        <div className="flex flex-col gap-2 text-left">
-          <h3 className="text-sm font-black text-slate-800 tracking-tight px-0.5">Pintasan Cepat</h3>
-          <div className="grid grid-cols-4 sm:grid-cols-4 gap-2">
+        {/* 2. PINTASAN CEPAT (KARTU PUTIH 4 KOLOM DENGAN UI RADIUS) */}
+        <div className="ui-card bg-white p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/80">
+          <div className="grid grid-cols-4 gap-x-2 gap-y-3">
             {(() => {
               let dynamicShortcuts = [];
 
@@ -2299,122 +2432,70 @@ export default function DashboardPage({
 
               const allowedShortcuts = ensureFourOrEightShortcuts(dynamicShortcuts, checkIsAllowed);
 
-              return allowedShortcuts.map((shortcut, idx) => {
-                const pastelBgs = [
-                  "bg-emerald-50 text-emerald-600 border-emerald-100",
-                  "bg-teal-50 text-teal-600 border-teal-100",
-                  "bg-indigo-50 text-indigo-600 border-indigo-100",
-                  "bg-amber-50 text-amber-600 border-amber-100",
-                  "bg-rose-50 text-rose-600 border-rose-100",
-                  "bg-purple-50 text-purple-600 border-purple-100",
-                  "bg-cyan-50 text-cyan-600 border-cyan-100",
-                  "bg-indigo-50 text-indigo-600 border-indigo-100"
-                ];
-                const bg = pastelBgs[idx % pastelBgs.length];
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveTab(shortcut.tab)}
-                    className="flex flex-col items-center gap-1 group cursor-pointer border-none bg-transparent p-0 focus:outline-none"
+              return allowedShortcuts.map((shortcut, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveTab(shortcut.tab)}
+                  className="flex flex-col items-center gap-1.5 group cursor-pointer border-none bg-transparent p-1 focus:outline-none touch-manipulation active:scale-90 transition-transform"
+                >
+                  <div
+                    className="w-11 h-11 rounded-[var(--ui-radius-control)] border border-slate-200/70 flex items-center justify-center transition-transform"
+                    style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 8%, #ffffff)" }}
                   >
-                    <div className={`w-10 h-10 rounded-[var(--ui-radius-control)] ${bg} border flex items-center justify-center group-active:scale-95 transition-transform`}>
-                      <img src={shortcut.icon} className="w-5 h-5 object-contain" alt="" />
-                    </div>
-                    <span className="text-[9.5px] font-bold text-slate-700 text-center leading-tight line-clamp-2 px-0.5">
-                      {shortcut.label}
-                    </span>
-                  </button>
-                );
-              });
-            })()}
-          </div>
-        </div>
-
-        {/* 3. RINGKASAN SISTEM (PASTEL SVG STAT CARDS - MATCHING ROLE VIEW) */}
-        <div className="flex flex-col gap-2 text-left">
-          <h3 className="text-sm font-black text-slate-800 tracking-tight px-0.5">Ringkasan Sistem</h3>
-          <div className="grid grid-cols-2 gap-2.5">
-            {(() => {
-              let dynamicStatCards = [];
-              const storeData = useDataStore.getState() || {};
-
-              if (isTU) {
-                dynamicStatCards = [
-                  { label: "TOTAL SISWA", value: `${storeData.students?.length || 0} Siswa`, icon: "/icons/045-account.svg", color: "bg-cyan-50 text-cyan-600 border-cyan-100" },
-                  { label: "GURU AKTIF", value: `${teachers.length} Guru`, icon: "/icons/066-education.svg", color: "bg-amber-50 text-amber-600 border-amber-100" },
-                  { label: "STAF KARYAWAN", value: `${storeData.staffs?.length || 0} Staf`, icon: "/icons/035-graph bar.svg", color: "bg-teal-50 text-teal-600 border-teal-100" },
-                  { label: "TOTAL KELAS", value: `${classes.length} Kelas`, icon: "/icons/008-warehouse.svg", color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
-                ];
-              } else if (isWaka && activeDivision === 'hubin') {
-                dynamicStatCards = [
-                  { label: "SISWA PKL", value: `${dashLogs?.totalPklStudents ?? storeData.pklStudents?.length ?? 0} Siswa`, icon: "/icons/045-account.svg", color: "bg-cyan-50 text-cyan-600 border-cyan-100" },
-                  { label: "MITRA DUDI", value: `${dashLogs?.totalPklLocations ?? storeData.companies?.length ?? 0} DUDI`, icon: "/icons/008-warehouse.svg", color: "bg-amber-50 text-amber-600 border-amber-100" },
-                  { label: "PEMBIMBING", value: `${teachers.length} Guru`, icon: "/icons/066-education.svg", color: "bg-indigo-50 text-indigo-600 border-indigo-100" },
-                  { label: "LOGBOOK PKL", value: `${dashLogs?.totalPklLogbooksPending ?? storeData.pklLogs?.length ?? 0} Record`, icon: "/icons/092-file.svg", color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
-                ];
-              } else {
-                dynamicStatCards = [
-                  { label: "TOTAL KELAS", value: `${classes.length} Kelas`, icon: "/icons/066-education.svg", color: "bg-cyan-50 text-cyan-600 border-cyan-100" },
-                  { label: "GURU AKTIF", value: `${teachers.length} Guru`, icon: "/icons/045-account.svg", color: "bg-amber-50 text-amber-600 border-amber-100" },
-                  { label: "SLOT JADWAL", value: `${scheduleSlots} Slot`, icon: "/icons/035-graph bar.svg", color: "bg-indigo-50 text-indigo-600 border-indigo-100" },
-                  { label: "TOTAL RUANGAN", value: `${rooms.length} Ruang`, icon: "/icons/011-schedule.svg", color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
-                ];
-              }
-
-              return dynamicStatCards.map((stat, idx) => (
-                <div key={idx} className="bg-white p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-3">
-                  <div className={`w-11 h-11 rounded-[var(--ui-radius-card)] ${stat.color} border flex items-center justify-center shrink-0`}>
-                    <img src={stat.icon} className="w-5.5 h-5.5 object-contain" alt="" />
+                    <img src={shortcut.icon} className="w-5 h-5 object-contain" alt="" />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-black text-slate-800 leading-tight">{stat.value}</h4>
-                    <p className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider mt-0.5 truncate">{stat.label}</p>
-                  </div>
-                </div>
+                  <span className="text-[10px] font-bold text-slate-700 text-center leading-tight line-clamp-2">
+                    {shortcut.label}
+                  </span>
+                </button>
               ));
             })()}
           </div>
         </div>
 
-
-
       </div>
 
-      {/* ======= MINIMALIST DESKTOP HERO BANNER (ADMIN/UMUM) ======= */}
-      <div className="hidden sm:flex items-center justify-between gap-4 py-3 px-4 bg-white border border-slate-200/80 rounded-xl mb-1 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
-          <div className="w-12 h-12 shrink-0 flex items-center justify-center select-none drop-shadow-2xs">
-            <img 
-              src="/maskot/kara-gana/kara-bust.svg" 
-              alt="Kara Menyapa" 
+      {/* ======= COLORFUL & CLEAN DESKTOP HERO BANNER (ADMIN/UMUM) ======= */}
+      <div
+        className="hidden sm:flex relative overflow-hidden items-center justify-between gap-4 py-4 px-5 text-white rounded-[var(--ui-radius-card,12px)] mb-1"
+        style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+      >
+        <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/15 pointer-events-none" />
+        <div className="absolute right-20 -bottom-12 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
+
+        <div className="relative z-10 flex items-center gap-4 min-w-0 flex-1">
+          <div className="w-16 h-16 -my-2 shrink-0 flex items-center justify-center select-none">
+            <img
+              src={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/11-Pose-sosial/kara-pengumuman.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
+              alt="Kara Menyapa"
               className="w-full h-full object-contain hover:scale-110 transition-transform"
-              onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+              onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
             />
           </div>
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-              Selamat Datang, <span className="text-primary font-bold">{currentUser?.name || currentUser?.username || "Pengguna"}</span>!
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg font-black text-white tracking-tight truncate">
+              Selamat Datang, {currentUser?.name || currentUser?.username || "Pengguna"}!
             </h1>
-          </div>
-          <div className="flex items-center gap-2.5 shrink-0 sm:ml-auto">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-md">
-              <LayoutGrid size={12} strokeWidth={2.4} /> {dashboardMode.badge}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <Calendar size={13} strokeWidth={2} className="text-slate-400" /> {todayShort}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 mt-1.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/20 text-white border border-white/25 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] backdrop-blur-xs">
+                <LayoutGrid size={12} strokeWidth={2.4} /> {dashboardMode.badge}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-black/20 text-white px-2.5 py-0.5 rounded-[var(--ui-radius-small)]">
+                <Calendar size={12} strokeWidth={2} /> {todayShort}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center shrink-0">
+        <div className="relative z-10 flex items-center shrink-0">
           <button
             type="button"
             onClick={() => setShowPanduan(true)}
             title="Panduan Aplikasi"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ui-radius-control)] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition-all cursor-pointer active:scale-95 backdrop-blur-xs"
           >
-            <HelpCircle size={14} strokeWidth={2.2} className="text-slate-500" />
+            <HelpCircle size={14} strokeWidth={2.2} />
             <span>Panduan</span>
           </button>
         </div>
@@ -2692,32 +2773,33 @@ export default function DashboardPage({
 
 
 
-      {/* Mobile Notification Modal (Desktop Style) */}
+      {/* Mobile Notification Popover (Non-Modal Dropdown) */}
       {showMobileNotif && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] w-full max-w-sm max-h-[85vh] flex flex-col animate-in zoom-in-95 duration-300 overflow-hidden">
+        <>
+          <div className="fixed inset-0 z-[998] bg-transparent" onClick={() => setShowMobileNotif(false)} />
+          <div className="fixed left-4 right-4 top-16 bg-white border border-slate-200/90 rounded-[var(--ui-radius-card)] shadow-lg z-[999] max-h-[75vh] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
 
-            {/* Header (Sticky) */}
-            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 backdrop-blur-md px-5 py-4 shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
-                  <Bell size={18} strokeWidth={2.5} />
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
+                  <Bell size={16} strokeWidth={2.5} />
                 </div>
-                <div className="flex flex-col">
-                  <h3 className="font-extrabold text-sm text-slate-800 tracking-tight leading-none">Notifikasi</h3>
-                  <p className="text-[10px] text-slate-500 font-medium mt-1">Info & Pembaruan Sistem</p>
+                <div className="flex flex-col text-left">
+                  <h3 className="font-extrabold text-xs text-slate-800 tracking-tight leading-none">Notifikasi</h3>
+                  <p className="text-[10px] text-slate-500 font-medium mt-0.5">Info &amp; Pengingat Hari Ini</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowMobileNotif(false)}
-                className="w-8 h-8 rounded-full bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
+                className="w-7 h-7 rounded-full bg-slate-200/60 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors border-none cursor-pointer active:scale-95"
               >
-                <X size={16} strokeWidth={2.5} />
+                <X size={14} strokeWidth={2.5} />
               </button>
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex flex-col gap-6 p-5 overflow-y-auto custom-scrollbar">
+            <div className="flex flex-col gap-4 p-4 overflow-y-auto custom-scrollbar">
 
               {/* Realtime Notification Consent Prompt */}
               <div className="bg-[var(--ui-primary)]/10 border border-[var(--ui-primary)]/20 rounded-[16px] p-4 flex flex-col gap-3 shrink-0 relative overflow-hidden">
@@ -2779,42 +2861,34 @@ export default function DashboardPage({
                 )}
               </div>
 
-              {/* ANNOUNCEMENTS / MESSAGES */}
+              {/* SYSTEM NOTIFICATION STATUS */}
               <div className="flex flex-col gap-3 shrink-0">
                 <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-4 rounded-full bg-rose-500" />
+                  <div className="w-1.5 h-4 rounded-full bg-[var(--ui-primary)]" />
                   <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
-                    Pengumuman Terbaru
+                    Notifikasi Sistem
                   </span>
                 </div>
-                {!dashboardMessages || dashboardMessages.length === 0 ? (
-                  <div className="text-xs font-bold text-slate-400 py-4 text-center bg-slate-50 rounded-2xl border border-slate-100 border-dashed">
-                    Belum ada pengumuman terbaru.
+                <div className="flex gap-3 p-3 bg-slate-50/80 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-left">
+                  <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" strokeWidth={2.5} />
                   </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {dashboardMessages.slice(0, 3).map((item, idx) => (
-                      <div key={idx} className="flex gap-3 p-3 bg-white border border-slate-200/80 rounded-2xl text-left cursor-pointer hover:bg-slate-50 hover:border-rose-200 transition-all group" onClick={() => { setShowMobileNotif(false); setActiveAnnouncementDetail(item); }}>
-                        <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                          <MessageSquare className="w-5 h-5" strokeWidth={2.5} />
-                        </div>
-                        <div className="flex flex-col min-w-0 justify-center">
-                          <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5 group-hover:text-rose-600 transition-colors">
-                            {item.title}
-                          </span>
-                          <span className="text-[10px] font-medium text-slate-500 truncate">
-                            {item.sender} • {item.date || 'Hari ini'}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="flex flex-col min-w-0 justify-center">
+                    <span className="text-xs font-extrabold text-slate-800 truncate mb-0.5">
+                      Monitoring Real-Time Aktif
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500 truncate">
+                      {typeof Notification !== 'undefined' && Notification.permission === 'granted'
+                        ? 'Izin notifikasi browser sudah aktif'
+                        : 'Aktifkan notifikasi realtime di atas untuk info instan'}
+                    </span>
                   </div>
-                )}
+                </div>
               </div>
 
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Spacer comment */}

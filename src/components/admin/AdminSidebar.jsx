@@ -331,7 +331,7 @@ export default function AdminSidebar({
 
   const allGroupKeys = useMemo(() => [
     'dataMaster', 'tataUsaha', 'kurikulum', 'kesiswaan', 'kehadiran', 'hubin', 'sarpras', 'absensi', 'informasiUmum', 'sistem',
-    'jadwal_agenda', 'pembelajaran', 'wali_kelas', 'kehadiran', 'administrasi', 'pkl_hubin', 'mesin_absensi', 'tampilan', 'aktivitas', 'komunikasi', 'pengaturan', 'data_master'
+    'jadwal_agenda', 'pembelajaran', 'wali_kelas', 'administrasi', 'pkl_hubin', 'mesin_absensi', 'tampilan', 'aktivitas', 'komunikasi', 'pengaturan', 'data_master'
   ], []);
 
   const isAnyGroupOpen = useMemo(() => {
@@ -362,10 +362,23 @@ export default function AdminSidebar({
     const q = searchQuery.toLowerCase().trim();
     const isAdmin = isSuperAdminRole(activeUserRole);
     const isWalasUser = Boolean(currentUser?.isWalas || currentUser?.walasClass || activeUserRole === 'walikelas');
+    const div = (currentUser?.division || "").toLowerCase().trim();
+    const subrole = (currentUser?.subrole || "").toLowerCase().trim();
+    const role = (currentUser?.role || activeUserRole || "").toLowerCase().trim();
+    const isBKTeam = role === 'bpbk' || role === 'bk' || subrole === 'bpbk' || subrole === 'bk' ||
+      subrole.includes('bk') || subrole.includes('bpbk') ||
+      div === 'bk' || div === 'bp/bk' || div === 'bpbk' || Boolean(currentUser?.isBK || currentUser?.isBPBK);
+    const isKesiswaanTeam = Boolean(currentUser?.isKesiswaan) || (
+      (role === 'waka' && div === 'kesiswaan') || role === 'kesiswaan' || role === 'waka_kesiswaan' ||
+      ['waka_kesiswaan', 'sekretaris_kesiswaan', 'anggota_kesiswaan', 'pembina_osis', 'sekretaris_osis'].includes(subrole) ||
+      subrole.includes('kesiswaan') || subrole.includes('osis') ||
+      (role === 'guru' && (div === 'kesiswaan' || div === 'osis')) || div === 'kesiswaan' || div === 'osis'
+    );
     return MENU_REGISTRY.filter(item => {
       if (item.adminOnly && !isAdmin) return false;
-      const isWalasAllowedItem = isWalasUser && item.id === 'kedisiplinan_absensi';
+      const isWalasAllowedItem = isWalasUser && ['kedisiplinan_absensi', 'rekap_jurnal_kelas'].includes(item.id);
       if (item.hideInSidebar && !isWalasAllowedItem) return false;
+      if (!isAdmin && item.specialCondition === 'walas_only' && !isWalasUser && !isKesiswaanTeam && !isBKTeam) return false;
 
       const isAllowed = typeof checkIsAllowed === 'function'
         ? checkIsAllowed(item.id, item.featureKey)
@@ -378,7 +391,7 @@ export default function AdminSidebar({
       const idMatch = item.id?.toLowerCase().includes(q);
       return labelMatch || groupMatch || sectionMatch || idMatch;
     });
-  }, [searchQuery, checkIsAllowed, isSuperAdminRole, activeUserRole]);
+  }, [searchQuery, checkIsAllowed, isSuperAdminRole, activeUserRole, currentUser]);
 
   const SidebarSection = ({ label }) => {
     if (isCollapsed) return null;
@@ -840,28 +853,28 @@ export default function AdminSidebar({
       onMouseOver={handleSidebarMouseMove}
       onMouseLeave={handleSidebarMouseLeave}
       className={cn(
-        "app-sidebar border-r border-slate-200/80 bg-white flex flex-col shrink-0 relative transition-all duration-300 ease-in-out rounded-none !rounded-none select-none h-full max-h-screen overflow-hidden",
+        "app-sidebar border-r border-[#e5e5e5] bg-white flex flex-col shrink-0 relative transition-all duration-300 ease-in-out rounded-none !rounded-none select-none h-full max-h-screen overflow-hidden",
         isCollapsed ? "w-[68px]" : "w-[264px]",
         isMobileMenuOpen ? "fixed inset-y-0 left-0 z-50 translate-x-0" : "hidden lg:flex z-30 -translate-x-full lg:translate-x-0"
       )}
     >
-      {/* ─── 1. HEADER (Untitled UI Style) ─── */}
-      <div className={cn("flex items-center shrink-0 border-b border-slate-100 transition-all", isCollapsed ? "h-14 justify-center px-2" : "h-14 px-3.5 justify-between")}>
+      {/* ─── 1. HEADER ─── */}
+      <div className={cn("flex items-center shrink-0 border-b border-[#e5e5e5] transition-all", isCollapsed ? "h-14 justify-center px-2" : "h-14 px-3.5 justify-between")}>
         {!isCollapsed ? (
           <div className="flex items-center justify-between w-full min-w-0 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <div className="w-8 h-8 rounded-lg bg-[#f7f7f7] border border-[#e5e5e5] flex items-center justify-center shrink-0 overflow-hidden">
                 <img
                   src={appSettings.logoWebUrl || appSettings.logoUrl || appSettings.faviconImage || "/favicon.svg"}
                   alt="Brand Logo"
-                  className="w-6 h-6 object-contain"
+                  className="w-5 h-5 object-contain"
                 />
               </div>
               <div className="flex flex-col min-w-0 select-none">
-                <span className="font-bold text-slate-900 text-[13.5px] leading-tight tracking-tight truncate">
+                <span className="font-bold text-[#4b4b4b] text-[13.5px] leading-tight tracking-tight truncate">
                   {appSettings.appName || "KG2 School"}
                 </span>
-                <span className="text-[11px] font-medium text-slate-400 leading-tight tracking-tight truncate mt-0.5">
+                <span className="text-[11px] font-medium text-[#777777] leading-tight tracking-tight truncate mt-0.5">
                   {appSettings.appSubtitle || appSettings.instansiName || "smkkg2.sch.id"}
                 </span>
               </div>
@@ -920,7 +933,7 @@ export default function AdminSidebar({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari menu..."
-              className="w-full h-[34px] bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-primary pl-8 pr-14 text-[12.5px] rounded-lg text-slate-800 placeholder-slate-400 transition-all font-medium"
+              className="w-full h-9 bg-[var(--ui-surface-muted,#f7f7f7)] focus:bg-white border border-[var(--ui-border-soft,#e5e5e5)] hover:border-[#d4d4d4] focus:border-[var(--ui-primary,#58cc02)] pl-8 pr-14 text-xs rounded-[var(--ui-radius-control,8px)] text-[var(--ui-text,#4b4b4b)] placeholder-[#afafaf] transition-colors font-medium outline-none"
             />
             <div className="absolute right-2 flex items-center gap-1">
               {searchQuery ? (
@@ -944,19 +957,16 @@ export default function AdminSidebar({
             </div>
           </div>
 
-          {/* Quick Collapse / Expand Micro Bar */}
+          {/* Quiet Collapse / Expand Toggle */}
           {!searchQuery.trim() && (
-            <div className="flex items-center justify-between px-1 pt-1.5 text-slate-400 select-none">
-              <span className="font-bold uppercase tracking-wider text-[10.5px] text-slate-400">
-                Daftar Menu
-              </span>
+            <div className="flex items-center justify-end px-0.5 pt-1 select-none">
               <button
                 type="button"
                 onClick={handleToggleAllGroups}
-                className="text-[11px] font-semibold text-slate-500 hover:text-primary hover:bg-slate-100/90 px-1.5 py-0.5 rounded-md transition-colors flex items-center gap-1 cursor-pointer border-none bg-transparent active:scale-95"
-                title={isAnyGroupOpen ? "Tutup semua sub-menu agar ringkas" : "Buka semua sub-menu"}
+                className="text-[11px] font-semibold text-[#777777] hover:text-[#4b4b4b] hover:bg-[#f7f7f7] px-2 py-0.5 rounded-md transition-colors flex items-center gap-1 cursor-pointer border-none bg-transparent"
+                title={isAnyGroupOpen ? "Tutup semua sub-menu" : "Buka semua sub-menu"}
               >
-                <ChevronsUpDown size={12} strokeWidth={2.4} className="text-slate-400" />
+                <ChevronsUpDown size={12} strokeWidth={2} className="text-[#777777]" />
                 <span>{isAnyGroupOpen ? "Tutup Semua" : "Buka Semua"}</span>
               </button>
             </div>
@@ -1114,30 +1124,14 @@ export default function AdminSidebar({
             </button>
           </div>
 
-          {/* Unified Compact System & Version Status Card */}
-          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 flex flex-col gap-1 select-none">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span className="text-[11px] font-bold text-slate-700">Sistem Aktif</span>
-              </div>
-              <span className="font-mono text-emerald-700 font-bold bg-white border border-emerald-200/80 px-1.5 py-0.5 rounded-md text-[10px]">
-                {appVersion.version}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-200/50">
-              <span className="truncate font-medium" title={appVersion.detail}>
-                {appVersion.date ? `${appVersion.date}${appVersion.time ? ', ' + appVersion.time : ''}` : (appVersion.detail || 'Terbaru')}
-              </span>
-              {appVersion.commit && (
-                <span className="font-mono text-slate-500 font-semibold shrink-0 ml-1">
-                  #{appVersion.commit}
-                </span>
-              )}
-            </div>
+          {/* Clean single-line version footer */}
+          <div className="flex items-center justify-between px-1 pt-1 text-[11px] text-[#777777] select-none">
+            <span className="font-medium truncate" title={appVersion.detail}>
+              {appSettings.appName || "KG2 School"}
+            </span>
+            <span className="font-mono text-[10.5px] text-[#777777] shrink-0">
+              {appVersion.version}
+            </span>
           </div>
         </div>
       ) : (
@@ -1154,15 +1148,12 @@ export default function AdminSidebar({
             <LogOut size={16} strokeWidth={2.4} />
           </button>
 
-          {/* Detailed Version Status Indicator in Collapsed Mode */}
+          {/* Static Version Status Indicator in Collapsed Mode */}
           <div
-            data-sidebar-tooltip={`Versi ${appVersion.version} (${appVersion.commit ? '#' + appVersion.commit : 'Terbaru'})`}
-            className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200/80 flex items-center justify-center cursor-default"
+            data-sidebar-tooltip={`Versi ${appVersion.version}`}
+            className="w-9 h-9 rounded-lg bg-[var(--ui-surface-muted,#f7f7f7)] border border-[var(--ui-border-soft,#e5e5e5)] flex items-center justify-center cursor-default text-[10px] font-mono font-bold text-[#777777]"
           >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
+            {appVersion.version}
           </div>
         </div>
       )}

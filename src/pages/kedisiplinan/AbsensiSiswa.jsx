@@ -560,7 +560,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
         <div className="p-2 sm:p-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 w-full">
             {[
-              { id: "all", label: "Semua Record", shortLabel: "Semua", count: statusCounts.all, activeBg: "bg-emerald-600 text-white border-emerald-600 shadow-2xs" },
+              { id: "all", label: "Semua Record", shortLabel: "Semua", count: statusCounts.all, activeBg: "bg-[var(--ui-primary-btn,var(--ui-primary))] text-white border-[var(--ui-primary-btn,var(--ui-primary))] shadow-2xs" },
               { id: "pending", label: "Menunggu Persetujuan", shortLabel: "Pending", count: statusCounts.pending, activeBg: "bg-amber-500 text-white border-amber-500 shadow-2xs" },
               { id: "Sakit", label: "Sakit", shortLabel: "Sakit", count: statusCounts.Sakit, activeBg: "bg-amber-500 text-white border-amber-500 shadow-2xs" },
               { id: "Izin", label: "Izin", shortLabel: "Izin", count: statusCounts.Izin, activeBg: "bg-[var(--ui-primary)] text-white border-indigo-600 shadow-2xs" },
@@ -662,7 +662,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
             <button 
               type="button"
               onClick={openAdd} 
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
+              className="px-4 py-2 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-extrabold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
             >
               <Plus size={15} /> <span>Input Absensi</span>
             </button>
@@ -1008,12 +1008,12 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
 
       {/* Seamless Integrated Footer Pagination */}
       <div className="flex flex-col sm:flex-row justify-between items-center p-3.5 px-4 bg-slate-50/60 border-t border-slate-200/80 gap-3">
-        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500 font-bold text-center">
+        <div className="flex items-center justify-center sm:justify-start gap-2 text-xs text-slate-500 font-bold whitespace-nowrap">
           <span>Tampilkan</span>
           <UISelect 
             value={itemsPerPageSurat} 
             onChange={e => { setItemsPerPageSurat(Number(e.target.value)); setCurrentPageSurat(1); }}
-            className="px-2 py-1 bg-white border border-slate-200/80 rounded-[var(--ui-radius-small)] text-slate-700 text-xs font-bold focus:outline-none focus:border-emerald-500 shadow-xs"
+            className="!w-auto min-w-[68px] px-2.5 py-1 bg-white border border-slate-200/80 rounded-[var(--ui-radius-small)] text-slate-700 text-xs font-bold focus:outline-none focus:border-[var(--ui-primary)] shadow-2xs"
           >
             <option value={20}>20</option>
             <option value={50}>50</option>

@@ -11,6 +11,7 @@ import { sanitizeHtml } from './utils/sanitizeHtml.js'; // FE-SEC-B FIX
 import { DAYS as DATA_DAYS, INITIAL_CLASSES as DATA_INITIAL_CLASSES, INITIAL_ROOMS as DATA_INITIAL_ROOMS, INITIAL_SUBJECTS as DATA_INITIAL_SUBJECTS, INITIAL_TEACHERS as DATA_INITIAL_TEACHERS, INITIAL_TEACHER_AVAILABILITY as DATA_INITIAL_TEACHER_AVAILABILITY, INITIAL_TEACHING_LOADS as DATA_INITIAL_TEACHING_LOADS, MAJORS as DATA_MAJORS, TIME_SLOTS as DATA_TIME_SLOTS } from './data.js';
 import { DEFAULT_SIDEBAR_GROUPS, SIDEBAR_GROUP_BY_TAB, DEFAULT_TABLE_SORTS, ATTENDANCE_MODE_OPTIONS, DASHBOARD_MESSAGE_PRIORITIES, DASHBOARD_MESSAGE_TARGETS, WAKA_DIVISION_OPTIONS, WORKSPACE_GUIDES, normalizeUserRole, isSuperAdminRole, isLeadershipRole, getWakaDivisionOption, ROLE_KEY_LABELS, normalizeTabId } from './utils/constants.js';
 import { PageHeader } from './components/monitoring/ui/index.js';
+import { MENU_REGISTRY } from './utils/menuRegistry.js';
 import { buildAttendanceQrPayload, getJakartaDateParts, getAttendanceSessions, getActiveAttendanceSession, getAttendanceStatusFromSession, getTableRowKey, getTableSearchText, compareTableValues, normalizeText, sameText, getClassKey, getRoomKey, getTeacherKey, getSubjectKey, getLoadKey, parseTeacherCodes, parseCsvList, serializeCsvList, isAllLike, csvIncludesText, csvValueMatches, csvValuesIntersect, csvTextHasAny, removeCsvTextValues, parsePositiveInt, reconcileSubjectCatalog, createClientId, formatExcelSerialDate, getCappedClassCount, writeSessionUser } from './utils/adminHelpers.js';
 import { useAdminRenderers } from './components/admin/useAdminRenderers.jsx';
 import { useAdminTableRenderer } from './components/admin/useAdminTableRenderer.jsx';
@@ -145,7 +146,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "ketersediaan", "beban", "pesan", "kedisiplinan_piket",
     "kedisiplinan_bpbk", "kedisiplinan_hub", "riwayat_prestasi", "tatib_skor",
     "siswa_keluar", "siswa", "hikvision_report_siswa", "modul_ajar",
-    "rekap_jurnal_kelas", "kelas", "jurusan", "laporan_absensi"
+    "rekap_jurnal_kelas", "kelas", "jurusan"
   ],
   pembina_osis: [
     "dashboard", "generate", "akademik", "absensiguru", "jurnal_harian",
@@ -153,14 +154,14 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "ketersediaan", "beban", "pesan", "kedisiplinan_piket",
     "kedisiplinan_bpbk", "kedisiplinan_hub", "tatib_skor", "riwayat_prestasi",
     "siswa", "siswa_keluar", "hikvision_report_siswa", "modul_ajar",
-    "rekap_jurnal_kelas", "laporan_absensi", "kelas", "jurusan", "kartu_pelajar"
+    "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
   ],
   sekretaris_osis: [
     "dashboard", "generate", "akademik", "absensiguru", "jurnal_harian",
     "catatan_walikelas", "walas_report", "kedisiplinan_absensi",
     "ketersediaan", "beban", "pesan", "riwayat_prestasi", "siswa",
     "hikvision_report_siswa", "tatib_skor", "kedisiplinan_piket", "keterangan_massal",
-    "laporan_absensi", "kelas", "jurusan", "kedisiplinan_bpbk", "kedisiplinan_hub",
+    "kelas", "jurusan", "kedisiplinan_bpbk", "kedisiplinan_hub",
     "siswa_keluar", "rekap_jurnal_kelas", "modul_ajar", "kartu_pelajar"
   ],
   sekretaris_kesiswaan: [
@@ -168,7 +169,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "catatan_walikelas", "walas_report", "kedisiplinan_absensi", "keterangan_massal",
     "ketersediaan", "beban", "pesan", "kedisiplinan_piket",
     "kedisiplinan_bpbk", "kedisiplinan_hub", "tatib_skor", "siswa_keluar",
-    "riwayat_prestasi", "siswa", "hikvision_report_siswa", "laporan_absensi",
+    "riwayat_prestasi", "siswa", "hikvision_report_siswa",
     "modul_ajar", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
   ],
   anggota_kesiswaan: [
@@ -176,7 +177,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "catatan_walikelas", "walas_report", "kedisiplinan_absensi", "keterangan_massal",
     "ketersediaan", "beban", "pesan", "kedisiplinan_piket",
     "kedisiplinan_bpbk", "kedisiplinan_hub", "tatib_skor", "siswa_keluar",
-    "riwayat_prestasi", "siswa", "hikvision_report_siswa", "laporan_absensi",
+    "riwayat_prestasi", "siswa", "hikvision_report_siswa",
     "modul_ajar", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
   ],
   sekretaris_kurikulum: [
@@ -196,14 +197,14 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "modul_ajar", "ketersediaan", "beban", "pesan",
     "siswa", "kelas", "jurusan", "pkl_dashboard", "pkl_data_siswa",
     "pkl_data_perusahaan", "pkl_jurnal", "pkl_laporan", "pkl_administrasi",
-    "pkl_absensi_setting", "hikvision_report_siswa", "laporan_absensi"
+    "pkl_absensi_setting"
   ],
   anggota_hubin: [
     "dashboard", "generate", "akademik", "absensiguru", "jurnal_harian",
     "modul_ajar", "ketersediaan", "beban", "pesan",
     "siswa", "kelas", "jurusan", "pkl_dashboard", "pkl_data_siswa",
     "pkl_data_perusahaan", "pkl_penugasan", "pkl_administrasi", "pkl_jurnal",
-    "pkl_laporan", "hikvision_report_siswa"
+    "pkl_laporan"
   ],
   sekretaris_sarpras: [
     "dashboard", "generate", "akademik", "absensiguru", "jurnal_harian",
@@ -221,7 +222,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "kedisiplinan_piket", "kedisiplinan_bpbk", "kedisiplinan_hub", "riwayat_prestasi",
     "catatan_walikelas", "walas_report", "siswa_keluar", "tatib_skor",
     "kedisiplinan_absensi", "keterangan_massal", "hikvision_report_siswa",
-    "siswa", "laporan_absensi", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
+    "siswa", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
   ],
   kesiswaan: [
     "dashboard", "generate", "ketersediaan", "beban",
@@ -229,13 +230,13 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "kedisiplinan_piket", "kedisiplinan_bpbk", "kedisiplinan_hub", "riwayat_prestasi",
     "catatan_walikelas", "walas_report", "siswa_keluar", "tatib_skor",
     "kedisiplinan_absensi", "keterangan_massal", "hikvision_report_siswa",
-    "siswa", "laporan_absensi", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
+    "siswa", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
   ],
   waka: [
     "dashboard", "generate", "ketersediaan", "beban",
     "modul_ajar", "jurnal_harian", "absensiguru", "akademik", "pesan",
     "walas_report", "catatan_walikelas", "siswa", "kelas", "jurusan",
-    "kedisiplinan_absensi", "hikvision_report_siswa", "laporan_absensi", "rekap_jurnal_kelas"
+    "kedisiplinan_absensi", "rekap_jurnal_kelas"
   ],
   kepsek: [
     "dashboard", "generate", "akademik", "absensi",
@@ -284,7 +285,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "ketersediaan", "beban", "jurnal_harian", "kelas", "siswa",
     "data_pegawai", "guru", "mapel", "walas_report", "catatan_walikelas", "pesan",
     "pengaturan", "advanced_rules", "absensiguru", "laporan_absensi",
-    "kedisiplinan_absensi", "hikvision_report_guru", "hikvision_report_siswa",
+    "kedisiplinan_absensi", "hikvision_report_guru",
     "rekap_jurnal_kelas", "jurusan"
   ],
   kurikulum: [
@@ -292,7 +293,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "ketersediaan", "beban", "jurnal_harian", "kelas", "siswa",
     "data_pegawai", "guru", "mapel", "walas_report", "catatan_walikelas", "pesan",
     "pengaturan", "advanced_rules", "absensiguru", "laporan_absensi",
-    "kedisiplinan_absensi", "hikvision_report_guru", "hikvision_report_siswa",
+    "kedisiplinan_absensi", "hikvision_report_guru",
     "rekap_jurnal_kelas", "jurusan"
   ],
   waka_sarpras: [
@@ -317,7 +318,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "modul_ajar", "jurnal_harian", "absensiguru", "akademik", "pesan",
     "pkl_dashboard", "pkl_data_siswa", "pkl_data_perusahaan", "pkl_penugasan",
     "pkl_administrasi", "pkl_jurnal", "pkl_laporan", "pkl_absensi_setting",
-    "walas_report", "catatan_walikelas", "hikvision_report_siswa", "laporan_absensi",
+    "walas_report", "catatan_walikelas",
     "siswa", "kelas", "jurusan", "kedisiplinan_absensi"
   ],
   hubin: [
@@ -325,7 +326,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "modul_ajar", "jurnal_harian", "absensiguru", "akademik", "pesan",
     "pkl_dashboard", "pkl_data_siswa", "pkl_data_perusahaan", "pkl_penugasan",
     "pkl_administrasi", "pkl_jurnal", "pkl_laporan", "pkl_absensi_setting",
-    "walas_report", "catatan_walikelas", "hikvision_report_siswa", "laporan_absensi",
+    "walas_report", "catatan_walikelas",
     "siswa", "kelas", "jurusan", "kedisiplinan_absensi"
   ],
 };
@@ -490,10 +491,31 @@ export default function App() {
   }, []);
   useEffect(() => {
     const sidebarGroup = SIDEBAR_GROUP_BY_TAB[activeTab];
-    if (sidebarGroup) {
+    const regItem = MENU_REGISTRY.find(m => m.id === activeTab || (Array.isArray(m.activeIds) && m.activeIds.includes(activeTab)));
+    const SECTION_TO_GROUP_KEY = {
+      'Jadwal & Agenda': 'jadwal_agenda',
+      'Pembelajaran': 'pembelajaran',
+      'Wali Kelas': 'wali_kelas',
+      'Kehadiran': 'kehadiran',
+      'Kesiswaan': 'kesiswaan',
+      'Data Master': 'data_master',
+      'Administrasi': 'administrasi',
+      'PKL & Hubin': 'pkl_hubin',
+      'Sarana & Prasarana': 'sarpras',
+      'Mesin Absensi': 'mesin_absensi',
+      'Tampilan': 'tampilan',
+      'Aktivitas': 'aktivitas',
+      'Komunikasi': 'komunikasi',
+      'Pengaturan': 'pengaturan',
+    };
+    const nonAdminGroup = regItem?.section ? SECTION_TO_GROUP_KEY[regItem.section] : null;
+    const isWalasTab = ['catatan_walikelas', 'walas_report', 'rekap_jurnal_kelas', 'kedisiplinan_absensi'].includes(activeTab);
+    if (sidebarGroup || nonAdminGroup || isWalasTab) {
       setExpandedGroups(prev => ({
         ...prev,
-        [sidebarGroup]: true
+        ...(sidebarGroup ? { [sidebarGroup]: true } : {}),
+        ...(nonAdminGroup ? { [nonAdminGroup]: true } : {}),
+        ...(isWalasTab ? { wali_kelas: true } : {}),
       }));
     }
   }, [activeTab]);
@@ -1102,10 +1124,6 @@ export default function App() {
               ? "none"
               : "var(--ui-shadow-card)")
   };
-
-  useEffect(() => {
-    applyDocumentBranding(appSettings);
-  }, [appSettings]);
 
   useEffect(() => {
     const scale = appSettings.fontSizeScale;
@@ -1721,6 +1739,11 @@ export default function App() {
     buildDatabasePayload,
     authHydrated,
   });
+
+  useEffect(() => {
+    if (!databaseHydrated) return;
+    applyDocumentBranding(appSettings);
+  }, [appSettings, databaseHydrated]);
   
   // Deteksi perubahan belum tersimpan (Unsaved Changes)
   useEffect(() => {
@@ -1873,10 +1896,13 @@ export default function App() {
         if (tabId === 'beban') {
           return isKurikulumTeam && spLevel !== 'nonaktif';
         }
+        if (tabId === 'laporan_absensi' && (isKesiswaanTeam || isBKTeam) && !isKurikulumTeam && !['tu', 'tata_usaha'].includes(role) && effectiveKey !== 'tu') {
+          return false;
+        }
         if (isKesiswaanTeam || isBKTeam || ['tu', 'tata_usaha'].includes(role) || effectiveKey === 'tu') {
           return spLevel !== 'nonaktif';
         }
-        if (isKurikulumTeam && ['siswa', 'datasiswa', 'hikvision_report_siswa', 'laporan_absensi'].includes(tabId)) {
+        if (isKurikulumTeam && ['siswa', 'datasiswa', 'laporan_absensi'].includes(tabId)) {
           return spLevel !== 'nonaktif';
         }
         if (effectiveKey.startsWith('custom_') || effectiveKey.startsWith('waka_') || ['sekretaris_tu', 'bendahara'].includes(effectiveKey)) {
@@ -3005,11 +3031,14 @@ export default function App() {
       if (tab === 'beban') {
         return isKurikulumTeam ? 'edit' : 'none';
       }
+      if (tab === 'laporan_absensi' && (isKesiswaanTeam || isBKTeam) && !isKurikulumTeam && role !== 'tu' && role !== 'tata_usaha' && effectiveRoleKey !== 'tu') {
+        return 'none';
+      }
       if (isKesiswaanTeam || isBKTeam) return 'edit';
       if (role === 'tu' || role === 'tata_usaha' || effectiveRoleKey === 'tu') {
         return ['riwayat_prestasi', 'hikvision_report_siswa', 'laporan_absensi'].includes(tab) ? 'view' : 'edit';
       }
-      if (isKurikulumTeam && ['siswa', 'datasiswa', 'hikvision_report_siswa', 'laporan_absensi'].includes(tab)) {
+      if (isKurikulumTeam && ['siswa', 'datasiswa', 'laporan_absensi'].includes(tab)) {
         return 'view';
       }
       if (effectiveRoleKey.startsWith('custom_') || effectiveRoleKey.startsWith('waka_') || ['sekretaris_tu', 'bendahara'].includes(effectiveRoleKey)) {
@@ -3066,7 +3095,7 @@ export default function App() {
       const kesiswaanTabs = [
         "siswa", "kedisiplinan_absensi", "keterangan_massal", "catatan_walikelas", "walas_report",
         "riwayat_prestasi", "kedisiplinan_bpbk", "kedisiplinan_hub", "kedisiplinan_piket", "tatib_skor",
-        "siswa_keluar", "laporan_absensi", "hikvision_report_siswa", "pesan", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
+        "siswa_keluar", "hikvision_report_siswa", "pesan", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
       ];
       if ((role === "waka" && division === "kesiswaan") || role === "kesiswaan" || role === "waka_kesiswaan" || subrole === "waka_kesiswaan" || effectiveRoleKey === "waka_kesiswaan") {
         if (kesiswaanTabs.includes(tab)) return "edit";
@@ -3077,7 +3106,7 @@ export default function App() {
           "siswa", "kedisiplinan_absensi", "keterangan_massal", "catatan_walikelas", "walas_report",
           "riwayat_prestasi", "kedisiplinan_piket", "kedisiplinan_bpbk", "kedisiplinan_hub", "tatib_skor",
           "siswa_keluar", "hikvision_report_siswa", "pesan", "jurnal_harian", "modul_ajar",
-          "absensiguru", "rekap_jurnal_kelas", "laporan_absensi", "kelas", "jurusan", "kartu_pelajar"
+          "absensiguru", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
         ];
         if (sekKesiswaanTabs.includes(tab)) return "edit";
       }
@@ -3087,7 +3116,7 @@ export default function App() {
           "siswa", "kedisiplinan_absensi", "keterangan_massal", "catatan_walikelas", "walas_report",
           "riwayat_prestasi", "kedisiplinan_piket", "kedisiplinan_bpbk", "kedisiplinan_hub", "tatib_skor",
           "siswa_keluar", "hikvision_report_siswa", "pesan", "jurnal_harian", "modul_ajar",
-          "absensiguru", "rekap_jurnal_kelas", "laporan_absensi", "kelas", "jurusan", "kartu_pelajar"
+          "absensiguru", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
         ];
         if (angKesiswaanTabs.includes(tab)) return "edit";
       }
@@ -3097,7 +3126,7 @@ export default function App() {
           "siswa", "kedisiplinan_bpbk", "kedisiplinan_hub", "kedisiplinan_absensi", "keterangan_massal",
           "catatan_walikelas", "walas_report", "riwayat_prestasi", "tatib_skor", "siswa_keluar",
           "hikvision_report_siswa", "pesan", "jurnal_harian", "modul_ajar", "absensiguru",
-          "kedisiplinan_piket", "rekap_jurnal_kelas", "kelas", "jurusan", "laporan_absensi", "kartu_pelajar"
+          "kedisiplinan_piket", "rekap_jurnal_kelas", "kelas", "jurusan", "kartu_pelajar"
         ];
         if (bpbkTabs.includes(tab)) return "edit";
       }
@@ -3367,10 +3396,13 @@ export default function App() {
       if (checkId === 'beban') {
         return isKurikulumTeam && spLevel !== 'nonaktif';
       }
+      if (checkId === 'laporan_absensi' && (isKesiswaanTeam || isBKTeam) && !isKurikulumTeam && !['tu', 'tata_usaha'].includes(activeRole) && effectiveKey !== 'tu') {
+        return false;
+      }
       if (isKesiswaanTeam || isBKTeam || ['tu', 'tata_usaha'].includes(activeRole) || effectiveKey === 'tu') {
         return spLevel !== 'nonaktif';
       }
-      if (isKurikulumTeam && ['siswa', 'datasiswa', 'hikvision_report_siswa', 'laporan_absensi'].includes(checkId)) {
+      if (isKurikulumTeam && ['siswa', 'datasiswa', 'laporan_absensi'].includes(checkId)) {
         return spLevel !== 'nonaktif';
       }
       if (effectiveKey.startsWith('custom_') || effectiveKey.startsWith('waka_') || ['sekretaris_tu', 'bendahara'].includes(effectiveKey)) {
@@ -4654,7 +4686,7 @@ export default function App() {
     <main className="flex-1 flex flex-col min-w-0 h-screen h-[100dvh] overflow-hidden print:overflow-visible print:block relative z-0 bg-background">
       <AdminHeader onOpenMobileMenu={() => setIsMobileMenuOpen(true)} toggleSidebar={toggleSidebar} isSidebarCollapsed={isSidebarCollapsed} onOpenProfile={() => { setFormData({ name: currentUser?.name || "", username: currentUser?.username || "", password: "", confirmPassword: "" }); setModalConfig({ isOpen: true, type: "profile_edit", action: "edit", data: null }); }} currentUser={currentUser} activeRoleLabel={activeRoleLabel} appSettings={appSettings} workspaceGuide={workspaceGuide} onOpenGuide={() => setShowGuideModal(true)} activeTab={activeTab} dashboardMessages={dashboardMessages} schedule={schedule} handleLogout={handleLogout} />
 
-      <div ref={mainContentRef} className={`app-content flex-1 overflow-y-auto px-2.5 sm:px-4 md:px-6 pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pb-6 pt-2 sm:pt-2.5 custom-scrollbar relative flex flex-col min-w-0 print:overflow-visible print:p-0`}>
+      <div ref={mainContentRef} className={`app-content flex-1 overflow-y-auto px-4 sm:px-5 md:px-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] md:pb-6 pt-4 sm:pt-4 custom-scrollbar relative flex flex-col min-w-0 print:overflow-visible print:p-0`}>
         <div className="flex-1 flex flex-col w-full min-w-0">
 
           {databaseHydrated ? (

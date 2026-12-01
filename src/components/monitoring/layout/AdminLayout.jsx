@@ -155,9 +155,9 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-screen bg-white text-[#4b4b4b] overflow-hidden">
       {/* Sidebar Desktop */}
-      <aside className={cn("hidden md:flex flex-col flex-shrink-0 transition-all duration-300 ease-in-out","border-r border-border shadow-sm",
+      <aside className={cn("hidden md:flex flex-col flex-shrink-0 transition-all duration-300 ease-in-out","border-r border-[#e5e5e5] bg-white",
         sidebarOpen ?'w-60' :'w-[60px]'
       )}>
         <SidebarContent />
@@ -167,10 +167,10 @@ const AdminLayout = () => {
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/40"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <aside className="absolute left-0 top-0 h-full w-64 shadow-sm border-r border-border z-50">
+          <aside className="absolute left-0 top-0 h-full w-64 border-r border-[#e5e5e5] bg-white z-50">
             <SidebarContent mobile />
           </aside>
         </div>
@@ -179,7 +179,7 @@ const AdminLayout = () => {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
-        <header className={cn("border-b border-border px-4 md:px-5 h-[72px] flex items-center gap-3 flex-shrink-0","bg-card/95 backdrop-blur-xl shadow-sm"
+        <header className={cn("border-b border-[#e5e5e5] px-4 md:px-5 h-[64px] flex items-center gap-3 flex-shrink-0","bg-white"
         )}>
           {/* Sidebar toggle */}
           <Button
@@ -218,7 +218,7 @@ const AdminLayout = () => {
           </button>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-background">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-[var(--ui-bg-page,#f4f6f9)]">
           <Outlet />
         </main>
       </div>

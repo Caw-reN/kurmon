@@ -124,8 +124,8 @@ export const UISelect = ({ value, onChange, children, className = "", required, 
         disabled={disabled}
         onClick={handleOpen}
         data-slot="select-trigger"
-        className={cn("w-full h-9 bg-white border border-[var(--ui-border-soft)] pl-3 pr-2 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-800 transition-all cursor-pointer flex items-center justify-between focus:outline-none focus:shadow-[var(--ui-focus-ring)] focus:border-[var(--ui-primary)] shadow-[var(--ui-shadow-control)] hover:border-[var(--ui-primary)]/40",
-          disabled && "cursor-not-allowed opacity-50 bg-[var(--ui-surface-muted)]",
+        className={cn("w-full h-9 bg-white border border-[var(--ui-border-soft,#e5e5e5)] pl-3 pr-2 rounded-[var(--ui-radius-control,8px)] text-xs font-semibold text-[var(--ui-text,#4b4b4b)] transition-colors cursor-pointer flex items-center justify-between focus:outline-none focus:border-[var(--ui-primary,#58cc02)] hover:border-[#d4d4d4]",
+          disabled && "cursor-not-allowed opacity-50 bg-[#f7f7f7]",
           buttonClass
         )}
       >
@@ -144,7 +144,7 @@ export const UISelect = ({ value, onChange, children, className = "", required, 
 
       {open && createPortal(
         <div 
-          className="ui-select-portal fixed bg-white border border-[var(--ui-border-soft)] rounded-[var(--ui-radius-control)] shadow-[var(--ui-shadow-popover)] p-1.5 min-w-[200px] z-[99999] animate-in fade-in zoom-in-95 duration-150 font-inherit"
+          className="ui-select-portal fixed bg-white border border-[#e5e5e5] rounded-[var(--ui-radius-control,8px)] shadow-[var(--ui-shadow-popover)] p-1.5 min-w-[200px] z-[99999] animate-in fade-in zoom-in-95 duration-150 font-inherit"
           style={dropdownStyle}
         >
           {options.length > 5 && (
@@ -154,7 +154,7 @@ export const UISelect = ({ value, onChange, children, className = "", required, 
                 placeholder="Cari kata kunci…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-[var(--ui-surface-muted)] border border-[var(--ui-border-muted)] rounded-[var(--ui-radius-small)] text-xs font-semibold focus:outline-none focus:bg-white focus:shadow-[var(--ui-focus-ring)] focus:border-[var(--ui-primary)]"
+                className="w-full h-8 px-2.5 bg-[var(--ui-surface-muted,#f7f7f7)] border border-[var(--ui-border-soft,#e5e5e5)] rounded-[var(--ui-radius-small,6px)] text-xs font-medium text-[var(--ui-text,#4b4b4b)] placeholder:text-[#afafaf] focus:outline-none focus:bg-white focus:border-[var(--ui-primary,#58cc02)]"
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => {
                   if (e.key === ' ' || e.key === 'Enter') {
@@ -272,22 +272,23 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = "max-w-xl",
 
 export const Button = ({ children, variant = "primary", size = "default", type = "button", className = "", ...props }) => {
   const variantStyles = {
-    primary: 'bg-[var(--ui-primary-btn,var(--ui-primary))] text-white hover:brightness-105 active:scale-95 btn-primary-theme shadow-sm border border-black/5',
-    default: 'bg-[var(--ui-primary-btn,var(--ui-primary))] text-white hover:brightness-105 active:scale-95 btn-primary-theme shadow-sm border border-black/5',
-    outline: 'border border-[var(--ui-border-soft)] bg-white text-slate-700 hover:bg-[var(--ui-surface-muted)] hover:border-[var(--ui-primary)]/40 hover:text-[var(--ui-primary)] shadow-[var(--ui-shadow-control)]',
-    secondary: 'bg-[var(--ui-surface-muted)] text-slate-700 hover:bg-[var(--ui-border-muted)] border border-[var(--ui-border-muted)] shadow-[var(--ui-shadow-control)]',
-    accent: 'bg-[var(--ui-accent)] text-white hover:brightness-105 active:scale-95 btn-primary-theme shadow-sm border border-black/5',
-    danger: 'bg-rose-500 text-white hover:bg-rose-600 active:scale-95 shadow-sm border border-rose-600/20',
-    destructive: 'bg-rose-500 text-white hover:bg-rose-600 active:scale-95 shadow-sm border border-rose-600/20',
-    ghost: 'bg-transparent hover:bg-[var(--ui-surface-muted)] text-slate-650',
+    primary: 'bg-[var(--ui-primary-btn,var(--ui-primary,#58cc02))] hover:brightness-105 text-white border border-black/10 active:scale-[0.98]',
+    default: 'bg-[var(--ui-primary-btn,var(--ui-primary,#58cc02))] hover:brightness-105 text-white border border-black/10 active:scale-[0.98]',
+    outline: 'border border-[var(--ui-border-soft,#e5e5e5)] bg-white text-[var(--ui-text,#4b4b4b)] hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:border-[var(--ui-primary,#58cc02)]/40 active:scale-[0.98]',
+    secondary: 'bg-[var(--ui-surface-muted,#f7f7f7)] text-[var(--ui-text,#4b4b4b)] hover:bg-[#efefef] border border-[var(--ui-border-soft,#e5e5e5)] active:scale-[0.98]',
+    accent: 'bg-[var(--ui-accent,#1cb0f6)] text-white hover:brightness-105 border border-black/10 active:scale-[0.98]',
+    danger: 'bg-rose-600 text-white hover:bg-rose-700 border border-rose-700/20 active:scale-[0.98]',
+    destructive: 'bg-rose-600 text-white hover:bg-rose-700 border border-rose-700/20 active:scale-[0.98]',
+    ghost: 'bg-transparent hover:bg-[var(--ui-surface-muted,#f7f7f7)] text-[#777777] hover:text-[var(--ui-text,#4b4b4b)]',
   };
 
   const sizeStyles = {
-    default: 'h-10 px-4 py-2 text-sm font-bold rounded-[var(--ui-radius-control)] gap-1.5',
-    sm: 'h-8 px-3 py-1.5 text-xs font-bold rounded-[var(--ui-radius-control)] gap-1.5',
-    xs: 'h-6 px-2 py-1 text-[10px] font-bold rounded-[var(--ui-radius-small)] gap-1',
-    lg: 'h-11 px-5 py-2.5 text-base font-extrabold rounded-[var(--ui-radius-control)] gap-2',
-    icon: 'w-10 h-10 p-2 flex-shrink-0 rounded-[var(--ui-radius-control)] flex items-center justify-center',
+    default: 'h-9 px-4 text-xs sm:text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
+    md: 'h-9 px-4 text-xs sm:text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
+    sm: 'h-8 px-3 text-xs font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
+    xs: 'h-6 px-2 text-[10px] font-semibold rounded-[var(--ui-radius-small,6px)] gap-1',
+    lg: 'h-10 px-5 text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-2',
+    icon: 'w-9 h-9 p-2 flex-shrink-0 rounded-[var(--ui-radius-control,8px)] flex items-center justify-center',
   };
 
   const baseStyles = 'inline-flex items-center justify-center transition-all duration-200 outline-none select-none disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap cursor-pointer';
@@ -435,7 +436,7 @@ export const DebouncedSearchInput = ({ value, onChange, placeholder, className, 
         placeholder={placeholder}
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
-        className={className || cn("h-9.5 w-full min-w-0 rounded-[var(--ui-radius-small)] border border-transparent bg-slate-100/80 py-1.5 text-xs transition-all outline-none","placeholder:text-muted-foreground/60 focus-visible:bg-white focus-visible:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/10","font-bold",
+        className={className || cn("h-9 w-full min-w-0 rounded-[var(--ui-radius-control,8px)] border border-[var(--ui-border-soft,#e5e5e5)] bg-[var(--ui-surface-muted,#f7f7f7)] py-1.5 text-xs transition-colors outline-none","placeholder:text-[#afafaf] text-[var(--ui-text,#4b4b4b)] hover:border-[#d4d4d4] focus-visible:bg-white focus-visible:border-[var(--ui-primary,#58cc02)]","font-medium",
           IconComponent ?"pl-9 pr-3.5" :"px-3.5"
         )}
       />
@@ -458,15 +459,15 @@ export const TablePagination = ({
 
   return (
     <div className="px-5 py-4 border-t border-[var(--ui-border-muted)] flex flex-wrap items-center justify-between gap-4 bg-[var(--ui-surface-muted)] rounded-b-[var(--ui-radius-card)]">
-      <div className="flex items-center gap-3">
-        <span className="text-xs text-slate-500 font-medium">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
           Menampilkan {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, totalItems)} dari {totalItems} data
         </span>
         {onItemsPerPageChange ? (
           <UISelect 
             value={itemsPerPage} 
             onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-            className="text-xs border border-slate-200 rounded p-1 text-slate-600 bg-white cursor-pointer font-bold outline-none focus:ring-1 focus:ring-primary min-w-[100px]"
+            className="!w-auto min-w-[92px] text-xs border border-slate-200 rounded-[var(--ui-radius-small)] px-2.5 py-1 text-slate-600 bg-white cursor-pointer font-bold outline-none focus:ring-1 focus:ring-primary"
           >
             <option value={10}>10 baris</option>
             <option value={15}>15 baris</option>

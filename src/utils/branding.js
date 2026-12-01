@@ -49,7 +49,7 @@ export const applyDocumentBranding = (settings = {}) => {
   favicon.setAttribute("href", faviconHref);
   favicon.setAttribute("type", faviconMime);
 
-  ensureMetaTag("theme-color").setAttribute("content", settings.primaryColor || "#064e3b");
+  ensureMetaTag("theme-color").setAttribute("content", settings.primaryColor || "#58cc02");
   ensureMetaTag("description").setAttribute(
     "content",
     settings.siteDescription || settings.heroSubtitle || "TimeSchedule adalah aplikasi jadwal, denah ruang, dan modul ajar sekolah untuk pengelolaan akademik yang rapi dan terpusat."
@@ -67,8 +67,8 @@ export const applyDocumentBranding = (settings = {}) => {
       name: settings.siteTitle || appName,
       short_name: appName,
       description: settings.siteDescription || settings.heroSubtitle || "KG2 School — Sistem Informasi Akademik",
-      theme_color: settings.primaryColor || "#064e3b",
-      background_color: settings.bgColor || "#052e16",
+      theme_color: settings.primaryColor || "#58cc02",
+      background_color: settings.bgColor || "#ffffff",
       display: "standalone",
       orientation: "portrait-primary",
       start_url: "/",
@@ -128,8 +128,8 @@ export const applyDocumentBranding = (settings = {}) => {
   // Smart Contrast for Card / Header Text
   const surfaceHex = settings.surfaceColor || '#ffffff';
   const cardIsDark = isColorDark(surfaceHex);
-  const cardText = settings.cardTextColor || (cardIsDark ? '#f8fafc' : (settings.textColor || '#0f172a'));
-  const cardMuted = cardIsDark ? 'rgba(248, 250, 252, 0.75)' : 'rgba(15, 23, 42, 0.65)';
+  const cardText = settings.cardTextColor || (cardIsDark ? '#f8fafc' : (settings.textColor || '#4b4b4b'));
+  const cardMuted = cardIsDark ? 'rgba(248, 250, 252, 0.75)' : '#777777';
   root.style.setProperty('--card-foreground', cardText);
   root.style.setProperty('--card-muted', cardMuted);
   let radiusControl = '10px';

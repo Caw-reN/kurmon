@@ -876,10 +876,10 @@ export default function KepsekExecutiveDashboard({
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-full bg-white/20 border border-white/30 p-0.5 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs backdrop-blur-xs select-none">
                   <img 
-                    src="/maskot/kara-gana/kara-avatar.svg" 
+                    src="/maskot/07-Adaptasi/kara-avatar.svg" 
                     alt="Kara Avatar" 
                     className="w-full h-full object-cover hover:scale-110 transition-transform" 
-                    onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-bust.svg"; }}
+                    onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
                   />
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">

@@ -54,9 +54,87 @@ function HomeTabIcon({ isActive, size = 22, primaryColor = '#16a34a' }) {
 }
 
 /**
+ * Renders a solid-filled primary-color icon when active (matching HomeTabIcon),
+ * and a clean slate outline icon when inactive.
+ */
+function NavTabIcon({ IconComponent, tabId, isActive, primaryColor }) {
+  if (!IconComponent) return null;
+  if (!isActive) {
+    return (
+      <IconComponent
+        size={21}
+        strokeWidth={1.85}
+        style={{ color: '#64748b' }}
+        className="transition-colors duration-200"
+      />
+    );
+  }
+
+  // Icons with inner details (circle+check, calendar lines, document lines, menu dots)
+  if (IconComponent === CheckCircle2) {
+    return (
+      <svg viewBox="0 0 24 24" width={22} height={22} className="transition-all duration-200">
+        <circle cx="12" cy="12" r="10" fill={primaryColor} />
+        <path d="m9 12 2 2 4-4" fill="none" stroke="#ffffff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (IconComponent === MoreHorizontal || tabId === '__menu__') {
+    return (
+      <svg viewBox="0 0 24 24" width={22} height={22} className="transition-all duration-200">
+        <rect x="2" y="6" width="20" height="12" rx="6" fill={primaryColor} />
+        <circle cx="7.5" cy="12" r="1.4" fill="#ffffff" />
+        <circle cx="12" cy="12" r="1.4" fill="#ffffff" />
+        <circle cx="16.5" cy="12" r="1.4" fill="#ffffff" />
+      </svg>
+    );
+  }
+  if (IconComponent === FileText) {
+    return (
+      <svg viewBox="0 0 24 24" width={21} height={21} className="transition-all duration-200">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill={primaryColor} />
+        <path d="M14 2v6h6" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 13h8M8 17h5" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (IconComponent === ClipboardList) {
+    return (
+      <svg viewBox="0 0 24 24" width={21} height={21} className="transition-all duration-200">
+        <rect x="4" y="4" width="16" height="18" rx="2.5" fill={primaryColor} />
+        <rect x="8.5" y="2" width="7" height="3.5" rx="1.2" fill={primaryColor} stroke="#ffffff" strokeWidth="1.4" />
+        <path d="M8 11h8M8 15h6" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (IconComponent === Calendar) {
+    return (
+      <svg viewBox="0 0 24 24" width={21} height={21} className="transition-all duration-200">
+        <rect x="3" y="4" width="18" height="17" rx="2.5" fill={primaryColor} />
+        <path d="M8 2v3M16 2v3" fill="none" stroke={primaryColor} strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M3 9.5h18" fill="none" stroke="#ffffff" strokeWidth="1.8" />
+        <circle cx="8.5" cy="14" r="1.2" fill="#ffffff" />
+        <circle cx="12" cy="14" r="1.2" fill="#ffffff" />
+        <circle cx="15.5" cy="14" r="1.2" fill="#ffffff" />
+      </svg>
+    );
+  }
+
+  return (
+    <IconComponent
+      size={21}
+      strokeWidth={1.8}
+      fill={primaryColor}
+      style={{ color: primaryColor }}
+      className="transition-colors duration-200"
+    />
+  );
+}
+
+/**
  * AdminMobileNav — Native Mobile Bottom TabBar
  * Sesuai referensi: Beranda, Jurnal, Laporan, Piket, Menu
- * dengan rounded-t kurva halus, background putih, active solid green, dan label presisi.
+ * dengan rounded-t kurva halus, background putih, active solid primary, dan label presisi.
  */
 export default function AdminMobileNav({
   activeTab,
@@ -114,7 +192,15 @@ export default function AdminMobileNav({
         : { id: 'generate', icon: Calendar, label: 'Jadwal' },
     ];
 
-    if (isSuperAdminRole(role) || role === 'admin' || role === 'superadmin' || role === 'kepsek') {
+    if (role === 'kepsek') {
+      return [
+        { id: 'laporan_absensi', icon: PieChart, label: 'Kehadiran' },
+        { id: 'akademik', icon: Calendar, label: 'Kalender' },
+        { id: 'pesan', icon: MessageSquare, label: 'Pesan' },
+      ];
+    }
+
+    if (isSuperAdminRole(role) || role === 'admin' || role === 'superadmin') {
       if (activeTab === 'absensiguru') {
         return [
           { id: 'absensiguru', icon: CheckCircle2, label: 'Absensi' },
@@ -176,8 +262,8 @@ export default function AdminMobileNav({
     if (role === 'karyawan') {
       return [
         { id: 'absensiguru', icon: CheckCircle2, label: 'Absensi' },
-        { id: 'laporan_absensi', icon: PieChart, label: 'Laporan' },
         { id: 'akademik', icon: Calendar, label: 'Kalender' },
+        { id: 'pesan', icon: MessageSquare, label: 'Pesan' },
       ];
     }
 
@@ -195,7 +281,7 @@ export default function AdminMobileNav({
         { id: 'jurnal_harian', icon: BookOpen, label: 'Jurnal' },
         canAccessPiket
           ? { id: 'kedisiplinan_piket', icon: ClipboardList, label: 'Piket' }
-          : { id: 'walas_report', icon: PieChart, label: 'Laporan' },
+          : { id: 'generate', icon: Calendar, label: 'Jadwal' },
       ];
     }
 
@@ -265,16 +351,12 @@ export default function AdminMobileNav({
                   {isHome ? (
                     <HomeTabIcon isActive={isActive} size={22} primaryColor={primaryColor} />
                   ) : (
-                    IconComponent && (
-                      <IconComponent
-                        size={21}
-                        strokeWidth={isActive ? 2.2 : 1.85}
-                        style={{
-                          color: isActive ? primaryColor : '#64748b',
-                        }}
-                        className="transition-colors duration-200"
-                      />
-                    )
+                    <NavTabIcon
+                      IconComponent={IconComponent}
+                      tabId={tab.id}
+                      isActive={isActive}
+                      primaryColor={primaryColor}
+                    />
                   )}
                 </div>
 

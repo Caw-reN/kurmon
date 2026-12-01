@@ -625,10 +625,11 @@ export default function MyAttendancePage({ setActiveTab }) {
         onBack={handleBack}
         actions={
           <button
+            type="button"
             onClick={handleDownloadPDF}
-            className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 text-white text-[11px] sm:text-xs font-bold rounded-lg sm:rounded-xl transition-all cursor-pointer w-fit shrink-0 shadow-xs"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 active:scale-95 border border-slate-200/80 text-slate-700 text-xs font-bold rounded-[var(--ui-radius-small)] transition-all cursor-pointer w-fit shrink-0 shadow-2xs"
           >
-            <Download size={13} strokeWidth={2.4} />
+            <Download size={14} strokeWidth={2.2} className="text-[var(--ui-primary)]" />
             <span>Download PDF</span>
           </button>
         }

@@ -139,17 +139,17 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     siswa: "view", guru: "view", mapel: "otomatis", jurnal_harian: "otomatis",
     modul_ajar: "otomatis", walas_report: "otomatis", catatan_walikelas: "view",
     pengaturan: "otomatis", advanced_rules: "otomatis", pesan: "otomatis",
-    hikvision_report_guru: "view", hikvision_report_siswa: "view", data_pegawai: "view", jurusan: "otomatis",
+    hikvision_report_guru: "view", data_pegawai: "view", jurusan: "otomatis",
     laporan_absensi: "view", kedisiplinan_absensi: "view", rekap_jurnal_kelas: "otomatis",
   },
   waka_kesiswaan: {
     ...BASE_GURU_PERMISSIONS,
-    dashboard: "otomatis", absensi: "nonaktif", akademik: "view", pesan: "otomatis",
+    dashboard: "otomatis", absensi: "nonaktif", akademik: "otomatis", pesan: "otomatis",
     absensiguru: "otomatis",
     kedisiplinan_piket: "otomatis", kedisiplinan_bpbk: "otomatis", kedisiplinan_hub: "otomatis",
     riwayat_prestasi: "otomatis", walas_report: "otomatis", catatan_walikelas: "otomatis",
     siswa_keluar: "otomatis", tatib_skor: "otomatis", kedisiplinan_absensi: "otomatis",
-    siswa: "otomatis", laporan_absensi: "otomatis", hikvision_report_siswa: "otomatis",
+    siswa: "otomatis", hikvision_report_siswa: "otomatis",
     keterangan_massal: "otomatis", rekap_jurnal_kelas: "view", kelas: "view", jurusan: "view", kartu_pelajar: "otomatis",
   },
   waka_sarpras: {
@@ -166,7 +166,6 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     pkl_administrasi: "otomatis", pkl_jurnal: "otomatis", pkl_laporan: "otomatis",
     pkl_absensi_setting: "otomatis", pesan: "otomatis",
     walas_report: "view", catatan_walikelas: "view", akademik: "view",
-    hikvision_report_siswa: "otomatis", laporan_absensi: "view",
     siswa: "view", kelas: "view", jurusan: "view",
   },
   waka_humas: {
@@ -184,7 +183,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     akademik: "view", pesan: "view", catatan_walikelas: "view", walas_report: "view",
     hikvision_report_siswa: "otomatis", keterangan_massal: "otomatis", tatib_skor: "otomatis",
     siswa_keluar: "view", kedisiplinan_piket: "otomatis", rekap_jurnal_kelas: "view",
-    kelas: "view", jurusan: "view", laporan_absensi: "view", kartu_pelajar: "view",
+    kelas: "view", jurusan: "view", kartu_pelajar: "view",
   },
   pembina_osis: {
     ...BASE_GURU_PERMISSIONS,
@@ -194,7 +193,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     tatib_skor: "otomatis", hikvision_report_siswa: "view", keterangan_massal: "otomatis",
     kedisiplinan_absensi: "otomatis", kedisiplinan_bpbk: "view", kedisiplinan_hub: "view",
     siswa_keluar: "view", catatan_walikelas: "view", walas_report: "view",
-    rekap_jurnal_kelas: "view", laporan_absensi: "view", kelas: "view", jurusan: "view", kartu_pelajar: "view",
+    rekap_jurnal_kelas: "view", kelas: "view", jurusan: "view", kartu_pelajar: "view",
   },
   sekretaris_osis: {
     ...BASE_GURU_PERMISSIONS,
@@ -202,7 +201,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     absensiguru: "otomatis", jurnal_harian: "otomatis", pesan: "view",
     siswa: "view", hikvision_report_siswa: "view", tatib_skor: "view",
     kedisiplinan_piket: "view", keterangan_massal: "view", kedisiplinan_absensi: "view",
-    catatan_walikelas: "view", walas_report: "view", laporan_absensi: "view", kelas: "view",
+    catatan_walikelas: "view", walas_report: "view", kelas: "view",
     jurusan: "view", kedisiplinan_bpbk: "view", kedisiplinan_hub: "view", siswa_keluar: "view", rekap_jurnal_kelas: "view", kartu_pelajar: "view",
   },
   sekretaris_kesiswaan: {
@@ -213,7 +212,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     riwayat_prestasi: "otomatis", siswa: "otomatis", absensiguru: "otomatis",
     jurnal_harian: "otomatis", modul_ajar: "otomatis", akademik: "view", pesan: "view",
     keterangan_massal: "otomatis", tatib_skor: "otomatis", siswa_keluar: "otomatis",
-    hikvision_report_siswa: "otomatis", laporan_absensi: "view", walas_report: "view",
+    hikvision_report_siswa: "otomatis", walas_report: "view",
     kedisiplinan_bpbk: "view", kedisiplinan_hub: "view", rekap_jurnal_kelas: "view",
     kelas: "view", jurusan: "view", kartu_pelajar: "otomatis",
   },
@@ -224,7 +223,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     jurnal_harian: "otomatis", modul_ajar: "otomatis", akademik: "view", pesan: "view",
     tatib_skor: "otomatis", keterangan_massal: "otomatis", hikvision_report_siswa: "otomatis",
     siswa: "view", siswa_keluar: "view", catatan_walikelas: "view", walas_report: "view",
-    laporan_absensi: "view", kedisiplinan_bpbk: "view", kedisiplinan_hub: "view",
+    kedisiplinan_bpbk: "view", kedisiplinan_hub: "view",
     rekap_jurnal_kelas: "view", kelas: "view", jurusan: "view", kartu_pelajar: "view",
   },
 
@@ -252,8 +251,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     pkl_data_perusahaan: "otomatis", pkl_jurnal: "otomatis", pkl_laporan: "view",
     pkl_administrasi: "otomatis", absensiguru: "otomatis",
     jurnal_harian: "otomatis", modul_ajar: "otomatis", akademik: "view", pesan: "view",
-    siswa: "view", kelas: "view", jurusan: "view", pkl_absensi_setting: "view", hikvision_report_siswa: "view",
-    laporan_absensi: "view",
+    siswa: "view", kelas: "view", jurusan: "view", pkl_absensi_setting: "view",
   },
   anggota_hubin: {
     ...BASE_GURU_PERMISSIONS,
@@ -261,7 +259,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     pkl_jurnal: "view", absensiguru: "otomatis",
     jurnal_harian: "otomatis", modul_ajar: "otomatis", akademik: "view", pesan: "view",
     siswa: "view", kelas: "view", jurusan: "view", pkl_data_perusahaan: "view", pkl_penugasan: "view",
-    pkl_administrasi: "view", pkl_laporan: "view", hikvision_report_siswa: "view",
+    pkl_administrasi: "view", pkl_laporan: "view",
   },
   sekretaris_sarpras: {
     ...BASE_GURU_PERMISSIONS,
@@ -290,12 +288,12 @@ export const DEFAULT_ROLE_PERMISSIONS = {
   },
   kesiswaan: {
     ...BASE_GURU_PERMISSIONS,
-    dashboard: "otomatis", absensi: "nonaktif", akademik: "view", pesan: "otomatis",
+    dashboard: "otomatis", absensi: "nonaktif", akademik: "otomatis", pesan: "otomatis",
     absensiguru: "otomatis",
     kedisiplinan_piket: "otomatis", kedisiplinan_bpbk: "otomatis", kedisiplinan_hub: "otomatis",
     riwayat_prestasi: "otomatis", walas_report: "otomatis", catatan_walikelas: "otomatis",
     siswa_keluar: "otomatis", tatib_skor: "otomatis", kedisiplinan_absensi: "otomatis",
-    siswa: "otomatis", laporan_absensi: "otomatis", hikvision_report_siswa: "otomatis",
+    siswa: "otomatis", hikvision_report_siswa: "otomatis",
     keterangan_massal: "otomatis", rekap_jurnal_kelas: "view", kelas: "view", jurusan: "view", kartu_pelajar: "otomatis",
   },
   kurikulum: {
@@ -305,7 +303,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     siswa: "view", guru: "view", mapel: "otomatis", jurnal_harian: "otomatis",
     modul_ajar: "otomatis", walas_report: "otomatis", catatan_walikelas: "view",
     pengaturan: "otomatis", advanced_rules: "otomatis", pesan: "otomatis",
-    hikvision_report_guru: "view", hikvision_report_siswa: "view", data_pegawai: "view", jurusan: "otomatis",
+    hikvision_report_guru: "view", data_pegawai: "view", jurusan: "otomatis",
     laporan_absensi: "view", kedisiplinan_absensi: "view", rekap_jurnal_kelas: "otomatis",
   },
   sarpras: {
@@ -322,7 +320,6 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     pkl_administrasi: "otomatis", pkl_jurnal: "otomatis", pkl_laporan: "otomatis",
     pkl_absensi_setting: "otomatis", pesan: "otomatis",
     walas_report: "view", catatan_walikelas: "view", akademik: "view",
-    hikvision_report_siswa: "otomatis", laporan_absensi: "view",
     siswa: "view", kelas: "view", jurusan: "view",
   },
 };

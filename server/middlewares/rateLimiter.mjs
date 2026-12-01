@@ -5,14 +5,17 @@
 const requestCounts = new Map();
 const BLOCKED_IPS = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const MAX_REQUESTS_PER_WINDOW = 300;    // FIX B-08: turun dari 2000 → 300 req/mnt per IP
+const MAX_REQUESTS_PER_WINDOW = 1200;   // Aman untuk NAT sekolah / multi-tab
 const BLOCK_DURATION_MS = 5 * 60 * 1000; // 5 menit blokir
 
 // Login-specific rate limit (brute force protection)
 const loginRequestCounts = new Map();
 const LOGIN_BLOCK_DURATION_MS = 15 * 60 * 1000; // 15 menit blokir untuk login
 const loginBlockedIPs = new Map();
-const MAX_LOGIN_ATTEMPTS = 10; // max 10 percobaan login per menit per IP
+const MAX_LOGIN_ATTEMPTS = 25; // max 25 percobaan login per menit per IP
+
+const isLoopbackIp = (ip) =>
+  ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip === 'localhost';
 
 // Database pool — di-inject oleh auth-server.mjs setelah DB init
 let _dbPool = null;
@@ -75,6 +78,7 @@ async function loadBlockedIpsFromDb() {
     );
     let loaded = 0;
     for (const row of rows) {
+      if (isLoopbackIp(row.ip_address)) continue;
       const expiresAt = Number(row.expires_at);
       if (expiresAt > now) {
         if (row.block_type === 'login') {
@@ -167,7 +171,7 @@ function getClientIp(req) {
  */
 export function isRateLimited(req) {
   const ip = getClientIp(req);
-  if (ip === 'unknown') return false; // skip jika proxy lokal
+  if (ip === 'unknown' || isLoopbackIp(ip)) return false; // skip loopback / proxy lokal
 
   const now = Date.now();
 
@@ -199,7 +203,7 @@ export function isRateLimited(req) {
  */
 export function isLoginRateLimited(req) {
   const ip = getClientIp(req);
-  if (ip === 'unknown') return false;
+  if (ip === 'unknown' || isLoopbackIp(ip)) return false;
 
   const now = Date.now();
 

@@ -471,37 +471,19 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
   const notifCount = (todayClasses?.length || 0) + unreadMessagesCount;
 
   return (
-    <header className="app-header flex min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] bg-background px-3 sm:px-5 md:px-8 items-center justify-between shrink-0 relative z-[60] border-b border-slate-200/80 shadow-2xs print:hidden">
+    <header className={`app-header shadow-none border-b-0 ${activeTab === 'dashboard' ? 'hidden sm:flex' : 'flex'} min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] bg-white px-4 sm:px-5 md:px-8 items-center justify-between shrink-0 relative z-[60] print:hidden`}>
       
       {/* Left: Desktop Sidebar Toggle & Brand/Keterangan */}
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 mr-2">
-        {/* Mobile menu trigger */}
-        {typeof onOpenMobileMenu === 'function' && (
-          <button
-            type="button"
-            onClick={onOpenMobileMenu}
-            className={cn(
-              "lg:hidden p-2 rounded-xl cursor-pointer flex items-center justify-center transition-colors shrink-0 shadow-2xs active:scale-95",
-              isPrimaryHeader
-                ? "bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border border-slate-200/90 sm:border-white/25"
-                : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80"
-            )}
-            title="Buka Menu"
-            aria-label="Buka Menu"
-          >
-            <Menu size={18} strokeWidth={2.4} />
-          </button>
-        )}
-        
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {IconComponent && (
             <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-all shadow-2xs",
+              "lg:hidden w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border",
               isPrimaryHeader
                 ? "bg-emerald-50 sm:bg-white/15 text-emerald-700 sm:text-white border-emerald-200/70 sm:border-white/25"
-                : "bg-primary/10 text-primary border-primary/20"
+                : "bg-[#f7f7f7] text-[#4b4b4b] border-[#e5e5e5]"
             )}>
-              <IconComponent size={16} strokeWidth={2.4} />
+              <IconComponent size={16} strokeWidth={2} />
             </div>
           )}
           {getParentGroupLabel(activeTab, currentUser) !== getTabLabel(activeTab) ? (
@@ -575,8 +557,8 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
           </Button>
         )}
 
-        {/* Bell button */}
-        <div className="relative">
+        {/* Bell button (Desktop & Tablet) */}
+        <div className="relative hidden sm:block">
           <button
             ref={notifBtnRef}
             type="button"
@@ -787,7 +769,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
         )} />
 
         {/* User Profile Pill Capsule with Interactive Popover */}
-        <div className="relative">
+        <div className="relative hidden sm:block">
           <div
             ref={profileBtnRef}
             onClick={() => {
@@ -963,13 +945,13 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
           )}
         </div>
 
-        {/* Quick Header Logout Button (Desktop & Mobile) */}
+        {/* Quick Header Logout Button (Desktop & Tablet) */}
         {typeof handleLogout === 'function' && (
           <button
             type="button"
             onClick={handleLogout}
             className={cn(
-              "flex items-center justify-center w-9 h-9 rounded-xl transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95",
+              "hidden sm:flex items-center justify-center w-9 h-9 rounded-xl transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95",
               isPrimaryHeader
                 ? "bg-slate-100 sm:bg-white/15 hover:bg-rose-50 sm:hover:bg-rose-500 text-slate-600 sm:text-white hover:text-rose-600 sm:hover:text-white border border-slate-200/90 sm:border-white/25 hover:border-rose-200 sm:hover:border-rose-400"
                 : "bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200/90 hover:border-rose-200 shadow-2xs"

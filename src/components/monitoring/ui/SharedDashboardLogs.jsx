@@ -79,7 +79,23 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const handleChange = (e) => {
+      setIsMobileView(e.matches);
+      setCurrentPage(1);
+    };
+    setIsMobileView(mq.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
+
+  const itemsPerPage = isMobileView ? 4 : 10;
 
   const [subFilter, setSubFilter] = useState('all');
   const [showSuperAdminModal, setShowSuperAdminModal] = useState(false);
@@ -745,9 +761,9 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
     }
 
     return (
-      <div key={index} className="flex justify-between items-center py-1.5 px-2.5 rounded-lg border border-slate-200/70 bg-slate-50/50 hover:bg-slate-100/70 transition-colors group">
+      <div key={index} className="flex justify-between items-center py-2 sm:py-1.5 px-2.5 rounded-[var(--ui-radius-control,8px)] border border-slate-200/70 bg-slate-50/50 hover:bg-slate-100/70 transition-colors group">
         <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
-          <div className="text-[10px] font-black text-slate-400 w-3.5 text-right shrink-0">{absoluteIndex}.</div>
+          <div className="hidden sm:block text-[10px] font-black text-slate-400 w-3.5 text-right shrink-0">{absoluteIndex}.</div>
           <div className={`w-7 h-7 rounded-full font-black text-[11px] flex items-center justify-center shrink-0 border ${avatarBg}`}>
             {avatarChar}
           </div>
@@ -806,9 +822,30 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
     );
   };
 
+  const renderTwoColumnVerticalList = (logs, type) => {
+    const pageItems = logs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const leftItems = pageItems.slice(0, 5);
+    const rightItems = pageItems.slice(5, 10);
+    return (
+      <div className="flex flex-col h-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 content-start mb-2">
+          <div className="flex flex-col gap-1.5">
+            {leftItems.map((item, i) => renderListItem(item, type, i))}
+          </div>
+          {rightItems.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              {rightItems.map((item, i) => renderListItem(item, type, i + 5))}
+            </div>
+          )}
+        </div>
+        {renderPagination(logs.length)}
+      </div>
+    );
+  };
+
   if (logsLoading && !dashLogs) {
     return (
-      <div className="bg-white rounded-xl p-4 sm:p-5 flex flex-col gap-3 min-h-[220px] border border-slate-200/80 shadow-xs animate-pulse">
+      <div className="ui-card bg-white rounded-[var(--ui-radius-card,12px)] p-4 sm:p-5 flex flex-col gap-3 min-h-[220px] border-none animate-pulse">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center">
@@ -843,23 +880,36 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
   }
 
   return (
-    <div className="bg-[var(--ui-card-bg,white)] rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm flex flex-col overflow-hidden h-full justify-between transition-all duration-200">
+    <div className="ui-card bg-[var(--ui-card-bg,white)] rounded-[var(--ui-radius-card,12px)] border-none flex flex-col overflow-hidden h-full justify-between transition-all duration-200">
 
       {/* Dynamic Header */}
-      <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0">
-            <img src="/icons/031-monitor.svg" alt="Monitor" className="w-4 h-4 object-contain" />
+      <div className="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0">
+              <img src="/icons/031-monitor.svg" alt="Monitor" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain" />
+            </div>
+            <h2 className="text-xs sm:text-base font-bold text-slate-800 tracking-tight truncate">Monitor & Aktivitas</h2>
           </div>
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-slate-800 tracking-tight">Monitor & Aktivitas</h2>
-          </div>
+
+          {/* Mobile Super Admin Button */}
+          {((['admin', 'superadmin', 'super_admin'].includes(String(user?.role || '').toLowerCase()) || String(user?.username || '').toLowerCase() === 'admin' || Boolean(user?.isSuperAdmin))) && (
+            <button
+              type="button"
+              onClick={() => setShowSuperAdminModal(true)}
+              className="sm:hidden h-[30px] px-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10.5px] font-bold flex items-center gap-1 transition-all cursor-pointer shrink-0 border border-slate-700"
+              title="Koreksi Jam Absensi (Khusus Super Admin)"
+            >
+              <Shield size={12} className="text-amber-400 shrink-0" />
+              <span>Koreksi</span>
+            </button>
+          )}
         </div>
 
         {/* Search & Filter Input Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
           {activeLogTab.includes('guru') && (
-            <div className="w-full sm:w-36 relative z-50">
+            <div className="w-[42%] sm:w-36 shrink-0 relative z-50">
               <CustomSelect
                 value={subFilter}
                 onChange={setSubFilter}
@@ -869,41 +919,41 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
                   { label: 'Karyawan', value: 'karyawan' }
                 ]}
                 searchable={false}
-                className="[&>[data-slot=select-trigger]]:h-[34px] [&>[data-slot=select-trigger]]:min-h-[34px] [&>[data-slot=select-trigger]]:py-1 [&>[data-slot=select-trigger]]:text-xs"
+                className="[&>[data-slot=select-trigger]]:h-[32px] sm:[&>[data-slot=select-trigger]]:h-[34px] [&>[data-slot=select-trigger]]:min-h-[32px] sm:[&>[data-slot=select-trigger]]:min-h-[34px] [&>[data-slot=select-trigger]]:py-1 [&>[data-slot=select-trigger]]:text-[11px] sm:[&>[data-slot=select-trigger]]:text-xs"
               />
             </div>
           )}
           {(activeLogTab.includes('siswa') || activeLogTab === 'analisa_absensi') && (
-            <div className="w-full sm:w-40 relative z-50">
+            <div className="w-[42%] sm:w-40 shrink-0 relative z-50">
               <CustomSelect
                 value={subFilter}
                 onChange={setSubFilter}
                 options={uniqueSiswaOptions}
                 searchable={true}
-                className="[&>[data-slot=select-trigger]]:h-[34px] [&>[data-slot=select-trigger]]:min-h-[34px] [&>[data-slot=select-trigger]]:py-1 [&>[data-slot=select-trigger]]:text-xs"
+                className="[&>[data-slot=select-trigger]]:h-[32px] sm:[&>[data-slot=select-trigger]]:h-[34px] [&>[data-slot=select-trigger]]:min-h-[32px] sm:[&>[data-slot=select-trigger]]:min-h-[34px] [&>[data-slot=select-trigger]]:py-1 [&>[data-slot=select-trigger]]:text-[11px] sm:[&>[data-slot=select-trigger]]:text-xs"
               />
             </div>
           )}
-          <div className="relative w-full sm:w-56">
-            <img src="/icons/042-search.svg" alt="Search" className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-40 pointer-events-none" />
+          <div className="relative flex-1 min-w-0 sm:w-56">
+            <img src="/icons/042-search.svg" alt="Search" className="w-3.5 h-3.5 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 opacity-40 pointer-events-none" />
             <input
               type="text"
-              placeholder="Cari nama / NIS / kelas..."
+              placeholder="Cari nama / NIS..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full h-[34px] pl-8 pr-7 bg-white border border-slate-200/90 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-primary placeholder:text-slate-400 transition-all"
+              className="w-full h-[32px] sm:h-[34px] pl-7 sm:pl-8 pr-7 bg-white border border-slate-200/90 rounded-lg text-[11px] sm:text-xs font-medium text-slate-700 focus:outline-none focus:border-primary placeholder:text-slate-400 transition-all"
             />
             {searchQuery && (
               <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 font-bold border-none bg-transparent cursor-pointer transition-colors p-1">×</button>
             )}
           </div>
 
-          {/* Super Admin Secret Override Button */}
+          {/* Desktop Super Admin Secret Override Button */}
           {((['admin', 'superadmin', 'super_admin'].includes(String(user?.role || '').toLowerCase()) || String(user?.username || '').toLowerCase() === 'admin' || Boolean(user?.isSuperAdmin))) && (
             <button
               type="button"
               onClick={() => setShowSuperAdminModal(true)}
-              className="h-[34px] px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 border border-slate-700"
+              className="hidden sm:flex h-[34px] px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold items-center gap-1.5 transition-all cursor-pointer shrink-0 border border-slate-700"
               title="Koreksi Jam Absensi (Khusus Super Admin)"
             >
               <Shield size={13} className="text-amber-400 shrink-0" />
@@ -913,8 +963,8 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
         </div>
       </div>
 
-      {/* Navigation Tabs Bar - Minimalist Segmented Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 p-2 sm:p-2.5 bg-slate-50/50 border-b border-slate-100 select-none">
+      {/* Navigation Tabs Bar - Compact 3x2 Grid on Mobile (All Visible), Segmented Grid on Desktop */}
+      <div className="grid grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2 px-3 py-2 sm:p-2.5 bg-slate-50/50 border-b border-slate-100 select-none">
         {tabsConfig.map(tab => {
           const isActive = activeLogTab === tab.id;
           return (
@@ -923,32 +973,32 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
               type="button"
               onClick={() => setActiveLogTab(tab.id)}
               className={cn(
-                "py-2 px-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all duration-150 cursor-pointer text-center w-full min-h-[50px] relative touch-manipulation active:scale-95 shadow-2xs hover:shadow-xs",
+                "py-1.5 px-1.5 sm:py-2 sm:px-2 rounded-[var(--ui-radius-small,8px)] sm:rounded-xl border flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition-all duration-150 cursor-pointer text-center w-full min-h-[42px] sm:min-h-[50px] relative touch-manipulation active:scale-95",
                 isActive
-                  ? "bg-primary text-white border-primary font-bold shadow-xs"
+                  ? "bg-primary text-white border-primary font-bold"
                   : "bg-white border-slate-200/80 text-slate-700 hover:border-slate-300 hover:bg-slate-50/80 font-semibold"
               )}
             >
-              <div className="relative shrink-0 flex items-center justify-center">
+              <div className="flex items-center justify-center gap-1 sm:relative">
                 <img
                   src={tab.icon}
                   alt={tab.label}
                   className={cn(
-                    "w-4 h-4 sm:w-4.5 sm:h-4.5 object-contain transition-transform duration-200",
+                    "w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 object-contain transition-transform duration-200 shrink-0",
                     isActive ? "scale-105" : "opacity-85"
                   )}
                   style={isActive ? { filter: 'brightness(0) invert(1)' } : {}}
                 />
                 <span className={cn(
-                  "absolute -top-1 -right-3.5 px-1.5 min-w-[16px] h-[16px] flex items-center justify-center rounded-full text-[8.5px] font-black leading-none border shadow-2xs",
-                  isActive ? "bg-white text-slate-900 border-white" : "bg-slate-100 text-slate-700 border-slate-200"
+                  "sm:absolute sm:-top-1 sm:-right-3.5 px-1.5 min-w-[16px] h-[16px] flex items-center justify-center rounded-full text-[8.5px] font-black leading-none border",
+                  isActive ? "bg-white/25 sm:bg-white text-white sm:text-slate-900 border-white/30 sm:border-white" : "bg-slate-100 text-slate-700 border-slate-200"
                 )}>
                   {tab.count}
                 </span>
               </div>
-              <span 
+              <span
                 className={cn(
-                  "text-[10px] sm:text-[10.5px] leading-tight text-center max-w-full px-0.5 font-bold tracking-tight",
+                  "text-[9.5px] sm:text-[10.5px] leading-tight text-center max-w-full truncate font-bold tracking-tight",
                   isActive ? "text-white" : "text-slate-600"
                 )}
                 title={tab.label}
@@ -968,17 +1018,12 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
           <div className="animate-in fade-in duration-200">
             {guruKaryawanLogs.length === 0 ? (
               <div className="p-8 rounded-xl bg-[var(--ui-surface-muted)] border border-dashed border-[var(--ui-border-soft)] text-center">
-                <img src="/maskot/kara-gana/sosial/kara-dokumentasi.svg" alt="Kara Guru Hadir" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }} />
+                <img src="/maskot/11-Pose-sosial/kara-dokumentasi.svg" alt="Kara Guru Hadir" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }} />
                 <p className="text-xs font-bold text-slate-600">Belum Ada Kehadiran</p>
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Belum ada guru atau karyawan yang scan absen hari ini</p>
               </div>
             ) : (
-              <div className="flex flex-col h-full">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 content-start mb-2">
-                  {guruKaryawanLogs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, i) => renderListItem(item, 'guru_karyawan', i))}
-                </div>
-                {renderPagination(guruKaryawanLogs.length)}
-              </div>
+              renderTwoColumnVerticalList(guruKaryawanLogs, 'guru_karyawan')
             )}
           </div>
         )}
@@ -988,17 +1033,12 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
           <div className="animate-in fade-in duration-200">
             {kehadiranSiswaLogs.length === 0 ? (
               <div className="p-8 rounded-xl bg-[var(--ui-surface-muted)] border border-dashed border-[var(--ui-border-soft)] text-center">
-                <img src="/maskot/kara-gana/gerak/kara-berlari.svg" alt="Kara Siswa Hadir" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }} />
+                <img src="/maskot/03-Gerak/kara-berlari.svg" alt="Kara Siswa Hadir" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }} />
                 <p className="text-xs font-bold text-slate-600">Belum Ada Data Kehadiran Siswa</p>
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Scan absensi siswa untuk menampilkan log live</p>
               </div>
             ) : (
-              <div className="flex flex-col h-full">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 content-start mb-2">
-                  {kehadiranSiswaLogs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, i) => renderListItem(item, 'kehadiran_siswa', i))}
-                </div>
-                {renderPagination(kehadiranSiswaLogs.length)}
-              </div>
+              renderTwoColumnVerticalList(kehadiranSiswaLogs, 'kehadiran_siswa')
             )}
           </div>
         )}
@@ -1008,17 +1048,12 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
           <div className="animate-in fade-in duration-200">
             {terlambatSiswaLogs.length === 0 ? (
               <div className="p-8 rounded-xl bg-[var(--ui-surface-muted)] border border-dashed border-[var(--ui-border-soft)] text-center">
-                <img src="/maskot/kara-gana/gerak/gana-jempol.svg" alt="Gana Tepat Waktu" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/gana-avatar.svg"; }} />
+                <img src="/maskot/03-Gerak/gana-jempol.svg" alt="Gana Tepat Waktu" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/gana-avatar.svg"; }} />
                 <p className="text-xs font-bold text-slate-600">Tidak Ada Keterlambatan Siswa</p>
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Seluruh siswa tercatat tepat waktu hari ini</p>
               </div>
             ) : (
-              <div className="flex flex-col h-full">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 content-start mb-2">
-                  {terlambatSiswaLogs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, i) => renderListItem(item, 'siswa_terlambat', i))}
-                </div>
-                {renderPagination(terlambatSiswaLogs.length)}
-              </div>
+              renderTwoColumnVerticalList(terlambatSiswaLogs, 'siswa_terlambat')
             )}
           </div>
         )}
@@ -1028,17 +1063,12 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
           <div className="animate-in fade-in duration-200">
             {terlambatGuruLogs.length === 0 ? (
               <div className="p-8 rounded-xl bg-[var(--ui-surface-muted)] border border-dashed border-[var(--ui-border-soft)] text-center">
-                <img src="/maskot/kara-gana/gerak/gana-jempol.svg" alt="Gana Tepat Waktu" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/gana-avatar.svg"; }} />
+                <img src="/maskot/03-Gerak/gana-jempol.svg" alt="Gana Tepat Waktu" className="w-16 h-16 mx-auto mb-2 select-none drop-shadow-xs" onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/gana-avatar.svg"; }} />
                 <p className="text-xs font-bold text-slate-600">Tidak Ada Keterlambatan Guru & Karyawan</p>
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Seluruh guru dan karyawan tercatat hadir tepat waktu hari ini</p>
               </div>
             ) : (
-              <div className="flex flex-col h-full">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 content-start mb-2">
-                  {terlambatGuruLogs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, i) => renderListItem(item, 'guru_terlambat', i))}
-                </div>
-                {renderPagination(terlambatGuruLogs.length)}
-              </div>
+              renderTwoColumnVerticalList(terlambatGuruLogs, 'guru_terlambat')
             )}
           </div>
         )}
@@ -1053,12 +1083,7 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Kedisiplinan siswa dalam kondisi kondusif</p>
               </div>
             ) : (
-              <div className="flex flex-col h-full">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 content-start mb-2">
-                  {bermasalahLogs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, i) => renderListItem(item, 'siswa_bermasalah', i))}
-                </div>
-                {renderPagination(bermasalahLogs.length)}
-              </div>
+              renderTwoColumnVerticalList(bermasalahLogs, 'siswa_bermasalah')
             )}
           </div>
         )}
@@ -1073,12 +1098,7 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Catatan pencapaian dan prestasi siswa akan muncul di sini</p>
               </div>
             ) : (
-              <div className="flex flex-col h-full">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 content-start mb-2">
-                  {siswaPrestasiLogs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((item, i) => renderListItem(item, 'siswa_prestasi', i))}
-                </div>
-                {renderPagination(siswaPrestasiLogs.length)}
-              </div>
+              renderTwoColumnVerticalList(siswaPrestasiLogs, 'siswa_prestasi')
             )}
           </div>
         )}

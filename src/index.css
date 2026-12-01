@@ -7,72 +7,95 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --color-primary: var(--ui-primary, #059669);
-  --color-primary-hover: var(--ui-primary-hover, #047857);
-  --color-accent: var(--ui-accent, #10b981);
+  --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Refero Duolingo Design Tokens */
+  --color-eager-green: #58cc02;
+  --color-eager-green-dark: #46a302;
+  --color-storybook-green: #d7ffb8;
+  --color-spark-blue: #1cb0f6;
+  --color-spark-blue-dark: #1899d6;
+  --color-fresh-leaf: #a5ed6e;
+  --color-night-ink: #000437;
+  --color-paper-white: #ffffff;
+  --color-charcoal: #4b4b4b;
+  --color-pencil-gray: #777777;
+  --color-faded-gray: #afafaf;
+  --color-border-hairline: #e5e5e5;
+
+  --color-primary: var(--ui-primary, #58cc02);
+  --color-primary-hover: var(--ui-primary-hover, #46a302);
+  --color-accent: var(--ui-accent, #1cb0f6);
   --color-card: var(--ui-card-bg, #ffffff);
 
   /* Otomatis sinkronkan seluruh spektrum kelas legacy emerald & teal (50 - 950) dengan warna tema aktif */
-  --color-emerald-50: color-mix(in srgb, var(--ui-primary, #059669) 8%, #ffffff);
-  --color-emerald-100: color-mix(in srgb, var(--ui-primary, #059669) 15%, #ffffff);
-  --color-emerald-200: color-mix(in srgb, var(--ui-primary, #059669) 25%, #ffffff);
-  --color-emerald-300: color-mix(in srgb, var(--ui-primary, #059669) 42%, #ffffff);
-  --color-emerald-400: color-mix(in srgb, var(--ui-primary, #059669) 68%, #ffffff);
-  --color-emerald-500: var(--ui-primary, #10b981);
-  --color-emerald-600: var(--ui-primary, #059669);
-  --color-emerald-700: var(--ui-primary-hover, #047857);
-  --color-emerald-800: color-mix(in srgb, var(--ui-primary, #059669) 80%, #000000);
-  --color-emerald-900: color-mix(in srgb, var(--ui-primary, #059669) 60%, #000000);
-  --color-emerald-950: color-mix(in srgb, var(--ui-primary, #059669) 40%, #000000);
+  --color-emerald-50: color-mix(in srgb, var(--ui-primary, #58cc02) 10%, #ffffff);
+  --color-emerald-100: #d7ffb8;
+  --color-emerald-200: #b8f28b;
+  --color-emerald-300: #a5ed6e;
+  --color-emerald-400: #7ae033;
+  --color-emerald-500: var(--ui-primary, #58cc02);
+  --color-emerald-600: var(--ui-primary, #58cc02);
+  --color-emerald-700: var(--ui-primary-hover, #46a302);
+  --color-emerald-800: color-mix(in srgb, var(--ui-primary, #58cc02) 78%, #000000);
+  --color-emerald-900: color-mix(in srgb, var(--ui-primary, #58cc02) 60%, #000000);
+  --color-emerald-950: color-mix(in srgb, var(--ui-primary, #58cc02) 40%, #000000);
 
-  --color-teal-50: color-mix(in srgb, var(--ui-primary, #059669) 8%, #ffffff);
-  --color-teal-100: color-mix(in srgb, var(--ui-primary, #059669) 15%, #ffffff);
-  --color-teal-200: color-mix(in srgb, var(--ui-primary, #059669) 25%, #ffffff);
-  --color-teal-300: color-mix(in srgb, var(--ui-primary, #059669) 42%, #ffffff);
-  --color-teal-400: color-mix(in srgb, var(--ui-primary, #059669) 68%, #ffffff);
-  --color-teal-500: var(--ui-primary, #14b8a6);
-  --color-teal-600: var(--ui-primary, #0d9488);
-  --color-teal-700: var(--ui-primary-hover, #0f766e);
-  --color-teal-800: color-mix(in srgb, var(--ui-primary, #059669) 80%, #000000);
-  --color-teal-900: color-mix(in srgb, var(--ui-primary, #059669) 60%, #000000);
+  --color-teal-50: color-mix(in srgb, var(--ui-accent, #1cb0f6) 10%, #ffffff);
+  --color-teal-100: color-mix(in srgb, var(--ui-accent, #1cb0f6) 18%, #ffffff);
+  --color-teal-200: color-mix(in srgb, var(--ui-accent, #1cb0f6) 28%, #ffffff);
+  --color-teal-300: color-mix(in srgb, var(--ui-accent, #1cb0f6) 45%, #ffffff);
+  --color-teal-400: color-mix(in srgb, var(--ui-accent, #1cb0f6) 70%, #ffffff);
+  --color-teal-500: var(--ui-accent, #1cb0f6);
+  --color-teal-600: var(--ui-accent, #1cb0f6);
+  --color-teal-700: #1899d6;
+  --color-teal-800: color-mix(in srgb, var(--ui-accent, #1cb0f6) 75%, #000000);
+  --color-teal-900: color-mix(in srgb, var(--ui-accent, #1cb0f6) 55%, #000000);
 
   /* Sistem radius seragam dan proporsional */
-  --radius-sm: var(--ui-radius-small, 8px);
-  --radius-md: var(--ui-radius-control, 10px);
-  --radius-lg: var(--ui-radius-control, 12px);
-  --radius-xl: var(--ui-radius-card, 16px);
-  --radius-2xl: var(--ui-radius-card, 18px);
-  --radius-3xl: calc(var(--ui-radius-card, 18px) + 4px);
+  --radius-sm: var(--ui-radius-small, 6px);
+  --radius-md: var(--ui-radius-control, 8px);
+  --radius-lg: var(--ui-radius-control, 8px);
+  --radius-xl: var(--ui-radius-card, 12px);
+  --radius-2xl: var(--ui-radius-card, 12px);
+  --radius-3xl: calc(var(--ui-radius-card, 12px) + 4px);
 }
 
 @layer base {
 
   :root {
-    --ui-radius-card: 16px;
-    --ui-radius-control: 10px;
+    --ui-primary: #58cc02;
+    --ui-primary-hover: #46a302;
+    --ui-accent: #1cb0f6;
+    --ui-radius-card: 12px;
+    --ui-radius-control: 8px;
     --ui-radius-small: 8px;
     --ui-radius-pill: 999px;
 
-    /* Background: sedikit kebiruan agar card putih murni terasa "mengambang" */
-    --ui-bg-page: #eef2f7;
-    --ui-bg: #eef2f7;
-    --ui-border-soft: #e2e8f0;
-    --ui-border-muted: #e8edf5;
-    --ui-surface-muted: #f5f8fb;
-    --ui-surface-raised: rgba(255, 255, 255, 0.96);
+    /* Soft Off-White Canvas so borderless Pure White boxes stand out cleanly */
+    --ui-bg-page: #f4f6f9;
+    --ui-bg: #f4f6f9;
+    --ui-surface: #ffffff;
+    --ui-card-border: none;
+    --ui-text: #4b4b4b;
+    --ui-text-muted: #777777;
+    --ui-border-soft: #e5e5e5;
+    --ui-border-muted: #e5e5e5;
+    --ui-border-strong: #afafaf;
+    --ui-surface-muted: #f7f7f7;
+    --ui-surface-raised: #ffffff;
 
-    /* Antigravity Flat Minimalist System - No shadow, pure contrast */
+    /* Refero Duolingo Flat Sticker System — No heavy shadows or glassmorphism */
     --ui-shadow-control: none;
     --ui-shadow-card: none;
     --ui-shadow-card-hover: none;
     --ui-shadow-float: none;
     --ui-shadow-float-hover: none;
-    --ui-shadow-popover: 0 10px 25px -5px rgba(15, 23, 42, 0.1);
-    --ui-shadow-modal: 0 20px 40px -10px rgba(15, 23, 42, 0.15);
+    --ui-shadow-popover: 0 4px 0 0 #e5e5e5;
+    --ui-shadow-modal: 0 6px 0 0 #e5e5e5;
     --ui-shadow-inset: none;
-    --ui-focus-ring: none;
-    --ui-motion: 200ms ease-out;
+    --ui-focus-ring: 0 0 0 2px #1cb0f6;
+    --ui-motion: 150ms ease-out;
   }
 
   *,
@@ -89,6 +112,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+    background-color: #ffffff;
+    color: #4b4b4b;
     @apply font-sans;
   }
 
@@ -127,15 +152,15 @@
 
   body {
     font-family: 'Plus Jakarta Sans', 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-    background-color: var(--ui-bg-page, #f8fafc);
-    color: var(--ui-text, #0f172a);
+    background-color: var(--ui-bg-page, #ffffff);
+    color: var(--ui-text, #4b4b4b);
     scrollbar-width: none;
     @apply bg-background text-foreground;
   }
 
   #root {
     min-height: 100vh;
-    background-color: var(--ui-bg-page, #eef2f7);
+    background-color: var(--ui-bg-page, #ffffff);
     width: 100%;
   }
 }
@@ -199,14 +224,14 @@
 .header-solid .app-header { 
   background-color: var(--ui-surface, #ffffff) !important; 
   backdrop-filter: none !important;
-  border-bottom: 1px solid var(--ui-border-soft) !important;
+  border-bottom: none !important;
   box-shadow: none !important;
 }
 .header-glass header,
 .header-glass .app-header {
   background-color: rgba(255, 255, 255, 0.8) !important;
   backdrop-filter: blur(16px) saturate(180%) !important;
-  border-bottom: 1px solid var(--ui-border-soft) !important;
+  border-bottom: none !important;
   box-shadow: none !important;
 }
 /* Mode header-primary: Berwarna pada desktop (>=640px), putih bersih & netral pada mobile (<640px) */
@@ -216,7 +241,7 @@
     background: var(--ui-primary, #064e3b) !important;
     background-color: var(--ui-primary, #064e3b) !important;
     color: #ffffff !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-bottom: none !important;
     box-shadow: none !important;
   }
   .header-primary header:not(.landing-navbar) h1,
@@ -231,8 +256,8 @@
   .header-primary .app-header {
     background-color: var(--ui-card-bg, #ffffff) !important;
     color: var(--ui-text, #0f172a) !important;
-    border-bottom: 1px solid var(--ui-border-soft, #e2e8f0) !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
     padding-top: env(safe-area-inset-top, 0px) !important;
     min-height: calc(3.5rem + env(safe-area-inset-top, 0px)) !important;
   }
@@ -303,10 +328,9 @@
 .ui-card,
 .card-panel {
   background-color: var(--ui-card-bg, var(--ui-surface, #ffffff));
-  border: var(--ui-card-border, 1px solid var(--ui-border-soft, #e2e8f0));
-  border-color: var(--ui-card-border-color, var(--ui-border-soft, rgba(226, 232, 240, 0.8)));
+  border: none;
   box-shadow: none !important;
-  border-radius: var(--ui-radius-card, 1rem);
+  border-radius: var(--ui-radius-card, 12px);
   transition: all var(--ui-motion);
 }
 
@@ -658,16 +682,15 @@
 aside.app-sidebar,
 aside {
   background: #ffffff;
-  border-color: rgba(212, 221, 233, 0.7);
-  box-shadow: 4px 0 30px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(255,255,255,0.8) inset;
-  backdrop-filter: blur(24px);
+  border-color: var(--ui-border-soft, #e5e5e5);
+  box-shadow: none;
   border-radius: 0 !important;
 }
 
 .app-header {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(212, 221, 233, 0.6);
-  backdrop-filter: blur(24px);
+  background: #ffffff;
+  border-bottom: none !important;
+  box-shadow: none !important;
   padding-top: env(safe-area-inset-top, 0px);
   min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
 }

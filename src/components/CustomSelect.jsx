@@ -102,17 +102,16 @@ export function CustomSelect({
         disabled={disabled}
         className={`
           flex h-9 w-full items-center justify-between gap-2
-          px-3 text-xs font-bold whitespace-nowrap
-          bg-white border border-[var(--ui-border-soft)]
-          rounded-[var(--ui-radius-control)]
-          shadow-[var(--ui-shadow-control)]
-          transition-all
-          focus:outline-none focus:border-[var(--ui-primary)] focus:shadow-[var(--ui-focus-ring)]
+          px-3 text-xs font-semibold whitespace-nowrap
+          bg-white border border-[#e5e5e5]
+          rounded-[var(--ui-radius-control,8px)]
+          transition-colors
+          focus:outline-none focus:border-[var(--ui-primary,#58cc02)]
           disabled:opacity-50 disabled:cursor-not-allowed
-          ${isOpen ? 'border-[var(--ui-primary)] shadow-[var(--ui-focus-ring)]' : 'hover:border-slate-300'}
+          ${isOpen ? 'border-[var(--ui-primary,#58cc02)]' : 'hover:border-[#d4d4d4]'}
         `}
       >
-        <span className={`truncate ${hasValue ? 'text-slate-800' : 'text-slate-400'}`}>
+        <span className={`truncate ${hasValue ? 'text-[#4b4b4b]' : 'text-[#afafaf]'}`}>
           {displayLabel}
         </span>
         <ChevronDown 
@@ -125,11 +124,11 @@ export function CustomSelect({
       {/* Dropdown Portal */}
       {isOpen && createPortal(
         <div 
-          className="custom-select-portal fixed z-[99999] flex flex-col bg-white border border-[var(--ui-border-muted,#e8edf5)] rounded-[var(--ui-radius-small)] overflow-hidden"
+          className="custom-select-portal fixed z-[99999] flex flex-col bg-white border border-[#e5e5e5] rounded-[var(--ui-radius-control,8px)] overflow-hidden"
           style={{ 
             ...dropdownStyle,
             maxHeight: '260px',
-            boxShadow: 'var(--ui-shadow-popover, 0 24px 60px rgba(15,23,42,0.14), 0 0 0 1px rgba(255,255,255,0.5) inset)',
+            boxShadow: 'var(--ui-shadow-popover, 0 8px 20px rgba(15,23,42,0.08))',
             animation: 'cs-fade-in 0.15s ease-out',
           }}
         >

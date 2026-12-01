@@ -91,10 +91,10 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
         <div className="relative mb-4 flex flex-col items-center">
           <div className="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
             <img 
-              src="/maskot/kara-gana/jurusan/tkj-kara.svg" 
+              src="/maskot/04-Jurusan/tkj-kara.svg" 
               alt="Kara Pemeliharaan Sistem"
               className="w-full h-full object-contain drop-shadow-md select-none animate-pulse"
-              onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+              onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
             />
           </div>
           <div className="w-16 h-1.5 bg-slate-300/60 rounded-full blur-2xs mt-0.5" />

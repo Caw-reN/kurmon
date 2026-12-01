@@ -58,27 +58,27 @@ const TeacherLayout = () => {
     <div className="flex h-screen bg-[var(--ui-bg-page,#eef2f7)] overflow-hidden w-full relative">
       
       {/* Desktop Sidebar (Hidden on Mobile) */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[var(--ui-border-soft)] flex-shrink-0 z-10 shadow-[4px_0_30px_rgba(15,23,42,0.06)]">
-        <div className="p-5 border-b border-slate-200 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] flex items-center justify-center flex-shrink-0 shadow-sm">
-            <GraduationCap size={20} className="text-white" />
+      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#e5e5e5] flex-shrink-0 z-10">
+        <div className="p-5 border-b border-[var(--ui-border-soft,#e5e5e5)] flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-[var(--ui-primary,#58cc02)] flex items-center justify-center flex-shrink-0">
+            <GraduationCap size={18} className="text-white" />
           </div>
           <div>
-            <p className="font-extrabold text-[15px] text-[var(--ui-primary)] leading-tight">PKL Monitor</p>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">Panel Guru</p>
+            <p className="font-bold text-[15px] text-[var(--ui-text,#4b4b4b)] leading-tight">PKL Monitor</p>
+            <p className="text-[11px] text-[#777777] font-medium mt-0.5">Panel Guru</p>
           </div>
         </div>
         
-        <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-1.5 custom-scrollbar">
+        <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-1 custom-scrollbar">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
-              className={({ isActive }) => ['flex items-center gap-3 px-3 py-2.5 rounded-[var(--ui-radius-small)] text-[13px] font-bold transition-all',
+              className={({ isActive }) => ['flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors',
                 isActive 
-                  ?'bg-[var(--ui-primary)] text-white' 
-                  :'text-slate-600 hover:bg-slate-50 hover:text-[var(--ui-primary)]'
+                  ?'bg-[var(--ui-primary,#58cc02)] text-white' 
+                  :'text-[#777777] hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:text-[var(--ui-text,#4b4b4b)]'
               ].join('')}
             >
               {({ isActive }) => (

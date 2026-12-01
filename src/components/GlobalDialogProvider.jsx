@@ -54,11 +54,11 @@ export default function GlobalDialogProvider({ children }) {
         const isSuccess = msg.includes('berhasil') || msg.includes('sukses') || msg.includes('tersimpan') || msg.includes('selesai');
         const isWarning = msg.includes('gagal') || msg.includes('error') || msg.includes('salah') || msg.includes('peringatan');
         const mascotSrc = isSuccess 
-          ? '/maskot/kara-gana/gerak/gana-jempol.svg' 
+          ? '/maskot/03-Gerak/gana-jempol.svg' 
           : isWarning 
-            ? '/maskot/kara-gana/ekspresi/kara-terkejut.svg' 
-            : '/maskot/kara-gana/gerak/kara-melambai.svg';
-        const fallbackSrc = '/maskot/kara-gana/kara-avatar.svg';
+            ? '/maskot/05-Ekspresi/kara-terkejut.svg' 
+            : '/maskot/03-Gerak/kara-melambai.svg';
+        const fallbackSrc = '/maskot/07-Adaptasi/kara-avatar.svg';
 
         return (
           <Modal isOpen={true} onClose={closeAlert} title={isSuccess ? "Berhasil" : isWarning ? "Peringatan" : "Informasi"} maxWidth="max-w-sm" scrollable={false}>
@@ -88,10 +88,10 @@ export default function GlobalDialogProvider({ children }) {
           <div className="flex flex-col items-center justify-center p-2 text-center">
             <div className="w-20 h-20 mb-3 flex items-center justify-center">
               <img 
-                src="/maskot/kara-gana/ekspresi/gana-berpikir.svg" 
+                src="/maskot/05-Ekspresi/gana-berpikir.svg" 
                 alt="Gana Konfirmasi" 
                 className="w-full h-full object-contain select-none drop-shadow-xs animate-in zoom-in-95 duration-200"
-                onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/gana-avatar.svg"; }}
+                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/gana-avatar.svg"; }}
               />
             </div>
             <p className="text-slate-700 font-semibold text-sm whitespace-pre-wrap">{confirmConfig.message}</p>

@@ -1,7 +1,7 @@
 import { Button, TablePagination, UISelect, Modal } from '../../../components/ui.jsx';
 import React, { useState, useEffect, useCallback, useRef } from'react';
 import useAuthStore from'../../../store/monitoring/authStore';
-import { AlertTriangle, FileText, Filter, Search, Printer, ArrowUpDown, FileSpreadsheet, Briefcase, Calendar, X, UserX, UserCheck, Clock, Users, Eye, CheckCircle2, RefreshCw, Sparkles, Info, Shield } from 'lucide-react';
+import { AlertTriangle, FileText, Filter, Search, Printer, ArrowUpDown, FileSpreadsheet, Briefcase, Calendar, X, UserX, UserCheck, Clock, Users, Eye, CheckCircle2, RefreshCw, Sparkles, Info, Shield, Check, Sunrise, Mail, PlusCircle, FileCheck, Minus } from 'lucide-react';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
@@ -41,6 +41,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
   const [daysInMonth, setDaysInMonth] = useState(31);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [showAllLegend, setShowAllLegend] = useState(false);
   
   const [filter, setFilter] = useState({
     month: new Date().getMonth() + 1,
@@ -694,17 +695,17 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                 data.cell.styles.fillColor = [220, 252, 231]; 
                 data.cell.styles.textColor = [22, 101, 52];
               } else if (val === 'T') {
-                data.cell.styles.fillColor = [254, 226, 226]; 
-                data.cell.styles.textColor = [153, 27, 27];
+                data.cell.styles.fillColor = [255, 237, 213]; 
+                data.cell.styles.textColor = [154, 52, 18];
               } else if (val === 'S') {
-                data.cell.styles.fillColor = [254, 243, 199]; 
-                data.cell.styles.textColor = [146, 64, 14];
+                data.cell.styles.fillColor = [254, 249, 195]; 
+                data.cell.styles.textColor = [133, 77, 14];
               } else if (val === 'I') {
                 data.cell.styles.fillColor = [219, 234, 254]; 
-                data.cell.styles.textColor = [30, 58, 138];
+                data.cell.styles.textColor = [30, 64, 175];
               } else if (val === 'A') {
-                data.cell.styles.fillColor = [15, 23, 42]; 
-                data.cell.styles.textColor = [255, 255, 255];
+                data.cell.styles.fillColor = [254, 226, 226]; 
+                data.cell.styles.textColor = [153, 27, 27];
               }
             }
           } else if (data.section === 'foot') {
@@ -713,38 +714,62 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
               data.cell.styles.fillColor = [220, 252, 231];
               data.cell.styles.textColor = [22, 101, 52];
             } else if (data.row.index === 1) {
-              data.cell.styles.fillColor = [254, 226, 226];
-              data.cell.styles.textColor = [153, 27, 27];
+              data.cell.styles.fillColor = [255, 237, 213];
+              data.cell.styles.textColor = [154, 52, 18];
             } else if (data.row.index === 2) {
               data.cell.styles.fillColor = [219, 234, 254];
-              data.cell.styles.textColor = [30, 58, 138];
+              data.cell.styles.textColor = [30, 64, 175];
             } else if (data.row.index === 3) {
-              data.cell.styles.fillColor = [254, 243, 199];
-              data.cell.styles.textColor = [146, 64, 14];
+              data.cell.styles.fillColor = [254, 249, 195];
+              data.cell.styles.textColor = [133, 77, 14];
             } else if (data.row.index === 4) {
-              data.cell.styles.fillColor = [15, 23, 42];
-              data.cell.styles.textColor = [255, 255, 255];
+              data.cell.styles.fillColor = [254, 226, 226];
+              data.cell.styles.textColor = [153, 27, 27];
             }
           }
         }
       });
 
-      const finalY = (doc.lastAutoTable?.finalY || 120) + 6;
-      doc.setFontSize(7);
+      let finalY = (doc.lastAutoTable?.finalY || 120) + 6;
+      const pageHeight = doc.internal.pageSize.getHeight();
+      if (finalY + 18 > pageHeight) {
+        doc.addPage();
+        finalY = 16;
+      }
+
+      doc.setFontSize(7.5);
       doc.setFont("Helvetica", "bold");
+      doc.setTextColor(30, 41, 59);
       doc.text("Keterangan Status & Sorotan Peringatan:", 14, finalY);
       
       doc.setFont("Helvetica", "normal");
-      doc.setFillColor(220, 252, 231); doc.rect(14, finalY + 2, 3, 3, 'F'); doc.text("Hadir (H)", 18, finalY + 4.5);
-      doc.setFillColor(254, 226, 226); doc.rect(34, finalY + 2, 3, 3, 'F'); doc.text("Terlambat (T)", 38, finalY + 4.5);
-      doc.setFillColor(254, 243, 199); doc.rect(60, finalY + 2, 3, 3, 'F'); doc.text("Sakit (S)", 64, finalY + 4.5);
-      doc.setFillColor(219, 234, 254); doc.rect(80, finalY + 2, 3, 3, 'F'); doc.text("Izin (I)", 84, finalY + 4.5);
-      doc.setFillColor(15, 23, 42);    doc.rect(98, finalY + 2, 3, 3, 'F'); doc.text("Alpa (A)", 102, finalY + 4.5);
+      doc.setFontSize(7);
+      const drawLegendRow = (items, yPos) => {
+        let curX = 14;
+        items.forEach(([rgb, label]) => {
+          doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(curX, yPos - 2.6, 3.2, 3.2, 'FD');
+          doc.setTextColor(51, 65, 85);
+          doc.text(label, curX + 4.5, yPos);
+          curX += doc.getTextWidth(label) + 12;
+        });
+      };
 
-      doc.setFillColor(254, 243, 199); doc.rect(122, finalY + 2, 3, 3, 'F'); doc.text("Kuning: Peringatan (≥3x)", 126, finalY + 4.5);
-      doc.setFillColor(255, 237, 213); doc.rect(162, finalY + 2, 3, 3, 'F'); doc.text("Orange: Pelanggaran Sedang (≥5x)", 166, finalY + 4.5);
-      doc.setFillColor(254, 226, 226); doc.rect(212, finalY + 2, 3, 3, 'F'); doc.text("Merah: Pelanggaran Berat (≥7x)", 216, finalY + 4.5);
-      doc.setFillColor(159, 18, 57);   doc.rect(258, finalY + 2, 3, 3, 'F'); doc.text("Merah Gelap: SP (≥10x)", 262, finalY + 4.5);
+      drawLegendRow([
+        [[220, 252, 231], "Hadir (H)"],
+        [[255, 237, 213], "Terlambat (T)"],
+        [[219, 234, 254], "Izin (I)"],
+        [[254, 249, 195], "Sakit (S)"],
+        [[254, 226, 226], "Alpa (A)"],
+      ], finalY + 5);
+
+      drawLegendRow([
+        [[254, 243, 199], "Kuning: Peringatan (>= 3x)"],
+        [[255, 237, 213], "Oranye: Pelanggaran Sedang (>= 5x)"],
+        [[254, 226, 226], "Merah: Pelanggaran Berat (>= 7x)"],
+        [[159, 18, 57], "Merah Gelap: SP (>= 10x)"],
+      ], finalY + 10.5);
       
       doc.save(`Laporan_Absensi_Karyawan_${filter.year}_${filter.month}.pdf`);
       showToast("Laporan PDF Karyawan berhasil diunduh!", "success");
@@ -1007,11 +1032,11 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             .table-data { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 9px; }
             .table-data th, .table-data td { border: 1px solid #cbd5e1; padding: 3px 4px; text-align: center; }
             .table-data th { background-color: #f1f5f9; font-weight: 800; color: #1e293b; text-transform: uppercase; font-size: 8.5px; }
-            .bg-hadir { background-color: #dcfce7 !important; color: #166534 !important; font-weight: bold; }
-            .bg-terlambat { background-color: #fee2e2 !important; color: #991b1b !important; font-weight: bold; }
-            .bg-izin { background-color: #dbeafe !important; color: #1e3a8a !important; font-weight: bold; }
-            .bg-sakit { background-color: #fef3c7 !important; color: #92400e !important; font-weight: bold; }
-            .bg-alpa { background-color: #fff1f2 !important; color: #be123c !important; font-weight: bold; }
+            .bg-hadir { background-color: #DCFCE7 !important; color: #166534 !important; font-weight: bold; }
+            .bg-terlambat { background-color: #FFEDD5 !important; color: #9A3412 !important; font-weight: bold; }
+            .bg-izin { background-color: #DBEAFE !important; color: #1E40AF !important; font-weight: bold; }
+            .bg-sakit { background-color: #FEF9C3 !important; color: #854D0E !important; font-weight: bold; }
+            .bg-alpa { background-color: #FEE2E2 !important; color: #991B1B !important; font-weight: bold; }
             .row-warn-1 td { background-color: #fef3c7 !important; color: #92400e !important; }
             .row-warn-2 td { background-color: #ffedd5 !important; color: #c2410c !important; }
             .row-warn-3 td { background-color: #fee2e2 !important; color: #991b1b !important; }
@@ -1659,36 +1684,46 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
              </span>
            </div>
            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-100 text-emerald-800 font-black text-[9.5px] border border-emerald-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Hadir Normal
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#DCFCE7] text-[#166534] font-bold text-[9.5px] border border-[#166534]/20 shadow-2xs">
+                <Check size={10} strokeWidth={2.6} className="shrink-0" /> Hadir Normal
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-800 font-black text-[9.5px] border border-rose-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span> Terlambat (TLT)
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FFEDD5] text-[#9A3412] font-bold text-[9.5px] border border-[#9A3412]/20 shadow-2xs">
+                <Clock size={10} strokeWidth={2.5} className="shrink-0" /> Terlambat (TLT)
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-orange-100 text-orange-800 font-bold text-[9.5px] border border-orange-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Tdk Absen Pagi
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#DBEAFE] text-[#1E40AF] font-bold text-[9.5px] border border-[#1E40AF]/20 shadow-2xs">
+                <Mail size={10} strokeWidth={2.5} className="shrink-0" /> Izin / Cuti
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-indigo-100 text-indigo-800 font-black text-[9.5px] border border-indigo-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> Izin / Cuti
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FEF9C3] text-[#854D0E] font-bold text-[9.5px] border border-[#854D0E]/20 shadow-2xs">
+                <PlusCircle size={10} strokeWidth={2.5} className="shrink-0" /> Sakit (SKT)
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-amber-100 text-amber-800 font-black text-[9.5px] border border-amber-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span> Sakit (SKT)
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FEE2E2] text-[#991B1B] font-bold text-[9.5px] border border-[#991B1B]/20 shadow-2xs">
+                <X size={10} strokeWidth={2.6} className="shrink-0" /> Alpa (ALP)
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[9.5px] border border-rose-200/90 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Alpa (ALP)
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-800 font-bold text-[9.5px] border border-rose-300 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Libur
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#F3E8FF] text-[#6B21A8] font-bold text-[9.5px] border border-[#6B21A8]/20 shadow-2xs">
+                <Calendar size={10} strokeWidth={2.5} className="shrink-0" /> Libur
               </span>
 
-              <div className="h-3 w-px bg-slate-300 mx-0.5 hidden xl:block"></div>
+              {showAllLegend && (
+                <>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#EADACB] text-[#633B24] font-bold text-[9.5px] border border-[#633B24]/20 shadow-2xs">
+                    <Sunrise size={10} strokeWidth={2.5} className="shrink-0" /> Tdk Absen Pagi
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#CCFBF1] text-[#115E59] font-bold text-[9.5px] border border-[#115E59]/20 shadow-2xs">
+                    <FileCheck size={10} strokeWidth={2.5} className="shrink-0" /> Hadir + Ket
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#F1F5F9] text-[#475569] font-bold text-[9.5px] border border-[#475569]/20 shadow-2xs">
+                    <Minus size={10} strokeWidth={2.5} className="shrink-0" /> Kosong (-)
+                  </span>
+                </>
+              )}
 
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-100 text-emerald-800 font-bold text-[9.5px] border border-emerald-200 shadow-2xs">
-                <Sparkles size={10} className="text-indigo-600 shrink-0" /> Hadir + Ket
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 font-bold text-[9.5px] border border-slate-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Kosong (-)
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowAllLegend((prev) => !prev)}
+                className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white hover:bg-[#f7f7f7] text-[#777777] hover:text-[#4b4b4b] font-bold text-[9.5px] border border-[#e5e5e5] cursor-pointer transition-colors"
+              >
+                {showAllLegend ? 'Ringkas' : '+3 Lainnya'}
+              </button>
            </div>
         </div>
         
@@ -1930,37 +1965,46 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
               <span className="text-[10px] text-slate-400 font-medium">Klik pada sel karyawan untuk melihat log detail atau input keterangan cuti/izin</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-emerald-100 text-emerald-800 font-black text-[10px] border border-emerald-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Hadir Normal
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#DCFCE7] text-[#166534] font-bold text-[10px] border border-[#166534]/20 shadow-2xs">
+                <Check size={11} strokeWidth={2.6} className="shrink-0" /> Hadir Normal
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-800 font-black text-[10px] border border-rose-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span> Terlambat (TLT)
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#FFEDD5] text-[#9A3412] font-bold text-[10px] border border-[#9A3412]/20 shadow-2xs">
+                <Clock size={11} strokeWidth={2.5} className="shrink-0" /> Terlambat (TLT)
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-orange-100 text-orange-800 font-bold text-[10px] border border-orange-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Tdk Absen Pagi
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#DBEAFE] text-[#1E40AF] font-bold text-[10px] border border-[#1E40AF]/20 shadow-2xs">
+                <Mail size={11} strokeWidth={2.5} className="shrink-0" /> Izin / Cuti
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-indigo-100 text-indigo-800 font-black text-[10px] border border-indigo-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> Izin / Cuti
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#FEF9C3] text-[#854D0E] font-bold text-[10px] border border-[#854D0E]/20 shadow-2xs">
+                <PlusCircle size={11} strokeWidth={2.5} className="shrink-0" /> Sakit (SKT)
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-amber-100 text-amber-800 font-black text-[10px] border border-amber-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span> Sakit (SKT)
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#FEE2E2] text-[#991B1B] font-bold text-[10px] border border-[#991B1B]/20 shadow-2xs">
+                <X size={11} strokeWidth={2.6} className="shrink-0" /> Alpa (ALP)
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px] border border-rose-200/90 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Alpa (ALP)
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-800 font-bold text-[10px] border border-rose-300 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Libur Kalender Akademik
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#F3E8FF] text-[#6B21A8] font-bold text-[10px] border border-[#6B21A8]/20 shadow-2xs">
+                <Calendar size={11} strokeWidth={2.5} className="shrink-0" /> Libur Kalender Akademik
               </span>
 
-              {/* Separator */}
-              <div className="h-4 w-px bg-slate-300 mx-1 hidden lg:block"></div>
+              {showAllLegend && (
+                <>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#EADACB] text-[#633B24] font-bold text-[10px] border border-[#633B24]/20 shadow-2xs">
+                    <Sunrise size={11} strokeWidth={2.5} className="shrink-0" /> Tdk Absen Pagi
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#CCFBF1] text-[#115E59] font-bold text-[10px] border border-[#115E59]/20 shadow-2xs">
+                    <FileCheck size={11} strokeWidth={2.5} className="shrink-0" /> Hadir + Ket
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-[#F1F5F9] text-[#475569] font-bold text-[10px] border border-[#475569]/20 shadow-2xs">
+                    <Minus size={11} strokeWidth={2.5} className="shrink-0" /> Kosong (-)
+                  </span>
+                </>
+              )}
 
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-emerald-100 text-emerald-800 font-bold text-[10px] border border-emerald-200 shadow-2xs">
-                <Sparkles size={11} className="text-indigo-600 shrink-0" /> Hadir + Tanda Keterangan
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 font-bold text-[10px] border border-slate-200 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Kosong (-)
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowAllLegend((prev) => !prev)}
+                className="inline-flex items-center px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-white hover:bg-[#f7f7f7] text-[#777777] hover:text-[#4b4b4b] font-bold text-[10px] border border-[#e5e5e5] cursor-pointer transition-colors"
+              >
+                {showAllLegend ? 'Ringkas' : '+3 Lainnya'}
+              </button>
             </div>
           </div>
         </div>

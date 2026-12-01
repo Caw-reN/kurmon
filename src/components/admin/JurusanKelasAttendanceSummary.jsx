@@ -12,15 +12,15 @@ const getMajorMascot = (code) => {
   switch (code) {
     case 'TJKT':
     case 'PPLG':
-      return '/maskot/kara-gana/jurusan/tkj-kara.svg';
+      return '/maskot/04-Jurusan/tkj-kara.svg';
     case 'TO':
-      return '/maskot/kara-gana/jurusan/tkr-gana.svg';
+      return '/maskot/04-Jurusan/tkr-gana.svg';
     case 'MPLB':
-      return '/maskot/kara-gana/jurusan/mp-kara.svg';
+      return '/maskot/04-Jurusan/mp-kara.svg';
     case 'AKL':
-      return '/maskot/kara-gana/jurusan/akl-gana.svg';
+      return '/maskot/04-Jurusan/akl-gana.svg';
     default:
-      return '/maskot/kara-gana/gerak/kara-melambai.svg';
+      return '/maskot/03-Gerak/kara-melambai.svg';
   }
 };
 
@@ -361,7 +361,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
                           src={getMajorMascot(major.code)} 
                           alt={major.short} 
                           className="w-11 h-11 object-contain select-none" 
-                          onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+                          onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
                         />
                       </div>
                       <div className="min-w-0 flex-1">

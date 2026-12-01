@@ -318,7 +318,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
               kesiswaan: ["dashboard","akademik","pesan","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","kedisiplinan_piket","kedisiplinan_bpbk","kedisiplinan_hub","riwayat_prestasi","catatan_walikelas","walas_report","siswa_keluar","tatib_skor","keterangan_massal","kedisiplinan_absensi","hikvision_report_siswa","siswa","laporan_absensi","rekap_jurnal_kelas","kelas","jurusan","kartu_pelajar"],
               sarpras: ["dashboard","ruangan","denah","fasilitas","kelas","jurusan","data_pegawai","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","walas_report","catatan_walikelas","siswa","akademik","pesan","kedisiplinan_absensi"],
               humas: ["dashboard","pesan","tampilan","akademik","modul_ajar","walas_report","catatan_walikelas","generate","absensiguru","jurnal_harian"],
-              hubin: ["dashboard","pkl_dashboard","pkl_data_siswa","pkl_data_perusahaan","pkl_penugasan","pkl_administrasi","pkl_jurnal","pkl_laporan","pkl_absensi_setting","pesan","walas_report","catatan_walikelas","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","akademik","siswa","kelas","jurusan","hikvision_report_siswa","laporan_absensi","kedisiplinan_absensi"]
+              hubin: ["dashboard","pkl_dashboard","pkl_data_siswa","pkl_data_perusahaan","pkl_penugasan","pkl_administrasi","pkl_jurnal","pkl_laporan","pkl_absensi_setting","pesan","walas_report","catatan_walikelas","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","akademik","siswa","kelas","jurusan","kedisiplinan_absensi"]
             };
             const div = roleKey.replace("waka_","");
             return (wakaTabsByDivision[div] || wakaTabsByDivision.kurikulum).includes(activeTab);
@@ -502,8 +502,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
             "dashboard", "generate", "ketersediaan", "beban", "rpp_guru", "silabusguru", "modul_ajar",
             "jurnal_harian", "absensiguru", "akademik", "pesan", "pkl_dashboard", "pkl_data_siswa",
             "pkl_data_perusahaan", "pkl_penugasan", "pkl_administrasi", "pkl_jurnal", "pkl_laporan",
-            "pkl_absensi_setting", "walas_report", "catatan_walikelas", "hikvision_report_siswa",
-            "laporan_absensi", "siswa", "kelas", "jurusan", "kedisiplinan_absensi"
+            "pkl_absensi_setting", "walas_report", "catatan_walikelas", "siswa", "kelas", "jurusan", "kedisiplinan_absensi"
           ];
           if (hubinAllowedTabs.includes(activeTab)) return true;
         }
@@ -516,7 +515,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
           ];
           if (sarprasAllowedTabs.includes(activeTab)) return true;
         }
-        const wakaCommonTabs = [...commonRoleTabs, "siswa","guru","fasilitas","ruangan","beban","siswa_keluar","kenaikan_kelas","struktur","riwayat_prestasi","kedisiplinan_piket","tatib_skor","laporan_absensi","hikvision_report_siswa"];
+        const wakaCommonTabs = [...commonRoleTabs, "siswa","guru","fasilitas","ruangan","beban","siswa_keluar","kenaikan_kelas","struktur","riwayat_prestasi","kedisiplinan_piket","tatib_skor"];
         if (wakaCommonTabs.includes(activeTab)) return true;
         return checkAllowed(`waka_${division}`);
       }
@@ -836,10 +835,25 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         </div>}>
           <HikvisionDashboard initialSubTab="settings" activeTab={activeTab} setActiveTab={setActiveTab} classes={classes} students={students} />
         </Suspense>;
-      case"hikvision_report_guru":
+      case"hikvision_report_guru": {
+        const div = String(currentUser?.division || "").toLowerCase().trim();
+        const sub = String(currentUser?.subrole || "").toLowerCase().trim();
+        const canViewGuru =
+          ["admin", "superadmin", "kepsek", "tu", "tata_usaha", "kepala_tu", "staf_tu", "sekretaris_tu", "kurikulum", "waka_kurikulum", "sekretaris_kurikulum", "anggota_kurikulum"].includes(role) ||
+          (role === "waka" && (div === "kurikulum" || !div)) ||
+          sub.includes("kurikulum") || div === "kurikulum" ||
+          sub.includes("tata_usaha") || sub === "tu" || sub.includes("_tu") || div === "tu" || div === "tata_usaha";
+        if (!canViewGuru) {
+          return <div className="bg-white border border-[#e5e5e5] rounded-xl p-8 text-center max-w-xl mx-auto">
+            <Shield size={40} className="mx-auto text-slate-300 mb-3" />
+            <h3 className="text-base font-bold text-[#4b4b4b]">Akses Dibatasi</h3>
+            <p className="text-sm text-[#777777] mt-1">Hanya Admin, Kepala Sekolah, Kurikulum, dan Tata Usaha yang dapat melihat kehadiran guru.</p>
+          </div>;
+        }
         return <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">Memuat laporan absensi guru...</div>}>
           <LaporanAbsensi classes={classes} students={students} initialTab="guru" activeTab={activeTab} setActiveTab={setActiveTab} />
         </Suspense>;
+      }
       case"hikvision_report_karyawan":
         return <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">Memuat laporan absensi karyawan...</div>}>
           <LaporanAbsensi classes={classes} students={students} initialTab="karyawan" activeTab={activeTab} setActiveTab={setActiveTab} />

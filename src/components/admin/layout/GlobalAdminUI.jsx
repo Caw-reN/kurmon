@@ -39,10 +39,10 @@ export function GlobalAdminUI({ notification, setNotification, confirmDialog, se
           )}>
             <div className="w-8 h-8 rounded-lg bg-white/80 border border-slate-200/60 p-0.5 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">
               <img
-                src={isSuccess ? "/maskot/kara-gana/ekspresi/gana-puas.svg" : (isError || isWarning) ? "/maskot/kara-gana/ekspresi/kara-terkejut.svg" : "/maskot/kara-gana/ekspresi/kara-senyum.svg"}
+                src={isSuccess ? "/maskot/05-Ekspresi/gana-puas.svg" : (isError || isWarning) ? "/maskot/05-Ekspresi/kara-terkejut.svg" : "/maskot/05-Ekspresi/kara-senyum.svg"}
                 alt="Kara & Gana"
                 className="w-full h-full object-contain select-none"
-                onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
               />
             </div>
             <p className="text-xs font-bold flex-1">{cleanMsg}</p>
@@ -67,10 +67,10 @@ export function GlobalAdminUI({ notification, setNotification, confirmDialog, se
           <div className="p-6 flex flex-col items-center text-center gap-3">
             <div className="w-20 h-20 flex items-center justify-center shrink-0 mb-1">
               <img
-                src="/maskot/kara-gana/ekspresi/gana-berpikir.svg"
+                src="/maskot/05-Ekspresi/gana-berpikir.svg"
                 alt="Gana Konfirmasi"
                 className="w-full h-full object-contain select-none drop-shadow-xs animate-in zoom-in-95 duration-200"
-                onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/gana-avatar.svg"; }}
+                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/gana-avatar.svg"; }}
               />
             </div>
             <DialogHeader className="gap-1">

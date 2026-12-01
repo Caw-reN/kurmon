@@ -1,6 +1,5 @@
 import { useState, useEffect } from'react';
-import { Users, Building2, GraduationCap, BarChart2, Home } from'lucide-react';
-import { Loader2, Badge, AlertTriangle } from'lucide-react';
+import { Users, Building2, GraduationCap, BarChart2, Home, FileText, Loader2 } from'lucide-react';
 import { PageHeader, StatCard, SharedDashboardLogs } from'../../../components/monitoring/ui/index.js';
 
 
@@ -41,14 +40,7 @@ const AdminDashboard = () => {
         icon={Home}
         title="Dashboard Admin"
         description={today}
-      >
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 bg-white text-[var(--ui-primary)] text-xs font-bold px-3 py-1.5 rounded-[var(--ui-radius-small)] shadow-sm backdrop-blur-sm border border-white/20">
-            <span className="w-2 h-2 rounded-full bg-[var(--ui-primary)] animate-pulse" />
-            Sistem Aktif
-          </span>
-        </div>
-      </PageHeader>
+      />
 
       {/* ─────── Stat Cards ─────── */}
       {loading ? (
@@ -95,19 +87,20 @@ const AdminDashboard = () => {
       {/* Row: Jurnal Pending */}
       {stats && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
-          <div className="bg-card border border-border/80 rounded-[var(--ui-radius-card)] p-5 shadow-xs h-full flex flex-col">
+          <div className="ui-card bg-white border-none rounded-[var(--ui-radius-card,12px)] p-5 h-full flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-extrabold text-sm text-foreground uppercase tracking-wider">Jurnal Perlu Validasi</h2>
-              <Badge variant="pending" label={`${stats.jurnalPending?.length || 0}`} className="px-2.5 py-1 text-[11px] font-bold" />
+              <h2 className="font-bold text-sm text-[#4b4b4b] uppercase tracking-wider">Jurnal Perlu Validasi</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#f7f7f7] border border-[#e5e5e5] text-xs font-bold text-[#4b4b4b]">
+                {stats.jurnalPending?.length || 0}
+              </span>
             </div>
             {stats.jurnalPending && stats.jurnalPending.length > 0 ? (
-              <div className="space-y-3.5 flex-1 overflow-y-auto max-h-[320px] pr-1">
+              <div className="space-y-3 flex-1 overflow-y-auto max-h-[320px] pr-1">
                 {stats.jurnalPending.slice(0, 4).map((j) => (
                   <div key={j.id}
-                    className="flex items-start gap-3.5 p-3.5 bg-amber-500/5 hover:bg-amber-500/10 border border-amber-500/10 hover:border-amber-500/20 rounded-[var(--ui-radius-small)] transition-all duration-200">
-                    <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-amber-500/10 flex items-center justify-center
-                      text-xs font-black text-amber-600 flex-shrink-0 border border-amber-500/20">
-                      ?
+                    className="flex items-start gap-3 p-3.5 bg-[#f7f7f7] hover:bg-[#efefef] border border-[#e5e5e5] rounded-lg transition-colors">
+                    <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-[#777777] flex-shrink-0 border border-[#e5e5e5]">
+                      <FileText size={15} />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-foreground truncate">ID Siswa: {j.student_id}</p>

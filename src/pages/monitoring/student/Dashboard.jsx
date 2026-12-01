@@ -105,10 +105,10 @@ const StudentDashboard = () => {
             Halo, {firstName}! 
             <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
               <img 
-                src="/maskot/kara-gana/ekspresi/kara-antusias.svg" 
+                src="/maskot/05-Ekspresi/kara-antusias.svg" 
                 alt="" 
                 className="w-6 h-6 object-contain select-none" 
-                onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
               />
             </span>
           </h1>
@@ -167,10 +167,10 @@ const StudentDashboard = () => {
                 <img src={studentPhoto} alt="Foto Siswa" className="w-full h-full object-cover rounded-[var(--ui-radius-small)]" />
               ) : (
                 <img 
-                  src="/maskot/kara-gana/gana-bust.svg" 
+                  src="/maskot/07-Adaptasi/gana-bust.svg" 
                   alt="Gana Siswa" 
                   className="w-full h-full object-contain select-none" 
-                  onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/gana-avatar.svg"; }}
+                  onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/gana-avatar.svg"; }}
                 />
               )}
             </div>

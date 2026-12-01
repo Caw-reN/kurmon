@@ -203,26 +203,77 @@ const GlobalLoader = ({ title = DEFAULT_LOADER_TITLE, showTip = true, error = nu
         
         {/* Maskot KIGU Loading Animation */}
         <div className="relative flex flex-col items-center justify-center mb-2">
-          <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
+          {!error && (
+            <style>{`
+              @keyframes kiguRunMotion {
+                0% { transform: translateX(-6px) translateY(0px) rotate(-3deg) scale(1); }
+                25% { transform: translateX(0px) translateY(-8px) rotate(1.5deg) scale(1.03); }
+                50% { transform: translateX(6px) translateY(-1px) rotate(3deg) scale(0.99); }
+                75% { transform: translateX(0px) translateY(-7px) rotate(-1deg) scale(1.02); }
+                100% { transform: translateX(-6px) translateY(0px) rotate(-3deg) scale(1); }
+              }
+              @keyframes kiguShadowPulse {
+                0%, 50%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.48; }
+                25%, 75% { transform: scaleX(0.76) scaleY(0.85); opacity: 0.28; }
+              }
+              @keyframes kiguSpeedStreak {
+                0% { transform: translateX(18px); opacity: 0; }
+                30% { opacity: 0.65; }
+                100% { transform: translateX(-28px); opacity: 0; }
+              }
+              @keyframes kiguTrackSlide {
+                0% { transform: translateX(-100%); }
+                100% { transform: translateX(220%); }
+              }
+              .kigu-run-sprite {
+                animation: kiguRunMotion 0.9s ease-in-out infinite;
+                will-change: transform;
+              }
+              .kigu-run-shadow {
+                animation: kiguShadowPulse 0.9s ease-in-out infinite;
+              }
+              .kigu-speed-line-1 { animation: kiguSpeedStreak 0.85s linear infinite; }
+              .kigu-speed-line-2 { animation: kiguSpeedStreak 0.85s linear 0.3s infinite; }
+              .kigu-speed-line-3 { animation: kiguSpeedStreak 0.85s linear 0.55s infinite; }
+              .kigu-track-bar { animation: kiguTrackSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+            `}</style>
+          )}
+          <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
             {/* Subtle glow backdrop */}
             <div 
               className="absolute w-24 h-24 rounded-full blur-xl opacity-30 animate-pulse pointer-events-none"
               style={{ backgroundColor: primaryColor }}
             />
+            {/* Animated motion speed lines */}
+            {!error && (
+              <div className="absolute inset-y-4 -left-4 flex flex-col justify-center gap-2.5 pointer-events-none z-0">
+                <span className="kigu-speed-line-1 block h-1 w-6 rounded-full" style={{ backgroundColor: primaryColor }} />
+                <span className="kigu-speed-line-2 block h-1 w-8 rounded-full opacity-75" style={{ backgroundColor: primaryColor }} />
+                <span className="kigu-speed-line-3 block h-1 w-5 rounded-full opacity-60" style={{ backgroundColor: primaryColor }} />
+              </div>
+            )}
             {/* Mascot Image */}
             <img 
-              src={error ? "/maskot/kara-gana/ekspresi/kara-terkejut.svg" : "/maskot/kara-gana/gerak/kara-berlari.svg"} 
+              src={error ? "/maskot/05-Ekspresi/kara-terkejut.svg" : "/maskot/03-Gerak/kara-berlari.svg"} 
               alt={error ? "Kara Perlu Perhatian" : "Kara Sedang Memuat"}
-              className={`w-full h-full object-contain relative z-10 drop-shadow-sm select-none ${error ? '' : 'animate-bounce'}`}
-              style={!error ? { animationDuration: '1.6s' } : undefined}
+              className={`w-full h-full object-contain relative z-10 drop-shadow-sm select-none ${error ? '' : 'kigu-run-sprite'}`}
               loading="eager"
               onError={(e) => {
-                e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg";
+                e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg";
               }}
             />
           </div>
           {/* Ground reflection shadow */}
-          <div className="w-16 h-2 bg-slate-300/50 rounded-full blur-xs mt-1 animate-pulse" />
+          <div className={`w-20 h-2 bg-slate-300/60 rounded-full blur-xs mt-0.5 ${error ? 'animate-pulse' : 'kigu-run-shadow'}`} />
+          {/* Moving loading progress bar */}
+          {!error && (
+            <div className="w-40 h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-3.5">
+              <div
+                className="kigu-track-bar h-full w-1/2 rounded-full"
+                style={{ backgroundColor: primaryColor }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Text Area */}

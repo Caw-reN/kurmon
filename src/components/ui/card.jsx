@@ -9,7 +9,7 @@ function Card({
     <div
       data-slot="card"
       data-size={size}
-      className={cn("ui-card group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-[var(--ui-radius-card)] border border-border bg-card py-(--card-spacing) text-xs/relaxed text-card-foreground shadow-sm [--card-spacing:--spacing(4)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] *:[img:first-child]:rounded-t-[var(--ui-radius-card)] *:[img:last-child]:rounded-b-[var(--ui-radius-card)]",
+      className={cn("ui-card group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-[var(--ui-radius-card,12px)] border-none bg-white py-(--card-spacing) text-xs/relaxed text-[var(--ui-text,#4b4b4b)] shadow-none [--card-spacing:--spacing(4)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] *:[img:first-child]:rounded-t-[var(--ui-radius-card,12px)] *:[img:last-child]:rounded-b-[var(--ui-radius-card,12px)]",
         className
       )}
       {...props} />

@@ -212,12 +212,19 @@ export async function handleDataRoutes(req, res, url, ctx) {
     // Sebelumnya hanya ada requireAuthenticated → guru biasa bisa privilege escalation.
     const _session = getSession(req);
     const _rawRole = String(_session?.role || '').toLowerCase().trim();
+    const _rawSubrole = String(_session?.subrole || '').toLowerCase().trim();
+    const _rawDivision = String(_session?.division || '').toLowerCase().trim();
     const _role = normalizeServerRole ? normalizeServerRole(_rawRole) : _rawRole;
-    const isWaka = _role === 'waka' || _rawRole.startsWith('waka');
+    const isWaka =
+      _role === 'waka' ||
+      _rawRole.startsWith('waka') ||
+      _rawSubrole.startsWith('waka') ||
+      ['kesiswaan', 'kurikulum', 'hubin', 'sarpras', 'humas'].includes(_role);
     const isCustom = _role.startsWith('custom_') || _rawRole.startsWith('custom_');
     const DATA_SAVE_ALLOWED_ROLES = [
-      'admin', 'superadmin', 'tu', 'tata_usaha',
-      'waka', 'kepsek', 'sekretaris_tu', 'bendahara'
+      'admin', 'superadmin', 'tu', 'tata_usaha', 'kepala_tu', 'staf_tu',
+      'waka', 'kepsek', 'sekretaris_tu', 'bendahara',
+      'kesiswaan', 'kurikulum', 'hubin', 'sarpras', 'humas'
     ];
     if (!DATA_SAVE_ALLOWED_ROLES.includes(_role) && !isWaka && !isCustom) {
       send(req, res, 403, {

@@ -284,16 +284,16 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
         <button
           type="button"
           onClick={exportExcel}
-          className="py-2 px-3.5 rounded-[var(--ui-radius-small)] font-bold text-xs bg-white/15 hover:bg-white/25 text-white border border-white/20 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer backdrop-blur-sm active:scale-95"
+          className="py-2 px-3.5 rounded-[var(--ui-radius-small)] font-bold text-xs bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
         >
-          <FileSpreadsheet size={15} />
+          <FileSpreadsheet size={15} className="text-[var(--ui-primary)]" />
           <span>Export Excel</span>
         </button>
         {canEditPrestasi && (
           <button
             type="button"
             onClick={() => { setIsEditing(null); setFormData({ siswa_nis: "", nama_prestasi: "", peringkat: "", tingkat: "Kabupaten/Kota", penyelenggara: "", tanggal_prestasi: new Date().toISOString().slice(0, 10), keterangan: "" }); setShowModal(true); }}
-            className="py-2 px-4 rounded-[var(--ui-radius-small)] font-black text-xs bg-accent text-slate-950 hover:bg-amber-300 flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer active:scale-95 border-none"
+            className="py-2 px-4 rounded-[var(--ui-radius-small)] font-black text-xs bg-[var(--ui-primary-btn,var(--ui-primary))] text-white hover:opacity-90 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95 border-none"
           >
             <Plus size={16} strokeWidth={2.5} />
             <span>Tambah Prestasi</span>
@@ -385,10 +385,10 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
             <div className="p-10 text-center text-slate-400 space-y-2">
               <div className="w-28 h-24 mx-auto mb-2 flex items-center justify-center">
                 <img
-                  src="/maskot/kara-gana/duo/angkat-piala.svg"
+                  src="/maskot/12-Kara-dan-Gana/angkat-piala.svg"
                   alt="Kara & Gana Prestasi Siswa"
                   className="w-full h-full object-contain drop-shadow-xs select-none"
-                  onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+                  onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
                 />
               </div>
               <p className="font-extrabold text-sm text-slate-700">Belum Ada Data Prestasi</p>
@@ -509,10 +509,10 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
                   <td colSpan="7" className="px-6 py-16 text-center text-slate-400 space-y-2">
                     <div className="w-28 h-24 mx-auto mb-2 flex items-center justify-center">
                       <img
-                        src="/maskot/kara-gana/duo/angkat-piala.svg"
+                        src="/maskot/12-Kara-dan-Gana/angkat-piala.svg"
                         alt="Kara & Gana Prestasi Siswa"
                         className="w-full h-full object-contain drop-shadow-xs select-none"
-                        onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+                        onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
                       />
                     </div>
                     <p className="font-extrabold text-sm text-slate-700">Belum Ada Data Prestasi</p>

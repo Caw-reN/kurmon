@@ -127,17 +127,24 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
   // Info Kelas Terpilih
   const currentClassInfo = useMemo(() => {
     const target = classes.find(c => (c.name || c.id) === selectedKelas);
-    let walasName = target?.homeroom || target?.walasName || '';
+    const rawHomeroom = target?.homeroom || target?.walasName || '';
+    let walasName = '';
     let walasNip = '';
 
-    if (!walasName) {
-      const t = teachers.find(tch => 
-        String(tch.walasClass || '').trim().toLowerCase() === String(selectedKelas).trim().toLowerCase()
-      );
-      if (t) {
-        walasName = t.name;
-        walasNip = t.nip && t.nip !== '-' ? t.nip : '';
-      }
+    const matchedByClass = teachers.find(tch => 
+      String(tch.walasClass || '').trim().toLowerCase() === String(selectedKelas).trim().toLowerCase()
+    );
+    const matchedByCodeOrId = rawHomeroom ? teachers.find(tch =>
+      String(tch.code || '').trim().toLowerCase() === String(rawHomeroom).trim().toLowerCase() ||
+      String(tch.id || '').trim().toLowerCase() === String(rawHomeroom).trim().toLowerCase() ||
+      String(tch.name || '').trim().toLowerCase() === String(rawHomeroom).trim().toLowerCase()
+    ) : null;
+    const t = matchedByCodeOrId || matchedByClass;
+    if (t) {
+      walasName = t.name;
+      walasNip = t.nip && t.nip !== '-' ? t.nip : '';
+    } else if (rawHomeroom) {
+      walasName = rawHomeroom;
     } else {
       const t = teachers.find(tch => tch.name === walasName || tch.id === walasName);
       if (t && t.nip && t.nip !== '-') walasNip = t.nip;
@@ -618,13 +625,13 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
             </div>
 
             {/* Badge Info Wali Kelas & Jumlah Siswa */}
-            <div className="flex items-center gap-3 px-3.5 py-2 bg-slate-50 hover:bg-emerald-50/40 border border-slate-200/80 rounded-[var(--ui-radius-control)] transition-all">
-              <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-xs shadow-xs shrink-0">
+            <div className="flex items-center gap-3 px-3.5 py-2 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] transition-all">
+              <div className="w-8 h-8 rounded-full bg-[var(--ui-primary)] text-white flex items-center justify-center font-black text-xs shadow-xs shrink-0">
                 {selectedKelas.split(' ')[0] || 'K'}
               </div>
               <div className="text-left">
                 <div className="text-xs font-black text-slate-800 leading-tight">
-                  Wali Kelas: <span className="text-emerald-700">{currentClassInfo.walasName}</span>
+                  Wali Kelas: <span className="text-[var(--ui-primary)]">{currentClassInfo.walasName || '-'}</span>
                 </div>
                 <div className="text-[10.5px] text-slate-500 font-medium mt-0.5">
                   {currentClassInfo.studentCount} Siswa Terdaftar {currentClassInfo.walasNip && `• NIP: ${currentClassInfo.walasNip}`}

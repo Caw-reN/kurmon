@@ -11,9 +11,21 @@ import useAuthStore from '../../../store/monitoring/authStore.js';
 export default function TabAkademik(props) {
   const authUser = useAuthStore(state => state.user);
   const currentRole = (authUser?.role || props.currentUser?.role || '').toLowerCase();
+  const currentSubrole = (authUser?.subrole || props.currentUser?.subrole || '').toLowerCase();
   const currentDivision = (authUser?.division || props.currentUser?.division || '').toLowerCase();
   const isReadOnly = props.isReadOnly || props.readOnly;
-  const canEdit = !isReadOnly && (['admin', 'superadmin'].includes(currentRole) || (currentRole === 'waka' && currentDivision === 'kurikulum'));
+  const isWakaKurikulum =
+    currentRole === 'waka_kurikulum' ||
+    currentSubrole === 'waka_kurikulum' ||
+    (currentRole === 'waka' && (currentDivision === 'kurikulum' || !currentDivision));
+  const isWakaKesiswaan =
+    currentRole === 'waka_kesiswaan' ||
+    currentSubrole === 'waka_kesiswaan' ||
+    (currentRole === 'waka' && currentDivision === 'kesiswaan') ||
+    currentRole === 'kesiswaan' ||
+    (currentRole === 'guru' && (currentSubrole === 'waka_kesiswaan' || (currentDivision === 'kesiswaan' && currentSubrole.includes('waka'))));
+  const hasEditPerm = typeof props.getTabPermissionLevel === 'function' && props.getTabPermissionLevel('akademik') === 'edit';
+  const canEdit = !isReadOnly && (['admin', 'superadmin', 'kepsek'].includes(currentRole) || isWakaKurikulum || isWakaKesiswaan || hasEditPerm);
 
   const {
     academicCalendar = [],

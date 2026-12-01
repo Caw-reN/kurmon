@@ -4,12 +4,25 @@ export const DEFAULT_SIDEBAR_GROUPS = {
   dataMaster: false,
   kurikulum: false,
   kesiswaan: false,
+  kehadiran: false,
   hubin: false,
   sarpras: false,
   informasiUmum: false,
   sistem: false,
   absensi: false,
   tataUsaha: false,
+  // Non-admin section keys (aligned with AdminSidebar SECTION_METADATA)
+  jadwal_agenda: false,
+  pembelajaran: false,
+  wali_kelas: false,
+  data_master: false,
+  administrasi: false,
+  pkl_hubin: false,
+  mesin_absensi: false,
+  tampilan: false,
+  aktivitas: false,
+  komunikasi: false,
+  pengaturan: false,
 };
 
 export const SIDEBAR_GROUP_BY_TAB = {

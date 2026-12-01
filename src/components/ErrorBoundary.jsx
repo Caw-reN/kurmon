@@ -115,17 +115,17 @@ export default class ErrorBoundary extends React.Component {
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 16 }}>
             {isChunkError ? (
               <img 
-                src="/maskot/kara-gana/gerak/kara-berlari.svg" 
+                src="/maskot/03-Gerak/kara-berlari.svg" 
                 alt="Kara Pembaruan Sistem" 
                 style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(16,185,129,0.15))" }}
-                onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
               />
             ) : (
               <img 
-                src="/maskot/kara-gana/ekspresi/kara-terkejut.svg" 
+                src="/maskot/05-Ekspresi/kara-terkejut.svg" 
                 alt="Kara Perlu Perhatian" 
                 style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(244,63,94,0.15))" }}
-                onError={(e) => { e.currentTarget.src = "/maskot/kara-gana/kara-avatar.svg"; }}
+                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
               />
             )}
           </div>
