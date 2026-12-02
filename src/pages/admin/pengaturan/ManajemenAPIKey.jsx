@@ -381,7 +381,7 @@ export default function ManajemenAPIKey(props) {
                 onClick={() => openAdd(preset)}
                 className={`group w-full text-left p-4 rounded-[var(--ui-radius-card)] border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 relative overflow-hidden ${
                   isConfigured 
-                    ? 'border-emerald-200/90 bg-gradient-to-br from-emerald-50/40 via-white to-white' 
+                    ? 'border-emerald-200/90 bg-emerald-50/40'
                     : 'border-slate-200/80 bg-white hover:border-slate-300'
                 }`}
               >

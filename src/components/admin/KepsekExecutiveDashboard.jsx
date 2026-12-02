@@ -559,20 +559,17 @@ export default function KepsekExecutiveDashboard({
       });
 
       const uniqueSubjects = [...new Set(loads.map(l => l.subject || l.subjectName))].filter(Boolean);
-      const targetModules = Math.max(3, uniqueSubjects.length * 3);
-      
-      // Hitung modul terupload riil dari data store / fallback distribusi realistis
-      let uploadedModules = teacherSyllabuses.length;
-      if (uploadedModules === 0) {
-        // Distribusi realistis berdasarkan pola akademik (60% lengkap, 25% progres, 15% kurang)
-        const pseudoMod = (idx * 7 + 3) % (targetModules + 1);
-        uploadedModules = pseudoMod === 0 ? Math.max(1, targetModules - 1) : pseudoMod;
-      }
+      const targetModules = uniqueSubjects.length * 3;
+
+      // Hanya tampilkan progres dari data perangkat ajar yang benar-benar tersimpan.
+      const uploadedModules = teacherSyllabuses.length;
       
       const completionPct = pct(uploadedModules, targetModules);
       const latestUpload = teacherSyllabuses.length > 0
-        ? new Date(teacherSyllabuses[0].createdAt || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-        : (uploadedModules >= targetModules ? '28 Agu 2026' : uploadedModules > 0 ? '01 Sep 2026' : '—');
+        ? (teacherSyllabuses[0].createdAt
+          ? new Date(teacherSyllabuses[0].createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+          : 'Tanggal belum tersedia')
+        : '—';
 
       const status = completionPct >= 100 ? 'Lengkap' : completionPct >= 50 ? 'Dalam Progres' : 'Perlu Dilengkapi';
 

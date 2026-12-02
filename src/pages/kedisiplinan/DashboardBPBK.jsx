@@ -781,13 +781,15 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
       const walasName = homeroomInfo.walasName !== '-' ? homeroomInfo.walasName : '';
       const walasNip = homeroomInfo.walasNip || '';
 
-      const letterNo = letter.letter_no || `421.5/${Math.floor(100 + Math.random() * 900)}/SMK-BK/${new Date().getFullYear()}`;
+      const letterNo = letter.letter_no || 'Belum bernomor';
       const letterType = letter.letter_type || 'Panggilan Orang Tua I';
-      const issueDateStr = new Date(letter.issue_date || Date.now()).toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
+      const issueDateStr = letter.issue_date
+        ? new Date(letter.issue_date).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        })
+        : 'Tanggal belum tersedia';
       const appointDateStr = letter.appointment_date 
         ? new Date(letter.appointment_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
         : 'Hari Kerja Efektif';
@@ -1441,10 +1443,10 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
               <div className="flex flex-col gap-3.5">
                 {[
-                  { label: 'Kedisiplinan & Tata Tertib', gradient: 'from-rose-500 to-pink-500', count: bkSessions.filter(s => s.category === 'Kedisiplinan').length },
-                  { label: 'Akademik & Nilai Belajar', gradient: 'from-sky-500 to-sky-500', count: bkSessions.filter(s => s.category === 'Akademik').length },
-                  { label: 'Pribadi & Sosial Remaja', gradient: 'from-amber-500 to-orange-500', count: bkSessions.filter(s => s.category === 'Pribadi' || s.category === 'Sosial').length },
-                  { label: 'Karir, Minat & Kelulusan', gradient: 'from-emerald-500 to-teal-500', count: bkSessions.filter(s => s.category === 'Karir').length }
+                  { label: 'Kedisiplinan & Tata Tertib', color: '#f43f5e', count: bkSessions.filter(s => s.category === 'Kedisiplinan').length },
+                  { label: 'Akademik & Nilai Belajar', color: '#0ea5e9', count: bkSessions.filter(s => s.category === 'Akademik').length },
+                  { label: 'Pribadi & Sosial Remaja', color: '#f59e0b', count: bkSessions.filter(s => s.category === 'Pribadi' || s.category === 'Sosial').length },
+                  { label: 'Karir, Minat & Kelulusan', color: '#10b981', count: bkSessions.filter(s => s.category === 'Karir').length }
                 ].map(cat => {
                   const total = bkSessions.length || 1;
                   const pct = Math.round((cat.count / total) * 100);
@@ -1455,7 +1457,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                         <span className="font-mono text-slate-500">{cat.count} Sesi ({pct}%)</span>
                       </div>
                       <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-200/40">
-                        <div className={`h-full rounded-full bg-gradient-to-r ${cat.gradient} transition-all duration-500`} style={{ width: `${pct > 0 ? Math.max(pct, 4) : 0}%` }}></div>
+                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct > 0 ? Math.max(pct, 4) : 0}%`, backgroundColor: cat.color }}></div>
                       </div>
                     </div>
                   );
@@ -2830,13 +2832,15 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
         const walasName = hrInfo.walasName !== '-' ? hrInfo.walasName : '';
         const walasNip = hrInfo.walasNip || '';
 
-        const letterNo = previewLetter.letter_no || `421.5/${Math.floor(100 + Math.random() * 900)}/SMK-BK/${new Date().getFullYear()}`;
+        const letterNo = previewLetter.letter_no || 'Belum bernomor';
         const letterType = previewLetter.letter_type || 'Panggilan Orang Tua I';
-        const issueDateStr = new Date(previewLetter.issue_date || Date.now()).toLocaleDateString('id-ID', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric'
-        });
+        const issueDateStr = previewLetter.issue_date
+          ? new Date(previewLetter.issue_date).toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          })
+          : 'Tanggal belum tersedia';
         const appointDateStr = previewLetter.appointment_date 
           ? new Date(previewLetter.appointment_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
           : 'Hari Kerja Efektif';

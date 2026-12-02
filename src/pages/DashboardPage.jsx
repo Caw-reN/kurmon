@@ -398,7 +398,7 @@ function TeachingScheduleCard({
             type="button"
             onClick={() => setActiveTab('jurnal_harian')}
             className="w-full py-2.5 px-3.5 hover:opacity-95 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm rounded-[var(--ui-radius-control)] flex items-center justify-between cursor-pointer transition-all touch-manipulation select-none group border-none shadow-2xs"
-            style={{ background: "linear-gradient(135deg, var(--ui-primary-btn, var(--ui-primary, #16a34a)) 0%, color-mix(in srgb, var(--ui-primary-btn, var(--ui-primary, #16a34a)) 78%, #000000) 100%)" }}
+            style={{ backgroundColor: "var(--ui-primary-btn, var(--ui-primary, #16a34a))" }}
           >
             <div className="flex items-center gap-2">
               <FileText size={15} strokeWidth={2.2} className="text-white shrink-0" />
@@ -1189,7 +1189,7 @@ export default function DashboardPage({
               }
             }}
             className="relative overflow-hidden rounded-[var(--ui-radius-card)] p-4 text-white cursor-pointer active:scale-[0.99] transition-transform"
-            style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+            style={{ backgroundColor: "var(--ui-primary, #16a34a)" }}
           >
             <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/15 pointer-events-none" />
             <div className="absolute right-8 -bottom-10 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
@@ -1377,7 +1377,7 @@ export default function DashboardPage({
         {/* ======= COLORFUL & CLEAN DESKTOP HERO BANNER (GURU) ======= */}
         <div
           className="hidden sm:flex relative overflow-hidden items-center justify-between gap-4 py-4 px-5 text-white rounded-[var(--ui-radius-card,12px)] mb-1"
-          style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+          style={{ backgroundColor: "var(--ui-primary, #16a34a)" }}
         >
           <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/15 pointer-events-none" />
           <div className="absolute right-20 -bottom-12 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
@@ -2233,7 +2233,7 @@ export default function DashboardPage({
             }
           }}
           className="relative overflow-hidden rounded-[var(--ui-radius-card)] p-4 text-white cursor-pointer active:scale-[0.99] transition-transform"
-          style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+          style={{ backgroundColor: "var(--ui-primary, #16a34a)" }}
         >
           <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/15 pointer-events-none" />
           <div className="absolute right-8 -bottom-10 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
@@ -2505,7 +2505,7 @@ export default function DashboardPage({
       {/* ======= COLORFUL & CLEAN DESKTOP HERO BANNER (ADMIN/UMUM) ======= */}
       <div
         className="hidden sm:flex relative overflow-hidden items-center justify-between gap-4 py-4 px-5 text-white rounded-[var(--ui-radius-card,12px)] mb-1"
-        style={{ background: "linear-gradient(135deg, var(--ui-primary, #16a34a) 0%, color-mix(in srgb, var(--ui-primary, #16a34a) 78%, #000000) 100%)" }}
+        style={{ backgroundColor: "var(--ui-primary, #16a34a)" }}
       >
         <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/15 pointer-events-none" />
         <div className="absolute right-20 -bottom-12 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />

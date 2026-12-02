@@ -348,7 +348,9 @@ const AdministrasiSiswa = () => {
 
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[10px] text-slate-400 font-bold">
-                      TGL: {new Date(item.created_at || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      TGL: {item.created_at
+                        ? new Date(item.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : 'Belum tersedia'}
                     </span>
 
                   </div>

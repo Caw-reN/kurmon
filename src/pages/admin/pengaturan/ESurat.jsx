@@ -754,7 +754,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
             <div className={`xl:col-span-5 space-y-4 ${mobileStudioTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
               
               {/* LIVE MARGIN & KOP CONTROLS ACCORDION */}
-              <div className="bg-white border-2 border-[var(--ui-primary)]/40 rounded-[var(--ui-radius-card)] p-4 shadow-[var(--ui-shadow-card)] space-y-3 bg-gradient-to-br from-white to-[var(--ui-primary)]/5">
+              <div className="bg-white border-2 border-[var(--ui-primary)]/40 rounded-[var(--ui-radius-card)] p-4 shadow-[var(--ui-shadow-card)] space-y-3">
                 <div 
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => setShowMarginSettings(!showMarginSettings)}

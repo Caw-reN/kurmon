@@ -135,7 +135,7 @@ const FiturManagement = ({ hideHeader = false, activeTab, setActiveTab }) => {
       </div>
 
       {/* Info Tip Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 rounded-xl p-4 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-slate-800">
+      <div className="bg-[var(--ui-primary,#0f172a)] rounded-[var(--ui-radius-card)] p-4 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-black/10">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-white/10 text-emerald-400 flex items-center justify-center shrink-0 border border-white/10">
             <Info size={18} />

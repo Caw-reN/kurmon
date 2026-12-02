@@ -429,7 +429,9 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
 
                       <p className="text-[11px] text-slate-400 font-medium mb-2.5 flex items-center gap-1.5">
                         <Calendar size={12} className="text-slate-400 shrink-0" />
-                        <span>Diajukan: {new Date(surat.created_at || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                        <span>Diajukan: {surat.created_at
+                          ? new Date(surat.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                          : 'Tanggal belum tersedia'}</span>
                         {surat.nomor_surat && (
                           <span className="font-mono font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded ml-1 border border-indigo-100">
                             No: {surat.nomor_surat}

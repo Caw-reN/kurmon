@@ -2643,14 +2643,6 @@ const server = createServer(async (req, res) => {
           [String(nis), month, year]
         );
 
-        // Ambil absensi manual PKL (dari tabel pkl_logbooks)
-        const { rows: logbookRows } = await dbPool.query(
-          `SELECT TO_CHAR(tanggal, 'YYYY-MM-DD') as tanggal, jam_masuk, jam_keluar, status
-           FROM pkl_logbooks
-           WHERE student_nis = $1 AND EXTRACT(MONTH FROM tanggal) = $2 AND EXTRACT(YEAR FROM tanggal) = $3`,
-          [String(nis), month, year]
-        ).catch(() => ({ rows: [] }));
-
         // Ambil config batas waktu
         let masukLate = "07:15";
         try {
@@ -2700,9 +2692,6 @@ const server = createServer(async (req, res) => {
         }
         const hikMap = {};
         for (const r of hikRows) hikMap[r.tanggal] = r;
-        const logbookMap = {};
-        for (const r of logbookRows) logbookMap[r.tanggal] = r;
-
         const records = {};
         let hadir = 0, terlambat = 0, izinSakit = 0, alpa = 0;
 
@@ -2803,7 +2792,6 @@ const server = createServer(async (req, res) => {
           const selfCheckinIn = selfCheckins.find(entry => /Absen\s+masuk/i.test(String(entry.keterangan || '')));
           const selfCheckinOut = selfCheckins.find(entry => /Absen\s+pulang/i.test(String(entry.keterangan || '')));
           const hik = hikMap[dateStr];
-          const logbook = logbookMap[dateStr];
           const usePklAttendance = isPklDate(dateStr);
 
           if (manualExcuse) {
@@ -2835,15 +2823,6 @@ const server = createServer(async (req, res) => {
               terlambat++;
             } else {
               records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn, timeOut: hik.time_out || null, source: 'Fingerprint Sekolah' };
-              hadir++;
-            }
-          } else if (usePklAttendance && logbook) {
-            const st = String(logbook.status || 'HADIR').toUpperCase();
-            if (st.includes('SAKIT') || st.includes('IZIN')) {
-              records[dateStr] = { status: 'Izin/Sakit', isIzin: true, timeIn: logbook.jam_masuk, timeOut: logbook.jam_keluar || null, source: 'Jurnal PKL' };
-              izinSakit++;
-            } else {
-              records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn: logbook.jam_masuk, timeOut: logbook.jam_keluar, source: 'Jurnal PKL' };
               hadir++;
             }
           }
@@ -4875,6 +4854,7 @@ const server = createServer(async (req, res) => {
       const session = getSession(req);
       const userRole = normalizeServerRole(session?.role);
       const isStudent = userRole === 'siswa' || session?.role === 'siswa';
+      if (!isStudent && !requireAdminOrTu(req, res)) return;
 
       if (req.method === "GET") {
         try {
@@ -4908,9 +4888,17 @@ const server = createServer(async (req, res) => {
             return { ...r, proposed_data: pData || {} };
           });
 
-          const { rows: stats } = await dbPool.query(
-            "SELECT nis, COUNT(*) as count FROM student_card_requests WHERE status = 'selesai' GROUP BY nis"
-          );
+          const studentNis = isStudent
+            ? String(session.username || session.nis || session.id || '').trim()
+            : null;
+          const { rows: stats } = isStudent
+            ? await dbPool.query(
+              "SELECT nis, COUNT(*) as count FROM student_card_requests WHERE status = 'selesai' AND nis = $1 GROUP BY nis",
+              [studentNis]
+            )
+            : await dbPool.query(
+              "SELECT nis, COUNT(*) as count FROM student_card_requests WHERE status = 'selesai' GROUP BY nis"
+            );
           send(req, res, 200, { ok: true, data: formattedRows, stats });
         } catch (err) { sendDatabaseError(req, res, err); }
         return;
@@ -4934,10 +4922,46 @@ const server = createServer(async (req, res) => {
               : String(kelas || session?.class_name || session?.kelas || '-').trim();
             const targetAlasan = String(alasan || 'Pembaruan data kartu').trim();
             const reqType = String(request_type || (proposed_data?.photo || proposed_data?.ttl ? 'update_foto_ttl' : 'cetak_ulang')).trim();
-            const safeProposedData = proposed_data && typeof proposed_data === 'object' ? proposed_data : {};
+            const allowedRequestTypes = new Set(['update_foto_ttl', 'update_foto', 'update_ttl', 'cetak_ulang']);
+            if (!allowedRequestTypes.has(reqType)) {
+              return send(req, res, 400, { ok: false, error: 'Jenis pengajuan kartu pelajar tidak valid.' });
+            }
+            const rawProposedData = proposed_data && typeof proposed_data === 'object' ? proposed_data : {};
+            const safeProposedData = {};
+            if (rawProposedData.photo) {
+              const photo = String(rawProposedData.photo);
+              if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(photo) || photo.length > 7_000_000) {
+                return send(req, res, 400, { ok: false, error: 'Foto harus berupa JPG, PNG, atau WebP dengan ukuran maksimal 5 MB.' });
+              }
+              safeProposedData.photo = photo;
+            }
+            for (const key of ['ttl', 'tempat_lahir', 'tanggal_lahir']) {
+              if (rawProposedData[key] !== undefined) {
+                safeProposedData[key] = String(rawProposedData[key]).trim().slice(0, key === 'tempat_lahir' ? 100 : 150);
+              }
+            }
+            if (reqType.includes('foto') && !safeProposedData.photo) {
+              return send(req, res, 400, { ok: false, error: 'Foto baru wajib disertakan untuk jenis pengajuan ini.' });
+            }
+            if (reqType.includes('ttl') && !(safeProposedData.ttl || (safeProposedData.tempat_lahir && safeProposedData.tanggal_lahir))) {
+              return send(req, res, 400, { ok: false, error: 'Tempat dan tanggal lahir wajib disertakan untuk jenis pengajuan ini.' });
+            }
 
             if (!targetNis) {
               return send(req, res, 400, { ok: false, error: "NIS siswa wajib disertakan." });
+            }
+            if (targetAlasan.length > 500) {
+              return send(req, res, 400, { ok: false, error: "Alasan pengajuan maksimal 500 karakter." });
+            }
+
+            if (isStudent) {
+              const pendingRequest = await dbPool.query(
+                "SELECT id FROM student_card_requests WHERE nis = $1 AND request_type = $2 AND status = 'pending' LIMIT 1",
+                [targetNis, reqType]
+              );
+              if (pendingRequest.rowCount > 0) {
+                return send(req, res, 409, { ok: false, error: 'Pengajuan sejenis masih menunggu persetujuan Admin/TU.' });
+              }
             }
 
             const defaultStatus = isStudent 
@@ -5932,15 +5956,16 @@ const server = createServer(async (req, res) => {
           const body = await readJsonBody(req);
           const session = getSession(req);
           const detail = body.detail || [];
+          if (!Array.isArray(detail) || detail.length === 0 || detail.some(d => {
+            const nis = String(d?.nis || '').trim();
+            return !nis || !['naik', 'lulus', 'tinggal'].includes(d?.action);
+          })) {
+            send(req, res, 400, { ok: false, error: 'Detail kenaikan kelas tidak valid: NIS dan aksi wajib diisi.' });
+            return;
+          }
           
           const jumlahNaik = detail.filter(d => d.action === "naik").length;
           const jumlahLulus = detail.filter(d => d.action === "lulus").length;
-          await dbPool.query(
-            "INSERT INTO kenaikan_kelas_log (tahun_ajaran, jumlah_naik, jumlah_lulus, detail, processed_by) VALUES ($1,$2,$3,$4,$5)",
-            [body.tahun_ajaran || "Unknown", jumlahNaik, jumlahLulus, JSON.stringify(detail), session?.name || "Admin"]
-          );
-          await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
-            [session?.id || "system", session?.name || "Admin", session?.role || "admin", "KENAIKAN_KELAS", "students", `Naik: ${jumlahNaik}, Lulus: ${jumlahLulus}, TA: ${body.tahun_ajaran}`]);
 
           const payload = await readMainPayload();
           let dbStudents = [];
@@ -5961,18 +5986,23 @@ const server = createServer(async (req, res) => {
             
             // Create a lookup for O(1)
             const detailMap = {};
-            for (const d of detail) detailMap[d.nis] = d.action;
+            for (const d of detail) {
+              const nis = String(d?.nis || '').trim();
+              detailMap[nis] = d.action;
+            }
             
             let changed = false;
             const updatedStudents = studentsToUse.map(s => {
-              const action = detailMap[s.nis];
+              const nis = String(s?.nis || '').trim();
+              if (!nis) throw new Error('Data siswa tanpa NIS tidak dapat diproses.');
+              const action = detailMap[nis];
               if (action === 'naik') {
-                const newClass = s.class_name.replace(/^(X{1,3}|XI|XII)/i, (m) => getNextGrade(m) || m);
-                s.class_name = newClass;
+                const newClass = String(s.class_name || '').replace(/^(X{1,3}|XI|XII)/i, (m) => getNextGrade(m) || m);
                 changed = true;
+                return { ...s, class_name: newClass };
               } else if (action === 'lulus') {
-                s.class_name = `LULUS ${body.tahun_ajaran}`;
                 changed = true;
+                return { ...s, class_name: `LULUS ${body.tahun_ajaran}` };
               }
               return s;
             });
@@ -5984,7 +6014,7 @@ const server = createServer(async (req, res) => {
                   await client.query('BEGIN');
                   await client.query('DELETE FROM mst_students');
                   for (const item of updatedStudents) {
-                    await client.query('INSERT INTO mst_students (id, payload) VALUES ($1, $2)', [String(item.nis || Math.random()), JSON.stringify(item)]);
+                    await client.query('INSERT INTO mst_students (id, payload) VALUES ($1, $2)', [String(item.nis), JSON.stringify(item)]);
                     
                     // Sync class name promotion/graduation to hikvision_students table
                     const action = detailMap[item.nis];
@@ -5995,6 +6025,7 @@ const server = createServer(async (req, res) => {
                   await client.query('COMMIT');
                 } catch(e) {
                   await client.query('ROLLBACK');
+                  throw e;
                 } finally {
                   client.release();
                 }
@@ -6015,6 +6046,14 @@ const server = createServer(async (req, res) => {
               }
             }
           }
+
+          // Catat proses hanya setelah seluruh perubahan data siswa berhasil.
+          await dbPool.query(
+            "INSERT INTO kenaikan_kelas_log (tahun_ajaran, jumlah_naik, jumlah_lulus, detail, processed_by) VALUES ($1,$2,$3,$4,$5)",
+            [body.tahun_ajaran || "Unknown", jumlahNaik, jumlahLulus, JSON.stringify(detail), session?.name || "Admin"]
+          );
+          await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
+            [session?.id || "system", session?.name || "Admin", session?.role || "admin", "KENAIKAN_KELAS", "students", `Naik: ${jumlahNaik}, Lulus: ${jumlahLulus}, TA: ${body.tahun_ajaran}`]);
 
           send(req, res, 200, { ok: true });
         } catch (err) { sendDatabaseError(req, res, err); }

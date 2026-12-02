@@ -1060,7 +1060,7 @@ export default function TabPesan(props) {
                 <div 
                   className="p-5 sm:p-6 flex flex-col items-center gap-3 relative select-none"
                   style={{
-                    background: "radial-gradient(ellipse at 50% 20%, #f0fdf4 0%, #f8fafc 60%, #e2e8f0 100%)"
+                    backgroundColor: "var(--ui-bg-page, #f8fafc)"
                   }}
                 >
                   {/* Maintenance Icon Badge with Clock Sub-badge */}

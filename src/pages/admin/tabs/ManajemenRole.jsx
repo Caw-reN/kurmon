@@ -195,7 +195,7 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
   return (
     <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] shadow-xs overflow-hidden flex flex-col hover:shadow-md transition-all w-full">
       {/* Header Banner - Elegant Gradient Top Bar */}
-      <div className={`bg-gradient-to-r ${node.gradient} p-4 text-white flex items-start justify-between gap-3 relative`}>
+      <div className="bg-[var(--ui-primary,#0f172a)] p-4 text-white flex items-start justify-between gap-3 relative">
         <div className="min-w-0 flex-1 pr-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-white/15 backdrop-blur-xs flex items-center justify-center font-bold text-white shrink-0 shadow-2xs border border-white/20">

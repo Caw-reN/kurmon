@@ -18,8 +18,10 @@ const StudentDashboard = () => {
   const navigate = useNavigate();
 
   const [pklData, setPklData] = useState(null);
+  const [studentProfile, setStudentProfile] = useState(null);
   const [logbooks, setLogbooks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const todayDate = new Date();
   const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
@@ -29,21 +31,35 @@ const StudentDashboard = () => {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
+    setLoadError('');
 
     const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
 
     Promise.all([
       fetch('/api/student/profile', {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      }).then(r => r.json()),
+      }).then(async r => {
+        const payload = await r.json();
+        if (!r.ok || !payload.ok) throw new Error(payload.error || 'Profil siswa gagal dimuat.');
+        return payload;
+      }),
       fetch('/api/monitoring/pkl-students', {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      }).then(r => r.json()),
+      }).then(async r => {
+        const payload = await r.json();
+        if (!r.ok || !payload.ok) throw new Error(payload.error || 'Penempatan PKL gagal dimuat.');
+        return payload;
+      }),
       fetch('/api/pkl/logbooks/student', {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      }).then(r => r.json())
+      }).then(async r => {
+        const payload = await r.json();
+        if (!r.ok || !payload.ok) throw new Error(payload.error || 'Jurnal PKL gagal dimuat.');
+        return payload;
+      })
     ])
     .then(([profileRes, studentsRes, logbooksRes]) => {
+      setStudentProfile(profileRes.data || null);
       if (studentsRes.ok && Array.isArray(studentsRes.data)) {
         const myNis = String(profileRes?.data?.nis || user?.nis || user?.username || '').trim();
         const myRecord = studentsRes.data.find(s => String(s.nis || '').trim() === myNis);
@@ -52,7 +68,13 @@ const StudentDashboard = () => {
       setLogbooks(logbooksRes.ok && Array.isArray(logbooksRes.data) ? logbooksRes.data : []);
       setLoading(false);
     })
-    .catch(() => setLoading(false));
+    .catch(error => {
+      setPklData(null);
+      setStudentProfile(null);
+      setLogbooks([]);
+      setLoadError(error.message || 'Data dashboard tidak dapat dimuat.');
+      setLoading(false);
+    });
   }, [user]);
 
   // Pintasan Cepat Modules Grid
@@ -66,16 +88,19 @@ const StudentDashboard = () => {
     { label: 'Profil', iconSrc: '/icons/045-account.svg', route: '/student/profil', fiturKey: 'profil_siswa', bg: 'bg-sky-50 border-sky-100/80' },
   ].filter(item => !item.fiturKey || isFiturAktif(item.fiturKey));
 
-  const rawName = user?.name || user?.nama || user?.username || 'Siswa';
+  const rawName = studentProfile?.name || studentProfile?.nama || user?.name || user?.nama || user?.username || 'Siswa';
   const firstName = rawName.split(' ')[0] || 'Siswa';
-  const studentNis = user?.nis || user?.username || '-';
-  const studentClass = user?.class_name || user?.kelas || '-';
-  const studentPhoto = user?.photo || user?.foto || pklData?.photo_url || null;
+  const studentNis = studentProfile?.nis || user?.nis || user?.username || '-';
+  const studentClass = studentProfile?.class_name || studentProfile?.kelas || user?.class_name || user?.kelas || '-';
+  const studentPhoto = studentProfile?.photo || studentProfile?.foto || user?.photo || user?.foto || pklData?.photo_url || null;
   const pklLocationName = pklData?.company_name || pklData?.nama_perusahaan || 'Belum ada penempatan PKL';
   const isPklActive = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
   const hasPklCoordinates = pklData?.lat !== null && pklData?.lat !== undefined && pklData?.lat !== ''
     && pklData?.lng !== null && pklData?.lng !== undefined && pklData?.lng !== ''
     && Number.isFinite(Number(pklData.lat)) && Number.isFinite(Number(pklData.lng));
+  const formatPklDate = value => value
+    ? new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+    : '';
   const journalStats = useMemo(() => ({
     total: logbooks.length,
     approved: logbooks.filter(item => item.status === 'approved').length,
@@ -104,6 +129,12 @@ const StudentDashboard = () => {
 
         {loading && <span className="text-[10px] font-bold text-slate-400">Memuat data…</span>}
       </div>
+
+      {loadError && (
+        <div className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+          {loadError}
+        </div>
+      )}
 
       {/* ── 2. SECTION HEADING & COMPACT HERO CARD (DYNAMICALY MATCHED TO WEB APPEARANCE SETTINGS) ── */}
       <div className="space-y-3">
@@ -189,7 +220,7 @@ const StudentDashboard = () => {
           {[
             { label: 'Penempatan', ready: Boolean(pklData?.location_id), value: pklData?.location_id ? 'Tersedia' : 'Belum tersedia' },
             { label: 'Pembimbing', ready: Boolean(pklData?.teacher_name || pklData?.teacher_code), value: pklData?.teacher_name || pklData?.teacher_code || 'Belum ditetapkan' },
-            { label: 'Periode', ready: Boolean(pklData?.start_date && pklData?.end_date), value: pklData?.start_date && pklData?.end_date ? `${pklData.start_date} – ${pklData.end_date}` : 'Belum ditetapkan' },
+            { label: 'Periode', ready: Boolean(pklData?.start_date && pklData?.end_date), value: pklData?.start_date && pklData?.end_date ? `${formatPklDate(pklData.start_date)} – ${formatPklDate(pklData.end_date)}` : 'Belum ditetapkan' },
             { label: 'Koordinat', ready: hasPklCoordinates, value: hasPklCoordinates ? 'Tersedia' : 'Belum tersedia' },
           ].map(item => (
             <div key={item.label} className="ui-card p-2.5 min-w-0">

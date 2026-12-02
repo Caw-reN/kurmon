@@ -1751,7 +1751,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
             {/* Top Loading Progress Bar */}
             {(isUploadingModul || isOptimizingModul) && (
               <div className="w-full bg-slate-100 h-1.5 overflow-hidden rounded-full relative -mt-2 mb-2">
-                <div className="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 w-full animate-pulse" />
+                <div className="absolute top-0 bottom-0 left-0 bg-[var(--ui-primary,#10b981)] w-full animate-pulse" />
               </div>
             )}
 

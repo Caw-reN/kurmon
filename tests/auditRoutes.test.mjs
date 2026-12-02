@@ -203,3 +203,68 @@ test('student role cannot process a PKL transfer approval', async () => {
   );
   assert.equal(response.status, 403);
 });
+
+test('teacher cannot approve a PKL transfer outside their assigned students', async () => {
+  let response;
+  await handlePklRoutes(
+    { method: 'PUT' },
+    {},
+    new URL('http://localhost/api/pkl/mutasi/12/acc'),
+    {
+      requireAuthenticated: () => ({ role: 'guru', username: 'G001' }),
+      getSession: () => ({ role: 'guru', username: 'G001' }),
+      readJsonBody: async () => ({ status: 'acc' }),
+      isAdminRole: () => false,
+      isMonitoringAdmin: () => false,
+      dbPool: {
+        query: async (sql) => {
+          if (sql.includes('CREATE TABLE')) return { rows: [], rowCount: 0 };
+          if (sql.includes('SELECT * FROM pkl_mutasi')) {
+            return { rows: [{ id: 12, nis: '242510241', final_status: 'pending' }], rowCount: 1 };
+          }
+          if (sql.includes('SELECT 1 FROM pkl_students')) return { rows: [], rowCount: 0 };
+          assert.fail(`Unexpected query: ${sql}`);
+        },
+        connect: async () => assert.fail('Unauthorized approval must not start a transaction'),
+      },
+      send: (_req, _res, status, body) => { response = { status, body }; },
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+    }
+  );
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /siswa bimbingannya/);
+});
+
+test('student PKL letter request must include the authenticated student identity', async () => {
+  let response;
+  await handlePklRoutes(
+    { method: 'POST' },
+    {},
+    new URL('http://localhost/api/pkl/surat-pengantar'),
+    {
+      requireAuthenticated: () => ({ role: 'siswa', username: '242510241' }),
+      getSession: () => ({ role: 'siswa', username: '242510241' }),
+      readJsonBody: async () => ({
+        pt_name: 'PT Industri Valid',
+        pt_address: 'Jalan Industri Nomor 1',
+        students: [{ nis: '242510999', nama: 'Nama Rekayasa', kelas: 'XII TKJ 3' }],
+      }),
+      isAdminRole: () => false,
+      isMonitoringAdmin: () => false,
+      dbPool: {
+        query: async (sql) => {
+          if (sql.includes('CREATE TABLE')) return { rows: [], rowCount: 0 };
+          if (sql.includes('FROM mst_students')) {
+            return { rows: [{ nis: '242510999', nama: 'Siswa Lain', kelas: 'XII TKJ 3', nisn: '' }], rowCount: 1 };
+          }
+          assert.fail(`Unexpected query: ${sql}`);
+        },
+        connect: async () => assert.fail('Spoofed student request must not start a transaction'),
+      },
+      send: (_req, _res, status, body) => { response = { status, body }; },
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+    }
+  );
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /siswa yang sedang login/);
+});

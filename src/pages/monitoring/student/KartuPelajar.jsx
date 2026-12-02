@@ -47,7 +47,11 @@ const KartuPelajarSiswa = () => {
 
   // Admin Synced School & Config State
   const [schoolData, setSchoolData] = useState({});
-  const [cardConfig, setCardConfig] = useState(DEFAULT_CARD_CONFIG);
+  const [cardConfig, setCardConfig] = useState(() => ({
+    ...DEFAULT_CARD_CONFIG,
+    bg_color: primaryColor.startsWith('var') ? '#064e3b' : primaryColor,
+    accent_color: appSettings.accentColor || appSettings.secondaryColor || DEFAULT_CARD_CONFIG.accent_color,
+  }));
   const cardRef = useRef();
   const highResCardRef = useRef();
 
@@ -138,6 +142,12 @@ const KartuPelajarSiswa = () => {
           if (defaultTemplate.config) {
             setCardConfig(prev => ({ ...prev, ...defaultTemplate.config }));
           }
+        } else {
+          setCardConfig(prev => ({
+            ...prev,
+            bg_color: primaryColor.startsWith('var') ? '#064e3b' : primaryColor,
+            accent_color: appSettings.accentColor || appSettings.secondaryColor || prev.accent_color,
+          }));
         }
       })
       .catch(() => {});
@@ -692,9 +702,11 @@ const KartuPelajarSiswa = () => {
                           </div>
                           <p className="font-bold text-xs text-slate-800 mt-1">{req.alasan}</p>
                           <p className="text-[10px] text-slate-400 font-medium">
-                            {new Date(req.created_at || Date.now()).toLocaleDateString('id-ID', {
-                              day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                            })}
+                            {req.created_at
+                              ? new Date(req.created_at).toLocaleDateString('id-ID', {
+                                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                              })
+                              : 'Tanggal belum tersedia'}
                           </p>
                         </div>
 

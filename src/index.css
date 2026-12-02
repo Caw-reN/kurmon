@@ -196,7 +196,7 @@
 }
 .sidebar-primary aside,
 .sidebar-primary .app-sidebar { 
-  background: linear-gradient(180deg, var(--ui-primary, #059669) 0%, color-mix(in srgb, var(--ui-primary, #059669) 85%, #000000) 100%) !important; 
+  background: var(--ui-primary, #059669) !important;
   border-right: none !important;
 }
 .sidebar-primary aside h1,
@@ -308,8 +308,8 @@
 .bg-grid-gradient,
 .bg-grid-gradient body,
 .bg-grid-gradient .app-shell {
-  background-image: radial-gradient(circle at top left, color-mix(in srgb, var(--ui-primary, #064e3b) 8%, transparent) 0%, transparent 50%),
-                    radial-gradient(circle at bottom right, color-mix(in srgb, var(--ui-accent, #ffcc2a) 10%, transparent) 0%, transparent 50%) !important;
+  background-image: none !important;
+  background-color: color-mix(in srgb, var(--ui-primary, #064e3b) 4%, #ffffff) !important;
 }
 
 /* 5. Layout Mode (Boxed vs Full) */
@@ -696,9 +696,7 @@ aside {
 }
 
 .app-content {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0)),
-    transparent;
+  background: transparent;
 }
 
 .app-section-title {
@@ -1679,7 +1677,7 @@ input::-ms-clear {
 .btn-style-gradient [data-slot="button"][data-variant="default"],
 .btn-style-gradient .btn-primary-theme,
 .btn-style-gradient .bg-primary {
-  background: linear-gradient(135deg, var(--ui-primary-btn, var(--ui-primary, #3b82f6)) 0%, color-mix(in srgb, var(--ui-primary-btn, var(--ui-primary, #3b82f6)) 60%, var(--ui-accent, #10b981)) 100%) !important;
+  background: var(--ui-primary-btn, var(--ui-primary, #3b82f6)) !important;
   color: #ffffff !important;
   border: none !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;

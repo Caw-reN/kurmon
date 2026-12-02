@@ -264,8 +264,8 @@ export default function IntegrasiWhatsApp(props) {
       {/* ── MASTER SERVICE SWITCH CARD ── */}
       <div className={`p-5 md:p-6 rounded-[var(--ui-radius-card)] border shadow-xs transition-all ${
         isWaActive 
-          ? 'bg-gradient-to-br from-emerald-50/70 via-white to-white border-emerald-200' 
-          : 'bg-gradient-to-br from-slate-50/80 via-white to-white border-slate-200/80'
+          ? 'bg-emerald-50/70 border-emerald-200'
+          : 'bg-white border-slate-200/80'
       }`}>
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="flex items-start gap-4">

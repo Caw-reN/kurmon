@@ -348,7 +348,7 @@ export default function DashboardKonfigurasiSistem(props) {
               </div>
 
               {/* Status Kesehatan & Integritas Sistem Realtime */}
-              <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-5 text-white shadow-md border border-slate-700/80">
+              <div className="bg-[var(--ui-primary,#0f172a)] rounded-[var(--ui-radius-card)] p-5 text-white shadow-md border border-black/10">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-700/80">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
