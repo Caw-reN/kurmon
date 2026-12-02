@@ -19,3 +19,12 @@ test("normalizeTeachers preserves already hashed passwords", async () => {
   const teachers = await normalizeTeachers([{ code: "G01", name: "Guru", password: hash }]);
   assert.equal(teachers[0].password, hash);
 });
+test('hashPassword never returns plaintext when Web Crypto is unavailable', async (t) => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: {} });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'crypto', descriptor);
+    else delete globalThis.crypto;
+  });
+  await assert.rejects(hashPassword('secret-password'), /HTTPS atau localhost/);
+});

@@ -18,7 +18,7 @@ import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
 // Calculate distance in meters between two GPS coordinates (Haversine formula)
 const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
-  if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+  if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return null;
   const R = 6371e3;
   const φ1 = (lat1 * Math.PI) / 180;
   const φ2 = (lat2 * Math.PI) / 180;
@@ -40,7 +40,7 @@ const StudentAbsensi = () => {
   const themeColorCSS = primaryColor.startsWith('var') ? 'var(--ui-primary, #064e3b)' : primaryColor;
 
   // Settings from Hubin Absensi Store
-  const { metode, gpsConfig } = useAbsensiStore();
+  const { metode, gpsConfig, hydrateFromServer } = useAbsensiStore();
 
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
@@ -54,13 +54,14 @@ const StudentAbsensi = () => {
   const [userCoords, setUserCoords] = useState(null);
   const [locatingGPS, setLocatingGPS] = useState(false);
   const [gpsError, setGpsError] = useState('');
-  const [companyCoords, setCompanyCoords] = useState({ lat: -6.9175, lng: 107.6191 });
+  const [companyCoords, setCompanyCoords] = useState(null);
   const [pklData, setPklData] = useState(null);
   const [selfiePhoto, setSelfiePhoto] = useState(null);
   const [checkingIn, setCheckingIn] = useState(false);
   const [todayStatus, setTodayStatus] = useState(null);
   const [showFormModal, setShowFormModal] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   const todayDate = new Date();
   const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
@@ -95,7 +96,22 @@ const StudentAbsensi = () => {
     setTimeout(() => setToastMsg(null), 4000);
   };
 
-  const allowedRadius = gpsConfig?.radiusMeter || 100;
+  const allowedRadius = Number(gpsConfig?.radiusMeters) || 150;
+
+  useEffect(() => {
+    const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    fetch('/api/settings/pkl', { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then(response => response.json())
+      .then(result => {
+        if (result.ok && result.data) {
+          hydrateFromServer({
+            metode: result.data.metode,
+            gpsConfig: { radiusMeters: result.data.radiusMeters },
+          });
+        }
+      })
+      .catch(() => {});
+  }, [hydrateFromServer, user]);
 
   // Fetch PKL company location coordinates for this student
   useEffect(() => {
@@ -167,146 +183,53 @@ const StudentAbsensi = () => {
 
 
 
-  const buildDatabaseAttendanceData = useCallback(() => {
-    const totalDays = new Date(filter.year, filter.month, 0).getDate();
-    setDaysInMonth(totalDays);
-
-    const storeRecords = useAppStore.getState().attendanceRecords || [];
-    const myNis = String(user?.username || user?.nis || '').trim().toLowerCase();
-
-    const filteredRecords = storeRecords.filter(r => {
-      const rNis = String(r.nis || r.studentCode || r.username || '').trim().toLowerCase();
-      const rDate = r.date || r.timestamp || r.created_at;
-      if (!rDate) return false;
-      const d = new Date(rDate);
-      return (rNis === myNis || !myNis) && d.getMonth() + 1 === filter.month && d.getFullYear() === filter.year;
-    });
-
-    const logsMap = {};
-    let hadirCount = 0;
-    let lateCount = 0;
-    let izinCount = 0;
-    let alpaCount = 0;
-
-    const academicCalendar = useAppStore.getState().academicCalendar || [];
-    const calendarCategories = useAppStore.getState().calendarCategories || [];
-    const studentClass = (user?.class_name || user?.kelas || '').toLowerCase();
-
-    for (let day = 1; day <= totalDays; day++) {
-      const dateStr = `${filter.year}-${String(filter.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const d = new Date(filter.year, filter.month - 1, day);
-      const dayOfWeek = d.getDay();
-
-      if (dayOfWeek === 0 || dayOfWeek === 6) {
-        logsMap[dateStr] = { status: 'Libur Akhir Pekan', isLibur: true };
-        continue;
-      }
-
-      // Cek Kalender Akademik (misal Ujian TKA kelas XII atau libur nasional)
-      const matchedCal = academicCalendar.find(evt => {
-        const start = evt.dateStart;
-        const end = evt.dateEnd || evt.dateStart;
-        if (dateStr < start || dateStr > end) return false;
-
-        const cat = calendarCategories.find(c => c.id === evt.categoryId);
-        const catName = (cat?.name || '').toLowerCase();
-        const title = (evt.title || '').toLowerCase();
-        const desc = (evt.description || '').toLowerCase();
-        const isLiburCat = catName.includes('libur') || title.includes('libur') || evt.isHoliday;
-
-        if (isLiburCat) return true;
-
-        const isUjianOrExempt = evt.exemptAbsensi || title.includes('tka') || desc.includes('tka');
-        if (isUjianOrExempt) {
-          if (evt.targetClasses && Array.isArray(evt.targetClasses) && evt.targetClasses.length > 0) {
-            return evt.targetClasses.some(tc => {
-              const tcClean = String(tc).trim().toLowerCase();
-              if (tcClean === 'semua' || tcClean === 'all' || !studentClass) return true;
-              return studentClass.split(/\s+/).includes(tcClean);
-            });
-          }
-          if (title.includes('xii') || desc.includes('xii') || title.includes('tka') || desc.includes('tka')) {
-            if (studentClass.includes('xii') || studentClass.includes('12') || !studentClass) return true;
-            return false;
-          }
-          return true;
-        }
-        return false;
-      });
-
-      if (matchedCal) {
-        const isExempt = matchedCal.exemptAbsensi || String(matchedCal.title).toLowerCase().includes('tka') || String(matchedCal.description).toLowerCase().includes('tka');
-        logsMap[dateStr] = {
-          status: matchedCal.exemptLabel || matchedCal.title || 'Kegiatan Akademik',
-          isLibur: true,
-          isExempt: Boolean(isExempt),
-          keterangan: matchedCal.description || matchedCal.title
-        };
-        continue;
-      }
-
-      const found = filteredRecords.find(r => {
-        const rDateStr = new Date(r.date || r.timestamp || r.created_at).toISOString().slice(0, 10);
-        return rDateStr === dateStr;
-      });
-
-      if (found) {
-        const st = String(found.status || 'HADIR').toUpperCase();
-        if (st.includes('TERLAMBAT') || st.includes('LATE')) {
-          logsMap[dateStr] = { status: 'Terlambat', isLate: true, timeIn: found.timeIn || '07:15', timeOut: found.timeOut || null };
-          lateCount++;
-        } else if (st.includes('IZIN') || st.includes('SAKIT')) {
-          logsMap[dateStr] = { status: 'Izin', isIzin: true, timeIn: found.timeIn || '08:00' };
-          izinCount++;
-        } else if (st.includes('ALPA')) {
-          logsMap[dateStr] = { status: 'Alpa', isAlpa: true };
-          alpaCount++;
-        } else {
-          logsMap[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn: found.timeIn || '06:45', timeOut: found.timeOut || null };
-          hadirCount++;
-        }
-      }
-    }
-
-    setData({
-      records: logsMap,
-      summary: {
-        hadir: hadirCount,
-        terlambat: lateCount,
-        izinSakit: izinCount,
-        alpa: alpaCount
-      }
-    });
-  }, [filter, user]);
-
   const fetchAbsensiData = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
     const url = `/api/monitoring/absensi/siswa?month=${filter.month}&year=${filter.year}&nis=${user?.username || user?.nis || ''}`;
 
     fetch(url, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     })
-      .then(res => res.json())
+      .then(async res => {
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) throw new Error(payload.error || 'Riwayat absensi gagal dimuat.');
+        return payload;
+      })
       .then(resData => {
-        if (resData.ok && resData.data) {
+        if (resData.data) {
           setData(resData.data);
           setDaysInMonth(resData.daysInMonth || 31);
-        } else {
-          buildDatabaseAttendanceData();
+          const todayKey = new Date().toLocaleDateString('en-CA');
+          const current = resData.data.records?.[todayKey];
+          setTodayStatus(current && !current.isLibur ? {
+            status: current.status,
+            time: current.timeIn || current.timeOut || null,
+          } : null);
         }
       })
-      .catch(() => {
-        buildDatabaseAttendanceData();
+      .catch((error) => {
+        setData(null);
+        setTodayStatus(null);
+        setLoadError(error.message || 'Riwayat absensi tidak dapat dimuat dari server.');
       })
       .finally(() => setLoading(false));
-  }, [filter, user, buildDatabaseAttendanceData]);
+  }, [filter, user]);
 
   // BUG-01 + BUG-05 FIX: handleDoAbsen sekarang menyimpan absensi ke database melalui API.
   // Catch block tidak lagi menampilkan "berhasil" saat terjadi error.
   const handleDoAbsen = async (type = 'masuk') => {
     // Validasi GPS radius jika dikonfigurasi
-    if (metode?.gps && gpsConfig?.restrictRadius && distanceMeters !== null && !withinRadius) {
+    if (metode?.gps && !companyCoords) {
+      alert('Koordinat tempat PKL belum tersedia. Absensi berbasis radius belum dapat dilakukan. Hubungi pembimbing atau admin Hubin.');
+      return;
+    }
+    if (metode?.gps && !userCoords) {
+      alert('Posisi GPS belum diperoleh. Aktifkan izin lokasi lalu coba kembali.');
+      return;
+    }
+    if (metode?.gps && distanceMeters !== null && !withinRadius) {
       alert(`Posisi Anda (${distanceMeters}m) melebihi batas radius absensi (${allowedRadius}m) dari tempat PKL.`);
       return;
     }
@@ -388,6 +311,8 @@ const StudentAbsensi = () => {
   const studentNis = user?.username || user?.nis || '-';
   const studentClass = user?.class_name || user?.kelas || '-';
   const companyName = pklData?.nama_perusahaan || pklData?.company_name || 'Belum Diplot Perusahaan';
+  const isPklActive = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
+  const attendanceMode = data?.attendanceMode || (isPklActive ? 'pkl' : 'school');
 
   return (
     <div className="space-y-6 w-full pb-20 font-sans text-slate-800">
@@ -416,14 +341,9 @@ const StudentAbsensi = () => {
 
         {/* Dynamic Theme Banner Hero Card */}
         <div 
-          className="rounded-[24px] p-5 sm:p-6 text-white space-y-4 relative overflow-hidden transition-all shadow-xs"
-          style={{ 
-            background: `linear-gradient(135deg, ${themeColorCSS} 0%, color-mix(in srgb, ${themeColorCSS} 80%, #0f172a) 100%)`
-          }}
+          className="rounded-[var(--ui-radius-card)] p-5 sm:p-6 text-white space-y-4 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
+          style={{ backgroundColor: themeColorCSS }}
         >
-          {/* Ambient Decorative Curve */}
-          <div className="absolute -top-16 -right-16 w-52 h-52 bg-white/10 rounded-full blur-xl pointer-events-none" />
-
           {/* Top Row: Method Badge & Live Status Pill */}
           <div className="flex items-center justify-between gap-2 relative z-10 flex-wrap">
             <span className="bg-white/15 border border-white/20 backdrop-blur-md rounded-full px-3 py-1 text-xs font-bold text-white inline-flex items-center gap-1.5">
@@ -467,13 +387,16 @@ const StudentAbsensi = () => {
           </div>
 
           {/* Inset Company & GPS Status Box */}
-          <div className="bg-white/10 backdrop-blur-md rounded-[var(--ui-radius-card)] p-3.5 sm:p-4 border border-white/15 space-y-2.5 relative z-10">
+          <div className="bg-white/10 rounded-[var(--ui-radius-control)] p-3.5 sm:p-4 border border-white/15 space-y-2.5 relative z-10">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-white/90">
               <div className="flex items-center gap-2 truncate">
-                <Building2 size={16} className="text-white/80 shrink-0" />
-                <span className="truncate">Perusahaan: <strong className="font-bold text-white">{companyName}</strong></span>
+                {attendanceMode === 'pkl' ? <Building2 size={16} className="text-white/80 shrink-0" /> : <Fingerprint size={16} className="text-white/80 shrink-0" />}
+                <span className="truncate">
+                  {attendanceMode === 'pkl' ? 'Perusahaan' : 'Sumber presensi'}:{' '}
+                  <strong className="font-bold text-white">{attendanceMode === 'pkl' ? companyName : 'Mesin Fingerprint Sekolah'}</strong>
+                </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              {attendanceMode === 'pkl' && <div className="flex items-center gap-2 shrink-0">
                 <Navigation size={14} className="text-white/80 shrink-0" />
                 <span>Radius Max: <strong className="font-bold text-white">{allowedRadius}m</strong></span>
                 {userCoords && distanceMeters !== null && (
@@ -481,28 +404,40 @@ const StudentAbsensi = () => {
                     ({distanceMeters}m {withinRadius ? 'di radius' : 'di luar'})
                   </span>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
 
           {/* Primary Action Button */}
-          <button 
+          {attendanceMode === 'pkl' ? <button
             type="button"
+            disabled={!isPklActive || loading}
             onClick={() => {
               if (!userCoords) getLiveLocation();
               setShowFormModal(true);
             }}
-            className="w-full bg-white hover:bg-slate-50 text-[var(--ui-primary,#064e3b)] rounded-[var(--ui-radius-card)] py-3.5 px-4 text-xs sm:text-sm font-black flex items-center justify-center gap-2.5 shadow-sm cursor-pointer border-none transition-all active:scale-[0.99] group relative z-10"
+            className="w-full bg-white hover:bg-slate-50 text-[var(--ui-primary,#064e3b)] rounded-[var(--ui-radius-control)] py-3.5 px-4 text-xs sm:text-sm font-black flex items-center justify-center gap-2.5 shadow-sm cursor-pointer border-none transition-all active:scale-[0.99] group relative z-10 disabled:opacity-60 disabled:cursor-not-allowed"
             style={{ color: themeColorCSS }}
           >
             <Fingerprint size={20} className="transition-transform group-hover:scale-110" />
-            <span>Presensi Sekarang (Sharelok GPS)</span>
+            <span>{isPklActive ? 'Presensi Sekarang' : 'Penempatan PKL belum aktif'}</span>
             <ArrowRight size={16} className="ml-auto text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </button>
+          </button> : (
+            <div className="w-full bg-white/10 border border-white/20 rounded-[var(--ui-radius-control)] py-3 px-4 text-xs font-bold text-white text-center relative z-10">
+              Presensi masuk dan pulang dibaca otomatis dari mesin fingerprint sekolah.
+            </div>
+          )}
         </div>
       </div>
 
       {/* ── 2. SUMMARY STAT CARDS ── */}
+      {loadError && (
+        <div className="ui-card p-4 border-rose-200 bg-rose-50 text-rose-800 flex items-start gap-2 text-xs font-semibold" role="alert">
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          <span>{loadError} Data lokal tidak digunakan agar rekap tetap konsisten dengan server.</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <div className="bg-white p-4 sm:p-5 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
@@ -692,6 +627,13 @@ const StudentAbsensi = () => {
                     <span className="text-[9px] font-bold text-slate-500 uppercase tracking-tight block truncate" title={record.keterangan || record.status}>
                       {record.status || 'Libur'}
                     </span>
+                  )}
+                  {record && !record.isLibur && (record.timeIn || record.timeOut) && (
+                    <div className="mt-1 text-[8px] sm:text-[9px] font-semibold text-slate-500 leading-tight">
+                      <span>Masuk {record.timeIn || '-'}</span>
+                      <span className="block">Pulang {record.timeOut || '-'}</span>
+                      {record.source && <span className="block text-slate-400 truncate" title={record.source}>{record.source}</span>}
+                    </div>
                   )}
                   {!record && !isToday && (
                     <span className="text-[9px] font-medium text-slate-300 block truncate">

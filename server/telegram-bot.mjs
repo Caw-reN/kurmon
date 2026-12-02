@@ -1,3 +1,4 @@
+import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
 /**
  * telegram-bot.mjs
  * ─────────────────────────────────────────────────────────
@@ -1946,6 +1947,7 @@ async function _cmdCariSiswa(chatId, query) {
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
   const studentReports = [];
 
+  const resolveSchoolNis = await loadNisResolver(_dbPool);
   for (const r of rows) {
     const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : (r.payload || {});
     const nis = p.nis || p.code || r.id;
@@ -1954,7 +1956,7 @@ async function _cmdCariSiswa(chatId, query) {
     const gender = p.gender || p.jenis_kelamin || '-';
 
     const nisVariants = [nis];
-    if (typeof nis === 'string' && nis.length === 9) nisVariants.push(nis.slice(1));
+    if (typeof nis === 'string' && nis.length === 9 && resolveSchoolNis(nis.slice(1)) === nis) nisVariants.push(nis.slice(1));
 
     const [logRes, permitRes, poinRes] = await Promise.all([
       _dbPool.query("SELECT timestamp FROM hikvision_logs WHERE employee_id = ANY($1) AND timestamp::date = $2 ORDER BY timestamp ASC LIMIT 1", [nisVariants, today]),
@@ -2966,6 +2968,7 @@ async function _cmdAbsenPerKelas(chatId, classQuery, dateInfo = null) {
 
   // Ambil data siswa dari mst_students & hikvision_students
   const studentMap = new Map();
+  const resolveSchoolNis = await loadNisResolver(_dbPool);
   const idToNisMap = new Map();
   const searchNisSet = new Set();
 
@@ -2982,7 +2985,7 @@ async function _cmdAbsenPerKelas(chatId, classQuery, dateInfo = null) {
       studentMap.set(nis, { nis, name: name || `Siswa ${nis}` });
       idToNisMap.set(nis, nis);
       searchNisSet.add(nis);
-      if (nis.length === 9) {
+      if (nis.length === 9 && resolveSchoolNis(nis.slice(1)) === nis) {
         const s8 = nis.slice(1);
         idToNisMap.set(s8, nis);
         searchNisSet.add(s8);
@@ -2995,13 +2998,15 @@ async function _cmdAbsenPerKelas(chatId, classQuery, dateInfo = null) {
     [className]
   ).catch(() => ({ rows: [] }));
   hikStudents.forEach(r => {
-    const nis = String(r.nis || '').trim();
+    const machineId = String(r.nis || '').trim();
+    if (resolveSchoolNis.isAmbiguous(machineId)) return;
+    const nis = resolveSchoolNis(machineId) || machineId;
     const name = String(r.name || '').trim();
     if (nis && !studentMap.has(nis)) {
       studentMap.set(nis, { nis, name: name || `Siswa ${nis}` });
       idToNisMap.set(nis, nis);
       searchNisSet.add(nis);
-      if (nis.length === 9) {
+      if (nis.length === 9 && resolveSchoolNis(nis.slice(1)) === nis) {
         const s8 = nis.slice(1);
         idToNisMap.set(s8, nis);
         searchNisSet.add(s8);
@@ -3278,7 +3283,7 @@ async function _cmdRekapSemuaKelas(chatId) {
     const nis = String(r.siswa_nis || '').trim();
     const st = String(r.status || '').trim();
     permitMap.set(nis, st);
-    if (nis.length === 9) permitMap.set(nis.slice(1), st);
+
   });
 
   const classStudentsMap = new Map();
@@ -3296,9 +3301,11 @@ async function _cmdRekapSemuaKelas(chatId) {
     }
   });
 
+  const resolveMasterNis = createNisResolver(studentNisMap.keys());
   hikRes.rows.forEach(r => {
     const cls = String(r.class_name || '').trim();
-    const nis = String(r.nis || '').trim();
+    if (resolveMasterNis.isAmbiguous(r.nis)) return;
+    const nis = resolveMasterNis(r.nis) || String(r.nis || '').trim();
     if (cls && nis) {
       const k = cls.toLowerCase();
       if (!classStudentsMap.has(k)) classStudentsMap.set(k, new Set());
@@ -3319,7 +3326,7 @@ async function _cmdRekapSemuaKelas(chatId) {
     let izin = 0;
 
     stuSet.forEach(nis => {
-      const s8 = nis.length === 9 ? nis.slice(1) : nis;
+      const s8 = nis.length === 9 && resolveMasterNis(nis.slice(1)) === nis ? nis.slice(1) : nis;
       const permitStatus = permitMap.get(nis) || permitMap.get(s8);
       const isTapped = tappedNisSet.has(nis) || tappedNisSet.has(s8);
 
@@ -3650,7 +3657,6 @@ export async function sendDailyMorningAttendanceReport(targetChatId = null, date
     const totalGuruMaster = allStaff.length;
 
     const studentMap = new Map();
-    const idToNisMap = new Map();
     stRowsRes.rows.forEach(r => {
       const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : (r.payload || {});
       const nis = String(p.nis || p.code || p.id || '').trim();
@@ -3658,10 +3664,10 @@ export async function sendDailyMorningAttendanceReport(targetChatId = null, date
       const kelas = p.class_name || p.kelas || '-';
       if (nis) {
         studentMap.set(nis, { name, kelas, nis });
-        idToNisMap.set(nis, nis);
-        if (nis.length === 9) idToNisMap.set(nis.slice(1), nis);
+
       }
     });
+    const resolveDailyNis = createNisResolver(studentMap.keys());
     const totalStudentMaster = studentMap.size;
 
     // Batas waktu keterlambatan
@@ -3764,14 +3770,14 @@ export async function sendDailyMorningAttendanceReport(targetChatId = null, date
     const studentPermitMap = new Map();
     suratRows.forEach(sr => {
       const nis = String(sr.siswa_nis || '').trim();
-      const canonNis = idToNisMap.get(nis) || nis;
+      const canonNis = resolveDailyNis(nis) || nis;
       studentPermitMap.set(canonNis, sr.status);
     });
 
     const studentTapMap = new Map();
     todayLogs.forEach(r => {
       const empId = String(r.employee_id || '').trim();
-      const canonNis = idToNisMap.get(empId);
+      const canonNis = resolveDailyNis(empId);
       if (canonNis && !studentTapMap.has(canonNis)) {
         const timeOnly = new Date(r.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
         studentTapMap.set(canonNis, timeOnly);

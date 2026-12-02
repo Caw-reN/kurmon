@@ -42,6 +42,7 @@ import { SharedDashboardLogs } from "../components/monitoring/ui/index.js";
 import { getAttendanceStatusTone } from "../utils/adminHelpers.js";
 import KepsekExecutiveDashboard from "../components/admin/KepsekExecutiveDashboard.jsx";
 import LiveUserActivityLog from "../components/admin/LiveUserActivityLog.jsx";
+import InteractiveMascot from "../components/InteractiveMascot.jsx";
 
 const DashboardCharts = lazy(() => import("./DashboardCharts.jsx"));
 const ACTIVITY_PAGE_SIZE = 6;
@@ -1267,11 +1268,10 @@ export default function DashboardPage({
                         </span>
                       </div>
                     </div>
-                    <img
-                      src={mascotSrc}
-                      alt="Maskot Kara"
-                      className="w-24 h-24 -my-3 -mr-1 object-contain shrink-0 select-none pointer-events-none transition-transform duration-300"
-                      onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
+                    <InteractiveMascot
+                      source={mascotSrc}
+                      className="w-24 h-24 -my-3 -mr-1"
+                      label="Pendamping dashboard guru"
                     />
                   </>
                 );
@@ -2254,11 +2254,10 @@ export default function DashboardPage({
                 {todayShort}
               </span>
             </div>
-            <img
-              src={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/11-Pose-sosial/kara-pengumuman.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
-              alt="Maskot Kara"
-              className="w-24 h-24 -my-3 -mr-1 object-contain shrink-0 select-none pointer-events-none"
-              onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
+            <InteractiveMascot
+              source={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/11-Pose-sosial/kara-pengumuman.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
+              className="w-24 h-24 -my-3 -mr-1"
+              label="Pendamping dashboard"
             />
           </div>
         </div>
@@ -3895,7 +3894,7 @@ const PanduanModal = ({ isOpen, onClose, role, division }) => {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="bg-white rounded-[var(--ui-radius-small)] w-full max-w-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200">
+      <div className="ui-card bg-white rounded-[var(--ui-radius-card)] w-full max-w-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200/80">
 
         {/* Header */}
         <div className="flex justify-between items-center p-5 border-b border-slate-100 bg-slate-50/70">

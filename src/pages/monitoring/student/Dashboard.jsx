@@ -1,12 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { useAppStore } from '../../../store/useAppStore.js';
-import { 
-  CheckCircle2, Clock, Calendar, MapPin, Building2, UserCheck, 
-  Sparkles, Fingerprint, BookCheck, FolderOpen, ArrowRight, ShieldCheck, User, Info, Building, Bell, LogOut
-} from 'lucide-react';
-import { SharedDashboardLogs } from '../../../components/monitoring/ui/SharedDashboardLogs.jsx';
+import useFiturStore from '../../../store/monitoring/fiturStore.js';
+import { BookOpenCheck, Building2, CheckCircle2, Clock3 } from 'lucide-react';
 
 /**
  * student/Dashboard.jsx
@@ -17,15 +13,12 @@ import { SharedDashboardLogs } from '../../../components/monitoring/ui/SharedDas
  */
 
 const StudentDashboard = () => {
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
+  const { isFiturAktif } = useFiturStore();
   const navigate = useNavigate();
 
-  const appSettings = useAppStore((state) => state.appSettings) || {};
-  const primaryColor = appSettings.primaryColor || appSettings.themeColor || 'var(--ui-primary, #064e3b)';
-  const themeColorCSS = primaryColor.startsWith('var') ? 'var(--ui-primary, #064e3b)' : primaryColor;
-
   const [pklData, setPklData] = useState(null);
-  const [perusahaanData, setPerusahaanData] = useState([]);
+  const [logbooks, setLogbooks] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const todayDate = new Date();
@@ -40,59 +33,54 @@ const StudentDashboard = () => {
     const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
 
     Promise.all([
+      fetch('/api/student/profile', {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      }).then(r => r.json()),
       fetch('/api/monitoring/pkl-students', {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       }).then(r => r.json()),
-      fetch('/api/monitoring/lokasi-pkl/public').then(r => r.json())
+      fetch('/api/pkl/logbooks/student', {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      }).then(r => r.json())
     ])
-    .then(([studentsRes, perusahaanRes]) => {
+    .then(([profileRes, studentsRes, logbooksRes]) => {
       if (studentsRes.ok && Array.isArray(studentsRes.data)) {
-        const myRecord = studentsRes.data.find(s => s.nis === user?.username || s.nis === user?.nis);
+        const myNis = String(profileRes?.data?.nis || user?.nis || user?.username || '').trim();
+        const myRecord = studentsRes.data.find(s => String(s.nis || '').trim() === myNis);
         setPklData(myRecord || null);
       }
-      if (perusahaanRes.ok && Array.isArray(perusahaanRes.data)) {
-        setPerusahaanData(perusahaanRes.data);
-      }
+      setLogbooks(logbooksRes.ok && Array.isArray(logbooksRes.data) ? logbooksRes.data : []);
       setLoading(false);
     })
     .catch(() => setLoading(false));
   }, [user]);
 
-  const perusahaan = (pklData?.location_id && Array.isArray(perusahaanData))
-    ? perusahaanData.find(p => p.id === pklData.location_id)
-    : null;
-
   // Pintasan Cepat Modules Grid
   const quickActionModules = [
-    { label: 'Absensi', iconSrc: '/icons/084-fingerprint scan.svg', route: '/student/absensi', bg: 'bg-emerald-50 border-emerald-100/80' },
-    { label: 'Lokasi PKL', iconSrc: '/icons/016-map pin.svg', route: '/student/lokasi', bg: 'bg-sky-50 border-sky-100/80' },
-    { label: 'Administrasi', iconSrc: '/icons/092-file.svg', route: '/student/administrasi', bg: 'bg-emerald-50 border-emerald-100/80' },
-    { label: 'Kartu Pelajar', iconSrc: '/icons/045-account.svg', route: '/student/kartu-pelajar', bg: 'bg-indigo-50 border-indigo-100/80' },
-    { label: 'Jurnal', iconSrc: '/icons/023-pencil.svg', route: '/student/logbook', bg: 'bg-purple-50 border-purple-100/80' },
-    { label: 'Riwayat', iconSrc: '/icons/035-graph bar.svg', route: '/student/riwayat', bg: 'bg-amber-50 border-amber-100/80' },
-  ];
+    { label: 'Absensi', iconSrc: '/icons/084-fingerprint scan.svg', route: '/student/absensi', fiturKey: 'absensi', bg: 'bg-emerald-50 border-emerald-100/80' },
+    { label: 'Lokasi PKL', iconSrc: '/icons/016-map pin.svg', route: '/student/lokasi', fiturKey: 'lokasi_pkl', bg: 'bg-sky-50 border-sky-100/80' },
+    { label: 'Administrasi', iconSrc: '/icons/092-file.svg', route: '/student/administrasi', fiturKey: 'administrasi_pkl', bg: 'bg-emerald-50 border-emerald-100/80' },
+    { label: 'Kartu Pelajar', iconSrc: '/icons/045-account.svg', route: '/student/kartu-pelajar', fiturKey: 'kartu_pelajar', bg: 'bg-indigo-50 border-indigo-100/80' },
+    { label: 'Jurnal', iconSrc: '/icons/023-pencil.svg', route: '/student/logbook', fiturKey: 'jurnal', bg: 'bg-purple-50 border-purple-100/80' },
+    { label: 'Riwayat', iconSrc: '/icons/035-graph bar.svg', route: '/student/riwayat', fiturKey: 'absensi', bg: 'bg-amber-50 border-amber-100/80' },
+    { label: 'Profil', iconSrc: '/icons/045-account.svg', route: '/student/profil', fiturKey: 'profil_siswa', bg: 'bg-sky-50 border-sky-100/80' },
+  ].filter(item => !item.fiturKey || isFiturAktif(item.fiturKey));
 
   const rawName = user?.name || user?.nama || user?.username || 'Siswa';
   const firstName = rawName.split(' ')[0] || 'Siswa';
-  const studentNis = user?.username || user?.nis || '-';
+  const studentNis = user?.nis || user?.username || '-';
   const studentClass = user?.class_name || user?.kelas || '-';
   const studentPhoto = user?.photo || user?.foto || pklData?.photo_url || null;
-  const initials = rawName.substring(0, 2).toUpperCase();
-
-  const pklLocationName = perusahaan?.nama_perusahaan || pklData?.company_name || pklData?.nama_perusahaan || (pklData?.location_id ? `Lokasi PKL #${pklData.location_id}` : 'Belum Diplot Perusahaan');
-
-  const handleLogout = async () => {
-    if (await window.confirmAsync('Yakin ingin keluar dari akun?')) {
-      try {
-        const session = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}');
-        if (session?.authToken) {
-          await fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${session.authToken}` } });
-        }
-      } catch (e) {}
-      logout();
-      navigate('/');
-    }
-  };
+  const pklLocationName = pklData?.company_name || pklData?.nama_perusahaan || 'Belum ada penempatan PKL';
+  const isPklActive = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
+  const hasPklCoordinates = pklData?.lat !== null && pklData?.lat !== undefined && pklData?.lat !== ''
+    && pklData?.lng !== null && pklData?.lng !== undefined && pklData?.lng !== ''
+    && Number.isFinite(Number(pklData.lat)) && Number.isFinite(Number(pklData.lng));
+  const journalStats = useMemo(() => ({
+    total: logbooks.length,
+    approved: logbooks.filter(item => item.status === 'approved').length,
+    pending: logbooks.filter(item => item.status === 'pending').length,
+  }), [logbooks]);
 
   return (
     <div className="space-y-5 w-full pb-20 font-sans text-slate-800 pt-1">
@@ -114,28 +102,7 @@ const StudentDashboard = () => {
           </h1>
         </div>
 
-        {/* Top Right Buttons: Notification Bell + Mobile Logout Button */}
-        <div className="flex items-center gap-2">
-          {/* Notification Bell */}
-          <button
-            type="button"
-            className="w-10 h-10 rounded-full bg-white shadow-xs border border-slate-200/80 flex items-center justify-center text-slate-700 relative hover:bg-slate-50 transition-colors cursor-pointer"
-            title="Notifikasi"
-          >
-            <Bell size={18} />
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-white absolute top-2 right-2" />
-          </button>
-
-          {/* Mobile Logout Button */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-10 h-10 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 flex items-center justify-center cursor-pointer transition-colors shadow-xs"
-            title="Keluar Akun"
-          >
-            <LogOut size={18} />
-          </button>
-        </div>
+        {loading && <span className="text-[10px] font-bold text-slate-400">Memuat data…</span>}
       </div>
 
       {/* ── 2. SECTION HEADING & COMPACT HERO CARD (DYNAMICALY MATCHED TO WEB APPEARANCE SETTINGS) ── */}
@@ -143,25 +110,21 @@ const StudentDashboard = () => {
         {/* Section Heading: "Kartu Pelajar" */}
         <div className="flex items-center gap-2">
           <h2 className="font-black text-slate-900 text-base sm:text-lg">Kartu Pelajar</h2>
-          <CheckCircle2 size={18} style={{ color: themeColorCSS }} />
+          <CheckCircle2 size={18} className="text-[var(--ui-primary)]" />
         </div>
 
         {/* Compact Dynamic Theme Hero Card */}
         <div 
-          className="rounded-[24px] p-5 text-white space-y-4 relative overflow-hidden transition-all shadow-xs"
-          style={{ 
-            background: `linear-gradient(135deg, ${themeColorCSS} 0%, color-mix(in srgb, ${themeColorCSS} 80%, #000) 100%)`
-          }}
+          className="rounded-[var(--ui-radius-card)] p-5 text-white space-y-4 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
+          style={{ backgroundColor: 'var(--ui-primary, #064e3b)' }}
         >
-          {/* Decorative Ambient Curve */}
-          <div className="absolute -top-16 -right-16 w-44 h-44 bg-white/10 rounded-full blur-xl pointer-events-none" />
 
           {/* Top Row: Avatar Box + Student Info */}
           <div className="flex items-center gap-3.5 relative z-10">
             {/* White Rounded Square Avatar Container */}
             <div 
               className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-white flex items-center justify-center shrink-0 shadow-sm font-black text-xl overflow-hidden p-1"
-              style={{ color: themeColorCSS }}
+              style={{ color: 'var(--ui-primary, #064e3b)' }}
             >
               {studentPhoto ? (
                 <img src={studentPhoto} alt="Foto Siswa" className="w-full h-full object-cover rounded-[var(--ui-radius-small)]" />
@@ -198,7 +161,7 @@ const StudentDashboard = () => {
               {/* Round White Icon Container */}
               <div 
                 className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 shadow-xs"
-                style={{ color: themeColorCSS }}
+                style={{ color: 'var(--ui-primary, #064e3b)' }}
               >
                 <Building2 size={18} />
               </div>
@@ -215,11 +178,25 @@ const StudentDashboard = () => {
             </div>
 
             {/* Right Pill Badge — conditional on PKL status */}
-            <span className={`px-3 py-1 rounded-[var(--ui-radius-pill)] text-[10px] font-black uppercase tracking-wider shrink-0 border ${pklData ? 'bg-white/20 border-white/30 text-white' : 'bg-white/10 border-white/20 text-white/60'}`}>
-              {pklData ? 'Aktif PKL' : 'Belum PKL'}
+            <span className={`px-3 py-1 rounded-[var(--ui-radius-pill)] text-[10px] font-black uppercase tracking-wider shrink-0 border ${isPklActive ? 'bg-white/20 border-white/30 text-white' : 'bg-white/10 border-white/20 text-white/70'}`}>
+              {isPklActive ? 'Aktif PKL' : 'Belum Aktif'}
             </span>
           </div>
 
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            { label: 'Penempatan', ready: Boolean(pklData?.location_id), value: pklData?.location_id ? 'Tersedia' : 'Belum tersedia' },
+            { label: 'Pembimbing', ready: Boolean(pklData?.teacher_name || pklData?.teacher_code), value: pklData?.teacher_name || pklData?.teacher_code || 'Belum ditetapkan' },
+            { label: 'Periode', ready: Boolean(pklData?.start_date && pklData?.end_date), value: pklData?.start_date && pklData?.end_date ? `${pklData.start_date} – ${pklData.end_date}` : 'Belum ditetapkan' },
+            { label: 'Koordinat', ready: hasPklCoordinates, value: hasPklCoordinates ? 'Tersedia' : 'Belum tersedia' },
+          ].map(item => (
+            <div key={item.label} className="ui-card p-2.5 min-w-0">
+              <p className="text-[9px] font-black uppercase tracking-wide text-slate-400">{item.label}</p>
+              <p className={`text-[11px] font-bold truncate mt-0.5 ${item.ready ? 'text-emerald-700' : 'text-amber-700'}`} title={item.value}>{item.value}</p>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -227,18 +204,18 @@ const StudentDashboard = () => {
       <div className="space-y-3 pt-1">
         <h2 className="font-black text-slate-900 text-base sm:text-lg">Pintasan Cepat</h2>
 
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3.5 sm:gap-4">
           {quickActionModules.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => navigate(item.route)}
-              className="bg-white rounded-[var(--ui-radius-card)] p-4 border border-slate-100 hover:border-slate-200 hover:shadow-xs cursor-pointer transition-all flex flex-col items-center justify-center text-center space-y-3 group"
+              className="ui-card bg-white rounded-[var(--ui-radius-card)] p-4 border border-slate-200/80 hover:border-slate-300 hover:shadow-xs cursor-pointer transition-all flex flex-col items-center justify-center text-center space-y-3 group"
             >
               <div className={`w-14 h-14 rounded-[var(--ui-radius-card)] flex items-center justify-center border p-3.5 transition-transform group-hover:scale-105 ${item.bg}`}>
                 <img src={item.iconSrc} alt={item.label} className="w-full h-full object-contain" />
               </div>
-              <span className="text-xs font-black text-slate-800 group-hover:text-emerald-700 transition-colors">
+              <span className="text-xs font-black text-slate-800 group-hover:text-[var(--ui-primary)] transition-colors">
                 {item.label}
               </span>
             </button>
@@ -247,7 +224,31 @@ const StudentDashboard = () => {
       </div>
 
       {/* ── 4. LIVE LOGS & AKTIVITAS PEMANTAUAN SYSTEM ── */}
-      <SharedDashboardLogs title="Aktivitas Pemantauan Presensi &amp; PKL" />
+      <div className="space-y-3 pt-1">
+        <h2 className="font-black text-slate-900 text-base sm:text-lg">Ringkasan Saya</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card p-3.5 text-left cursor-pointer">
+            <BookOpenCheck size={18} className="text-[var(--ui-primary)] mb-2" />
+            <p className="text-xl font-black text-slate-900">{journalStats.total}</p>
+            <p className="text-[11px] font-bold text-slate-500">Total jurnal</p>
+          </button>
+          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card p-3.5 text-left cursor-pointer">
+            <CheckCircle2 size={18} className="text-emerald-600 mb-2" />
+            <p className="text-xl font-black text-slate-900">{journalStats.approved}</p>
+            <p className="text-[11px] font-bold text-slate-500">Jurnal disetujui</p>
+          </button>
+          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card p-3.5 text-left cursor-pointer">
+            <Clock3 size={18} className="text-amber-600 mb-2" />
+            <p className="text-xl font-black text-slate-900">{journalStats.pending}</p>
+            <p className="text-[11px] font-bold text-slate-500">Menunggu validasi</p>
+          </button>
+          <button type="button" onClick={() => navigate('/student/lokasi')} className="ui-card p-3.5 text-left cursor-pointer">
+            <Building2 size={18} className="text-sky-600 mb-2" />
+            <p className="text-sm font-black text-slate-900 truncate">{isPklActive ? 'Aktif' : 'Belum aktif'}</p>
+            <p className="text-[11px] font-bold text-slate-500">Penempatan PKL</p>
+          </button>
+        </div>
+      </div>
 
     </div>
   );

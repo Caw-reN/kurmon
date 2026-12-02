@@ -30,7 +30,7 @@ setInterval(() => {
   for (const [key, val] of loginAttemptsByIp.entries()) {
     if (val.lockUntil > 0 && val.lockUntil < now) loginAttemptsByIp.delete(key);
   }
-}, 3600000); // 1 jam
+}, 3600000).unref(); // 1 jam; tidak menahan proses saat server ditutup
 
 
 export async function handleAuthRoutes(req, res, url, ctx) {
@@ -112,7 +112,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     const session = requireAuthenticated(req, res);
     if (!session) return true;
     const sessionRole = normalizeServerRole(session.role);
-    const allowedRoles = ["admin", "superadmin", "tu", "tata_usaha", "waka", "waka_kurikulum", "waka_kesiswaan", "kepsek", "karyawan", "staff"];
+    const allowedRoles = ["admin", "superadmin", "tu", "tata_usaha"];
     if (!allowedRoles.includes(sessionRole)) {
       send(req, res, 403, { ok: false, error: "Hanya admin atau tata usaha yang dapat melakukan sinkronisasi akun." });
       return true;
@@ -128,7 +128,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       if (!existingPayload) throw new Error("Payload not found in database.");
 
       const mergedPayload = { ...existingPayload };
-      if (nextAdmin) {
+      if (nextAdmin && ['admin', 'superadmin'].includes(sessionRole)) {
         mergedPayload.adminUser = {
           ...existingPayload.adminUser,
           ...nextAdmin,

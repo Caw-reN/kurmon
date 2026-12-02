@@ -1,3 +1,6 @@
+import { printLetterhead, printPageStyle, waitForPrintImages } from '../../../utils/letterhead.js';
+import { drawKopSurat } from '../../../utils/pdfHelpers.js';
+import { useDataStore } from '../../../store/useDataStore.js';
 import { Button, TablePagination, UISelect, Modal } from '../../../components/ui.jsx';
 import React, { useState, useEffect, useCallback, useRef } from'react';
 import useAuthStore from'../../../store/monitoring/authStore';
@@ -538,7 +541,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
       
       const months = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
       const monthName = months[filter.month - 1] || "Bulan";
-      const startY = 15;
+      const startY = drawKopSurat(doc);
 
       doc.setFont("Helvetica", "bold");
       doc.setFontSize(12);
@@ -831,9 +834,6 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     return totals;
   }, [filteredData, daysToRender]);
 
-  const schoolProfile = useAppStore(state => state.schoolProfile) || {};
-  const schoolName = schoolProfile.schoolName || "SMK NEGERI INTEGRATED SCHOOL";
-  const schoolAddress = schoolProfile.address || "Jl. Pendidikan No. 1, Kota Edukasi";
 
   const handlePrintPeriod = async () => {
     try {
@@ -1045,16 +1045,12 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             .sig-section { display: flex; justify-content: space-between; margin-top: 20px; page-break-inside: avoid; }
             .sig-box { text-align: center; width: 220px; font-size: 10px; font-weight: 600; }
             .sig-space { height: 50px; }
+            ${printPageStyle(useDataStore.getState().appSettings)}
           </style>
         </head>
         <body>
-          <div class="kop-header">
-            <div class="kop-title">
-              <h2>${schoolName}</h2>
-              <h3>${periodTitle}</h3>
-              <p>${schoolAddress}</p>
-            </div>
-          </div>
+          ${printLetterhead(useDataStore.getState().appSettings)}
+          <h3 style="text-align:center;break-after:avoid">${periodTitle}</h3>
 
           <div class="meta-info">
             <span>${periodSubTitle}</span>
@@ -1091,9 +1087,8 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
 
       printWindow.document.close();
       printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-      }, 500);
+      await waitForPrintImages(printWindow.document);
+      printWindow.print();
       setShowPrintModal(false);
     } catch (err) {
       console.error("Gagal melakukan pencetakan laporan:", err);

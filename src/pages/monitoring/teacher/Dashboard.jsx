@@ -112,7 +112,7 @@ const TeacherDashboard = () => {
       </div>
 
       {/* ─────── List Siswa Bimbingan ─────── */}
-      <div className="bg-white border-none rounded-[var(--ui-radius-small)] overflow-hidden">
+      <div className="ui-card bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] overflow-hidden">
         <div className="p-5 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h2 className="font-bold text-slate-800">Siswa PKL Terdaftar</h2>

@@ -466,8 +466,8 @@ export function useAdminCRUD(props) {
         }
         
         if (formData.password) {
-          if (formData.password.length < 6 || formData.password.length > 12) {
-            showNotification("Kata sandi baru harus berukuran minimal 6 hingga 12 karakter!","warning");
+          if (formData.password.length < 6 || formData.password.length > 128) {
+            showNotification("Kata sandi baru harus berukuran minimal 6 hingga 128 karakter!","warning");
             setIsSavingModal(false);
             return;
           }
@@ -489,7 +489,7 @@ export function useAdminCRUD(props) {
           password: nextPassword,
           name: nextName
         };
-        await syncAuthSnapshotNow(updatedAdmin, teachers,"menyimpan profil admin");
+        await syncAuthSnapshotNow(updatedAdmin, teachers, staffs, "menyimpan profil admin");
         await saveDatabaseNow({
           adminUser: updatedAdmin
         },"menyimpan profil admin");

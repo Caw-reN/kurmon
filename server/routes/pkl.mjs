@@ -55,6 +55,12 @@ export async function handlePklRoutes(req, res, url, ctx) {
           byMajor: {},
           byLocation: []
         };
+        const settingsRes = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'pkl_settings' LIMIT 1").catch(() => ({ rows: [] }));
+        const savedSettings = settingsRes.rows?.[0]?.data
+          ? (typeof settingsRes.rows[0].data === 'string' ? JSON.parse(settingsRes.rows[0].data) : settingsRes.rows[0].data)
+          : {};
+        const globalStartDate = savedSettings.startDate || null;
+        const globalEndDate = savedSettings.endDate || null;
         
         const locRes = await dbPool.query("SELECT COUNT(*), COALESCE(SUM(kuota), 0) as total_kuota FROM pkl_locations WHERE status = 'aktif' OR verified = true");
         stats.totalPerusahaan = parseInt(locRes?.rows?.[0]?.count || 0, 10);
@@ -64,7 +70,9 @@ export async function handlePklRoutes(req, res, url, ctx) {
           SELECT COUNT(*) FROM pkl_students 
           WHERE status = 'aktif' 
             AND location_id IS NOT NULL
-        `);
+            AND (COALESCE(start_date, $1::date) IS NULL OR COALESCE(start_date, $1::date) <= CURRENT_DATE)
+            AND (COALESCE(end_date, $2::date) IS NULL OR COALESCE(end_date, $2::date) >= CURRENT_DATE)
+        `, [globalStartDate, globalEndDate]);
         stats.totalSiswa = parseInt(stuRes?.rows?.[0]?.count || 0, 10);
         stats.kuotaTerisi = stats.totalSiswa;
         
@@ -87,8 +95,10 @@ export async function handlePklRoutes(req, res, url, ctx) {
           FROM pkl_students ps
           JOIN mst_students s ON ps.nis = s.id
           WHERE ps.status = 'aktif' AND ps.location_id IS NOT NULL
+            AND (COALESCE(ps.start_date, $1::date) IS NULL OR COALESCE(ps.start_date, $1::date) <= CURRENT_DATE)
+            AND (COALESCE(ps.end_date, $2::date) IS NULL OR COALESCE(ps.end_date, $2::date) >= CURRENT_DATE)
           GROUP BY s.payload->>'class_name'
-        `);
+        `, [globalStartDate, globalEndDate]);
         
         const majorMap = {};
         for (const row of majorRes.rows) {
@@ -108,11 +118,14 @@ export async function handlePklRoutes(req, res, url, ctx) {
         const locStudentRes = await dbPool.query(`
           SELECT l.id, l.nama_perusahaan, l.kota, l.jurusan, l.kuota, l.lat, l.lng, COUNT(ps.nis) as placed_count
           FROM pkl_locations l
-          LEFT JOIN pkl_students ps ON l.id = ps.location_id AND ps.status = 'aktif'
+          LEFT JOIN pkl_students ps ON l.id = ps.location_id
+            AND ps.status = 'aktif'
+            AND (COALESCE(ps.start_date, $1::date) IS NULL OR COALESCE(ps.start_date, $1::date) <= CURRENT_DATE)
+            AND (COALESCE(ps.end_date, $2::date) IS NULL OR COALESCE(ps.end_date, $2::date) >= CURRENT_DATE)
           WHERE l.status = 'aktif' OR l.verified = true
           GROUP BY l.id, l.nama_perusahaan, l.kota, l.jurusan, l.kuota, l.lat, l.lng
           ORDER BY placed_count DESC, l.nama_perusahaan ASC
-        `);
+        `, [globalStartDate, globalEndDate]);
         stats.byLocation = locStudentRes.rows;
 
         return send(req, res, 200, { ok: true, data: stats });
@@ -154,9 +167,21 @@ export async function handlePklRoutes(req, res, url, ctx) {
       if (!session || !isPklAdmin(session)) return send(req, res, 403, { ok: false, error: "Akses ditolak" });
       const id = parseInt(verifyMatch[1], 10);
       try {
-        await dbPool.query("UPDATE pkl_locations SET verified = true WHERE id = $1", [id]);
+        await dbPool.query(`
+          WITH verified_location AS (
+            UPDATE pkl_locations
+            SET verified = true, status = 'aktif'
+            WHERE id = $1
+            RETURNING id
+          )
+          UPDATE pkl_students
+          SET status = 'aktif'
+          WHERE location_id IN (SELECT id FROM verified_location)
+        `, [id]);
         return send(req, res, 200, { ok: true, message: "Lokasi berhasil diverifikasi" });
-      } catch (err) { return sendDatabaseError(req, res, err); }
+      } catch (err) {
+        return sendDatabaseError(req, res, err);
+      }
     }
     const locationIdMatch = url.pathname.match(/^\/api\/pkl\/locations\/(\d+)$/);
     if (req.method === "PUT" && locationIdMatch) {
@@ -201,28 +226,55 @@ export async function handlePklRoutes(req, res, url, ctx) {
       try {
         const body = await readJsonBody(req);
         const nis = session.id || session.username;
-        let locId = body.location_id;
-        if (!locId && body.namaLokasi) {
-          const locRes = await dbPool.query(
-            "INSERT INTO pkl_locations (nama_perusahaan, lat, lng, status, verified, submitted_by) VALUES ($1, $2, $3, 'aktif', false, 'siswa') RETURNING id",
-            [body.namaLokasi, body.lat, body.lng]
-          );
-          locId = locRes?.rows?.[0]?.id;
-        }
-        
         const stuRes = await dbPool.query("SELECT location_update_count FROM pkl_students WHERE nis = $1", [nis]);
         if (stuRes.rows.length > 0 && stuRes.rows[0].location_update_count >= 2) {
           return send(req, res, 400, { ok: false, error: "Batas maksimal update lokasi (2x) telah tercapai. Silakan minta Admin untuk mereset." });
         }
-
+        let locId = body.location_id;
+        let placementStatus = "menunggu_verifikasi";
+        if (!locId && body.namaLokasi) {
+          const lat = Number(body.lat);
+          const lng = Number(body.lng);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            return send(req, res, 400, { ok: false, error: "Koordinat lokasi tidak valid." });
+          }
+          const locRes = await dbPool.query(
+            "INSERT INTO pkl_locations (nama_perusahaan, alamat, lat, lng, status, verified, submitted_by) VALUES ($1, $2, $3, $4, 'pending', false, 'siswa') RETURNING id",
+            [String(body.namaLokasi).trim(), String(body.alamat || '').trim(), lat, lng]
+          );
+          locId = locRes?.rows?.[0]?.id;
+        } else if (locId) {
+          const locRes = await dbPool.query(
+            "SELECT id, verified, status FROM pkl_locations WHERE id = $1",
+            [locId]
+          );
+          if (locRes.rows.length === 0) {
+            return send(req, res, 404, { ok: false, error: "Lokasi PKL tidak ditemukan." });
+          }
+          const selectedLocation = locRes.rows[0];
+          if (!selectedLocation.verified || selectedLocation.status !== "aktif") {
+            return send(req, res, 400, { ok: false, error: "Lokasi PKL belum diverifikasi oleh Hubin." });
+          }
+          placementStatus = "aktif";
+        } else {
+          return send(req, res, 400, { ok: false, error: "Lokasi PKL wajib diisi." });
+        }
+        
         await dbPool.query(`
           INSERT INTO pkl_students (nis, location_id, status, location_update_count)
-          VALUES ($1, $2, 'aktif', 1)
+          VALUES ($1, $2, $3, 1)
           ON CONFLICT (nis) DO UPDATE SET 
             location_id = EXCLUDED.location_id,
+            status = EXCLUDED.status,
             location_update_count = COALESCE(pkl_students.location_update_count, 0) + 1
-        `, [nis, locId]);
-        return send(req, res, 200, { ok: true });
+        `, [nis, locId, placementStatus]);
+        return send(req, res, 200, {
+          ok: true,
+          status: placementStatus,
+          message: placementStatus === "aktif"
+            ? "Lokasi PKL berhasil dipilih."
+            : "Lokasi PKL berhasil diajukan dan menunggu verifikasi Hubin."
+        });
       } catch (err) {
         return sendDatabaseError(req, res, err);
       }
@@ -239,10 +291,14 @@ export async function handlePklRoutes(req, res, url, ctx) {
       }
     }
     if (req.method === "GET" && url.pathname.startsWith("/api/pkl/students/")) {
-      if (!requireAuthenticated(req, res)) return;
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
       try {
         const nis = url.pathname.replace("/api/pkl/students/", "").trim();
         if (!nis) return send(req, res, 400, { ok: false, error: "NIS tidak boleh kosong" });
+        if (String(session.role || '').toLowerCase() === 'siswa' && nis !== String(session.id || session.username || '').trim()) {
+          return send(req, res, 403, { ok: false, error: "Siswa hanya dapat mengakses data PKL miliknya sendiri." });
+        }
         const result = await dbPool.query(
           "SELECT * FROM pkl_students WHERE nis = $1 LIMIT 1",
           [nis]
@@ -260,10 +316,38 @@ export async function handlePklRoutes(req, res, url, ctx) {
       try {
         const body = await readJsonBody(req);
         const nis = session.id || session.username;
+        const tanggal = String(body.tanggal || '').trim();
+        const kegiatan = String(body.kegiatan || '').trim();
+        const jamMasuk = String(body.jamMasuk || '').trim();
+        const jamKeluar = String(body.jamKeluar || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || !kegiatan || !/^\d{2}:\d{2}$/.test(jamMasuk) || !/^\d{2}:\d{2}$/.test(jamKeluar) || jamKeluar <= jamMasuk) {
+          return send(req, res, 400, { ok: false, error: "Tanggal, kegiatan, serta jam masuk dan pulang yang valid wajib diisi." });
+        }
+        const placement = await dbPool.query(
+          `WITH cfg AS (
+             SELECT
+               NULLIF((data::jsonb)->>'startDate', '')::date AS start_date,
+               NULLIF((data::jsonb)->>'endDate', '')::date AS end_date
+             FROM app_data WHERE store_key = 'pkl_settings' LIMIT 1
+           )
+           SELECT ps.nis
+           FROM pkl_students ps
+           JOIN pkl_locations loc ON loc.id = ps.location_id
+           LEFT JOIN cfg ON true
+           WHERE ps.nis = $1 AND ps.status = 'aktif'
+             AND loc.verified = true AND loc.status = 'aktif'
+             AND (COALESCE(ps.start_date, cfg.start_date) IS NULL OR COALESCE(ps.start_date, cfg.start_date) <= $2::date)
+             AND (COALESCE(ps.end_date, cfg.end_date) IS NULL OR COALESCE(ps.end_date, cfg.end_date) >= $2::date)
+           LIMIT 1`,
+          [nis, tanggal]
+        );
+        if (placement.rowCount === 0) {
+          return send(req, res, 400, { ok: false, error: "Jurnal hanya dapat dikirim pada periode PKL aktif dan terverifikasi." });
+        }
         await dbPool.query(`
           INSERT INTO pkl_logbooks (student_nis, tanggal, kegiatan, catatan, solusi, jam_masuk, jam_keluar, status)
           VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
-        `, [nis, body.tanggal, body.kegiatan, body.kendala || '', body.solusi || '', body.jamMasuk || '08:00', body.jamKeluar || '17:00']);
+        `, [nis, tanggal, kegiatan, body.kendala || '', body.solusi || '', jamMasuk, jamKeluar]);
         return send(req, res, 200, { ok: true });
       } catch (err) {
         return sendDatabaseError(req, res, err);
@@ -290,6 +374,9 @@ export async function handlePklRoutes(req, res, url, ctx) {
     if (req.method === "GET" && url.pathname === "/api/pkl/logbooks") {
       const session = requireAuthenticated(req, res);
       if (!session) return;
+      if (String(session.role || '').toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Siswa hanya dapat melihat jurnal miliknya sendiri." });
+      }
       try {
         // B5-MINOR-B FIX: Tambahkan LIMIT + offset paginasi untuk mencegah payload besar
         // Sebelumnya query ini mengembalikan SEMUA logbook tanpa limit — berbahaya jika ribuan entri
@@ -320,11 +407,32 @@ export async function handlePklRoutes(req, res, url, ctx) {
         return sendDatabaseError(req, res, err);
       }
     }
-    if (req.method === "PUT" && url.pathname.startsWith("/api/pkl/logbooks/")) {
+    const logbookReviewMatch = url.pathname.match(/^\/api\/pkl\/logbooks\/(\d+)\/(approve|revision)$/);
+    if (req.method === "PUT" && logbookReviewMatch) {
       const session = requireAuthenticated(req, res);
       if (!session) return;
-      if (session.role === "siswa") return send(req, res, 403, { ok: false, error: "Siswa tidak dapat memberikan persetujuan atau catatan guru" });
-      const id = url.pathname.split("/").pop();
+      const role = String(session.role || '').toLowerCase();
+      if (!isPklAdmin(session) && !['guru', 'teacher', 'pembimbing'].includes(role)) {
+        return send(req, res, 403, { ok: false, error: "Anda tidak berwenang memvalidasi jurnal PKL." });
+      }
+      const status = logbookReviewMatch[2] === 'approve' ? 'approved' : 'revision';
+      try {
+        const result = await dbPool.query("UPDATE pkl_logbooks SET status = $1 WHERE id = $2 RETURNING id", [status, Number(logbookReviewMatch[1])]);
+        if (result.rowCount === 0) return send(req, res, 404, { ok: false, error: "Jurnal tidak ditemukan." });
+        return send(req, res, 200, { ok: true, message: status === 'approved' ? "Jurnal disetujui." : "Jurnal dikembalikan untuk revisi." });
+      } catch (err) {
+        return sendDatabaseError(req, res, err);
+      }
+    }
+    const logbookUpdateMatch = url.pathname.match(/^\/api\/pkl\/logbooks\/(\d+)$/);
+    if (req.method === "PUT" && logbookUpdateMatch) {
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
+      const role = String(session.role || '').toLowerCase();
+      if (!isPklAdmin(session) && !['guru', 'teacher', 'pembimbing'].includes(role)) {
+        return send(req, res, 403, { ok: false, error: "Anda tidak berwenang memvalidasi jurnal PKL." });
+      }
+      const id = Number(logbookUpdateMatch[1]);
       try {
         const body = await readJsonBody(req);
         const { status, catatanGuru } = body;
@@ -364,6 +472,9 @@ export async function handlePklRoutes(req, res, url, ctx) {
     if (req.method === "GET" && url.pathname === "/api/pkl/submissions") {
       const session = requireAuthenticated(req, res);
       if (!session) return;
+      if (String(session.role || '').toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Akses daftar pengajuan global ditolak." });
+      }
       try {
         const result = await dbPool.query("SELECT * FROM pkl_submissions ORDER BY created_at DESC");
         return send(req, res, 200, { ok: true, data: result.rows });
@@ -468,17 +579,23 @@ export async function handlePklRoutes(req, res, url, ctx) {
       if (!session) return;
       if (session.role !== "siswa") return send(req, res, 403, { ok: false, error: "Hanya siswa" });
       try {
-        const body = await readJsonBody(req);
-        const { start_date, end_date } = body;
         const nis = session.id || session.username;
-        // Upsert pkl_students entry just in case it doesn't exist
-        await dbPool.query(
-          `INSERT INTO pkl_students (nis, start_date, end_date, status) 
-           VALUES ($1, $2, $3, 'aktif')
-           ON CONFLICT (nis) DO UPDATE SET start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date, status = 'aktif'`,
-          [nis, start_date, end_date]
+        const placement = await dbPool.query(
+          `SELECT ps.nis
+           FROM pkl_students ps
+           JOIN pkl_locations loc ON loc.id = ps.location_id
+           WHERE ps.nis = $1
+             AND loc.verified = true
+             AND loc.status = 'aktif'
+             AND ps.start_date IS NOT NULL
+             AND ps.end_date IS NOT NULL
+           LIMIT 1`,
+          [nis]
         );
-        send(req, res, 200, { ok: true, message: "Konfirmasi berhasil" });
+        if (placement.rowCount === 0) {
+          return send(req, res, 400, { ok: false, error: "Penempatan, lokasi, dan periode PKL harus ditetapkan serta diverifikasi Hubin." });
+        }
+        send(req, res, 200, { ok: true, message: "Data penempatan PKL telah terverifikasi." });
       } catch (err) { sendDatabaseError(req, res, err); }
       return;
     }
@@ -557,8 +674,11 @@ export async function handlePklRoutes(req, res, url, ctx) {
       try {
         const id = url.pathname.split("/")[4];
         const body = await readJsonBody(req);
-        const { status } = body; 
-        const role = session.role; 
+        const { status } = body;
+        const role = String(session.role || '').toLowerCase();
+        if (!['acc', 'rejected'].includes(status)) {
+          return send(req, res, 400, { ok: false, error: "Status persetujuan tidak valid." });
+        }
         
         let updateField = "";
         let isFinal = false;
@@ -570,8 +690,10 @@ export async function handlePklRoutes(req, res, url, ctx) {
           updateField = "acc_kaprog";
         } else if (role === "walas") {
           updateField = "acc_walas";
-        } else {
+        } else if (['guru', 'teacher', 'pembimbing'].includes(role)) {
           updateField = "acc_pembimbing";
+        } else {
+          return send(req, res, 403, { ok: false, error: "Role Anda tidak berwenang memproses mutasi PKL." });
         }
 
         const currentRes = await dbPool.query("SELECT * FROM pkl_mutasi WHERE id = $1", [id]);
@@ -590,8 +712,16 @@ export async function handlePklRoutes(req, res, url, ctx) {
 
         if (isFinal && status === 'acc' && m.new_location_id) {
            await dbPool.query(
-             `INSERT INTO pkl_students (nis, location_id, status) VALUES ($1, $2, 'aktif')
-              ON CONFLICT (nis) DO UPDATE SET location_id = EXCLUDED.location_id, status = 'aktif'`,
+             `WITH approved_location AS (
+                UPDATE pkl_locations
+                SET verified = true, status = 'aktif'
+                WHERE id = $2
+                RETURNING id
+              )
+              INSERT INTO pkl_students (nis, location_id, status)
+              SELECT $1, id, 'aktif' FROM approved_location
+              ON CONFLICT (nis) DO UPDATE
+              SET location_id = EXCLUDED.location_id, status = 'aktif'`,
              [m.nis, m.new_location_id]
            );
         }

@@ -2,11 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { 
-  Lock, CheckCircle2, BookOpen, Calendar, Clock, AlertCircle, X, ImagePlus, Loader2, 
+  Lock, CheckCircle2, BookOpen, Calendar, Clock, AlertCircle, Loader2,
   PenTool, FileText, Check, ShieldAlert, Sparkles, UserCheck, Trash2, Plus, ArrowRight, ShieldCheck, RefreshCw 
 } from 'lucide-react';
 import { Button } from '../../../components/ui.jsx';
-import { compressImage } from '../../../utils/imageUtils.js';
 
 /**
  * student/Logbook.jsx
@@ -18,7 +17,7 @@ const Logbook = () => {
   const { user } = useAuthStore();
   const { isFiturAktif } = useFiturStore();
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = today.toLocaleDateString('en-CA');
 
   const [activeSubTab, setActiveSubTab] = useState('write'); // 'write' | 'history'
 
@@ -27,15 +26,13 @@ const Logbook = () => {
     kegiatan: '',
     kendala: '',
     solusi: '',
-    jamMasuk: '08:00',
-    jamKeluar: '17:00',
+    jamMasuk: '',
+    jamKeluar: '',
   });
-  const [photos, setPhotos] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitDone, setSubmitDone] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
-  const [photoError, setPhotoError] = useState('');
   const [toast, setToast] = useState(null);
 
   // History Data State
@@ -76,35 +73,6 @@ const Logbook = () => {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
   };
 
-  const handlePhotoAdd = async (e) => {
-    const files = Array.from(e.target.files);
-    if (photos.length + files.length > 5) {
-      setPhotoError('Maksimal 5 foto dokumentasi.');
-      return;
-    }
-    setPhotoError('');
-    
-    // Process files and compress them
-    const newPhotos = await Promise.all(files.map(async (file) => {
-      const compressedDataUrl = await compressImage(file, { maxWidth: 800, maxHeight: 800, quality: 0.8 });
-      return {
-        id: Date.now() + Math.random(),
-        file,
-        preview: compressedDataUrl, // Use compressed base64 for preview
-      };
-    }));
-    
-    setPhotos((prev) => [...prev, ...newPhotos]);
-  };
-
-  const removePhoto = (id) => {
-    setPhotos((prev) => {
-      const removed = prev.find((p) => p.id === id);
-      if (removed) URL.revokeObjectURL(removed.preview);
-      return prev.filter((p) => p.id !== id);
-    });
-  };
-
   const validate = () => {
     const errs = {};
     if (!form.kegiatan.trim() || form.kegiatan.trim().length < 20)
@@ -113,6 +81,10 @@ const Logbook = () => {
       errs.kendala = 'Isi kolom kendala (tulis "Tidak ada kendala" jika lancar).';
     if (!form.solusi.trim())
       errs.solusi = 'Isi kolom solusi.';
+    if (!/^\d{2}:\d{2}$/.test(form.jamMasuk) || !/^\d{2}:\d{2}$/.test(form.jamKeluar))
+      errs.jam = 'Jam masuk dan pulang wajib diisi.';
+    else if (form.jamKeluar <= form.jamMasuk)
+      errs.jam = 'Jam pulang harus setelah jam masuk.';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -162,7 +134,7 @@ const Logbook = () => {
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
       <div 
         className="rounded-[var(--ui-radius-card)] p-6 md:p-8 text-white relative overflow-hidden shadow-[var(--ui-shadow-card)] flex flex-col md:flex-row md:items-center justify-between gap-6"
-        style={{ background: 'linear-gradient(135deg, var(--ui-primary,#064e3b) 0%, color-mix(in srgb, var(--ui-primary,#064e3b) 80%, #0f172a) 100%)' }}
+        style={{ backgroundColor: 'var(--ui-primary,#064e3b)' }}
       >
         <div className="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-10 -left-10 w-44 h-44 rounded-full bg-cyan-400/10 blur-xl" />
@@ -223,8 +195,7 @@ const Logbook = () => {
               type="button"
               onClick={() => {
                 setSubmitDone(false);
-                setForm({ ...form, kegiatan: '', kendala: '', solusi: '' });
-                setPhotos([]);
+                setForm({ ...form, kegiatan: '', kendala: '', solusi: '', jamMasuk: '', jamKeluar: '' });
               }}
               className="w-full sm:w-auto px-5 py-2.5 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black hover:opacity-95 border-none cursor-pointer shadow-xs"
             >
@@ -271,6 +242,7 @@ const Logbook = () => {
                 </label>
                 <input
                   type="time"
+                  required
                   value={form.jamMasuk}
                   onChange={(e) => handleChange('jamMasuk', e.target.value)}
                   className="w-full p-3 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)]"
@@ -283,12 +255,14 @@ const Logbook = () => {
                 </label>
                 <input
                   type="time"
+                  required
                   value={form.jamKeluar}
                   onChange={(e) => handleChange('jamKeluar', e.target.value)}
                   className="w-full p-3 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)]"
                 />
               </div>
             </div>
+            {errors.jam && <p className="text-rose-600 text-[11px] font-bold flex items-center gap-1"><ShieldAlert size={13} /> {errors.jam}</p>}
           </div>
 
           {/* Form Content Cards */}
@@ -357,51 +331,6 @@ const Logbook = () => {
                 <span className="text-rose-600 text-[11px] font-bold flex items-center gap-1">
                   <ShieldAlert size={13} /> {errors.solusi}
                 </span>
-              )}
-            </div>
-
-            {/* Foto Dokumentasi */}
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <label className="text-xs font-black text-slate-800 flex items-center gap-1">
-                <ImagePlus size={15} className="text-sky-600" /> Foto Dokumentasi (Opsional, Maks 5 Foto)
-              </label>
-
-              {photos.length > 0 ? (
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                  {photos.map((p) => (
-                    <div key={p.id} className="relative aspect-square rounded-[var(--ui-radius-control)] overflow-hidden border border-slate-200 group">
-                      <img src={p.preview} alt="Dokumentasi" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(p.id)}
-                        className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/70 text-white hover:bg-slate-900 border-none cursor-pointer"
-                      >
-                        <X size={13} />
-                      </button>
-                    </div>
-                  ))}
-
-                  {photos.length < 5 && (
-                    <label className="aspect-square rounded-[var(--ui-radius-control)] border-2 border-dashed border-slate-200 hover:border-slate-400 bg-slate-50 flex flex-col items-center justify-center cursor-pointer">
-                      <ImagePlus size={20} className="text-slate-400 mb-1" />
-                      <span className="text-[10px] font-bold text-slate-600">+ Tambah</span>
-                      <input type="file" accept="image/*" multiple onChange={handlePhotoAdd} className="hidden" />
-                    </label>
-                  )}
-                </div>
-              ) : (
-                <label className="flex flex-col items-center justify-center p-8 rounded-[var(--ui-radius-control)] border-2 border-dashed border-slate-200 hover:border-slate-400 bg-slate-50 cursor-pointer text-center">
-                  <ImagePlus size={32} className="text-slate-400 mb-2" />
-                  <p className="text-xs font-black text-slate-700">Upload Foto Dokumentasi PKL</p>
-                  <p className="text-[11px] text-slate-400 font-medium mt-0.5">Klik untuk memilih foto (Maks 5 foto)</p>
-                  <input type="file" accept="image/*" multiple onChange={handlePhotoAdd} className="hidden" />
-                </label>
-              )}
-
-              {photoError && (
-                <p className="text-rose-600 text-[11px] font-bold flex items-center gap-1">
-                  <ShieldAlert size={13} /> {photoError}
-                </p>
               )}
             </div>
 

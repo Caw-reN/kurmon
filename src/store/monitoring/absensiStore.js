@@ -4,7 +4,7 @@ import { create } from 'zustand';
  * absensiStore.js
  * Zustand store untuk menyimpan pengaturan metode absensi PKL.
  * State ini di-set oleh Admin dan dibaca oleh Panel Siswa.
- * Semua data disimpan ke PostgreSQL via /api/settings/feature (fiturStore).
+ * Semua data disimpan ke PostgreSQL melalui pengaturan PKL terpusat.
  * Store ini bersifat in-memory saja (tanpa persist ke localStorage).
  */
 
@@ -83,14 +83,16 @@ const useAbsensiStore = create((set, get) => ({
       const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
       if (!token) return;
       const state = get();
-      await fetch('/api/settings/feature', {
-        method: 'PUT',
+      const response = await fetch('/api/settings/pkl', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          absensiMetode: state.metode,
-          absensiGpsConfig: state.gpsConfig,
+          metode: state.metode,
+          radiusMeters: state.gpsConfig.radiusMeters,
         }),
       });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Pengaturan absensi gagal disimpan.');
     } catch (e) {
       console.error('Failed to save absensi config to server', e);
     }

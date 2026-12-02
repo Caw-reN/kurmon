@@ -340,7 +340,7 @@ export default function LiveUserActivityLog({ onNavigateTab }) {
   if (!isAllowed) return null;
 
   return (
-    <div className="bg-[var(--ui-card-bg,white)] rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm flex flex-col justify-between h-full overflow-hidden transition-all duration-200">
+    <div className="bg-purple-50/50 rounded-[var(--ui-radius-card)] border border-purple-200/60 shadow-xs hover:shadow-sm flex flex-col justify-between h-full overflow-hidden transition-all duration-200">
       {/* ── Header ── */}
       <div className="px-4 pt-3.5 pb-3 border-b border-slate-100 bg-slate-50/60 flex flex-col justify-between gap-3">
         <div className="flex items-center justify-between gap-2.5 min-w-0">

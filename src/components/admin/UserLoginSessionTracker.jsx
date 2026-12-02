@@ -180,7 +180,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
   const paginatedSessions = filteredSessions.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div className="bg-[var(--ui-card-bg,white)] rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between h-full overflow-hidden">
+    <div className="bg-sky-50/50 rounded-[var(--ui-radius-card)] border border-sky-200/60 shadow-xs hover:shadow-sm transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between h-full overflow-hidden">
       
       {/* ── Header ── */}
       <div>

@@ -8,6 +8,7 @@ import {
   Calendar, Upload, Trash2, CheckCircle2, AlertCircle, Info 
 } from 'lucide-react';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
+import { drawKopSurat } from '../../../utils/pdfHelpers.js';
 
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const DAY_NAMES_FULL = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -142,33 +143,33 @@ export default function MyAttendancePage({ setActiveTab }) {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: getDatabaseSnapshot()?.appSettings?.defaultPaperSize === 'F4' ? [215, 330] : 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
       const monthLabel = MONTH_NAMES[filter.month - 1];
+      const contentTop = drawKopSurat(doc);
 
-      // Header
-      doc.setFillColor(37, 99, 235);
-      doc.rect(0, 0, pageW, 32, 'F');
-      doc.setTextColor(255, 255, 255);
+      // Header laporan di bawah kop sekolah.
+      doc.setTextColor(30, 41, 59);
       doc.setFont('Helvetica', 'bold');
       doc.setFontSize(14);
-      doc.text('LAPORAN REKAP ABSENSI GURU', pageW / 2, 12, { align: 'center' });
+      doc.text('LAPORAN REKAP ABSENSI GURU', pageW / 2, contentTop, { align: 'center' });
       doc.setFontSize(10);
-      doc.text(`Periode: ${monthLabel} ${filter.year}`, pageW / 2, 20, { align: 'center' });
+      doc.text(`Periode: ${monthLabel} ${filter.year}`, pageW / 2, contentTop + 6, { align: 'center' });
       doc.setFontSize(9);
       doc.setFont('Helvetica', 'normal');
-      doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' })}`, pageW / 2, 27, { align: 'center' });
+      doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' })}`, pageW / 2, contentTop + 11, { align: 'center' });
 
       // Identity box
+      const identityTop = contentTop + 16;
       doc.setTextColor(30, 41, 59);
       doc.setFillColor(248, 250, 252);
-      doc.rect(14, 36, pageW - 28, 22, 'F');
+      doc.rect(14, identityTop, pageW - 28, 22, 'F');
       doc.setDrawColor(203, 213, 225);
-      doc.rect(14, 36, pageW - 28, 22);
+      doc.rect(14, identityTop, pageW - 28, 22);
       doc.setFont('Helvetica', 'bold');
       doc.setFontSize(10);
-      doc.text('Nama Guru', 18, 44);
-      doc.text('NIP / Kode', 18, 51);
+      doc.text('Nama Guru', 18, identityTop + 8);
+      doc.text('NIP / Kode', 18, identityTop + 15);
       doc.setFont('Helvetica', 'normal');
-      doc.text(`: ${teacherName || '-'}`, 55, 44);
-      doc.text(`: ${teacherNIP || teacherCode || '-'}`, 55, 51);
+      doc.text(`: ${teacherName || '-'}`, 55, identityTop + 8);
+      doc.text(`: ${teacherNIP || teacherCode || '-'}`, 55, identityTop + 15);
 
       // Summary row
       const sumLabels = ['Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alpa'];
@@ -178,14 +179,14 @@ export default function MyAttendancePage({ setActiveTab }) {
       sumLabels.forEach((lbl, i) => {
         const x = 14 + i * cellW;
         doc.setFillColor(...sumColors[i]);
-        doc.rect(x, 62, cellW - 1, 14, 'F');
+        doc.rect(x, identityTop + 26, cellW - 1, 14, 'F');
         doc.setTextColor(255, 255, 255);
         doc.setFont('Helvetica', 'bold');
         doc.setFontSize(13);
-        doc.text(String(sumValues[i]), x + cellW / 2 - 0.5, 71, { align: 'center' });
+        doc.text(String(sumValues[i]), x + cellW / 2 - 0.5, identityTop + 35, { align: 'center' });
         doc.setFontSize(7);
         doc.setFont('Helvetica', 'normal');
-        doc.text(lbl, x + cellW / 2 - 0.5, 74.5, { align: 'center' });
+        doc.text(lbl, x + cellW / 2 - 0.5, identityTop + 38.5, { align: 'center' });
       });
 
       // Table
@@ -217,7 +218,7 @@ export default function MyAttendancePage({ setActiveTab }) {
       }
 
       autoTable(doc, {
-        startY: 80,
+        startY: identityTop + 44,
         head: [['Tanggal', 'Hari', 'Jam Masuk', 'Jam Pulang', 'Status', 'Keterangan']],
         body: tableRows,
         styles: { fontSize: 8, cellPadding: 2.5, valign: 'middle', textColor: [30, 41, 59] },

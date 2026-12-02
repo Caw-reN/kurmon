@@ -10,18 +10,27 @@ function md5(str) {
   return crypto.createHash('md5').update(str).digest('hex');
 }
 
-export const CANONICAL_APP_KEY = '98febdb462f6aad31b786813fc0b5a0231bac6d1fb708ab2c7398ab7c0129a9e';
-export const DEFAULT_DEVICE_PASSWORD = 'smkkg2ok*';
+const LEGACY_APP_KEY_ENV = 'HIKVISION_LEGACY_APP_KEY';
+
+function getAppKey() {
+  const appKey = process.env.APP_KEY;
+  if (!appKey || appKey.length < 32) {
+    throw new Error('APP_KEY belum dikonfigurasi atau terlalu pendek. Set APP_KEY acak minimal 32 karakter sebelum menggunakan integrasi Hikvision.');
+  }
+  return appKey;
+}
 
 const isPrintableAscii = (str) => typeof str === 'string' && str.length > 0 && /^[\x20-\x7E]+$/.test(str);
 
 export function decryptPassword(encryptedBase64, ivBase64) {
-  if (!ivBase64) return encryptedBase64 || DEFAULT_DEVICE_PASSWORD;
+  if (!ivBase64) return encryptedBase64 || '';
 
-  const candidateKeys = [
-    CANONICAL_APP_KEY,
-    process.env.APP_KEY
-  ].filter(Boolean);
+  // Legacy key is opt-in so installations can migrate existing ciphertext without
+  // keeping a publicly known decryption key in the source tree.
+  const candidateKeys = [process.env.APP_KEY, process.env[LEGACY_APP_KEY_ENV]].filter(Boolean);
+  if (candidateKeys.length === 0) {
+    throw new Error('APP_KEY belum dikonfigurasi; password Hikvision tidak dapat didekripsi.');
+  }
 
   for (const appKey of candidateKeys) {
     try {
@@ -39,13 +48,12 @@ export function decryptPassword(encryptedBase64, ivBase64) {
     }
   }
 
-  // Fallback ke default password perangkat sekolah yang diketahui
-  return DEFAULT_DEVICE_PASSWORD;
+  throw new Error('Password Hikvision tidak dapat didekripsi. Periksa APP_KEY atau konfigurasi HIKVISION_LEGACY_APP_KEY untuk migrasi data lama.');
 }
 
 
 export function encryptPassword(plainText) {
-  const appKey = process.env.APP_KEY || CANONICAL_APP_KEY;
+  const appKey = getAppKey();
   const key = crypto.createHash('sha256').update(appKey).digest();
   const iv = crypto.randomBytes(16);
 
@@ -63,7 +71,7 @@ export class HikvisionAPI {
   constructor(ip, username, password) {
     this.baseUrl = `http://${ip}`;
     this.username = username;
-    this.password = password || DEFAULT_DEVICE_PASSWORD;
+    this.password = password == null ? '' : String(password);
     this.nc = 0;
   }
 
@@ -139,11 +147,6 @@ export class HikvisionAPI {
 
         res = await performDigestAuth(this.password);
 
-        // Jika password saat ini gagal (HTTP 401) dan belum memakai DEFAULT_DEVICE_PASSWORD, otomatis fallback retry
-        if (res.status === 401 && this.password !== DEFAULT_DEVICE_PASSWORD) {
-          this.password = DEFAULT_DEVICE_PASSWORD;
-          res = await performDigestAuth(this.password);
-        }
       }
     }
     return res;

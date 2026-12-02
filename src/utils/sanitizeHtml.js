@@ -1,5 +1,7 @@
+import DOMPurify from 'dompurify';
+
 /**
- * sanitizeHtml — Utility sanitasi HTML sederhana tanpa dependensi eksternal.
+ * Sanitasi HTML dengan parser DOMPurify dan allowlist formatting/link dasar.
  *
  * FE-SEC-B FIX: Digunakan untuk membersihkan nilai yang di-render via
  * dangerouslySetInnerHTML (footerDescription, footerText) agar tidak bisa
@@ -24,26 +26,13 @@ const ALLOWED_TAGS = new Set([
 export function sanitizeHtml(html) {
   if (!html || typeof html !== 'string') return '';
 
-  // 1. Hapus seluruh blok <script>, <style>, dan comment HTML
-  let clean = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '');
-
-  // 2. Hapus semua tag yang tidak ada di allowlist, dan strip atribut berbahaya dari tag yang lolos
-  clean = clean.replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (match, tagName) => {
-    if (ALLOWED_TAGS.has(tagName.toLowerCase())) {
-      // Tag diizinkan — hapus semua event handler attribute (on*)
-      return match.replace(/\s+on\w+\s*=\s*["'][^"']*["']/gi, '');
-    }
-    // Tag tidak di-allowlist — buang seluruh tag
-    return '';
+  if (!DOMPurify.isSupported) return '';
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [...ALLOWED_TAGS],
+    ALLOWED_ATTR: ['href', 'title', 'class'],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
   });
-
-  // 3. Hapus sisa referensi javascript: URL
-  clean = clean.replace(/javascript\s*:/gi, '');
-
-  return clean;
 }
 
 /**

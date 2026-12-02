@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
 
 export async function handleDataRoutes(req, res, url, ctx) {
@@ -133,7 +134,6 @@ export async function handleDataRoutes(req, res, url, ctx) {
           }
           return p; 
         });
-        payload.staffs = staffs.rows.map(r => { const p = r.payload; if (p && p.password) delete p.password; return p; });
       } catch (e) {
         console.warn("Failed to merge relational tables on load", e);
       }
@@ -237,13 +237,17 @@ export async function handleDataRoutes(req, res, url, ctx) {
     try {
       if (!dbPool) throw createDatabaseUnavailableError();
       const body = await readJsonBody(req);
-      const payload = body.payload || {};
+      const payload = { ...body.payload };
       
       // Preserve passwords and check if payload has actually changed
       let fullExistingPayload = null;
       try {
         const existingPayload = await readMainPayload();
         if (existingPayload) {
+          if (!['admin', 'superadmin'].includes(_role)) {
+            payload.adminUser = existingPayload.adminUser;
+            payload.rolePermissions = existingPayload.rolePermissions;
+          }
           // Restore admin password if not updated
           if (payload.adminUser) {
             payload.adminUser.password = payload.adminUser.password || existingPayload.adminUser?.password;
@@ -254,13 +258,13 @@ export async function handleDataRoutes(req, res, url, ctx) {
 
         // Fetch passwords and current tables to get up-to-date snapshot for password restore and change detection
         const [dbTeachers, dbStaffs, dbStudents, dbMajors, dbClasses, dbRooms, dbSubjects] = await Promise.all([
-          dbPool.query("SELECT id, payload FROM mst_teachers").catch(() => ({ rows: [] })),
-          dbPool.query("SELECT id, payload FROM mst_staffs").catch(() => ({ rows: [] })),
-          dbPool.query("SELECT id, payload FROM mst_students").catch(() => ({ rows: [] })),
-          dbPool.query("SELECT payload FROM mst_majors").catch(() => ({ rows: [] })),
-          dbPool.query("SELECT payload FROM mst_classes").catch(() => ({ rows: [] })),
-          dbPool.query("SELECT payload FROM mst_rooms").catch(() => ({ rows: [] })),
-          dbPool.query("SELECT payload FROM mst_subjects").catch(() => ({ rows: [] }))
+          dbPool.query("SELECT id, payload FROM mst_teachers"),
+          dbPool.query("SELECT id, payload FROM mst_staffs"),
+          dbPool.query("SELECT id, payload FROM mst_students"),
+          dbPool.query("SELECT payload FROM mst_majors"),
+          dbPool.query("SELECT payload FROM mst_classes"),
+          dbPool.query("SELECT payload FROM mst_rooms"),
+          dbPool.query("SELECT payload FROM mst_subjects")
         ]);
 
         if (existingPayload) {
@@ -336,58 +340,12 @@ export async function handleDataRoutes(req, res, url, ctx) {
           });
         }
       } catch (e) {
-        console.warn("Could not merge passwords on save:", e);
+        throw e;
       }
 
       // Check if payload is identical to existing database state
       if (fullExistingPayload) {
-        const isPayloadEqual = (a, b) => {
-          if (!a || !b) return false;
-          
-          const keysToCompare = [
-            'schedule', 'isGenerated', 'days', 'timeSlots', 'teachingLoads', 
-            'teacherAvailability', 'classes', 'rooms', 'teachers', 'staffs', 
-            'students', 'subjects', 'appSettings', 'customThemePresets', 
-            'jpDurationMinutes', 'majors', 'rememberMe', 'layoutSettings', 
-            'roomLayout', 'layoutDay', 'layoutByDay', 'layoutPreset', 
-            'layoutBlockLabels', 'deletedHistory', 'advancedRules', 
-            'expandedGroups', 'isSidebarCollapsed', 'attendanceSettings', 
-            'featureSettings', 'syllabuses', 'syllabusCategories', 
-            'dashboardMessages', 'academicCalendar', 'calendarCategories', 
-            'rolePermissions', 'kedisiplinanSettings'
-          ];
-
-          const cleanObjectForCompare = (obj) => {
-            if (obj === null || obj === undefined) return null;
-            if (Array.isArray(obj)) {
-              return obj.map(item => cleanObjectForCompare(item));
-            }
-            if (typeof obj === 'object') {
-              const cleaned = {};
-              const sortedKeys = Object.keys(obj).sort();
-              for (const k of sortedKeys) {
-                cleaned[k] = cleanObjectForCompare(obj[k]);
-              }
-              return cleaned;
-            }
-            return obj;
-          };
-
-          for (const key of keysToCompare) {
-            const valA = cleanObjectForCompare(a[key]);
-            const valB = cleanObjectForCompare(b[key]);
-            const strA = JSON.stringify(valA);
-            const strB = JSON.stringify(valB);
-            if (strA !== strB) {
-              console.log(`[SAVE] Payload diff found on key: ${key}`);
-              // Uncomment to see exact diff: console.log(`A: ${strA}\nB: ${strB}`);
-              return false;
-            }
-          }
-          return true;
-        };
-
-        if (isPayloadEqual(payload, fullExistingPayload)) {
+        if (Object.keys(payload).every(key => isDeepStrictEqual(payload[key], fullExistingPayload[key]))) {
           console.log("[SAVE] No changes detected. Skipping DB update.");
           // No changes detected, skip DB queries and logging
           send(req, res, 200, { ok: true, noChanges: true });
@@ -400,12 +358,12 @@ export async function handleDataRoutes(req, res, url, ctx) {
       // NOTE: students, teachers, and staffs are no longer managed by this global save endpoint
       const { majors, classes, rooms, subjects, teachers, students, staffs, ...restPayload } = payload;
       
-      const saveToTable = async (tableName, items, idKey = 'id') => {
-        if (!Array.isArray(items)) return;
-        const client = await dbPool.connect();
-        try {
-          await client.query('BEGIN');
-          
+      const client = await dbPool.connect();
+      try {
+        await client.query('BEGIN');
+        const saveToTable = async (tableName, items, idKey = 'id') => {
+          if (!Array.isArray(items)) return;
+
           const uniqueItems = [];
           const seenIds = new Set();
           const incomingIds = [];
@@ -457,21 +415,10 @@ export async function handleDataRoutes(req, res, url, ctx) {
           } else {
             await client.query(`DELETE FROM ${tableName}`);
           }
+        };
 
-          await client.query('COMMIT');
-        } catch (e) {
-          await client.query('ROLLBACK');
-          console.error(`Failed to save ${tableName}:`, e);
-        } finally {
-          client.release();
-        }
-      };
-
-      const saveTeachers = async (items) => {
-        if (!Array.isArray(items) || items.length === 0) return;
-        const client = await dbPool.connect();
-        try {
-          await client.query('BEGIN');
+        const saveTeachers = async (items) => {
+          if (!Array.isArray(items) || items.length === 0) return;
           const existingRes = await client.query("SELECT id, payload FROM mst_teachers");
           const dbMap = new Map(existingRes.rows.map(r => {
             const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
@@ -497,20 +444,10 @@ export async function handleDataRoutes(req, res, url, ctx) {
             const placeholders = incomingIds.map((_, i) => `$${i + 1}`).join(', ');
             await client.query(`DELETE FROM mst_teachers WHERE LOWER(id) NOT IN (${placeholders})`, incomingIds);
           }
-          await client.query('COMMIT');
-        } catch (e) {
-          await client.query('ROLLBACK');
-          console.error("Failed to save teachers from /api/data/save:", e);
-        } finally {
-          client.release();
-        }
-      };
+        };
 
-      const saveStaffs = async (items) => {
-        if (!Array.isArray(items) || items.length === 0) return;
-        const client = await dbPool.connect();
-        try {
-          await client.query('BEGIN');
+        const saveStaffs = async (items) => {
+          if (!Array.isArray(items) || items.length === 0) return;
           const existingRes = await client.query("SELECT id, payload FROM mst_staffs");
           const dbMap = new Map(existingRes.rows.map(r => {
             const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
@@ -536,22 +473,12 @@ export async function handleDataRoutes(req, res, url, ctx) {
             const placeholders = incomingIds.map((_, i) => `$${i + 1}`).join(', ');
             await client.query(`DELETE FROM mst_staffs WHERE LOWER(id) NOT IN (${placeholders})`, incomingIds);
           }
-          await client.query('COMMIT');
-        } catch (e) {
-          await client.query('ROLLBACK');
-          console.error("Failed to save staffs from /api/data/save:", e);
-        } finally {
-          client.release();
-        }
-      };
+        };
 
-      const saveStudents = async (items) => {
-        if (!Array.isArray(items) || items.length === 0) return;
-        const client = await dbPool.connect();
-        try {
-          await client.query('BEGIN');
+        const saveStudents = async (items) => {
+          if (!Array.isArray(items) || items.length === 0) return;
           // Fetch exited students to avoid resurrecting them
-          const exitedRes = await client.query("SELECT nis FROM siswa_keluar WHERE deleted_at IS NULL").catch(() => ({ rows: [] }));
+          const exitedRes = await client.query("SELECT nis FROM siswa_keluar WHERE deleted_at IS NULL");
           const exitedNisSet = new Set((exitedRes.rows || []).map(r => String(r.nis || '').trim().toLowerCase()));
 
           const existingRes = await client.query("SELECT id, payload FROM mst_students");
@@ -578,30 +505,36 @@ export async function handleDataRoutes(req, res, url, ctx) {
               [normalizedId, JSON.stringify(item)]
             );
           }
-          await client.query('COMMIT');
-        } catch (e) {
-          await client.query('ROLLBACK');
-          console.error("Failed to save students from /api/data/save:", e);
-        } finally {
-          client.release();
-        }
-      };
+        };
 
-      if (majors !== undefined) await saveToTable('mst_majors', majors, 'name');
-      if (classes !== undefined) await saveToTable('mst_classes', classes, 'name');
-      if (rooms !== undefined) await saveToTable('mst_rooms', rooms, 'id');
-      if (subjects !== undefined) await saveToTable('mst_subjects', subjects, 'id');
-      if (teachers !== undefined) await saveTeachers(teachers);
-      if (staffs !== undefined) await saveStaffs(staffs);
-      if (students !== undefined) await saveStudents(students);
+        if (majors !== undefined) await saveToTable('mst_majors', majors, 'name');
+        if (classes !== undefined) await saveToTable('mst_classes', classes, 'name');
+        if (rooms !== undefined) await saveToTable('mst_rooms', rooms, 'id');
+        if (subjects !== undefined) await saveToTable('mst_subjects', subjects, 'id');
+        if (teachers !== undefined) await saveTeachers(teachers);
+        if (staffs !== undefined) await saveStaffs(staffs);
+        if (students !== undefined) await saveStudents(students);
 
-      // Save the rest of the config back to app_data
-      const dataString = JSON.stringify(restPayload);
-      await dbPool.query(`
-        INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
-        ON CONFLICT (store_key) DO UPDATE SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
-      `, [dataString]);
-      
+        // Save the rest of the config back to app_data
+        // Partial saves (such as teacher imports) must preserve unrelated settings.
+        if (!Object.hasOwn(body.payload ?? {}, 'adminUser') || !['admin', 'superadmin'].includes(_role)) delete restPayload.adminUser;
+        if (!['admin', 'superadmin'].includes(_role)) delete restPayload.rolePermissions;
+        const dataString = JSON.stringify(restPayload);
+        await client.query(`
+          INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
+          ON CONFLICT (store_key) DO UPDATE SET data = (
+            (app_data.data::jsonb - ARRAY['majors','classes','rooms','subjects','teachers','students','staffs'])
+            || EXCLUDED.data::jsonb
+          )::text, updated_at = CURRENT_TIMESTAMP
+        `, [dataString]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+
       // Trigger background sync for modules
       syncAllUsersToModules().catch(console.error);
       const session = getSession(req);

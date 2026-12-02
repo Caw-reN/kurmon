@@ -292,6 +292,81 @@ export async function handleStudentRoutes(req, res, url, ctx) {
   }
 
   // Handle getting single student profile (for logged-in student or admin lookup)
+  if (url.pathname === '/api/student/profile/ttl' && req.method === 'POST') {
+    const session = requireAuthenticated(req, res);
+    if (!session) return true;
+    if (normalizeServerRole(session.role) !== 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Hanya siswa yang dapat mengisi data dirinya.' });
+      return true;
+    }
+
+    try {
+      const body = await readJsonBody(req);
+      const tempatLahir = String(body.tempat_lahir || '').trim().replace(/\s+/g, ' ');
+      const tanggalLahir = String(body.tanggal_lahir || '').trim();
+      const targetNis = String(session.username || session.id || '').trim();
+      const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(tanggalLahir) ? new Date(`${tanggalLahir}T00:00:00Z`) : null;
+
+      if (!targetNis || tempatLahir.length < 2 || tempatLahir.length > 100 || !parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate > new Date()) {
+        send(req, res, 400, { ok: false, error: 'Tempat dan tanggal lahir tidak valid.' });
+        return true;
+      }
+
+      const tanggalTeks = parsedDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const ttl = `${tempatLahir}, ${tanggalTeks}`;
+      const firstFill = await dbPool.query(
+        `UPDATE mst_students
+         SET payload = jsonb_set(payload, '{ttl}', to_jsonb($2::text), true)
+         WHERE (id = $1 OR payload->>'nis' = $1 OR payload->>'code' = $1)
+           AND COALESCE(NULLIF(TRIM(payload->>'ttl'), ''), '-') IN ('-', 'Belum diisi')
+         RETURNING payload`,
+        [targetNis, ttl]
+      );
+
+      if (firstFill.rowCount > 0) {
+        send(req, res, 200, { ok: true, mode: 'saved', message: 'Tempat dan tanggal lahir berhasil disimpan.', data: { ttl } });
+        return true;
+      }
+
+      const studentResult = await dbPool.query(
+        "SELECT payload FROM mst_students WHERE id = $1 OR payload->>'nis' = $1 OR payload->>'code' = $1 LIMIT 1",
+        [targetNis]
+      );
+      if (studentResult.rowCount === 0) {
+        send(req, res, 404, { ok: false, error: 'Data siswa tidak ditemukan.' });
+        return true;
+      }
+      const student = studentResult.rows[0].payload || {};
+      const pendingResult = await dbPool.query(
+        `SELECT id FROM student_card_requests
+         WHERE nis = $1 AND request_type = 'update_ttl' AND status = 'pending'
+         LIMIT 1`,
+        [targetNis]
+      );
+      if (pendingResult.rowCount > 0) {
+        send(req, res, 409, { ok: false, error: 'Perubahan tempat/tanggal lahir sebelumnya masih menunggu persetujuan Admin/TU.' });
+        return true;
+      }
+
+      await dbPool.query(
+        `INSERT INTO student_card_requests
+          (nis, nama, kelas, alasan, status, requested_by, request_type, proposed_data)
+         VALUES ($1, $2, $3, $4, 'pending', $1, 'update_ttl', $5)`,
+        [
+          targetNis,
+          student.name || student.nama || session.name || 'Siswa',
+          student.class_name || student.kelas || session.class_name || '-',
+          'Permohonan perubahan Tempat/Tanggal Lahir dari Profil Siswa',
+          JSON.stringify({ ttl, tempat_lahir: tempatLahir, tanggal_lahir: tanggalLahir })
+        ]
+      );
+      send(req, res, 200, { ok: true, mode: 'requested', message: 'Permohonan perubahan dikirim dan menunggu persetujuan Admin/TU.' });
+    } catch (err) {
+      sendDatabaseError(req, res, err);
+    }
+    return true;
+  }
+
   if ((url.pathname === '/api/student/profile' || url.pathname === '/api/students/me') && req.method === 'GET') {
     const session = requireAuthenticated(req, res);
     if (!session) return true;
@@ -352,6 +427,7 @@ export async function handleStudentRoutes(req, res, url, ctx) {
       try {
         const pklRes = await dbPool.query(
           `SELECT p.*, loc.nama_perusahaan as company_name, loc.alamat as company_address,
+                  loc.bidang as company_field, loc.telepon as company_phone, loc.lat, loc.lng,
                   COALESCE(t.payload->>'name', t.payload->>'nama', '') as teacher_name
            FROM pkl_students p
            LEFT JOIN pkl_locations loc ON p.location_id = loc.id

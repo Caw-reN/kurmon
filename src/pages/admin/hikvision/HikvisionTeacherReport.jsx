@@ -1,3 +1,5 @@
+import { printLetterhead, printPageStyle, waitForPrintImages } from '../../../utils/letterhead.js';
+import { drawKopSurat } from '../../../utils/pdfHelpers.js';
 import { Button, TablePagination } from '../../../components/ui.jsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import useAuthStore from'../../../store/monitoring/authStore';
@@ -603,7 +605,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
       
       const months = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
       const monthName = months[filter.month - 1] || "Bulan";
-      const startY = 15;
+      const startY = drawKopSurat(doc);
 
       doc.setFont("Helvetica", "bold");
       doc.setFontSize(12);
@@ -863,59 +865,61 @@ export default function HikvisionTeacherReport({ isNested = false }) {
 
       const pageWidth = size === 'A4' ? 210 : 215;
 
-      // Header
+      const contentTop = drawKopSurat(doc);
+
+      // Header laporan, ditempatkan setelah tinggi kop aktual.
       doc.setFont("Helvetica", "bold");
       doc.setFontSize(14);
-      doc.text("RAPOR KINERJA & KEHADIRAN GURU", pageWidth / 2, 20, { align: "center" });
+      doc.text("RAPOR KINERJA & KEHADIRAN GURU", pageWidth / 2, contentTop, { align: "center" });
 
       doc.setFontSize(10);
       doc.setFont("Helvetica", "normal");
-      doc.text(`Tahun Ajaran: ${filter.year} / ${filter.year + 1}`, pageWidth / 2, 25, { align: "center" });
-      doc.line(15, 28, pageWidth - 15, 28);
+      doc.text(`Tahun Ajaran: ${filter.year} / ${filter.year + 1}`, pageWidth / 2, contentTop + 5, { align: "center" });
+      doc.line(15, contentTop + 8, pageWidth - 15, contentTop + 8);
 
       // Identitas Guru
       doc.setFont("Helvetica", "bold");
-      doc.text("IDENTITAS GURU", 15, 36);
+      doc.text("IDENTITAS GURU", 15, contentTop + 16);
       doc.setFont("Helvetica", "normal");
 
-      doc.text(`Nama Guru`, 15, 42);
-      doc.text(`: ${teacher.name || teacher.nama || "Guru"}`, 45, 42);
-      doc.text(`NIP / Kode`, 15, 47);
-      doc.text(`: ${teacher.nis || teacher.code || "-"}`, 45, 47);
-      doc.text(`Kategori`, 15, 52);
-      doc.text(`: ${teacher.class_name || 'Guru'}`, 45, 52);
+      doc.text(`Nama Guru`, 15, contentTop + 22);
+      doc.text(`: ${teacher.name || teacher.nama || "Guru"}`, 45, contentTop + 22);
+      doc.text(`NIP / Kode`, 15, contentTop + 27);
+      doc.text(`: ${teacher.nis || teacher.code || "-"}`, 45, contentTop + 27);
+      doc.text(`Kategori`, 15, contentTop + 32);
+      doc.text(`: ${teacher.class_name || 'Guru'}`, 45, contentTop + 32);
 
       // I. Kehadiran Section
       doc.setFont("Helvetica", "bold");
-      doc.text("I. REKAPITULASI KEHADIRAN FINGERPRINT", 15, 62);
+      doc.text("I. REKAPITULASI KEHADIRAN FINGERPRINT", 15, contentTop + 42);
       doc.setFont("Helvetica", "normal");
 
-      doc.rect(15, 66, pageWidth - 30, 16);
-      doc.line(15, 74, pageWidth - 15, 74);
+      doc.rect(15, contentTop + 46, pageWidth - 30, 16);
+      doc.line(15, contentTop + 54, pageWidth - 15, contentTop + 54);
 
       const colWidth = (pageWidth - 30) / 5;
-      doc.line(15 + colWidth, 66, 15 + colWidth, 82);
-      doc.line(15 + colWidth * 2, 66, 15 + colWidth * 2, 82);
-      doc.line(15 + colWidth * 3, 66, 15 + colWidth * 3, 82);
-      doc.line(15 + colWidth * 4, 66, 15 + colWidth * 4, 82);
+      doc.line(15 + colWidth, contentTop + 46, 15 + colWidth, contentTop + 62);
+      doc.line(15 + colWidth * 2, contentTop + 46, 15 + colWidth * 2, contentTop + 62);
+      doc.line(15 + colWidth * 3, contentTop + 46, 15 + colWidth * 3, contentTop + 62);
+      doc.line(15 + colWidth * 4, contentTop + 46, 15 + colWidth * 4, contentTop + 62);
 
       doc.setFont("Helvetica", "bold");
-      doc.text("Hadir", 15 + colWidth / 2, 71, { align: "center" });
-      doc.text("Telat", 15 + colWidth * 1.5, 71, { align: "center" });
-      doc.text("Izin", 15 + colWidth * 2.5, 71, { align: "center" });
-      doc.text("Sakit", 15 + colWidth * 3.5, 71, { align: "center" });
-      doc.text("Alpa", 15 + colWidth * 4.5, 71, { align: "center" });
+      doc.text("Hadir", 15 + colWidth / 2, contentTop + 51, { align: "center" });
+      doc.text("Telat", 15 + colWidth * 1.5, contentTop + 51, { align: "center" });
+      doc.text("Izin", 15 + colWidth * 2.5, contentTop + 51, { align: "center" });
+      doc.text("Sakit", 15 + colWidth * 3.5, contentTop + 51, { align: "center" });
+      doc.text("Alpa", 15 + colWidth * 4.5, contentTop + 51, { align: "center" });
 
       doc.setFont("Helvetica", "normal");
-      doc.text(`${teacher.total_hadir || 0} hari`, 15 + colWidth / 2, 79, { align: "center" });
-      doc.text(`${teacher.total_terlambat || 0} kali`, 15 + colWidth * 1.5, 79, { align: "center" });
-      doc.text(`${teacher.total_izin || 0} hari`, 15 + colWidth * 2.5, 79, { align: "center" });
-      doc.text(`${teacher.total_sakit || 0} hari`, 15 + colWidth * 3.5, 79, { align: "center" });
-      doc.text(`${teacher.total_alpa || 0} hari`, 15 + colWidth * 4.5, 79, { align: "center" });
+      doc.text(`${teacher.total_hadir || 0} hari`, 15 + colWidth / 2, contentTop + 59, { align: "center" });
+      doc.text(`${teacher.total_terlambat || 0} kali`, 15 + colWidth * 1.5, contentTop + 59, { align: "center" });
+      doc.text(`${teacher.total_izin || 0} hari`, 15 + colWidth * 2.5, contentTop + 59, { align: "center" });
+      doc.text(`${teacher.total_sakit || 0} hari`, 15 + colWidth * 3.5, contentTop + 59, { align: "center" });
+      doc.text(`${teacher.total_alpa || 0} hari`, 15 + colWidth * 4.5, contentTop + 59, { align: "center" });
 
       // II. Kinerja Mengajar Section
       doc.setFont("Helvetica", "bold");
-      doc.text("II. BEBAN MENGAJAR & TUGAS (JP)", 15, 92);
+      doc.text("II. BEBAN MENGAJAR & TUGAS (JP)", 15, contentTop + 72);
       doc.setFont("Helvetica", "normal");
 
       // Find teaching stats
@@ -924,31 +928,31 @@ export default function HikvisionTeacherReport({ isNested = false }) {
       const preferredGrade = matchedGuruObj?.preferredGrade || "Semua";
       const preferredMajor = matchedGuruObj?.preferredMajor || "Semua";
 
-      doc.text(`Target JP Mingguan`, 15, 98);
-      doc.text(`: ${targetJP} JP`, 55, 98);
-      doc.text(`Prioritas Tingkat`, 15, 103);
-      doc.text(`: ${preferredGrade !== 'Semua' ? 'Tingkat ' + preferredGrade : 'Semua Tingkat'}`, 55, 103);
-      doc.text(`Prioritas Jurusan`, 15, 108);
-      doc.text(`: ${preferredMajor !== 'Semua' ? preferredMajor : 'Semua Jurusan'}`, 55, 108);
+      doc.text(`Target JP Mingguan`, 15, contentTop + 78);
+      doc.text(`: ${targetJP} JP`, 55, contentTop + 78);
+      doc.text(`Prioritas Tingkat`, 15, contentTop + 83);
+      doc.text(`: ${preferredGrade !== 'Semua' ? 'Tingkat ' + preferredGrade : 'Semua Tingkat'}`, 55, contentTop + 83);
+      doc.text(`Prioritas Jurusan`, 15, contentTop + 88);
+      doc.text(`: ${preferredMajor !== 'Semua' ? preferredMajor : 'Semua Jurusan'}`, 55, contentTop + 88);
 
       // III. Skor Kredit & Kinerja Guru
       doc.setFont("Helvetica", "bold");
-      doc.text("III. EVALUASI AKHIR SKOR KINERJA & KREDIT GURU", 15, 120);
+      doc.text("III. EVALUASI AKHIR SKOR KINERJA & KREDIT GURU", 15, contentTop + 100);
       
       const alpaDeduction = (teacher.total_alpa || 0) * 5;
       const lateDeduction = (teacher.total_terlambat || 0) * 1;
       const totalDeductions = alpaDeduction + lateDeduction;
       const finalScore = Math.max(0, 100 - totalDeductions);
 
-      doc.rect(15, 124, pageWidth - 30, 20);
-      doc.line(15, 124 + 10, pageWidth - 15, 124 + 10);
-      doc.line(pageWidth / 2, 124, pageWidth / 2, 124 + 20);
+      doc.rect(15, contentTop + 104, pageWidth - 30, 20);
+      doc.line(15, contentTop + 114, pageWidth - 15, contentTop + 114);
+      doc.line(pageWidth / 2, contentTop + 104, pageWidth / 2, contentTop + 124);
 
-      doc.text("Skor Kinerja Awal: 100 Poin", 15 + (pageWidth - 30) / 4, 124 + 6.5, { align: "center" });
-      doc.text(`Total Poin Pengurangan: -${totalDeductions} Poin`, 15 + (pageWidth - 30) * 0.75, 124 + 6.5, { align: "center" });
+      doc.text("Skor Kinerja Awal: 100 Poin", 15 + (pageWidth - 30) / 4, contentTop + 110.5, { align: "center" });
+      doc.text(`Total Poin Pengurangan: -${totalDeductions} Poin`, 15 + (pageWidth - 30) * 0.75, contentTop + 110.5, { align: "center" });
 
-      doc.text("SKOR KINERJA AKHIR", 15 + (pageWidth - 30) / 4, 124 + 16.5, { align: "center" });
-      doc.text(`${finalScore} / 100 Poin`, 15 + (pageWidth - 30) * 0.75, 124 + 16.5, { align: "center" });
+      doc.text("SKOR KINERJA AKHIR", 15 + (pageWidth - 30) / 4, contentTop + 120.5, { align: "center" });
+      doc.text(`${finalScore} / 100 Poin`, 15 + (pageWidth - 30) * 0.75, contentTop + 120.5, { align: "center" });
 
       // Predicate
       let predikat = "SANGAT BAIK";
@@ -959,10 +963,10 @@ export default function HikvisionTeacherReport({ isNested = false }) {
       }
 
       doc.setFont("Helvetica", "bold");
-      doc.text(`PREDIKAT EVALUASI: ${predikat}`, pageWidth / 2, 153, { align: "center" });
+      doc.text(`PREDIKAT EVALUASI: ${predikat}`, pageWidth / 2, contentTop + 133, { align: "center" });
 
       // Signature Block
-      let currentY = 170;
+      let currentY = contentTop + 150;
       doc.text("Mengetahui,", 20, currentY);
       doc.text("Guru Bersangkutan,", pageWidth - 60, currentY);
 
@@ -1129,9 +1133,6 @@ export default function HikvisionTeacherReport({ isNested = false }) {
     return totals;
   }, [filteredData, daysToRender]);
 
-  const schoolProfile = useAppStore(state => state.schoolProfile) || {};
-  const schoolName = schoolProfile.schoolName || "SMK NEGERI INTEGRATED SCHOOL";
-  const schoolAddress = schoolProfile.address || "Jl. Pendidikan No. 1, Kota Edukasi";
 
   const handlePrintPeriod = async () => {
     try {
@@ -1343,16 +1344,12 @@ export default function HikvisionTeacherReport({ isNested = false }) {
             .sig-section { display: flex; justify-content: space-between; margin-top: 20px; page-break-inside: avoid; }
             .sig-box { text-align: center; width: 220px; font-size: 10px; font-weight: 600; }
             .sig-space { height: 50px; }
+            ${printPageStyle(useDataStore.getState().appSettings)}
           </style>
         </head>
         <body>
-          <div class="kop-header">
-            <div class="kop-title">
-              <h2>${schoolName}</h2>
-              <h3>${periodTitle}</h3>
-              <p>${schoolAddress}</p>
-            </div>
-          </div>
+          ${printLetterhead(useDataStore.getState().appSettings)}
+          <h3 style="text-align:center;break-after:avoid">${periodTitle}</h3>
 
           <div class="meta-info">
             <span>${periodSubTitle}</span>
@@ -1389,9 +1386,8 @@ export default function HikvisionTeacherReport({ isNested = false }) {
 
       printWindow.document.close();
       printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-      }, 500);
+      await waitForPrintImages(printWindow.document);
+      printWindow.print();
       setShowPrintModal(false);
     } catch (err) {
       console.error("Gagal melakukan pencetakan laporan:", err);

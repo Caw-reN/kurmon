@@ -400,7 +400,7 @@ const KartuPelajarSiswa = () => {
         <div 
           className="rounded-[var(--ui-radius-card,24px)] p-6 sm:p-7 text-white space-y-5 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
           style={{ 
-            background: `linear-gradient(135deg, ${themeColorCSS} 0%, color-mix(in srgb, ${themeColorCSS} 80%, #000) 100%)`
+            backgroundColor: themeColorCSS
           }}
         >
           {/* Top Row: Status Pill & Action Button */}

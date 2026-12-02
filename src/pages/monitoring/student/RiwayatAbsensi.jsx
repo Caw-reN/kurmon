@@ -28,6 +28,7 @@ const RiwayatAbsensi = () => {
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const todayDate = new Date();
   const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
@@ -40,43 +41,29 @@ const RiwayatAbsensi = () => {
 
   const fetchAttendanceHistory = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const sessionData = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}');
       const authToken = sessionData?.authToken;
 
-      const res = await fetch('/api/attendances', {
+      const now = new Date();
+      const params = new URLSearchParams({
+        month: String(now.getMonth() + 1),
+        year: String(now.getFullYear()),
+      });
+      const res = await fetch(`/api/monitoring/absensi/siswa?${params}`, {
         headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
       });
       const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Riwayat absensi gagal dimuat.');
       
-      let myRecords = [];
-      if (data.ok && Array.isArray(data.data)) {
-        const myNis = String(user?.username || user?.nis || '').trim().toLowerCase();
-        myRecords = data.data.filter(a => {
-          const rNis = String(a.nis || a.username || '').trim().toLowerCase();
-          return rNis === myNis || !myNis;
-        });
-      }
-
-      // Also fallback to store records if API list is empty
-      if (myRecords.length === 0) {
-        const storeRecords = useAppStore.getState().attendanceRecords || [];
-        const myNis = String(user?.username || user?.nis || '').trim().toLowerCase();
-        myRecords = storeRecords.filter(r => {
-          const rNis = String(r.nis || r.studentCode || r.username || '').trim().toLowerCase();
-          return rNis === myNis || !myNis;
-        });
-      }
-
-      setAttendance(myRecords);
-    } catch {
-      const storeRecords = useAppStore.getState().attendanceRecords || [];
-      const myNis = String(user?.username || user?.nis || '').trim().toLowerCase();
-      const myRecords = storeRecords.filter(r => {
-        const rNis = String(r.nis || r.studentCode || r.username || '').trim().toLowerCase();
-        return rNis === myNis || !myNis;
-      });
-      setAttendance(myRecords);
+      const records = data.ok && data.data?.records && typeof data.data.records === 'object'
+        ? Object.entries(data.data.records).map(([date, record]) => ({ date, ...record }))
+        : [];
+      setAttendance(records);
+    } catch (error) {
+      setAttendance([]);
+      setLoadError(error.message || 'Riwayat absensi tidak dapat dimuat dari server.');
     } finally {
       setLoading(false);
     }
@@ -87,18 +74,19 @@ const RiwayatAbsensi = () => {
   }, [fetchAttendanceHistory]);
 
   const counts = attendance.reduce((acc, a) => {
-    const s = String(a.status || 'hadir').toLowerCase();
+    if (a.isLibur) return acc;
+    const s = String(a.status || '').toLowerCase();
     if (s.includes('terlambat') || s.includes('late')) acc.terlambat = (acc.terlambat || 0) + 1;
     else if (s.includes('izin') || s.includes('sakit')) acc.izin = (acc.izin || 0) + 1;
     else if (s.includes('alpa') || s.includes('absen')) acc.absen = (acc.absen || 0) + 1;
-    else acc.hadir = (acc.hadir || 0) + 1;
+    else if (s.includes('tepat') || s.includes('hadir')) acc.hadir = (acc.hadir || 0) + 1;
     return acc;
   }, { hadir: 0, terlambat: 0, izin: 0, absen: 0 });
 
-  const totalRecordCount = attendance.length;
+  const totalRecordCount = counts.hadir + counts.terlambat + counts.izin + counts.absen;
   const attendanceRate = totalRecordCount > 0 
     ? Math.round(((counts.hadir + counts.terlambat) / totalRecordCount) * 100) 
-    : 100;
+    : 0;
 
   const filteredAttendance = attendance.filter(item => {
     const dStr = item.date || item.created_at || '';
@@ -125,10 +113,8 @@ const RiwayatAbsensi = () => {
 
         {/* Clean Theme Hero Card */}
         <div 
-          className="rounded-[24px] p-6 text-white space-y-4 relative overflow-hidden transition-all shadow-xs"
-          style={{ 
-            background: `linear-gradient(135deg, ${themeColorCSS} 0%, color-mix(in srgb, ${themeColorCSS} 80%, #000) 100%)`
-          }}
+          className="rounded-[var(--ui-radius-card)] p-6 text-white space-y-4 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
+          style={{ backgroundColor: themeColorCSS }}
         >
           <div className="flex items-center justify-between gap-2 relative z-10">
             <span className="bg-white/20 border border-white/30 backdrop-blur-md rounded-full px-3 py-1 text-[10px] font-black text-white uppercase tracking-wider inline-flex items-center gap-1.5">
@@ -195,6 +181,13 @@ const RiwayatAbsensi = () => {
         </div>
       </div>
 
+      {loadError && (
+        <div className="ui-card p-4 border-rose-200 bg-rose-50 text-rose-800 flex items-start gap-2 text-xs font-semibold" role="alert">
+          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+          <span>{loadError} Coba muat ulang setelah koneksi tersedia.</span>
+        </div>
+      )}
+
       {/* ── 3. ATTENDANCE HISTORY LOG LIST & FILTER SEARCH ── */}
       <div className="bg-white p-5 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -253,8 +246,9 @@ const RiwayatAbsensi = () => {
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{dateDisplay}</p>
                       <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                        {item.keterangan ? item.keterangan : (item.jam_masuk || item.timeIn ? `Masuk: ${item.jam_masuk || item.timeIn} • Pulang: ${item.jam_keluar || item.timeOut || '-'}` : 'Waktu Presensi Digital')}
+                        Masuk: {item.jam_masuk || item.timeIn || '-'} • Pulang: {item.jam_keluar || item.timeOut || '-'}
                       </p>
+                      {item.source && <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Sumber: {item.source}</p>}
                     </div>
                   </div>
 

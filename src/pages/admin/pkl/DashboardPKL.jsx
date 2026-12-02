@@ -220,7 +220,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
       {/* 4 Premium KPI Stat Cards (2x2 on Mobile, 4x1 on Desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Card 1: Mitra DUDI */}
-        <div className="bg-white rounded-xl p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
+        <div className="ui-card bg-white rounded-[var(--ui-radius-card)] p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <span className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-indigo-600 block mb-0.5 truncate">
@@ -248,7 +248,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
         </div>
 
         {/* Card 2: Siswa PKL Aktif */}
-        <div className="bg-white rounded-xl p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
+        <div className="ui-card bg-white rounded-[var(--ui-radius-card)] p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <span className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-emerald-600 block mb-0.5 truncate">
@@ -276,7 +276,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
         </div>
 
         {/* Card 3: Guru Pembimbing */}
-        <div className="bg-white rounded-xl p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
+        <div className="ui-card bg-white rounded-[var(--ui-radius-card)] p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <span className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-indigo-600 block mb-0.5 truncate">
@@ -304,7 +304,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
         </div>
 
         {/* Card 4: Jurnal & Validasi */}
-        <div className="bg-white rounded-xl p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
+        <div className="ui-card bg-white rounded-[var(--ui-radius-card)] p-3 sm:p-5 border border-slate-200/80 flex flex-col justify-between overflow-hidden group">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <span className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-amber-600 block mb-0.5 truncate">
@@ -340,7 +340,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
         
         {/* Left Column (2/3): Interactive Leaflet Map & DUDI Directory */}
-        <div className="xl:col-span-2 bg-white rounded-xl border border-slate-200/80 overflow-hidden flex flex-col h-[520px]">
+        <div className="ui-card xl:col-span-2 bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 overflow-hidden flex flex-col h-[520px]">
           {/* Map Controls Header */}
           <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
@@ -503,7 +503,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
         </div>
 
         {/* Right Column (1/3): Real-time Logbook Feed & Major Statistics */}
-        <div className="bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-[var(--ui-shadow-card)] flex flex-col h-[520px] overflow-hidden">
+        <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-[var(--ui-shadow-card)] flex flex-col h-[520px] overflow-hidden">
           {/* Header Segmented Tabs */}
           <div className="px-4 py-3.5 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-1 p-1 bg-white rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] shadow-xs w-full">

@@ -47,8 +47,8 @@ export default function SystemModals({
       }
 
       // 1. Length rule: 6 to 12 characters
-      if (pw.length < 6 || pw.length > 12) {
-        setPwError("Panjang password harus antara 6 hingga 12 karakter!");
+      if (pw.length < 6 || pw.length > 128) {
+        setPwError("Panjang password harus antara 6 hingga 128 karakter!");
         return;
       }
 
@@ -92,8 +92,8 @@ export default function SystemModals({
       if (showNotification) showNotification("Kata sandi baru tidak boleh kosong!","warning");
       return;
     }
-    if (nonAdminPassword.length < 6 || nonAdminPassword.length > 12) {
-      if (showNotification) showNotification("Panjang password harus antara 6 hingga 12 karakter!","warning");
+    if (nonAdminPassword.length < 6 || nonAdminPassword.length > 128) {
+      if (showNotification) showNotification("Panjang password harus antara 6 hingga 128 karakter!","warning");
       return;
     }
     if (nonAdminPassword !== nonAdminConfirm) {
@@ -312,7 +312,7 @@ export default function SystemModals({
           </p>
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-[var(--ui-primary)]" />
-            <span className="font-semibold text-slate-700">Panjang Karakter:</span> Minimal 6 hingga 12 karakter.
+            <span className="font-semibold text-slate-700">Panjang Karakter:</span> Minimal 6 hingga 128 karakter.
           </div>
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-[var(--ui-primary)]" />

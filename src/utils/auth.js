@@ -51,8 +51,7 @@ export const hashPassword = async (value) => {
   const plain = String(value ?? "");
   const cryptoObj = getCrypto();
   if (!cryptoObj || !cryptoObj.subtle) {
-    console.warn("crypto.subtle not available. Using plaintext fallback.");
-    return plain;
+    throw new Error('Enkripsi kata sandi tidak tersedia. Gunakan HTTPS atau localhost.');
   }
   const saltHex = createSalt();
   const saltBytes = fromHex(saltHex);
@@ -89,6 +88,7 @@ const verifyPbkdf2Password = async (plain, stored) => {
 
 export const verifyPassword = async (plain, stored) => {
   const safeStored = String(stored ?? "");
+  if (!safeStored || plain == null || String(plain) === '') return false;
   const cryptoObj = getCrypto();
   try {
     if (isPbkdf2Password(safeStored)) {

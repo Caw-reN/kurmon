@@ -476,7 +476,7 @@ export default function HikvisionDashboard({
           {/* Top Ultra-Compact Metric Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* KPI 1 */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
+            <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
                 <Server size={16} />
               </div>
@@ -490,7 +490,7 @@ export default function HikvisionDashboard({
             </div>
 
             {/* KPI 2 */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
+            <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${offlineDevicesCount === 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
                 <Radio size={16} />
               </div>
@@ -513,7 +513,7 @@ export default function HikvisionDashboard({
             </div>
 
             {/* KPI 3 */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
+            <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                 <Activity size={16} />
               </div>
@@ -531,7 +531,7 @@ export default function HikvisionDashboard({
             </div>
 
             {/* KPI 4 */}
-            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
+            <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-2.5 px-3 shadow-2xs flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
                 <ShieldCheck size={16} />
               </div>
@@ -631,7 +631,7 @@ export default function HikvisionDashboard({
           </div>
 
           {/* Log Kehadiran Realtime Feed (Compact Table) */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-2xs overflow-hidden">
             <div className="p-2.5 px-3.5 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="font-extrabold text-slate-800 text-xs flex items-center gap-1.5">
@@ -751,7 +751,7 @@ export default function HikvisionDashboard({
           />
 
           {/* 2. Batas Waktu Absensi */}
-          <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-2xs overflow-hidden">
             <div className="p-3 px-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="font-extrabold text-slate-800 text-xs flex items-center gap-1.5">
@@ -961,7 +961,7 @@ export default function HikvisionDashboard({
           </div>
 
           {/* 3. Pusat Laporan & Rekap */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-2xs space-y-2.5">
+          <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-3.5 shadow-2xs space-y-2.5">
             <div>
               <h3 className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                 <FileText size={14} className="text-[var(--ui-primary)]" />

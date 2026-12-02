@@ -44,7 +44,7 @@ const AdminDashboard = () => {
 
       {/* ─────── Stat Cards ─────── */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 bg-white border-none rounded-[var(--ui-radius-small)]">
+        <div className="ui-card flex items-center justify-center py-12 bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)]">
           <Loader2 className="animate-spin text-[var(--ui-primary)]" size={28} />
         </div>
       ) : stats && (
@@ -89,8 +89,8 @@ const AdminDashboard = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
           <div className="ui-card bg-white border-none rounded-[var(--ui-radius-card,12px)] p-5 h-full flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-bold text-sm text-[#4b4b4b] uppercase tracking-wider">Jurnal Perlu Validasi</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#f7f7f7] border border-[#e5e5e5] text-xs font-bold text-[#4b4b4b]">
+              <h2 className="font-bold text-sm text-slate-700 uppercase tracking-wider">Jurnal Perlu Validasi</h2>
+              <span className="px-2.5 py-0.5 rounded-[var(--ui-radius-pill)] bg-slate-50 border border-slate-200/80 text-xs font-bold text-slate-700">
                 {stats.jurnalPending?.length || 0}
               </span>
             </div>
@@ -98,8 +98,8 @@ const AdminDashboard = () => {
               <div className="space-y-3 flex-1 overflow-y-auto max-h-[320px] pr-1">
                 {stats.jurnalPending.slice(0, 4).map((j) => (
                   <div key={j.id}
-                    className="flex items-start gap-3 p-3.5 bg-[#f7f7f7] hover:bg-[#efefef] border border-[#e5e5e5] rounded-lg transition-colors">
-                    <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-[#777777] flex-shrink-0 border border-[#e5e5e5]">
+                    className="flex items-start gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-[var(--ui-radius-control)] transition-colors">
+                    <div className="w-8 h-8 rounded-[var(--ui-radius-control)] bg-white flex items-center justify-center text-slate-500 flex-shrink-0 border border-slate-200/80">
                       <FileText size={15} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -118,7 +118,7 @@ const AdminDashboard = () => {
             )}
           </div>
           
-          <div className="bg-card border border-border/80 rounded-[var(--ui-radius-card)] p-6 shadow-xs h-full flex flex-col items-center justify-center text-center">
+          <div className="ui-card bg-card border border-border/80 rounded-[var(--ui-radius-card)] p-6 shadow-xs h-full flex flex-col items-center justify-center text-center">
              <div className="p-4.5 bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] rounded-[var(--ui-radius-small)] mb-3.5 border border-[var(--ui-primary)]/20 shadow-inner">
                <Users size={28} />
              </div>

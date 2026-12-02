@@ -1,3 +1,4 @@
+import { createNisResolver } from './utils/studentNis.mjs';
 import "./auto-backup.mjs";
 import { safeLog, safeWarn, safeError, maskSensitiveData } from "./utils/logger.mjs";
 import { handlePklRoutes } from "./routes/pkl.mjs";
@@ -18,7 +19,7 @@ import { initTelegramBot, handleTelegramBotRoutes, sendTelegramAlert, reloadTele
 import { generateStudentCardToken, verifyStudentCardToken } from "./utils/studentCardSecurity.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
-import { readFileSync, appendFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import zlib from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -64,51 +65,10 @@ const loadEnvFile = () => {
 
 loadEnvFile();
 
-// FIX K-02 (rev2): Auto-generate secret keys yang hilang dan tulis ke .env,
-// lalu lanjut start server. Ini mencegah produksi crash hanya karena .env
-// belum punya APP_KEY / CARD_SECRET_KEY setelah git pull pertama kali.
-(function validateRequiredEnvVars() {
-  const envFile = resolve(rootDir, ".env");
-  const generated = [];
-
-  if (!process.env.APP_KEY) {
-    const key = "98febdb462f6aad31b786813fc0b5a0231bac6d1fb708ab2c7398ab7c0129a9e";
-    process.env.APP_KEY = key;
-    try {
-      appendFileSync(envFile, `\nAPP_KEY=${key}\n`, "utf8");
-      generated.push("APP_KEY");
-    } catch (e) {
-      console.warn("[ENV] Gagal menulis APP_KEY ke .env:", e.message);
-    }
-  }
-
-  if (!process.env.CARD_SECRET_KEY && !process.env.JWT_SECRET) {
-    const key = "89f4d9f0f219dc17ec7add0e0189392dc7d3a887652c6536dd86c0da20554472";
-    process.env.CARD_SECRET_KEY = key;
-    try {
-      appendFileSync(envFile, `CARD_SECRET_KEY=${key}\n`, "utf8");
-      generated.push("CARD_SECRET_KEY");
-    } catch (e) {
-      console.warn("[ENV] Gagal menulis CARD_SECRET_KEY ke .env:", e.message);
-    }
-  }
-
-  if (generated.length > 0) {
-    console.warn('');
-    console.warn('╔══════════════════════════════════════════════════════════════╗');
-    console.warn('║  ⚠️   Secret key otomatis di-generate dan disimpan ke .env   ║');
-    console.warn('╠══════════════════════════════════════════════════════════════╣');
-    for (const key of generated) {
-      console.warn(`║  ✓  ${key.padEnd(57)}║`);
-    }
-    console.warn('╠══════════════════════════════════════════════════════════════╣');
-    console.warn('║  PENTING: Jika APP_KEY berubah, semua password Hikvision     ║');
-    console.warn('║  yang tersimpan harus di-enkripsi ulang via UI.              ║');
-    console.warn('╚══════════════════════════════════════════════════════════════╝');
-    console.warn('');
-  }
-})();
-
+// Secrets are never generated from public constants. Hikvision operations fail explicitly if APP_KEY is absent.
+if (!process.env.APP_KEY) {
+  console.error('[ENV] APP_KEY belum dikonfigurasi; operasi enkripsi Hikvision dinonaktifkan.');
+}
 let dbStatus = {
   ok: false,
   code: "DB_NOT_INITIALIZED",
@@ -563,20 +523,7 @@ async function autoSyncStudentAttendanceToAppData() {
   try {
     const studentsRes = await dbPool.query("SELECT payload FROM mst_students");
     const allNisList = studentsRes.rows.map(r => String(r.payload?.nis || "").trim().toLowerCase());
-    const nisSet = new Set(allNisList);
-
-    const nis8Map = new Map();
-    allNisList.forEach(nis => {
-      if (nis.length === 9) nis8Map.set(nis.slice(1), nis);
-    });
-
-    const resolveNis = (machineId) => {
-      const mid = String(machineId || '').trim().toLowerCase();
-      if (!mid) return null;
-      if (nisSet.has(mid)) return mid;
-      if (nis8Map.has(mid)) return nis8Map.get(mid);
-      return null;
-    };
+    const resolveNis = createNisResolver(allNisList);
 
     // Ambil log siswa 3 hari terakhir
     const { rows: logs } = await dbPool.query(`
@@ -1039,6 +986,11 @@ const initDb = async () => {
       ADD COLUMN IF NOT EXISTS jam_masuk VARCHAR(10) DEFAULT '08:00',
       ADD COLUMN IF NOT EXISTS jam_keluar VARCHAR(10) DEFAULT '17:00',
       ADD COLUMN IF NOT EXISTS catatan_guru TEXT
+    `);
+    await dbPool.query(`
+      ALTER TABLE pkl_logbooks
+      ALTER COLUMN jam_masuk DROP DEFAULT,
+      ALTER COLUMN jam_keluar DROP DEFAULT
     `);
 
     await dbPool.query(`
@@ -2322,20 +2274,32 @@ const server = createServer(async (req, res) => {
     /* /api/settings routes removed */
 
     if (req.method === "GET" && url.pathname === "/api/monitoring/pkl-students") {
-      if (!requireAuthenticated(req, res)) return;
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
       if (!dbPool) { send(req, res, 503, { ok: false, error: dbStatus.message }); return; }
       try {
-        const payload = await readMainPayload();
-        let studentsArray = payload?.students || [];
-        try {
-          const dbStudents = await dbPool.query('SELECT payload FROM mst_students');
-          if (dbStudents.rows.length > 0) studentsArray = dbStudents.rows.map(r => r.payload);
-        } catch(e) {}
-        const activeNisList = Array.isArray(studentsArray) ? studentsArray.map(s => String(s.nis)) : [];
+        const isStudentSession = String(session.role || '').toLowerCase() === 'siswa';
+        const sessionNis = String(session.username || session.id || '').trim();
+        if (isStudentSession && !sessionNis) {
+          return send(req, res, 400, { ok: false, error: "NIS tidak tersedia pada sesi siswa." });
+        }
 
+        const queryParams = isStudentSession ? [sessionNis] : [];
+        const studentScope = isStudentSession ? 'WHERE p.nis = $1' : '';
         const { rows } = await dbPool.query(`
           SELECT 
-            p.nis, p.location_id, p.teacher_code, p.status, p.location_update_count,
+            p.nis, p.location_id, p.teacher_code, p.status as raw_status,
+            CASE
+              WHEN LOWER(COALESCE(p.status, '')) IN ('aktif', 'active')
+                AND (p.start_date IS NULL OR p.start_date <= CURRENT_DATE)
+                AND (p.end_date IS NULL OR p.end_date >= CURRENT_DATE) THEN 'aktif'
+              WHEN LOWER(COALESCE(p.status, '')) IN ('aktif', 'active')
+                AND p.end_date < CURRENT_DATE THEN 'selesai'
+              WHEN LOWER(COALESCE(p.status, '')) IN ('aktif', 'active')
+                AND p.start_date > CURRENT_DATE THEN 'belum_mulai'
+              ELSE p.status
+            END as status,
+            p.location_update_count,
             TO_CHAR(p.start_date, 'YYYY-MM-DD') as start_date,
             TO_CHAR(p.end_date, 'YYYY-MM-DD') as end_date,
             COALESCE(s.payload->>'name', s.payload->>'nama', '') as name,
@@ -2345,16 +2309,37 @@ const server = createServer(async (req, res) => {
             COALESCE(s.payload->>'ttl', '') as ttl,
             COALESCE(s.payload->>'nisn', '') as nisn,
             loc.nama_perusahaan as company_name,
+            loc.alamat as company_address,
+            loc.bidang as company_field,
+            loc.telepon as company_phone,
+            loc.lat, loc.lng,
+            COALESCE(t.payload->>'name', t.payload->>'nama', '') as teacher_name,
             COUNT(l.id) FILTER (WHERE l.status = 'approved') as total_hadir,
             0 as total_izin,
             0 as total_absen
           FROM pkl_students p
           LEFT JOIN mst_students s ON (p.nis = s.id OR p.nis = s.payload->>'nis')
           LEFT JOIN pkl_locations loc ON p.location_id = loc.id
+          LEFT JOIN mst_teachers t ON (p.teacher_code = t.id OR p.teacher_code = t.payload->>'code')
           LEFT JOIN pkl_logbooks l ON p.nis = l.student_nis
-          GROUP BY p.nis, p.location_id, p.teacher_code, p.status, p.location_update_count, p.start_date, p.end_date, s.payload, loc.nama_perusahaan
+          ${studentScope}
+          GROUP BY p.nis, p.location_id, p.teacher_code, p.status, p.location_update_count, p.start_date, p.end_date, s.payload, loc.nama_perusahaan, loc.alamat, loc.bidang, loc.telepon, loc.lat, loc.lng, t.payload
           ORDER BY class_name ASC, p.nis ASC
-        `);
+        `, queryParams);
+
+        const settingsResult = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'pkl_settings' LIMIT 1").catch(() => ({ rows: [] }));
+        const pklSettings = settingsResult.rows?.[0]?.data
+          ? (typeof settingsResult.rows[0].data === 'string' ? JSON.parse(settingsResult.rows[0].data) : settingsResult.rows[0].data)
+          : {};
+        const todayJkt = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        for (const row of rows) {
+          if (!['aktif', 'active'].includes(String(row.raw_status || '').toLowerCase())) continue;
+          const effectiveStart = row.start_date || pklSettings.startDate || null;
+          const effectiveEnd = row.end_date || pklSettings.endDate || null;
+          if (effectiveStart && todayJkt < effectiveStart) row.status = 'belum_mulai';
+          else if (effectiveEnd && todayJkt > effectiveEnd) row.status = 'selesai';
+          else row.status = 'aktif';
+        }
         
         send(req, res, 200, { ok: true, data: rows });
       } catch (err) {
@@ -2595,7 +2580,11 @@ const server = createServer(async (req, res) => {
       if (!session) return;
       if (!dbPool) { send(req, res, 503, { ok: false, error: dbStatus.message }); return; }
       try {
-        const nis = url.searchParams.get("nis") || session.id || session.username;
+        const sessionNis = String(session.id || session.username || '').trim();
+        const requestedNis = url.searchParams.get("nis");
+        const nis = String(session.role || '').toLowerCase() === 'siswa'
+          ? sessionNis
+          : (requestedNis || sessionNis);
         const month = parseInt(url.searchParams.get("month") || new Date().getMonth() + 1);
         const year = parseInt(url.searchParams.get("year") || new Date().getFullYear());
 
@@ -2603,9 +2592,28 @@ const server = createServer(async (req, res) => {
 
         const daysInMonth = new Date(year, month, 0).getDate();
 
+        const { rows: placementRows } = await dbPool.query(
+          `SELECT status, start_date, end_date
+           FROM pkl_students
+           WHERE nis = $1
+           LIMIT 1`,
+          [String(nis)]
+        ).catch(() => ({ rows: [] }));
+        const placement = placementRows[0] || null;
+        const placementStatus = String(placement?.status || '').toLowerCase();
+        const hasActivePklPlacement = ['aktif', 'active'].includes(placementStatus);
+        const pklSettingsResult = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'pkl_settings' LIMIT 1").catch(() => ({ rows: [] }));
+        const attendancePklSettings = pklSettingsResult.rows?.[0]?.data
+          ? (typeof pklSettingsResult.rows[0].data === 'string' ? JSON.parse(pklSettingsResult.rows[0].data) : pklSettingsResult.rows[0].data)
+          : {};
+        const isPklDate = dateStr => hasActivePklPlacement
+          && (!(placement.start_date || attendancePklSettings.startDate) || dateStr >= new Date(placement.start_date || attendancePklSettings.startDate).toISOString().slice(0, 10))
+          && (!(placement.end_date || attendancePklSettings.endDate) || dateStr <= new Date(placement.end_date || attendancePklSettings.endDate).toISOString().slice(0, 10));
+
         // Ambil data absensi dari kedisiplinan_absensi (izin/sakit/alpa)
         const { rows: manualRows } = await dbPool.query(
-          `SELECT TO_CHAR(tanggal, 'YYYY-MM-DD') as tanggal, status, keterangan
+          `SELECT TO_CHAR(tanggal, 'YYYY-MM-DD') as tanggal, status, keterangan,
+                  TO_CHAR(created_at, 'HH24:MI') as recorded_time
            FROM kedisiplinan_absensi
            WHERE siswa_nis = $1 AND EXTRACT(MONTH FROM tanggal) = $2 AND EXTRACT(YEAR FROM tanggal) = $3
              AND approval_status = 'approved'`,
@@ -2627,7 +2635,7 @@ const server = createServer(async (req, res) => {
                   END), 'HH24:MI') as time_out
            FROM hikvision_logs hl
            JOIN hikvision_devices hd ON hl.device_id = hd.id
-           WHERE hl.employee_id = $1
+           WHERE (hl.employee_id = $1 OR ($1 ~ '^\\d{9}$' AND hl.employee_id = SUBSTRING($1 FROM 2)))
              AND EXTRACT(MONTH FROM timestamp) = $2
              AND EXTRACT(YEAR FROM timestamp) = $3
              AND hd.device_type = 'siswa'
@@ -2686,7 +2694,10 @@ const server = createServer(async (req, res) => {
         } catch {}
 
         const manualMap = {};
-        for (const r of manualRows) manualMap[r.tanggal] = r;
+        for (const r of manualRows) {
+          if (!manualMap[r.tanggal]) manualMap[r.tanggal] = [];
+          manualMap[r.tanggal].push(r);
+        }
         const hikMap = {};
         for (const r of hikRows) hikMap[r.tanggal] = r;
         const logbookMap = {};
@@ -2786,36 +2797,53 @@ const server = createServer(async (req, res) => {
             continue;
           }
 
-          const manual = manualMap[dateStr];
+          const manualEntries = manualMap[dateStr] || [];
+          const manualExcuse = manualEntries.find(entry => /IZIN|SAKIT|ALPA/i.test(String(entry.status || '')));
+          const selfCheckins = manualEntries.filter(entry => /Absen\s+(masuk|pulang)/i.test(String(entry.keterangan || '')));
+          const selfCheckinIn = selfCheckins.find(entry => /Absen\s+masuk/i.test(String(entry.keterangan || '')));
+          const selfCheckinOut = selfCheckins.find(entry => /Absen\s+pulang/i.test(String(entry.keterangan || '')));
           const hik = hikMap[dateStr];
           const logbook = logbookMap[dateStr];
+          const usePklAttendance = isPklDate(dateStr);
 
-          if (manual) {
-            const st = String(manual.status || '').toUpperCase();
+          if (manualExcuse) {
+            const st = String(manualExcuse.status || '').toUpperCase();
             if (st.includes('IZIN') || st.includes('SAKIT')) {
-              records[dateStr] = { status: 'Izin/Sakit', isIzin: true };
+              records[dateStr] = { status: 'Izin/Sakit', isIzin: true, source: 'Keterangan Sekolah' };
               izinSakit++;
             } else if (st.includes('ALPA')) {
-              records[dateStr] = { status: 'Alpa', isAlpa: true };
+              records[dateStr] = { status: 'Alpa', isAlpa: true, source: 'Keterangan Sekolah' };
               alpa++;
             }
-          } else if (hik) {
+          } else if (usePklAttendance && (selfCheckinIn || selfCheckinOut)) {
+            const timeIn = selfCheckinIn?.recorded_time || null;
+            const timeOut = selfCheckinOut?.recorded_time || null;
+            const isLate = Boolean(timeIn && timeIn > masukLate);
+            records[dateStr] = {
+              status: isLate ? 'Terlambat' : 'Tepat Waktu',
+              ...(isLate ? { isLate: true } : { isHadir: true }),
+              timeIn,
+              timeOut,
+              source: 'Presensi PKL'
+            };
+            if (isLate) terlambat++; else hadir++;
+          } else if (!usePklAttendance && hik) {
             const timeIn = hik.time_in || '';
             const isLate = timeIn > masukLate;
             if (isLate) {
-              records[dateStr] = { status: 'Terlambat', isLate: true, timeIn, timeOut: hik.time_out || null };
+              records[dateStr] = { status: 'Terlambat', isLate: true, timeIn, timeOut: hik.time_out || null, source: 'Fingerprint Sekolah' };
               terlambat++;
             } else {
-              records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn, timeOut: hik.time_out || null };
+              records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn, timeOut: hik.time_out || null, source: 'Fingerprint Sekolah' };
               hadir++;
             }
-          } else if (logbook) {
+          } else if (usePklAttendance && logbook) {
             const st = String(logbook.status || 'HADIR').toUpperCase();
             if (st.includes('SAKIT') || st.includes('IZIN')) {
-              records[dateStr] = { status: 'Izin/Sakit', isIzin: true, timeIn: logbook.jam_masuk };
+              records[dateStr] = { status: 'Izin/Sakit', isIzin: true, timeIn: logbook.jam_masuk, timeOut: logbook.jam_keluar || null, source: 'Jurnal PKL' };
               izinSakit++;
             } else {
-              records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn: logbook.jam_masuk, timeOut: logbook.jam_keluar };
+              records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn: logbook.jam_masuk, timeOut: logbook.jam_keluar, source: 'Jurnal PKL' };
               hadir++;
             }
           }
@@ -2823,7 +2851,11 @@ const server = createServer(async (req, res) => {
 
         send(req, res, 200, {
           ok: true,
-          data: { records, summary: { hadir, terlambat, izinSakit, alpa } },
+          data: {
+            records,
+            summary: { hadir, terlambat, izinSakit, alpa },
+            attendanceMode: isPklDate(new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)) ? 'pkl' : 'school'
+          },
           daysInMonth
         });
       } catch (err) {
@@ -2844,19 +2876,61 @@ const server = createServer(async (req, res) => {
         const nis = session.id || session.username;
         const type = body.type === 'pulang' ? 'pulang' : 'masuk';
         const method = body.method || 'GPS';
-        const lat = body.lat || null;
-        const lng = body.lng || null;
+        const lat = Number(body.lat);
+        const lng = Number(body.lng);
         const nowJkt = new Date(Date.now() + 7 * 60 * 60 * 1000);
         const todayStr = nowJkt.toISOString().slice(0, 10);
         const timeStr = nowJkt.toISOString().slice(11, 16);
 
         // Validasi: pastikan siswa terdaftar PKL
         const { rows: pklRows } = await dbPool.query(
-          "SELECT nis, status FROM pkl_students WHERE nis = $1 AND status = 'aktif'",
+          `SELECT ps.nis, ps.status, ps.start_date, ps.end_date, loc.lat AS company_lat, loc.lng AS company_lng
+           FROM pkl_students ps
+           LEFT JOIN pkl_locations loc ON loc.id = ps.location_id
+           WHERE ps.nis = $1 AND ps.status = 'aktif' AND loc.verified = true`,
           [String(nis)]
         );
         if (pklRows.length === 0) {
           return send(req, res, 400, { ok: false, error: "Anda belum terdaftar sebagai peserta PKL aktif." });
+        }
+
+        let pklSettings = { radiusMeters: 150, metode: { gps: true } };
+        try {
+          const settingsRes = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'pkl_settings' LIMIT 1");
+          if (settingsRes.rowCount > 0) {
+            const saved = typeof settingsRes.rows[0].data === 'string'
+              ? JSON.parse(settingsRes.rows[0].data)
+              : settingsRes.rows[0].data;
+            pklSettings = { ...pklSettings, ...(saved || {}) };
+          }
+        } catch {}
+
+        const effectiveStartDate = pklRows[0].start_date || pklSettings.startDate || null;
+        const effectiveEndDate = pklRows[0].end_date || pklSettings.endDate || null;
+        if ((effectiveStartDate && todayStr < new Date(effectiveStartDate).toISOString().slice(0, 10))
+          || (effectiveEndDate && todayStr > new Date(effectiveEndDate).toISOString().slice(0, 10))) {
+          return send(req, res, 400, { ok: false, error: "Periode PKL Anda tidak sedang aktif. Gunakan fingerprint sekolah untuk presensi." });
+        }
+
+        if (pklSettings.metode?.gps !== false) {
+          const companyLat = Number(pklRows[0].company_lat);
+          const companyLng = Number(pklRows[0].company_lng);
+          if (![lat, lng, companyLat, companyLng].every(Number.isFinite)) {
+            return send(req, res, 400, { ok: false, error: "Koordinat GPS siswa atau perusahaan belum valid." });
+          }
+          const toRad = value => (value * Math.PI) / 180;
+          const deltaLat = toRad(companyLat - lat);
+          const deltaLng = toRad(companyLng - lng);
+          const haversine = Math.sin(deltaLat / 2) ** 2
+            + Math.cos(toRad(lat)) * Math.cos(toRad(companyLat)) * Math.sin(deltaLng / 2) ** 2;
+          const distance = Math.round(6371e3 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine)));
+          const allowedRadius = Math.max(10, Number(pklSettings.radiusMeters) || 150);
+          if (distance > allowedRadius) {
+            return send(req, res, 400, {
+              ok: false,
+              error: `Posisi Anda ${distance} meter dari tempat PKL, melewati radius ${allowedRadius} meter.`
+            });
+          }
         }
 
         // Cek duplikat absensi hari ini (mencegah double checkin)
@@ -2883,22 +2957,14 @@ const server = createServer(async (req, res) => {
 
         if (type === 'masuk' && timeStr > masukLate) status = 'Terlambat';
 
-        const keterangan = `Absen ${type} via ${method} pukul ${timeStr}${lat ? ` | GPS: ${lat},${lng}` : ''}`;
+        const hasSelfie = typeof body.selfiePhoto === 'string' && body.selfiePhoto.length > 50;
+        const keterangan = `Absen ${type} via ${method} pukul ${timeStr}${Number.isFinite(lat) ? ` | GPS: ${lat},${lng}` : ''}${hasSelfie ? ' | Selfie: tersedia' : ''}`;
 
         await dbPool.query(
           `INSERT INTO kedisiplinan_absensi (siswa_nis, tanggal, status, keterangan, pelapor_id, pelapor_nama, approval_status)
            VALUES ($1, $2, $3, $4, $5, $6, 'approved')`,
           [String(nis), todayStr, status, keterangan, String(nis), 'Siswa (Self-checkin)']
         );
-
-        // Log selfie jika ada (hanya referensi)
-        if (body.selfiePhoto && body.selfiePhoto.length > 50) {
-          // Simpan referensi saja (bukan gambar penuh) untuk efisiensi
-          await dbPool.query(
-            "UPDATE kedisiplinan_absensi SET keterangan = keterangan || ' | Selfie: ✓' WHERE siswa_nis = $1 AND tanggal = $2 ORDER BY created_at DESC LIMIT 1",
-            [String(nis), todayStr]
-          );
-        }
 
         await logAudit(dbPool, session, req, "CHECKIN_ABSENSI", "kedisiplinan_absensi",
           `Siswa ${nis} absen ${type} via ${method} pada ${todayStr} ${timeStr} | Status: ${status}`);
@@ -2917,6 +2983,9 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/dashboard/logs") {
       const session = requireAuthenticated(req, res);
       if (!session) return;
+      if (String(session.role || '').toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Log operasional sekolah tidak tersedia untuk akun siswa." });
+      }
       try {
         const todayJktDate = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
         global._dashLogsCache = global._dashLogsCache || { time: 0, data: null, date: null };
@@ -3709,7 +3778,20 @@ const server = createServer(async (req, res) => {
         try {
           if (dbPool) {
             const [pklSRes, pklLRes, pklJRes, maRes] = await Promise.all([
-              dbPool.query("SELECT COUNT(*) as cnt FROM pkl_students WHERE status = 'aktif'").catch(() => dbPool.query("SELECT COUNT(*) as cnt FROM pkl_students")),
+              dbPool.query(`
+                WITH cfg AS (
+                  SELECT
+                    NULLIF((data::jsonb)->>'startDate', '')::date AS start_date,
+                    NULLIF((data::jsonb)->>'endDate', '')::date AS end_date
+                  FROM app_data WHERE store_key = 'pkl_settings' LIMIT 1
+                )
+                SELECT COUNT(*) as cnt
+                FROM pkl_students ps
+                LEFT JOIN cfg ON true
+                WHERE ps.status = 'aktif'
+                  AND (COALESCE(ps.start_date, cfg.start_date) IS NULL OR COALESCE(ps.start_date, cfg.start_date) <= CURRENT_DATE)
+                  AND (COALESCE(ps.end_date, cfg.end_date) IS NULL OR COALESCE(ps.end_date, cfg.end_date) >= CURRENT_DATE)
+              `).catch(() => dbPool.query("SELECT COUNT(*) as cnt FROM pkl_students")),
               dbPool.query("SELECT COUNT(*) as cnt FROM pkl_locations WHERE status = 'aktif' OR verified = true").catch(() => dbPool.query("SELECT COUNT(*) as cnt FROM pkl_locations")),
               dbPool.query("SELECT COUNT(*) as cnt FROM pkl_logbooks WHERE status = 'pending'").catch(() => ({ rows: [{ cnt: 0 }] })),
               dbPool.query("SELECT COUNT(*) as cnt FROM modul_ajar_guru").catch(() => ({ rows: [{ cnt: 0 }] }))
@@ -3770,51 +3852,11 @@ const server = createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/attendances/student") {
       const session = requireAuthenticated(req, res);
-      if (!session || session.role !== "siswa") return send(req, res, 403, { ok: false, error: "Hanya siswa" });
-      try {
-        // Determine today's date string in Jakarta time YYYY-MM-DD
-        const todayStr = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-        const d = new Date(todayStr);
-        const day = d.getDay();
-        
-        // 1. Block weekends (Saturday = 6, Sunday = 0)
-        if (day === 0 || day === 6) {
-          return send(req, res, 400, { ok: false, error: "Absensi siswa hanya aktif pada hari sekolah (Senin - Jumat)." });
-        }
-
-        // 2. Block academic calendar holidays
-        const mainRes = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store'");
-        if (mainRes.rowCount > 0) {
-          const mainData = JSON.parse(mainRes.rows[0].data);
-          const academicCalendar = mainData.academicCalendar || [];
-          const calendarCategories = mainData.calendarCategories || [];
-          
-          const isHoliday = academicCalendar.some(evt => {
-            const start = evt.dateStart;
-            const end = evt.dateEnd || evt.dateStart;
-            if (todayStr >= start && todayStr <= end) {
-              const cat = calendarCategories.find(c => c.id === evt.categoryId);
-              const catName = cat ? String(cat.name).toLowerCase() : "";
-              const title = String(evt.title).toLowerCase();
-              return catName.includes("libur") || title.includes("libur");
-            }
-            return false;
-          });
-          if (isHoliday) {
-            return send(req, res, 400, { ok: false, error: "Absensi tidak aktif karena hari ini adalah hari libur sekolah sesuai Kalender Akademik." });
-          }
-        }
-
-        const body = await readJsonBody(req);
-        const nis = session.id || session.username;
-        await dbPool.query(`
-          INSERT INTO attendances (student_nis, latitude, longitude, status)
-          VALUES ($1, $2, $3, $4)
-        `, [nis, body.lat, body.lng, body.status || 'hadir']);
-        return send(req, res, 200, { ok: true });
-      } catch (err) {
-        return sendDatabaseError(req, res, err);
-      }
+      if (!session) return;
+      return send(req, res, 410, {
+        ok: false,
+        error: "Endpoint lama dinonaktifkan. Gunakan presensi fingerprint sekolah atau presensi PKL terverifikasi."
+      });
     }
 
     if (req.method === "GET" && url.pathname === "/api/attendances/student") {
@@ -3832,9 +3874,12 @@ const server = createServer(async (req, res) => {
 
     // GET /api/attendances — Admin: get all attendance records (with optional date/nis filters)
     if (req.method === "GET" && url.pathname === "/api/attendances") {
-      if (!requireAuthenticated(req, res)) return;
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
       try {
-        const nisFilter = url.searchParams.get("nis");
+        const nisFilter = String(session.role || '').toLowerCase() === 'siswa'
+          ? String(session.id || session.username || '').trim()
+          : url.searchParams.get("nis");
         const dateFilter = url.searchParams.get("date");
         let q = "SELECT * FROM attendances";
         const params = [];
@@ -4877,9 +4922,16 @@ const server = createServer(async (req, res) => {
           
           if (body.action === "create") {
             const { nis, nama, kelas, alasan, status, request_type, proposed_data } = body;
-            const targetNis = String(nis || session?.username || session?.nis || '').trim();
-            const targetNama = String(nama || session?.name || session?.nama || 'Siswa').trim();
-            const targetKelas = String(kelas || session?.class_name || session?.kelas || '-').trim();
+            const sessionStudentNis = String(session?.username || session?.nis || session?.id || '').trim();
+            const targetNis = isStudent
+              ? sessionStudentNis
+              : String(nis || sessionStudentNis).trim();
+            const targetNama = isStudent
+              ? String(session?.name || session?.nama || nama || 'Siswa').trim()
+              : String(nama || session?.name || session?.nama || 'Siswa').trim();
+            const targetKelas = isStudent
+              ? String(session?.class_name || session?.kelas || kelas || '-').trim()
+              : String(kelas || session?.class_name || session?.kelas || '-').trim();
             const targetAlasan = String(alasan || 'Pembaruan data kartu').trim();
             const reqType = String(request_type || (proposed_data?.photo || proposed_data?.ttl ? 'update_foto_ttl' : 'cetak_ulang')).trim();
             const safeProposedData = proposed_data && typeof proposed_data === 'object' ? proposed_data : {};

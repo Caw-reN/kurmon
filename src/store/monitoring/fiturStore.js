@@ -14,14 +14,6 @@ import useAbsensiStore from './absensiStore.js';
 
 export const FITUR_CONFIG = [
   {
-    key: 'show_dashboard_logs_siswa',
-    label: 'Tampilkan Log Aktivitas (Siswa)',
-    description: 'Siswa dapat melihat log terbaru (terlambat, guru absen, prestasi) di Dashboard mereka.',
-    affectedRoles: ['siswa'],
-    icon: 'LayoutDashboard',
-    critical: false,
-  },
-  {
     key: 'absensi',
     label: 'Absensi Harian',
     description: 'Siswa dapat melakukan check-in dan check-out setiap hari kerja.',
@@ -43,6 +35,22 @@ export const FITUR_CONFIG = [
     description: 'Siswa dapat mengatur dan memperbarui lokasi tempat PKL mereka.',
     affectedRoles: ['siswa'],
     icon: 'MapPin',
+    critical: false,
+  },
+  {
+    key: 'administrasi_pkl',
+    label: 'Administrasi PKL Siswa',
+    description: 'Siswa dapat mengajukan surat pengantar dan mutasi tempat PKL.',
+    affectedRoles: ['siswa'],
+    icon: 'FolderOpen',
+    critical: false,
+  },
+  {
+    key: 'kartu_pelajar',
+    label: 'Kartu Pelajar Digital',
+    description: 'Siswa dapat melihat dan mengajukan pembaruan kartu pelajar digital.',
+    affectedRoles: ['siswa'],
+    icon: 'CreditCard',
     critical: false,
   },
   {
@@ -76,8 +84,7 @@ const useFiturStore = create(
     (set, get) => ({
       // Semua fitur aktif by default
       fitur: FITUR_CONFIG.reduce((acc, f) => {
-        // Set show_dashboard_logs_siswa default to false, others to true
-        acc[f.key] = f.key === 'show_dashboard_logs_siswa' ? false : true;
+        acc[f.key] = true;
         return acc;
       }, {}),
 
@@ -112,7 +119,7 @@ const useFiturStore = create(
       resetFitur: async () => {
         set({
           fitur: FITUR_CONFIG.reduce((acc, f) => {
-            acc[f.key] = f.key === 'show_dashboard_logs_siswa' ? false : true;
+            acc[f.key] = true;
             return acc;
           }, {}),
         });

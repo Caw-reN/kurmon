@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useNavigate, NavLink, Outlet, useLocation, Navigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -16,10 +16,11 @@ import {
 const navItems = [
   { to: '/student',               label: 'Beranda',          Icon: Home,        end: true, fiturKey: null },
   { to: '/student/absensi',       label: 'Absensi',          Icon: Fingerprint, fiturKey: 'absensi' },
+  { to: '/student/riwayat',       label: 'Riwayat Absensi',  Icon: PieChart,    fiturKey: 'absensi' },
   { to: '/student/logbook',       label: 'Jurnal',           Icon: BookCheck,   fiturKey: 'jurnal' },
   { to: '/student/lokasi',        label: 'Lokasi PKL',       Icon: MapPin,      fiturKey: 'lokasi_pkl' },
-  { to: '/student/administrasi',  label: 'Administrasi PKL', Icon: FolderOpen,  fiturKey: null },
-  { to: '/student/kartu-pelajar', label: 'Kartu Pelajar',    Icon: CreditCard,  fiturKey: null },
+  { to: '/student/administrasi',  label: 'Administrasi PKL', Icon: FolderOpen,  fiturKey: 'administrasi_pkl' },
+  { to: '/student/kartu-pelajar', label: 'Kartu Pelajar',    Icon: CreditCard,  fiturKey: 'kartu_pelajar' },
   { to: '/student/profil',        label: 'Profil Siswa',     Icon: User,        fiturKey: 'profil_siswa' },
 ];
 
@@ -27,7 +28,7 @@ const mobileNavItems = [
   { to: '/student',               label: 'Beranda',    Icon: Home,        end: true, fiturKey: null },
   { to: '/student/absensi',       label: 'Absensi',    Icon: Fingerprint, fiturKey: 'absensi' },
   { to: '/student/logbook',       label: 'Jurnal',     Icon: BookCheck,   fiturKey: 'jurnal' },
-  { to: '/student/kartu-pelajar', label: 'Kartu',      Icon: CreditCard,  fiturKey: null },
+  { to: '/student/kartu-pelajar', label: 'Kartu',      Icon: CreditCard,  fiturKey: 'kartu_pelajar' },
   { to: '/student/profil',        label: 'Profil',     Icon: User,        fiturKey: 'profil_siswa' },
 ];
 
@@ -59,6 +60,10 @@ const StudentLayout = () => {
 
   const filteredNavItems = navItems.filter(item => isNavVisible(item.fiturKey));
   const filteredMobileNavItems = mobileNavItems.filter(item => isNavVisible(item.fiturKey));
+  const activeRouteFeature = navItems
+    .filter(item => item.fiturKey && location.pathname.startsWith(item.to))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.fiturKey;
+  const isCurrentRouteAllowed = !activeRouteFeature || isNavVisible(activeRouteFeature);
 
   const appSettings = useAppStore((state) => state.appSettings) || {};
   const schoolLogo = appSettings.kopSuratLogo || appSettings.logoUrl;
@@ -277,7 +282,7 @@ const StudentLayout = () => {
         {/* Page Content Viewport with Comfortable Mobile Top & Side Margins */}
         <main className="flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
           <div className={`w-full min-h-full px-5 sm:px-6 md:px-8 lg:px-10 pt-5 sm:pt-6 md:pt-8 ${tabbarMode === 'floating' ? 'pb-40 sm:pb-36' : 'pb-32 sm:pb-28'} md:pb-10`}>
-            <Outlet />
+            {isCurrentRouteAllowed ? <Outlet /> : <Navigate to="/student" replace />}
           </div>
         </main>
 

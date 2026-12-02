@@ -74,31 +74,41 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
 
   const handleApprove = async (id, e) => {
     if (e) e.stopPropagation();
+    const previous = localJurnal;
     setLocalJurnal(prev => prev.map(j => j.id === id ? { ...j, status: 'approved' } : j));
     const token = getToken();
     try {
-      await fetch(`/api/pkl/logbooks/${id}/approve`, {
+      const response = await fetch(`/api/pkl/logbooks/${id}/approve`, {
         method: 'PUT',
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Jurnal gagal disetujui.');
       showToast('Jurnal siswa berhasil disetujui!');
     } catch (e) {
       console.error(e);
+      setLocalJurnal(previous);
+      showToast(e.message || 'Jurnal gagal disetujui.', 'error');
     }
   };
 
   const handleReject = async (id, e) => {
     if (e) e.stopPropagation();
+    const previous = localJurnal;
     setLocalJurnal(prev => prev.map(j => j.id === id ? { ...j, status: 'revision' } : j));
     const token = getToken();
     try {
-      await fetch(`/api/pkl/logbooks/${id}/revision`, {
+      const response = await fetch(`/api/pkl/logbooks/${id}/revision`, {
         method: 'PUT',
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Status jurnal gagal diperbarui.');
       showToast('Status jurnal diubah menjadi Perlu Revisi.');
     } catch (e) {
       console.error(e);
+      setLocalJurnal(previous);
+      showToast(e.message || 'Status jurnal gagal diperbarui.', 'error');
     }
   };
 

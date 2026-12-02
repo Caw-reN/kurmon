@@ -299,7 +299,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
   const topMajor = majorStats[0] || { short: '-', presentPct: 0 };
 
   return (
-    <div className="bg-[var(--ui-card-bg,white)] rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between overflow-hidden">
+    <div className="bg-indigo-50/40 rounded-[var(--ui-radius-card)] border border-indigo-200/60 shadow-xs hover:shadow-sm transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between overflow-hidden">
       
       {/* ── Header Card ── */}
       <div>

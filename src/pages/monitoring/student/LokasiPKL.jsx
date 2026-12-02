@@ -24,7 +24,7 @@ L.Icon.Default.mergeOptions({
 
 // Haversine formula calculation for distance in meters
 const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
-  if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+  if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return null;
   const R = 6371e3;
   const φ1 = (lat1 * Math.PI) / 180;
   const φ2 = (lat2 * Math.PI) / 180;
@@ -87,10 +87,10 @@ const LokasiPKL = () => {
           setPklRecord(me);
 
           if (me.location_id || (me.lat && me.lng) || me.nama_perusahaan || me.company_name) {
-            const latVal = parseFloat(me.lat || me.location_lat || -6.9175);
-            const lngVal = parseFloat(me.lng || me.location_lng || 107.6191);
+            const latVal = parseFloat(me.lat || me.location_lat);
+            const lngVal = parseFloat(me.lng || me.location_lng);
             const namaVal = me.company_name || me.nama_perusahaan || me.location_name || 'Belum Diplot Perusahaan';
-            const alamatVal = me.address || me.alamat_perusahaan || 'Alamat Perusahaan Belum Diisi';
+            const alamatVal = me.company_address || me.address || me.alamat_perusahaan || 'Alamat perusahaan belum diisi';
 
             setLokasiAktif({
               namaLokasi: namaVal,
@@ -104,8 +104,8 @@ const LokasiPKL = () => {
           } else {
             setLokasiAktif({
               namaLokasi: 'Belum Diplot Perusahaan',
-              lat: -6.9175,
-              lng: 107.6191,
+              lat: null,
+              lng: null,
               pembimbing: me.teacher_name || 'Pembimbing Sekolah',
               alamat: 'Lokasi PKL belum ditentukan oleh pihak sekolah',
               radius: 100,
@@ -115,8 +115,8 @@ const LokasiPKL = () => {
         } else {
           setLokasiAktif({
             namaLokasi: 'Belum Diplot Perusahaan',
-            lat: -6.9175,
-            lng: 107.6191,
+            lat: null,
+            lng: null,
             pembimbing: 'Pembimbing Sekolah',
             alamat: 'Lokasi PKL belum ditentukan oleh pihak sekolah',
             radius: 100,
@@ -127,8 +127,8 @@ const LokasiPKL = () => {
     } catch {
       setLokasiAktif({
         namaLokasi: 'Belum Diplot Perusahaan',
-        lat: -6.9175,
-        lng: 107.6191,
+        lat: null,
+        lng: null,
         pembimbing: 'Pembimbing Sekolah',
         alamat: 'Lokasi PKL belum ditentukan oleh pihak sekolah',
         radius: 100,
@@ -188,55 +188,47 @@ const LokasiPKL = () => {
     setSubmitting(true);
     try {
       const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
-      const res = await fetch('/api/monitoring/pkl-students/lokasi', {
+      const res = await fetch('/api/pkl/student/location', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          location_name: formNamaLokasi,
-          address: formAlamat,
+          namaLokasi: formNamaLokasi,
+          alamat: formAlamat,
           lat: parseFloat(formLat),
           lng: parseFloat(formLng)
         })
       });
       const data = await res.json();
       if (data.ok) {
-        showToast('Permohonan pembaruan lokasi berhasil disimpan!');
+        showToast('Lokasi berhasil disimpan dan menunggu verifikasi admin Hubin.');
         setShowUpdateModal(false);
         fetchLokasi();
       } else {
-        setLokasiAktif(prev => ({
-          ...prev,
-          namaLokasi: formNamaLokasi || prev.namaLokasi,
-          alamat: formAlamat || prev.alamat,
-          lat: parseFloat(formLat) || prev.lat,
-          lng: parseFloat(formLng) || prev.lng
-        }));
-        showToast('Permohonan pembaruan lokasi berhasil dikirim!');
-        setShowUpdateModal(false);
+        showToast(data.error || 'Lokasi gagal disimpan.', 'error');
       }
     } catch {
-      setLokasiAktif(prev => ({
-        ...prev,
-        namaLokasi: formNamaLokasi || prev.namaLokasi,
-        alamat: formAlamat || prev.alamat,
-        lat: parseFloat(formLat) || prev.lat,
-        lng: parseFloat(formLng) || prev.lng
-      }));
-      showToast('Permohonan pembaruan lokasi berhasil dikirim!');
-      setShowUpdateModal(false);
+      showToast('Tidak dapat terhubung ke server. Lokasi belum tersimpan.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const liveDistanceMeters = (lokasiAktif && userLiveCoords) 
+  const hasValidLocationCoordinates = Number.isFinite(lokasiAktif?.lat) && Number.isFinite(lokasiAktif?.lng);
+  const liveDistanceMeters = (hasValidLocationCoordinates && userLiveCoords)
     ? calculateDistanceMeters(userLiveCoords.lat, userLiveCoords.lng, lokasiAktif.lat, lokasiAktif.lng)
     : null;
 
   const isWithinRadius = liveDistanceMeters !== null ? liveDistanceMeters <= (lokasiAktif?.radius || 100) : null;
+  const placementStatus = String(pklRecord?.status || '').toLowerCase();
+  const isPlacementActive = ['aktif', 'active'].includes(placementStatus);
+  const placementLabel = isPlacementActive
+    ? 'Aktif dan terverifikasi'
+    : placementStatus === 'menunggu_verifikasi'
+      ? 'Menunggu verifikasi Hubin'
+      : lokasiAktif?.isPlotted ? 'Belum aktif' : 'Belum ada penempatan';
 
   return (
     <div className="space-y-6 w-full pb-20 font-sans text-slate-800">
@@ -268,7 +260,8 @@ const LokasiPKL = () => {
           {/* Top Row: Status Pill & Action Button */}
           <div className="flex items-center justify-between gap-2">
             <span className="bg-white/20 border border-white/30 backdrop-blur-md rounded-full px-3.5 py-1 text-xs font-bold text-white inline-flex items-center gap-1.5">
-              <CheckCircle2 size={14} /> Status: {lokasiAktif?.isPlotted ? 'Telah Diplot' : 'Belum Diplot'}
+              {isPlacementActive ? <CheckCircle2 size={14} /> : <Clock size={14} />}
+              Status: {placementLabel}
             </span>
 
             <button
@@ -338,7 +331,7 @@ const LokasiPKL = () => {
 
                 <button
                   type="button"
-                  disabled={checkingDistance}
+                  disabled={checkingDistance || !hasValidLocationCoordinates || !isPlacementActive}
                   onClick={handleCheckLiveDistance}
                   className="px-3.5 py-1.5 rounded-[var(--ui-radius-control,16px)] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
                 >
@@ -371,7 +364,11 @@ const LokasiPKL = () => {
                 </div>
               ) : (
                 <div className="p-4 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-100 text-center text-slate-500 text-xs font-semibold">
-                  Klik tombol "Cek Posisi Saya" untuk mengukur jarak GPS langsung dari lokasi Anda ke perusahaan.
+                  {!isPlacementActive
+                    ? 'Pengukuran jarak tersedia setelah lokasi diverifikasi dan penempatan PKL aktif.'
+                    : !hasValidLocationCoordinates
+                      ? 'Koordinat perusahaan belum tersedia. Hubungi pembimbing atau Hubin.'
+                      : 'Klik tombol "Cek Posisi Saya" untuk mengukur jarak GPS langsung dari lokasi Anda ke perusahaan.'}
                 </div>
               )}
             </div>
@@ -402,7 +399,7 @@ const LokasiPKL = () => {
 
             {/* Map Canvas */}
             <div className="w-full h-[380px] rounded-[var(--ui-radius-control,16px)] overflow-hidden border border-slate-200 relative z-0 shadow-inner">
-              {lokasiAktif && (
+              {hasValidLocationCoordinates ? (
                 <MapContainer
                   center={[lokasiAktif.lat, lokasiAktif.lng]}
                   zoom={15}
@@ -438,6 +435,14 @@ const LokasiPKL = () => {
                     </Marker>
                   )}
                 </MapContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center p-6 text-center bg-slate-50">
+                  <div>
+                    <MapPin size={28} className="mx-auto text-slate-300 mb-2" />
+                    <p className="text-xs font-bold text-slate-600">Koordinat lokasi PKL belum tersedia</p>
+                    <p className="text-[11px] text-slate-400 mt-1">Hubungi pembimbing atau ajukan pembaruan lokasi.</p>
+                  </div>
+                </div>
               )}
             </div>
           </div>

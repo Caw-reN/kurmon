@@ -72,8 +72,8 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
       return;
     }
 
-    if (pw.length < 6 || pw.length > 12) {
-      setErrorMessage('Panjang kata sandi harus antara 6 hingga 12 karakter!');
+    if (pw.length < 6 || pw.length > 128) {
+      setErrorMessage('Panjang kata sandi harus antara 6 hingga 128 karakter!');
       return;
     }
 
@@ -182,7 +182,7 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
                   type={showPw ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi baru (6-12 karakter)"
+                  placeholder="Masukkan kata sandi baru (6-128 karakter)"
                   required
                   className="w-full bg-slate-50/80 border border-slate-200 rounded-[var(--ui-radius-small)] px-3.5 py-2.5 pr-10 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/20 outline-none transition-all"
                 />

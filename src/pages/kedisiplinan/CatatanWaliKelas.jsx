@@ -1,3 +1,4 @@
+import { drawKopSurat } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   MessageSquare, X, AlertCircle, Plus, Users, Search, ChevronRight, ChevronLeft, 
@@ -793,34 +794,7 @@ export default function CatatanWaliKelas({
     const nis = getStudentNis(selectedSiswa);
     const kelas = getStudentClass(selectedSiswa);
 
-    let yPos = 20;
-
-    // Header Kop Surat
-    if (appSettings.useKopSuratGambar && appSettings.kopSuratGambar) {
-      try {
-        const format = String(appSettings.kopSuratGambar).includes('data:image/jpeg') || String(appSettings.kopSuratGambar).includes('data:image/jpg') ? 'JPEG' : 'PNG';
-        doc.addImage(appSettings.kopSuratGambar, format, 15, 10, pageWidth - 30, 30);
-      } catch (e) { console.error(e); }
-      yPos = 46;
-    } else if (appSettings.kopSuratLogo) {
-      try {
-        const format = String(appSettings.kopSuratLogo).includes('data:image/jpeg') || String(appSettings.kopSuratLogo).includes('data:image/jpg') ? 'JPEG' : 'PNG';
-        doc.addImage(appSettings.kopSuratLogo, format, 15, 10, 25, 25);
-      } catch (e) { console.error(e); }
-      doc.setFont("Helvetica", "bold");
-      doc.setFontSize(10);
-      doc.text(appSettings.kopSuratBaris1 || "", pageWidth / 2, 16, { align: "center" });
-      doc.setFontSize(14);
-      doc.text(appSettings.kopSuratBaris2 || "", pageWidth / 2, 22, { align: "center" });
-      doc.setFontSize(18);
-      doc.text(appSettings.kopSuratBaris3 || "", pageWidth / 2, 29, { align: "center" });
-      doc.setLineWidth(1);
-      doc.line(15, 38, pageWidth - 15, 38);
-      doc.setLineWidth(0.1);
-      yPos = 46;
-    } else {
-      yPos = 30;
-    }
+    let yPos = drawKopSurat(doc);
 
     doc.setFont("Helvetica", "bold");
     doc.setFontSize(14);

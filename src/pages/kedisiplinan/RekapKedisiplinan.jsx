@@ -1,3 +1,4 @@
+import { drawKopSurat } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
@@ -30,7 +31,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
   const [toast, setToast] = useState(null);
   const { authToken } = useAuthToken();
   const [isLoading, setIsLoading] = useState(false);
-  const [filterBulan, setFilterBulan] = useState(new Date().toISOString().slice(0, 7)); // YYYY-MM
+  const [periodStartDate, setPeriodStartDate] = useState('');
   const [filterKelas, setFilterKelas] = useState("all");
   const [searchSiswa, setSearchSiswa] = useState('');
   const [selectedStudentForRapor, setSelectedStudentForRapor] = useState(null);
@@ -62,30 +63,51 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     setTimeout(() => setToast(null), 3500);
   };
 
+  // Perhitungan skor dan warna pelanggaran selalu memakai semester aktif.
+  // Tanggal awal yang disetel sekolah dipakai bila aplikasi mulai di tengah semester.
+  const semesterPeriod = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const semesterStart = now.getMonth() >= 6 ? `${year}-07-01` : `${year}-01-01`;
+    const semesterEnd = now.getMonth() >= 6 ? `${year + 1}-01-01` : `${year}-07-01`;
+    const configuredStart = /^\d{4}-\d{2}-\d{2}$/.test(periodStartDate) ? periodStartDate : '';
+    const start = configuredStart && configuredStart > semesterStart && configuredStart < semesterEnd
+      ? configuredStart
+      : semesterStart;
+    return {
+      start,
+      end: semesterEnd,
+      label: `Semester ${now.getMonth() >= 6 ? 'Ganjil' : 'Genap'} (${start} s.d. ${new Date(new Date(`${semesterEnd}T00:00:00`).getTime() - 86400000).toISOString().slice(0, 10)})`
+    };
+  }, [periodStartDate]);
+
   const fetchData = useCallback(async () => {
     if (!authToken) return;
     setIsLoading(true);
     try {
-      const [resRiwayat, resAbsensi, resCatatan, resKonseling] = await Promise.all([
+      const [resRiwayat, resAbsensi, resCatatan, resKonseling, resPeriod] = await Promise.all([
         fetch("/api/kedisiplinan/riwayat", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch(`/api/kedisiplinan/absensi?limit=99999&includeHikvision=true${filterBulan ? '&bulan=' + filterBulan : ''}`, { headers: { "Authorization": `Bearer ${authToken}` } }),
+        fetch('/api/kedisiplinan/absensi?limit=99999&includeHikvision=true', { headers: { "Authorization": `Bearer ${authToken}` } }),
         fetch("/api/kesiswaan/catatan-walikelas", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch("/api/kedisiplinan/bk/sessions", { headers: { "Authorization": `Bearer ${authToken}` } })
+        fetch("/api/kedisiplinan/bk/sessions", { headers: { "Authorization": `Bearer ${authToken}` } }),
+        fetch('/api/kedisiplinan/attendance-start-date', { headers: { "Authorization": `Bearer ${authToken}` } })
       ]);
       const dataRiwayat = await resRiwayat.json();
       const dataAbsensi = await resAbsensi.json();
       const dataCatatan = await resCatatan.json();
       const dataKonseling = await resKonseling.json();
+      const dataPeriod = await resPeriod.json();
       if (dataRiwayat.ok) setRiwayat(dataRiwayat.data || []);
       if (dataAbsensi.ok) setAbsensi(dataAbsensi.data || []);
       if (dataCatatan.ok) setCatatanList(dataCatatan.data || []);
       if (dataKonseling.ok) setKonselingList(dataKonseling.data || []);
+      if (dataPeriod.ok && dataPeriod.startDate) setPeriodStartDate(dataPeriod.startDate);
     } catch (e) {
       console.error(e);
       showToast('Gagal memuat data rekap', 'error');
     }
     setIsLoading(false);
-  }, [authToken, filterBulan]);
+  }, [authToken]);
 
   useEffect(() => {
     fetchData();
@@ -95,28 +117,30 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     return riwayat.filter(r => {
       const student = students.find(s => String(s.nis) === String(r.siswa_nis));
       if (!student) return false; // Abaikan data jika siswa sudah dihapus
-      const mBulan = !filterBulan || (r.tanggal_kejadian && r.tanggal_kejadian.startsWith(filterBulan));
+      const tanggal = String(r.tanggal_kejadian || '').slice(0, 10);
+      const mSemester = tanggal >= semesterPeriod.start && tanggal < semesterPeriod.end;
       const className = student.class_name || student.kelas || null;
       const mKelas = filterKelas === "all" || className === filterKelas;
-      return mBulan && mKelas;
+      return mSemester && mKelas;
     });
-  }, [riwayat, filterBulan, filterKelas, students]);
+  }, [riwayat, semesterPeriod, filterKelas, students]);
 
   const filteredAbsensi = useMemo(() => {
     return absensi.filter(a => {
       const student = students.find(s => String(s.nis) === String(a.siswa_nis));
       if (!student) return false; // Abaikan data jika siswa sudah dihapus
-      const mBulan = !filterBulan || (a.tanggal && a.tanggal.startsWith(filterBulan));
+      const tanggal = String(a.tanggal || '').slice(0, 10);
+      const mSemester = tanggal >= semesterPeriod.start && tanggal < semesterPeriod.end;
       const className = student.class_name || student.kelas || null;
       const mKelas = filterKelas === "all" || className === filterKelas;
-      return mBulan && mKelas;
+      return mSemester && mKelas;
     });
-  }, [absensi, filterBulan, filterKelas, students]);
+  }, [absensi, semesterPeriod, filterKelas, students]);
 
   // Aggregate student score
   const studentScores = useMemo(() => {
     const map = {};
-    riwayat.forEach(r => {
+    filteredRiwayat.forEach(r => {
       const nisStr = String(r.siswa_nis);
       if (!map[nisStr]) {
         map[nisStr] = 0;
@@ -126,19 +150,18 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
       map[nisStr] += (r.poin || 0) * (isPrestasi ? -1 : 1);
     });
     return map;
-  }, [riwayat]);
+  }, [filteredRiwayat]);
 
-  // Dynamically calculate weekdays in the selected month
+  // Hitung hari sekolah dari awal periode semester sampai hari ini.
   const totalSchoolDays = useMemo(() => {
-    if (!filterBulan) return 0;
-    const [year, month] = filterBulan.split('-');
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0);
+    const startDate = new Date(`${semesterPeriod.start}T00:00:00`);
+    const endDate = new Date(`${semesterPeriod.end}T00:00:00`);
+    endDate.setDate(endDate.getDate() - 1);
     const now = new Date();
-    const isCurrentMonth = now.getFullYear() === parseInt(year, 10) && now.getMonth() === parseInt(month, 10) - 1;
+    const isCurrentPeriod = now >= startDate && now < new Date(`${semesterPeriod.end}T00:00:00`);
     // Status Alpa tidak boleh dievaluasi atau ditetapkan sebelum jam masuk presensi resmi berakhir (08:00)
     const isPastEntrance = now.getHours() >= 8;
-    const finalEndDate = isCurrentMonth 
+    const finalEndDate = isCurrentPeriod
       ? (isPastEntrance ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
       : endDate;
 
@@ -147,12 +170,12 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
       if (d.getDay() !== 0 && d.getDay() !== 6) weekdays++;
     }
     return weekdays;
-  }, [filterBulan]);
+  }, [semesterPeriod]);
 
   // Aggregate student attendance
   const studentAttendance = useMemo(() => {
     const map = {};
-    absensi.forEach(a => {
+    filteredAbsensi.forEach(a => {
       const nisStr = String(a.siswa_nis);
       if (!map[nisStr]) {
         map[nisStr] = { hadir: 0, terlambat: 0, sakit: 0, izin: 0, alpa: 0 };
@@ -165,7 +188,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
       else map[nisStr].hadir += 1;
     });
 
-    if (filterBulan && totalSchoolDays > 0) {
+    if (totalSchoolDays > 0) {
       students.forEach(s => {
         const nisStr = String(s.nis);
         if (!map[nisStr]) {
@@ -179,7 +202,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     }
 
     return map;
-  }, [absensi, filterBulan, totalSchoolDays, students]);
+  }, [filteredAbsensi, totalSchoolDays, students]);
 
   // Filtered Students List
   const filteredStudentsList = useMemo(() => {
@@ -338,7 +361,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     }
 
     wb.xlsx.writeBuffer().then(buf => {
-      saveAs(new Blob([buf]), `Rekap_Kehadiran_Skor_Kredit_Siswa_${filterBulan || 'Semua'}.xlsx`);
+      saveAs(new Blob([buf]), `Rekap_Kehadiran_Skor_Kredit_Siswa_${semesterPeriod.start}_sd_${semesterPeriod.end}.xlsx`);
     });
     showToast('Rekap Excel berhasil diunduh!');
   };
@@ -359,34 +382,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     const nis = student.nis || student.code || "";
     const kelas = student.class_name || student.kelas || "";
 
-    let yPos = 20;
-
-    // Header Kop Surat
-    if (appSettings.useKopSuratGambar && appSettings.kopSuratGambar) {
-      try {
-        const format = String(appSettings.kopSuratGambar).includes('data:image/jpeg') || String(appSettings.kopSuratGambar).includes('data:image/jpg') ? 'JPEG' : 'PNG';
-        doc.addImage(appSettings.kopSuratGambar, format, 15, 10, pageWidth - 30, 30);
-      } catch (e) { console.error(e); }
-      yPos = 46;
-    } else if (appSettings.kopSuratLogo) {
-      try {
-        const format = String(appSettings.kopSuratLogo).includes('data:image/jpeg') || String(appSettings.kopSuratLogo).includes('data:image/jpg') ? 'JPEG' : 'PNG';
-        doc.addImage(appSettings.kopSuratLogo, format, 15, 10, 25, 25);
-      } catch (e) { console.error(e); }
-      doc.setFont("Helvetica", "bold");
-      doc.setFontSize(10);
-      doc.text(appSettings.kopSuratBaris1 || "", pageWidth / 2, 16, { align: "center" });
-      doc.setFontSize(14);
-      doc.text(appSettings.kopSuratBaris2 || "", pageWidth / 2, 22, { align: "center" });
-      doc.setFontSize(18);
-      doc.text(appSettings.kopSuratBaris3 || "", pageWidth / 2, 29, { align: "center" });
-      doc.setLineWidth(1);
-      doc.line(15, 38, pageWidth - 15, 38);
-      doc.setLineWidth(0.1);
-      yPos = 46;
-    } else {
-      yPos = 30;
-    }
+    let yPos = drawKopSurat(doc);
 
     doc.setFont("Helvetica", "bold");
     doc.setFontSize(14);
@@ -414,7 +410,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     doc.text(`Kelas`, 15, yPos + 16);
     doc.text(`: ${kelas}`, 45, yPos + 16);
 
-    const studentPoinRecords = riwayat.filter(p => String(p.siswa_nis) === String(nis));
+    const studentPoinRecords = filteredRiwayat.filter(p => String(p.siswa_nis) === String(nis));
     const totalPoin = studentPoinRecords.reduce((sum, p) => sum + (parseInt(p.poin) || 0), 0);
     const finalScore = Math.max(0, 100 - totalPoin);
 
@@ -432,11 +428,11 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     doc.text("I. REKAPITULASI KEHADIRAN", 15, yPos);
     doc.setFont("Helvetica", "normal");
 
-    const sAbs = absensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Sakit' || String(a.status).toLowerCase() === 'sakit') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
-    const iAbs = absensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Izin' || String(a.status).toLowerCase() === 'izin') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
-    const aAbs = absensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Alpa' || a.status === 'Belum Scan' || String(a.status).toLowerCase() === 'alpa') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
-    const tAbs = absensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Terlambat' || String(a.status).toLowerCase() === 'terlambat')).length;
-    const totalHadir = absensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Hadir' || String(a.status).toLowerCase() === 'hadir')).length;
+    const sAbs = filteredAbsensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Sakit' || String(a.status).toLowerCase() === 'sakit') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
+    const iAbs = filteredAbsensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Izin' || String(a.status).toLowerCase() === 'izin') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
+    const aAbs = filteredAbsensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Alpa' || a.status === 'Belum Scan' || String(a.status).toLowerCase() === 'alpa') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
+    const tAbs = filteredAbsensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Terlambat' || String(a.status).toLowerCase() === 'terlambat')).length;
+    const totalHadir = filteredAbsensi.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Hadir' || String(a.status).toLowerCase() === 'hadir')).length;
 
     doc.rect(15, yPos + 4, pageWidth - 30, 16);
     doc.line(15, yPos + 12, pageWidth - 15, yPos + 12);
@@ -611,7 +607,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
           </div>
         </div>
 
-        {/* Row 2: Search, Date Filter, Class Filter & Export Excel Button */}
+        {/* Row 2: Search, semester period, class filter & export Excel button */}
         <div className="p-3.5 sm:p-4 bg-white flex flex-col md:flex-row gap-3 justify-between items-start md:items-center">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto flex-1">
             <div className="relative flex-1 min-w-[200px] w-full">
@@ -625,22 +621,9 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <input
-                type="month"
-                value={filterBulan}
-                onChange={e => setFilterBulan(e.target.value)}
-                className="px-3.5 py-1.5 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-small)] text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary)] focus:bg-white transition-all"
-              />
-              {filterBulan !== "" && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setFilterBulan("")}
-                  className="shrink-0 text-xs rounded-[var(--ui-radius-small)] text-rose-600 hover:bg-rose-50 px-2 py-1"
-                >
-                  Clear
-                </Button>
-              )}
+              <div className="px-3 py-1.5 bg-indigo-50 border border-indigo-100 rounded-[var(--ui-radius-small)] text-[11px] font-bold text-indigo-800 whitespace-nowrap" title="Atur tanggal awal periode di Pengaturan Tata Tertib & Skor Kredit">
+                {semesterPeriod.label}
+              </div>
               <div className="w-36 sm:w-44 shrink-0">
                 <CustomSelect
                   options={[{ value: 'all', label: 'Semua Kelas' }, ...classes.map(c => ({ value: c.name, label: c.name }))]}

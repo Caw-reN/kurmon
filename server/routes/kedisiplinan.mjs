@@ -163,6 +163,9 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
             ? `${now.getFullYear()}-07-01`
             : `${now.getFullYear()}-01-01`;
           const startDate = body.startDate || dynamicFallback;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || Number.isNaN(Date.parse(`${startDate}T00:00:00Z`))) {
+            return send(req, res, 400, { ok: false, error: "Format tanggal awal semester tidak valid." });
+          }
           await dbPool.query(`
             INSERT INTO school_profile (key, value) VALUES ('attendance_start_date', $1)
             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
@@ -892,7 +895,19 @@ export async function checkAndApplyAutoSpAndPoints(dbPool, siswaNis) {
       ? `${currentYear}/${currentYear + 1}`
       : `${currentYear - 1}/${currentYear}`;
     const semesterStr = currentMonth >= 6 ? 'Ganjil' : 'Genap';
-    const taStartDate = currentMonth >= 6 ? `${currentYear}-07-01` : `${currentYear - 1}-07-01`;
+    const semesterStartDate = currentMonth >= 6 ? `${currentYear}-07-01` : `${currentYear}-01-01`;
+    const semesterEndDate = currentMonth >= 6 ? `${currentYear + 1}-01-01` : `${currentYear}-07-01`;
+    // Sekolah dapat memulai aplikasi di tengah semester. Jangan ikut menghitung
+    // catatan sebelum tanggal awal perhitungan yang sudah dikonfigurasi.
+    const configuredStartRes = await dbPool.query(
+      "SELECT value FROM school_profile WHERE key = 'attendance_start_date' LIMIT 1"
+    ).catch(() => ({ rows: [] }));
+    const configuredStart = String(configuredStartRes.rows[0]?.value || '');
+    const taStartDate = /^\d{4}-\d{2}-\d{2}$/.test(configuredStart)
+      && configuredStart > semesterStartDate
+      && configuredStart < semesterEndDate
+      ? configuredStart
+      : semesterStartDate;
 
     // Count total Alpa untuk siswa ini (dari awal tahun ajaran aktif)
     const countRes = await dbPool.query(`
@@ -920,7 +935,7 @@ export async function checkAndApplyAutoSpAndPoints(dbPool, siswaNis) {
           : `Penerbitan Surat Peringatan 3 (SP-3) — Rekomendasi Dikeluarkan`;
 
       // 1. Cek apakah poin pelanggaran untuk level SP ini sudah dicatat tahun ajaran ini
-      const poinLabel = `Akumulasi Alpa > ${batasAlpa * targetSpLevel} Hari [${tahunAjaran}]`;
+      const poinLabel = `Akumulasi Alpa > ${batasAlpa * targetSpLevel} Hari [${tahunAjaran} ${semesterStr}]`;
       const checkPoin = await dbPool.query(`
         SELECT id FROM kedisiplinan_riwayat_poin 
         WHERE siswa_nis = $1
@@ -997,7 +1012,7 @@ export async function checkAndApplyAutoSpAndPoints(dbPool, siswaNis) {
 
     if (terlambatCount > batasTerlambat) {
       // K-01 FIX: Cek per tahun ajaran, bukan seumur hidup
-      const tltPoinLabel = `Akumulasi Terlambat > ${batasTerlambat} Kali [${tahunAjaran}]`;
+      const tltPoinLabel = `Akumulasi Terlambat > ${batasTerlambat} Kali [${tahunAjaran} ${semesterStr}]`;
       const checkTltPoin = await dbPool.query(`
         SELECT id FROM kedisiplinan_riwayat_poin 
         WHERE siswa_nis = $1

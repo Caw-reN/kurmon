@@ -23,21 +23,22 @@ export default function GlobalAlertModal({ broadcastAlert, currentUser }) {
       const userRole = String(currentUser?.role || '').toLowerCase();
       const isWalas = Boolean(currentUser?.isWalas || currentUser?.walasClass);
       if (target === 'guru' && userRole !== 'guru' && userRole !== 'teacher' && userRole !== 'admin') {
+        setIsOpen(false);
         return;
       }
       if (target === 'siswa' && userRole !== 'siswa' && userRole !== 'student' && userRole !== 'admin') {
+        setIsOpen(false);
         return;
       }
       if (target === 'walas' && !isWalas && userRole !== 'admin') {
+        setIsOpen(false);
         return;
       }
     }
 
     try {
       const seen = sessionStorage.getItem(`broadcast_modal_seen_${alertId}`);
-      if (!seen) {
-        setIsOpen(true);
-      }
+      setIsOpen(!seen);
     } catch {
       setIsOpen(true);
     }

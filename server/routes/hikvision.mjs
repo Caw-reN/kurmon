@@ -1,3 +1,4 @@
+import { createNisResolver } from '../utils/studentNis.mjs';
 import { encryptPassword, decryptPassword, HikvisionAPI } from '../hikvision-api.mjs';
 
 export async function autoLinkHikvisionStudents(dbPool) {
@@ -12,17 +13,11 @@ export async function autoLinkHikvisionStudents(dbPool) {
       WHERE class_name NOT IN ('guru', 'karyawan', 'staff') OR class_name IS NULL OR class_name = 'siswa'
     `);
 
+    const byNis = new Map(students.map(s => [String(s.nis || s.code || s.id || '').trim().toLowerCase(), s]));
+    const resolveStudent = createNisResolver(byNis.keys());
     for (const h of hikStudentsRes.rows) {
       const hNis = String(h.nis || '').trim().toLowerCase();
-      const hName = String(h.name || '').trim().toLowerCase();
-
-      const matched = students.find(s => {
-        const sNis = String(s.nis || s.code || s.id || '').trim().toLowerCase();
-        if (sNis && hNis && sNis === hNis) return true;
-        // Pemetaan 8 angka mesin ke 9 angka NIS resmi siswa (misal: 62710079 -> 262710079)
-        if (sNis && hNis && sNis.length === 9 && hNis.length === 8 && sNis.slice(1) === hNis) return true;
-        return false;
-      });
+      const matched = byNis.get(resolveStudent(hNis));
 
       if (matched) {
         const fullNis = matched.nis || matched.code || matched.id;
@@ -696,20 +691,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         const studentsRes = await dbPool.query("SELECT payload FROM mst_students");
         const allNisList = studentsRes.rows.map(r => String(r.payload.nis || "").trim().toLowerCase());
-        const nisSet = new Set(allNisList);
-        
-        const nis8Map = new Map();
-        allNisList.forEach(nis => {
-          if (nis.length === 9) nis8Map.set(nis.slice(1), nis);
-        });
-
-        const resolveNis = (machineId) => {
-           if (!machineId) return null;
-           const mid = machineId.trim().toLowerCase();
-           if (nisSet.has(mid)) return mid;
-           if (nis8Map.has(mid)) return nis8Map.get(mid);
-           return null;
-        };
+        const resolveNis = createNisResolver(allNisList);
 
         const allPulledNis = new Set();
         let allDevicesSuccessful = true;
@@ -2222,9 +2204,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             )
             SELECT * FROM all_students
           `;
-          if (targetClassName !== 'all') {
-            studentsQueryStr += " WHERE class_name = $1";
-          }
+
         } else {
           // Guru / Karyawan / Staff
           if (reportType === 'guru') {
@@ -2271,7 +2251,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         // Parallelkan query agar tidak sequential
         const [studentsQuery, logsQuery, msR, brR] = await Promise.all([
-          dbPool.query(studentsQueryStr, (reportType === 'siswa' && targetClassName !== 'all') ? [targetClassName] : []),
+          dbPool.query(studentsQueryStr),
           dbPool.query(logsQueryStr, [rangeStart, rangeEnd]),
           dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store'").catch(() => ({ rows: [] })),
           dbPool.query("SELECT data FROM app_data WHERE store_key = 'bulk_attendance_remarks'").catch(() => ({ rows: [] }))
@@ -2378,7 +2358,6 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         // Process matrix in memory
         const daysInMonth = new Date(year, month, 0).getDate();
         const matrix = {};
-        const employeeToNisMap = {};
         
         // Fetch mutasi keluar students to mark indicator and avoid artificial Alpa
         const mutasiMap = new Map();
@@ -2396,7 +2375,9 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         }
 
         // Initialize with all students/teachers
+        const resolveReportNis = createNisResolver([...studentsQuery.rows.map(s => s.nis), ...mutasiMap.keys()]);
         studentsQuery.rows.forEach(s => {
+            if (reportType === 'siswa' && targetClassName !== 'all' && s.class_name !== targetClassName) return;
             const sNisKey = String(s.nis || '').trim().toLowerCase();
             const sCanonKey = String(s.canon_nis || '').trim().toLowerCase();
             const mutasiInfo = mutasiMap.get(sNisKey) || mutasiMap.get(sCanonKey);
@@ -2416,10 +2397,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 keterangan_keluar: mutasiInfo?.keterangan || null,
                 days: {}
             };
-            employeeToNisMap[String(s.nis).toLowerCase()] = s.nis;
-            if (s.nis && String(s.nis).length === 9) {
-              employeeToNisMap[String(s.nis).slice(1).toLowerCase()] = s.nis;
-            }
+
         });
 
         // Also include mutated students from siswa_keluar if not already in matrix
@@ -2443,43 +2421,16 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                   keterangan_keluar: mStud.keterangan,
                   days: {}
                 };
-                employeeToNisMap[String(mStud.nis).toLowerCase()] = mStud.nis;
               }
             }
           });
-        }
-
-        try {
-          const hikStudentsRes = await dbPool.query("SELECT nis, name FROM hikvision_students");
-          hikStudentsRes.rows.forEach(h => {
-            const hNis = String(h.nis || '').trim().toLowerCase();
-            if (!hNis) return;
-            if (matrix[hNis]) {
-              employeeToNisMap[hNis] = matrix[hNis].nis;
-            } else if (hNis.length === 8) {
-              const direct8 = Object.keys(matrix).find(mNis => mNis.length === 9 && mNis.slice(1).toLowerCase() === hNis);
-              if (direct8) {
-                employeeToNisMap[hNis] = direct8;
-              }
-            }
-          });
-        } catch (e) {
-          console.warn("Failed to build hikvision_students mapping:", e.message);
         }
 
         const conf = await getHikvisionConfig();
-        
-        // Pre-compute 8-digit suffix mapping sekali saja untuk pencocokan O(1) cepat
-        const nis8ToMatrixKey = new Map();
-        Object.keys(matrix).forEach(mNis => {
-          if (mNis.length === 9) {
-            nis8ToMatrixKey.set(mNis.slice(1).toLowerCase(), mNis);
-          }
-        });
 
         logsQuery.rows.forEach(log => {
             const rawEmpId = String(log.employee_id || '').trim().toLowerCase();
-            let nis = employeeToNisMap[rawEmpId] || (rawEmpId.length === 8 ? nis8ToMatrixKey.get(rawEmpId) : null) || log.employee_id;
+            const nis = resolveReportNis(rawEmpId);
             if (!matrix[nis]) return;
             
             // Resolve timing config dynamically based on true user type from our masters
@@ -2585,7 +2536,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           if (recMonth !== month || recYear !== year) return;
 
           const recCode = String(rec.teacherCode || '').trim().toLowerCase();
-          const matchedNis = codeToNis[recCode] || employeeToNisMap[recCode] || rec.teacherCode;
+          const matchedNis = codeToNis[recCode] || resolveReportNis(recCode) || rec.teacherCode;
           if (matrix[matchedNis]) {
             const status = rec.status;
             
@@ -2636,21 +2587,6 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         });
 
         if (reportType === 'siswa') {
-          // Pre-compute O(1) lookup map untuk mencocokkan siswa_nis ke matrix key secara instan
-          const nisToMatrixKey = new Map();
-          Object.keys(matrix).forEach(k => {
-            const kStr = String(k || '').trim().toLowerCase();
-            const canonNis = String(matrix[k]?.nis || '').trim().toLowerCase();
-            if (kStr) {
-              nisToMatrixKey.set(kStr, k);
-              if (kStr.length === 9) nisToMatrixKey.set(kStr.slice(1), k);
-            }
-            if (canonNis) {
-              nisToMatrixKey.set(canonNis, k);
-              if (canonNis.length === 9) nisToMatrixKey.set(canonNis.slice(1), k);
-            }
-          });
-
           const sAbsRes = await dbPool.query(`
             SELECT id, siswa_nis, TO_CHAR(tanggal, 'YYYY-MM-DD') as tanggal_str, status, keterangan, gdrive_url, approval_status, pelapor_nama
             FROM kedisiplinan_absensi 
@@ -2660,10 +2596,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
           sAbsRes.rows.forEach(rec => {
             const recNis = String(rec.siswa_nis || '').trim().toLowerCase();
-            let targetKey = nisToMatrixKey.get(recNis);
-            if (!targetKey && recNis.length === 9) {
-              targetKey = nisToMatrixKey.get(recNis.slice(1));
-            }
+            const targetKey = resolveReportNis(recNis);
             if (targetKey && matrix[targetKey]) {
               const day = rec.tanggal_str ? parseInt(rec.tanggal_str.substring(8, 10), 10) : new Date(rec.tanggal).getDate();
               const status = rec.status;

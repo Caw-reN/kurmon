@@ -63,7 +63,7 @@ describe('verifyPassword', () => {
 
   test('verifyPassword tidak crash untuk input null/undefined', async () => {
     const isValid = await verifyPassword(null, undefined);
-    assert.strictEqual(typeof isValid, 'boolean');
+    assert.strictEqual(isValid, false);
   });
 
 });

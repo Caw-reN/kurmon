@@ -86,7 +86,7 @@ export default function TatibSkorKredit({
   const handleUpdateStartDate = async (val) => {
     setStartDate(val);
     try {
-      await fetch('/api/kedisiplinan/attendance-start-date', {
+      const response = await fetch('/api/kedisiplinan/attendance-start-date', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -94,9 +94,10 @@ export default function TatibSkorKredit({
         },
         body: JSON.stringify({ startDate: val })
       });
-      showToast('Tanggal mulai hitung absensi diperbarui!');
+      if (!response.ok) throw new Error('Gagal menyimpan tanggal');
+      showToast('Tanggal awal perhitungan semester diperbarui!');
     } catch (e) {
-      showToast('Gagal mengubah tanggal mulai absensi', 'error');
+      showToast('Gagal mengubah tanggal awal perhitungan semester', 'error');
     }
   };
 
@@ -385,7 +386,7 @@ export default function TatibSkorKredit({
             </div>
             <div>
               <h3 className="text-sm font-extrabold text-slate-800">Parameter & Dokumen Peraturan</h3>
-              <p className="text-[11px] text-slate-400 font-medium">Batas poin DO, tanggal mulai absensi, dan PDF Tatib</p>
+              <p className="text-[11px] text-slate-400 font-medium">Batas poin DO, awal perhitungan semester, dan PDF Tatib</p>
             </div>
           </div>
 
@@ -435,13 +436,13 @@ export default function TatibSkorKredit({
             </div>
           </div>
 
-          {/* Card 3: Mulai Hitung Absensi */}
+          {/* Card 3: Mulai Hitung Semester */}
           <div className="p-3.5 rounded-[var(--ui-radius-small)] bg-amber-50/70 border border-amber-100 flex items-center gap-3">
             <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
               <Calendar size={20} />
             </div>
             <div className="flex-1 min-w-0">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">Mulai Hitung Absensi</span>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">Awal Perhitungan Semester</span>
               {isAdmin ? (
                 <div className="mt-0.5">
                   <input

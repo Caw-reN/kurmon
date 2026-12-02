@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, GraduationCap, Shield, CheckCircle2, Building, Building2, MapPin, Fingerprint, Phone, BookOpen, Loader2, Lock, X } from 'lucide-react';
+import { User, GraduationCap, Shield, CheckCircle2, Building, Building2, MapPin, Fingerprint, Phone, BookOpen, Loader2, Lock, X, Pencil, CalendarDays } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 
@@ -21,6 +21,10 @@ const ProfilSiswa = () => {
   const [passError, setPassError] = useState('');
   const [passSuccess, setPassSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showTtlModal, setShowTtlModal] = useState(false);
+  const [ttlForm, setTtlForm] = useState({ tempat_lahir: '', tanggal_lahir: '' });
+  const [ttlError, setTtlError] = useState('');
+  const [ttlSuccess, setTtlSuccess] = useState('');
 
   const authToken = user?.authToken;
 
@@ -30,17 +34,19 @@ const ProfilSiswa = () => {
     Promise.all([
       fetch('/api/student/profile', { headers: { 'Authorization': 'Bearer ' + authToken } }).then(r => r.json()).catch(() => ({})),
       fetch('/api/monitoring/pkl-students', { headers: { 'Authorization': 'Bearer ' + authToken } }).then(r => r.json()).catch(() => ({})),
-      fetch('/api/monitoring/lokasi-pkl/public').then(r => r.json()).catch(() => ({})),
-    ]).then(([profileRes, studentsRes, lokasiRes]) => {
+    ]).then(([profileRes, studentsRes]) => {
       if (profileRes.ok && profileRes.data) {
         setStudentProfile(profileRes.data);
       }
       if (studentsRes.ok && Array.isArray(studentsRes.data)) {
         const myRecord = studentsRes.data.find(s => s.nis === user?.username || s.nis === user?.nis);
         setPklData(myRecord || null);
-        if (myRecord?.location_id && lokasiRes.ok && Array.isArray(lokasiRes.data)) {
-          setPerusahaan(lokasiRes.data.find(p => p.id === myRecord.location_id) || null);
-        }
+        setPerusahaan(myRecord?.location_id ? {
+          nama_perusahaan: myRecord.company_name,
+          bidang: myRecord.company_field,
+          alamat: myRecord.company_address,
+          telepon: myRecord.company_phone,
+        } : null);
       }
       setLoading(false);
     }).catch(() => setLoading(false));
@@ -52,6 +58,7 @@ const ProfilSiswa = () => {
   const nis = currentStudent.nis || currentStudent.username || user?.username || user?.nis || '-';
   const nisn = currentStudent.nisn || user?.nisn || '-';
   const ttl = currentStudent.ttl || user?.ttl || '-';
+  const hasTtl = Boolean(ttl && !['-', 'belum diisi'].includes(String(ttl).trim().toLowerCase()));
   const kelas = currentStudent.class_name || currentStudent.kelas || user?.class_name || user?.kelas || '-';
   const jurusan = currentStudent.jurusan || currentStudent.major || user?.jurusan || user?.major || '-';
   const photoUrl = currentStudent.photo || currentStudent.foto || pklData?.photo_url || user?.photo || user?.foto || null;
@@ -76,9 +83,42 @@ const ProfilSiswa = () => {
     setSubmitting(false);
   };
 
-  const pembimbing = pklData?.teacher_code || pklData?.teacher_name || 'Belum Ditugaskan';
-  const statusPKL = pklData?.status || 'Siswa Aktif';
-  const isAktif = pklData?.status && pklData.status !== 'Belum Aktif';
+  const handleTtlSubmit = async (event) => {
+    event.preventDefault();
+    setTtlError('');
+    setTtlSuccess('');
+    if (!ttlForm.tempat_lahir.trim() || !ttlForm.tanggal_lahir) {
+      setTtlError('Tempat dan tanggal lahir wajib diisi.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/student/profile/ttl', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify(ttlForm),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Data gagal disimpan.');
+      setTtlSuccess(result.message);
+      if (result.mode === 'saved' && result.data?.ttl) {
+        setStudentProfile(previous => ({ ...(previous || {}), ttl: result.data.ttl }));
+      }
+      setTimeout(() => {
+        setShowTtlModal(false);
+        setTtlSuccess('');
+        setTtlForm({ tempat_lahir: '', tanggal_lahir: '' });
+      }, 1800);
+    } catch (error) {
+      setTtlError(error.message || 'Data gagal disimpan.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const pembimbing = pklData?.teacher_name || pklData?.teacher_code || 'Belum ditugaskan';
+  const statusPKL = pklData?.status || 'Belum ada penempatan PKL';
+  const isAktif = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
 
   return (
     <div className="pb-8 space-y-5 w-full animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -86,7 +126,7 @@ const ProfilSiswa = () => {
       {/* ── HERO CARD ──────────────────────────────────────────── */}
       <div
         className="rounded-[var(--ui-radius-card)] overflow-hidden shadow-[var(--ui-shadow-card)] relative"
-        style={{ background: 'linear-gradient(135deg, var(--ui-primary,#064e3b) 0%, color-mix(in srgb, var(--ui-primary,#064e3b) 80%, #0f172a) 100%)' }}
+        style={{ backgroundColor: 'var(--ui-primary,#064e3b)' }}
       >
         <div className="absolute top-4 right-4 opacity-10 pointer-events-none">
           {schoolLogo
@@ -116,7 +156,7 @@ const ProfilSiswa = () => {
                 {statusPKL}
               </span>
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-[var(--ui-radius-pill)] bg-white/10 text-white/70 border border-white/20 text-[10px] font-black uppercase tracking-wider">
-                <Shield size={12} className="text-cyan-300" /> Terverifikasi
+                <Shield size={12} /> {studentProfile ? 'Data master tersinkron' : 'Data sesi'}
               </span>
             </div>
           </div>
@@ -140,11 +180,11 @@ const ProfilSiswa = () => {
               { label: 'NIS / Nomor Induk', value: nis, Icon: Shield, color: 'text-indigo-500', bg: 'bg-indigo-50 border-indigo-200' },
               { label: 'NISN', value: nisn, Icon: Shield, color: 'text-sky-500', bg: 'bg-sky-50 border-sky-200' },
               { label: 'Nama Lengkap', value: nama, Icon: User, color: 'text-slate-500', bg: 'bg-slate-100 border-slate-200' },
-              { label: 'Tempat, Tanggal Lahir', value: ttl, Icon: BookOpen, color: 'text-amber-500', bg: 'bg-amber-50 border-amber-200' },
+              { label: 'Tempat, Tanggal Lahir', value: ttl, Icon: BookOpen, color: 'text-amber-500', bg: 'bg-amber-50 border-amber-200', editable: true },
               { label: 'Kelas', value: kelas, Icon: GraduationCap, color: 'text-cyan-500', bg: 'bg-cyan-50 border-cyan-200' },
               { label: 'Jurusan', value: jurusan, Icon: BookOpen, color: 'text-purple-500', bg: 'bg-purple-50 border-purple-200' },
               { label: 'Status Siswa', value: statusPKL, Icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-50 border-emerald-200' },
-            ].map(({ label, value, Icon, color, bg }) => (
+            ].map(({ label, value, Icon, color, bg, editable }) => (
               <div key={label} className="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50/60 transition-colors">
                 <div className={`w-9 h-9 rounded-[var(--ui-radius-small)] ${bg} border flex items-center justify-center shrink-0`}>
                   <Icon size={16} className={color} />
@@ -153,6 +193,20 @@ const ProfilSiswa = () => {
                   <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider mb-0.5">{label}</p>
                   <p className="text-sm font-bold text-slate-800 leading-snug truncate">{value}</p>
                 </div>
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTtlError('');
+                      setTtlSuccess('');
+                      setTtlForm(previous => ({ ...previous, tempat_lahir: hasTtl ? String(ttl).split(',')[0].trim() : '' }));
+                      setShowTtlModal(true);
+                    }}
+                    className="shrink-0 px-3 h-8 rounded-[var(--ui-radius-small)] border border-[color-mix(in_srgb,var(--ui-primary,#064e3b)_25%,transparent)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_8%,white)] text-[var(--ui-primary,#064e3b)] text-[10px] font-black flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Pencil size={12} /> {hasTtl ? 'Ajukan Perubahan' : 'Isi Data'}
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -187,7 +241,7 @@ const ProfilSiswa = () => {
                 {[
                   { label: 'Alamat', value: perusahaan.alamat || '-', Icon: MapPin },
                   { label: 'Guru Pembimbing', value: pembimbing, Icon: Fingerprint },
-                  { label: 'Kontak / Telp', value: perusahaan.telp || perusahaan.kontak || '-', Icon: Phone },
+                  { label: 'Kontak / Telp', value: perusahaan.telepon || perusahaan.telp || perusahaan.kontak || '-', Icon: Phone },
                 ].map(({ label, value, Icon }) => (
                   <div key={label} className="flex items-start gap-3 py-1">
                     <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 mt-0.5">
@@ -235,6 +289,39 @@ const ProfilSiswa = () => {
           </button>
         </div>
       </div>
+
+      {showTtlModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowTtlModal(false)}>
+          <div className="bg-white w-full max-w-sm rounded-[var(--ui-radius-card)] p-6 space-y-4 shadow-xs" onClick={event => event.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,white)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><CalendarDays size={16} /></div>
+                <div>
+                  <h3 className="font-black text-slate-800 text-sm">Tempat &amp; Tanggal Lahir</h3>
+                  <p className="text-[10px] text-slate-400 font-semibold">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setShowTtlModal(false)} className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 flex items-center justify-center border-none cursor-pointer"><X size={14} /></button>
+            </div>
+            {ttlError && <div className="p-3 rounded-[var(--ui-radius-control)] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">{ttlError}</div>}
+            {ttlSuccess && <div className="p-3 rounded-[var(--ui-radius-control)] bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">{ttlSuccess}</div>}
+            <form onSubmit={handleTtlSubmit} className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs font-black text-slate-700">Tempat Lahir</label>
+                <input type="text" maxLength={100} required value={ttlForm.tempat_lahir} onChange={event => setTtlForm(previous => ({ ...previous, tempat_lahir: event.target.value }))} placeholder="Contoh: Bekasi" className="w-full p-2.5 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)]" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-black text-slate-700">Tanggal Lahir</label>
+                <input type="date" required max={new Date().toISOString().slice(0, 10)} value={ttlForm.tanggal_lahir} onChange={event => setTtlForm(previous => ({ ...previous, tanggal_lahir: event.target.value }))} className="w-full p-2.5 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)]" />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={() => setShowTtlModal(false)} className="flex-1 py-2.5 rounded-[var(--ui-radius-control)] bg-slate-100 text-slate-700 text-xs font-bold border-none cursor-pointer">Batal</button>
+                <button type="submit" disabled={submitting} className="flex-1 py-2.5 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black border-none cursor-pointer disabled:opacity-60">{submitting ? 'Memproses...' : hasTtl ? 'Kirim Pengajuan' : 'Simpan Data'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ── MODAL GANTI PASSWORD ─────────────────────────────── */}
       {showPasswordModal && (

@@ -1,3 +1,46 @@
+# Audit aplikasi - 2 Desember 2026
+
+Status: perbaikan terverifikasi melalui tes otomatis dan build; aplikasi belum dapat dinyatakan bebas bug secara keseluruhan.
+
+## Perbaikan pada audit ini
+
+- Sanitasi HTML footer menggunakan DOMPurify dengan allowlist tag/atribut; handler tanpa kutip dan URL JavaScript tersandi ditolak. DOMPurify menjadi dependensi langsung; jsdom digunakan hanya untuk pengujian.
+- Ganti sandi pada TabKeamanan menggunakan endpoint server khusus dan memeriksa hasil bisnis, termasuk penolakan dengan HTTP 200. Form tidak lagi menganggap perubahan state lokal sebagai penyimpanan sandi yang berhasil.
+- Batas sandi diselaraskan menjadi 6-128 karakter pada TabKeamanan, modal profil, modal sandi bawaan, dan handler CRUD admin.
+- Hashing menolak operasi ketika Web Crypto tidak tersedia, alih-alih menyimpan plaintext. Verifikasi sandi kosong/tidak tersedia ditolak.
+- Header Content-Type JSON tetap dikirim ketika Authorization ditambahkan.
+- Sinkronisasi akun dibatasi ke admin/superadmin/TU sesuai pemanggil frontend. TU tidak dapat mengganti akun admin lewat sinkronisasi; penyimpanan global non-admin mempertahankan akun admin dan rolePermissions yang tersimpan.
+- Deduplikasi dan normalisasi staf tidak lagi ditimpa oleh array mentah pada pemuatan data.
+- Kegagalan transaksi penyimpanan tabel master diteruskan sebagai error; server tidak lagi mengirim sukses setelah rollback. Perbandingan perubahan juga mencakup adminUser.
+- Argumen sinkronisasi profil admin diperbaiki agar teks aksi tidak dianggap sebagai array staf kosong.
+- Cache IndexedDB dinyatakan sukses setelah commit, bukan setelah request put. Abort transaksi ditangani, termasuk fallback penyimpanan.
+- Popup siaran ditutup ketika pengguna tidak lagi sesuai target atau versi pesan sudah pernah ditutup.
+- Pembaruan dependensi kompatibel menurunkan temuan npm audit dari 21 (termasuk 1 kritis dan 3 tinggi) menjadi 9 sedang; tidak menggunakan audit fix --force.
+
+- Endpoint simpan kini membandingkan seluruh field yang dikirim. Koreksi presensi dan log aktivitas tidak lagi terlewat oleh daftar field statis. Penyimpanan parsial seperti impor guru menggabungkan konfigurasi dengan data yang tersimpan di PostgreSQL. Tes handler menggunakan koneksi tiruan.
+- Kop cetak laporan siswa, guru, karyawan, Absensi Saya, jurnal, rapor kedisiplinan, dan catatan wali kelas memakai satu mesin layout. Nama sekolah, alamat, kontak, logo/banner, margin, ukuran, perataan, garis pembatas, ukuran kertas, dan jarak kop dibaca dari pengaturan sistem. Isi dokumen dimulai setelah tinggi kop aktual agar logo, teks, judul, dan tabel tidak bertumpuk. Cetak browser menunggu gambar kop selesai dimuat sebelum membuka dialog cetak.
+
+## Verifikasi dan batas cakupan
+
+- Hasil akhir: 74 tes lulus, 0 gagal; build produksi Vite/PWA berhasil; lint berkas cetak yang diubah 0 error; git diff --check bersih.
+- ESLint seluruh proyek: 223 file, 0 error, 1.344 warning. Warning belum disapu otomatis; termasuk unused imports/variables dan dependensi React Hook yang memerlukan penelaahan perilaku.
+- Smoke test read-only backend yang sedang berjalan: /api/auth/ping dan /api/data/public merespons HTTP 200. Ini bukan bukti bahwa proses backend tersebut sudah memuat seluruh perubahan sumber terbaru.
+- Tes regresi memakai database/fetch/transaksi tiruan; tidak menulis data sekolah atau mengirim notifikasi.
+- Browser tidak terhubung pada sesi audit. Interaksi desktop/mobile, login tiap peran, database nyata, mesin Hikvision, pengiriman Telegram/WhatsApp, backup cloud, dan sinkronisasi beberapa perangkat belum diuji end-to-end.
+- Perubahan yang sudah ada sebelum audit dipertahankan. Tidak melakukan deployment, migrasi skema, atau commit.
+
+## Temuan yang masih memerlukan tindak lanjut
+
+1. Sembilan advisori dependensi tingkat sedang tersisa pada rantai glob/minimatch, googleapis-common/gaxios/rimraf, workbox-build/vite-plugin-pwa, serta uuid/exceljs. Saran otomatis npm mencakup downgrade mayor ExcelJS/PWA; perubahan tersebut memerlukan uji kompatibilitas ekspor dan offline.
+2. Pencocokan NIS pada sinkronisasi Hikvision, matriks, jurnal dan laporan Telegram memakai indeks NIS sekolah. Pencocokan persis diprioritaskan, dan suffix ambigu tidak digunakan untuk memilih siswa. Tes regresi mencakup dua kelas dengan suffix identik.
+3. Penulisan snapshot global memakai satu koneksi dan transaksi untuk tabel master dan konfigurasi. Tes dengan koneksi tiruan memverifikasi rollback ketika tabel kedua gagal. Konflik dua pengguna yang menyimpan snapshot lama secara bersamaan masih perlu ditangani dan diuji pada PostgreSQL.
+
+---
+
+## Arsip audit sebelumnya
+
+Bagian berikut dipertahankan sebagai catatan historis. Skor kesehatan dan klaim bebas bug di dalamnya bukan kesimpulan audit 2 Desember 2026.
+
 # 📋 DAFTAR AUDIT, EVALUASI & CHECKLIST PERBAIKAN SISTEM
 **Aplikasi:** KG2 School / Kurmon (Sistem Manajemen Kurikulum, PKL, Absensi Biometrik & Kesiswaan)  
 **Dokumen Diperbarui:** 02 November 2026 (Audit Menyeluruh & Implementasi Fitur Maintenance/Broadcast)  

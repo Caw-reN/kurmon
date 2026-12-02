@@ -2,24 +2,26 @@ import { Button } from '../../../components/ui.jsx';
 import { useState } from'react';
 import { Lock } from'lucide-react';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';
-import { verifyPassword, hashPassword } from '../../../utils/auth.js';
+import { changePasswordViaServer } from '../../../utils/authApi.js';
 
 
 export default function TabKeamanan(props) {
-  const { currentUser, teachers, setTeachers, staffs, setStaffs, adminUser, setAdminUser, syncAuthSnapshotNow, saveDatabaseNow, showNotification } = props;
+  const { currentUser, showNotification } = props;
+  const [isSaving, setIsSaving] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
+    if (isSaving) return;
     if (!newPassword.trim()) {
       if (showNotification) showNotification("Sandi baru tidak boleh kosong!","warning");
       return;
     }
     
-    // 1. Validate length: 6 to 12 characters
-    if (newPassword.length < 6 || newPassword.length > 12) {
-      if (showNotification) showNotification("Panjang password harus antara 6 hingga 12 karakter!","warning");
+    // Match the server password policy.
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      if (showNotification) showNotification("Panjang password harus antara 6 hingga 128 karakter!","warning");
       return;
     }
 
@@ -28,62 +30,17 @@ export default function TabKeamanan(props) {
       return;
     }
 
-    // 2. Validate same as previous password
-    let currentPasswordHash ="";
-    if (currentUser?.role ==="admin" || currentUser?.role ==="superadmin") {
-      currentPasswordHash = adminUser?.password ||"";
-    } else {
-      const matchedTeacher = teachers?.find((t) => t.code === currentUser?.code);
-      if (matchedTeacher) {
-        currentPasswordHash = matchedTeacher.password ||"";
-      } else {
-        const matchedStaff = staffs?.find((s) => s.code === currentUser?.code);
-        if (matchedStaff) {
-          currentPasswordHash = matchedStaff.password ||"";
-        }
-      }
-    }
-
-    if (currentPasswordHash) {
-      try {
-        const isSame = await verifyPassword(newPassword, currentPasswordHash);
-        if (isSame) {
-          if (showNotification) showNotification("Tidak bisa menggunakan password yang sama dengan sebelumnya!","warning");
-          return;
-        }
-      } catch (err) {
-        console.error("Failed to verify previous password hash:", err);
-      }
-    }
-
-    const passwordHash = await hashPassword(newPassword);
-
+    setIsSaving(true);
     try {
-      if (currentUser?.role ==="admin" || currentUser?.role ==="superadmin") {
-        const updatedAdmin = { ...adminUser, password: passwordHash };
-        if (syncAuthSnapshotNow) await syncAuthSnapshotNow(updatedAdmin, teachers,"menyimpan profil admin");
-        if (saveDatabaseNow) await saveDatabaseNow({ adminUser: updatedAdmin },"menyimpan profil admin");
-        if (setAdminUser) setAdminUser(updatedAdmin);
-        if (showNotification) showNotification("Sandi Admin berhasil diubah!","success");
-      } else if (teachers && teachers.some((t) => t.code === currentUser?.code)) {
-        const nextTeachers = teachers.map((t) => t.code === currentUser.code ? { ...t, password: passwordHash } : t);
-        if (saveDatabaseNow) await saveDatabaseNow({ teachers: nextTeachers },"mengubah password guru");
-        if (setTeachers) setTeachers(nextTeachers);
-        if (showNotification) showNotification("Sandi Anda berhasil diubah!","success");
-      } else if (staffs && staffs.some((s) => s.code === currentUser?.code)) {
-        const nextStaffs = staffs.map((s) => s.code === currentUser.code ? { ...s, password: passwordHash } : s);
-        if (saveDatabaseNow) await saveDatabaseNow({ staffs: nextStaffs },"mengubah password karyawan");
-        if (setStaffs) setStaffs(nextStaffs);
-        if (showNotification) showNotification("Sandi Anda berhasil diubah!","success");
-      } else {
-        if (showNotification) showNotification("Pengguna tidak ditemukan dalam database.","warning");
-        return;
-      }
+      const result = await changePasswordViaServer({ newPassword, authToken: currentUser?.authToken });
+      showNotification?.(result.message || 'Kata sandi berhasil diperbarui!', 'success');
       setNewPassword("");
       setConfirmPassword("");
     } catch (err) {
       console.error(err);
-      if (showNotification) showNotification("Gagal mengubah kata sandi.","danger");
+      if (showNotification) showNotification(err.message || "Gagal mengubah kata sandi.","danger");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -115,7 +72,7 @@ export default function TabKeamanan(props) {
           </p>
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-[var(--ui-primary)]" />
-            <span className="font-semibold text-slate-700">Panjang Karakter:</span> Minimal 6 hingga 12 karakter.
+            <span className="font-semibold text-slate-700">Panjang Karakter:</span> Minimal 6 hingga 128 karakter.
           </div>
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-[var(--ui-primary)]" />
@@ -149,6 +106,7 @@ export default function TabKeamanan(props) {
           <Button
             variant="primary"
             type="submit"
+            disabled={isSaving}
             className="w-full justify-center shadow-xs font-bold"
           >
             Simpan Kata Sandi

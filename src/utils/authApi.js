@@ -10,11 +10,11 @@ const requestJson = async (path, options = {}, retries = 2) => {
     try {
       const response = await fetch(`${AUTH_API_BASE}${path}`, {
         credentials: "same-origin",
+        ...options,
         headers: {
           "Content-Type": "application/json",
           ...(options.headers || {}),
         },
-        ...options,
       });
       const text = await response.text();
       let data = {};
@@ -51,6 +51,16 @@ export const loginViaServer = async ({ username, password }) => requestJson("/lo
   method: "POST",
   body: JSON.stringify({ username, password }),
 }, 2);
+
+export const changePasswordViaServer = async ({ newPassword, authToken }) => {
+  const result = await requestJson('/change-password', {
+    method: 'POST',
+    headers: authHeaders(authToken),
+    body: JSON.stringify({ newPassword }),
+  }, 0);
+  if (!result.ok) throw new Error(result.message || result.error || 'Gagal mengubah kata sandi.');
+  return result;
+};
 
 export const syncAuthSnapshot = async ({ adminUser, teachers, staffs, authToken }) => requestJson("/sync", {
   method: "POST",

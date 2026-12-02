@@ -6,7 +6,7 @@ import {
   AlertTriangle, Clock, Megaphone, BarChart3, GraduationCap,
   ClipboardCheck, Zap, XCircle, Timer, RefreshCw, Bell,
   TrendingDown, Eye, Shield, Phone, Star, Filter, X, Printer, ArrowRight,
-  ArrowLeft, LayoutDashboard
+  ArrowLeft
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
@@ -28,20 +28,26 @@ const ProgressBar = ({ value, max, colorClass = 'bg-emerald-500', height = 4 }) 
   </div>
 );
 
-const KPICard = ({ icon, label, value, sub, badge, badgeColor, barColor, barPct, detail, active, onClick }) => (
+const KPI_TONES = {
+  'bg-indigo-500': 'bg-indigo-50/70',
+  'bg-teal-500': 'bg-teal-50/70',
+  'bg-emerald-500': 'bg-emerald-50/70',
+  'bg-sky-500': 'bg-sky-50/70',
+  'bg-rose-500': 'bg-rose-50/70',
+  'bg-amber-500': 'bg-amber-50/70',
+  'bg-purple-500': 'bg-purple-50/70',
+};
+
+const KPICard = ({ label, value, sub, badge, badgeColor, barColor, barPct, detail, surfaceColor = KPI_TONES[barColor] || 'bg-slate-50/70', active, onClick }) => (
   <div
     onClick={onClick}
-    className={`bg-[var(--ui-card-bg,white)] rounded-2xl p-3 border cursor-pointer group transition-all duration-200 flex flex-col justify-between shadow-2xs hover:shadow-xs hover:-translate-y-0.5
+    className={`${surfaceColor} rounded-[var(--ui-radius-card)] p-3 border cursor-pointer group transition-all duration-200 flex flex-col justify-between shadow-2xs hover:shadow-xs hover:-translate-y-0.5
       ${active
         ? 'border-[var(--ui-primary)] bg-[var(--ui-primary)]/5 shadow-xs'
         : 'border-slate-200/80 hover:border-slate-300'}`}
   >
     <div>
-      <div className="flex items-center justify-between gap-1.5 mb-2">
-        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs
-          ${active ? 'bg-[var(--ui-primary)] text-white' : 'bg-slate-50 border border-slate-200/80'}`}>
-          <img src={icon} alt={label} className={`w-4 h-4 object-contain ${active ? 'invert brightness-0' : ''}`} />
-        </div>
+      <div className="flex items-center justify-end gap-1.5 mb-2">
         <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap shadow-2xs ${badgeColor}`}>
           {badge}
         </span>
@@ -770,7 +776,6 @@ export default function KepsekExecutiveDashboard({
   }, [guruStats, karyawanStats, siswaStats, siswaDenom]);
 
   const [activeDashboardTab, setActiveDashboardTab] = useState('ringkasan'); // 'ringkasan' | 'jam_ajar' | 'perangkat_ajar'
-  const [isSyncing, setIsSyncing] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
   // Native tab integration (bridges legacy modal state to unified dashboard tab)
@@ -828,17 +833,6 @@ export default function KepsekExecutiveDashboard({
     });
   }, [syllabusStatsPerTeacher, syllabusSearch, syllabusStatusFilter]);
 
-  const handleManualSync = () => {
-    setIsSyncing(true);
-    try {
-      window.dispatchEvent(new CustomEvent('app:refresh-data'));
-    } catch (e) {
-      console.warn(e);
-    } finally {
-      setTimeout(() => setIsSyncing(false), 600);
-    }
-  };
-
   const appSettings = useAppStore(state => state.appSettings) || {};
   const dataStoreSchoolProfile = useDataStore(state => state.schoolProfile);
   const appStoreSchoolProfile = useAppStore(state => state.schoolProfile);
@@ -859,14 +853,9 @@ export default function KepsekExecutiveDashboard({
 
       {/* ═══════════════ HERO BANNER (1 BARIS DI DESKTOP, ICON GRID DI MOBILE) ═══════════════ */}
       <div
-        className="rounded-2xl text-white relative overflow-hidden border border-white/20 shadow-sm"
-        style={{
-          background: 'linear-gradient(135deg, var(--ui-primary, #059669) 0%, color-mix(in srgb, var(--ui-primary, #059669) 85%, #047857) 45%, color-mix(in srgb, var(--ui-primary, #059669) 70%, #064e3b) 100%)'
-        }}
+        className="rounded-[var(--ui-radius-card)] text-white relative overflow-hidden border border-white/20 shadow-sm"
+        style={{ backgroundColor: 'var(--ui-primary, #059669)' }}
       >
-        <div className="absolute -top-24 -right-12 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 left-1/4 w-80 h-80 bg-emerald-400/10 rounded-full blur-2xl pointer-events-none" />
-
         <div className="relative z-10 px-4 py-3 sm:px-6 sm:py-3.5">
           {/* 1 Baris Horizontal Penuh di Desktop */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
@@ -874,14 +863,6 @@ export default function KepsekExecutiveDashboard({
             {/* Kiri: Greeting & Nama Kepala Sekolah (1 Baris) */}
             <div className="flex items-center gap-3 flex-wrap min-w-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-full bg-white/20 border border-white/30 p-0.5 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs backdrop-blur-xs select-none">
-                  <img 
-                    src="/maskot/07-Adaptasi/kara-avatar.svg" 
-                    alt="Kara Avatar" 
-                    className="w-full h-full object-cover hover:scale-110 transition-transform" 
-                    onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
-                  />
-                </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-xs text-white/80 font-semibold">{greeting},</span>
                   <h1 className="text-sm sm:text-base font-black tracking-tight text-white truncate">
@@ -890,11 +871,6 @@ export default function KepsekExecutiveDashboard({
                 </div>
               </div>
 
-              <span className="hidden xl:inline-block text-white/30 font-light">•</span>
-
-              <p className="text-[11px] text-white/80 font-medium truncate hidden xl:block">
-                Pusat pemantauan operasional sekolah realtime
-              </p>
             </div>
 
             {/* Kanan: Tombol Jam Ajar, Perangkat Ajar, Cetak Laporan & Sinkron */}
@@ -904,101 +880,26 @@ export default function KepsekExecutiveDashboard({
                 {todayLong}
               </span>
 
-              {/* Tombol Ringkasan Jam Ajar Hari Ini */}
-              <button
-                type="button"
-                onClick={() => setActiveDashboardTab(activeDashboardTab === 'jam_ajar' ? 'ringkasan' : 'jam_ajar')}
-                title="Lihat jadwal mengajar guru & KBM hari ini"
-                className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full active:scale-95 text-white text-[10.5px] font-bold border backdrop-blur-md transition-all cursor-pointer shadow-2xs ${
-                  activeDashboardTab === 'jam_ajar' ? 'bg-amber-500/80 border-amber-300' : 'bg-white/15 hover:bg-white/25 border-white/20'
-                }`}
-              >
-                <BookOpen size={11} className="text-amber-300" />
-                <span>Jam Ajar Guru</span>
-              </button>
-
-              {/* Tombol Perangkat Ajar Guru */}
-              <button
-                type="button"
-                onClick={() => setActiveDashboardTab(activeDashboardTab === 'perangkat_ajar' ? 'ringkasan' : 'perangkat_ajar')}
-                title="Monitoring kelengkapan modul ajar & silabus guru"
-                className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full active:scale-95 text-white text-[10.5px] font-bold border backdrop-blur-md transition-all cursor-pointer shadow-2xs ${
-                  activeDashboardTab === 'perangkat_ajar' ? 'bg-teal-500/80 border-teal-300' : 'bg-white/15 hover:bg-white/25 border-white/20'
-                }`}
-              >
-                <GraduationCap size={11} className="text-cyan-300" />
-                <span>Perangkat Ajar</span>
-              </button>
-              
-              <button
-                type="button"
-                onClick={handleManualSync}
-                title="Sinkronisasi seluruh data sistem realtime"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white text-[10.5px] font-bold border border-white/20 backdrop-blur-md transition-all cursor-pointer shadow-2xs"
-              >
-                <RefreshCw size={11} className={isSyncing ? 'animate-spin text-emerald-300' : 'text-amber-300'} />
-                <span>{isSyncing ? 'Sinkron...' : 'Sinkron'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowReportModal(true)}
-                title="Cetak Laporan Eksekutif Hari Ini"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-slate-800 hover:bg-slate-50 active:scale-95 text-[10.5px] font-bold border border-white/40 shadow-xs transition-all cursor-pointer"
-              >
-                <FileText size={11} className="text-emerald-600" />
-                <span>Cetak Laporan</span>
-              </button>
             </div>
 
           </div>
 
-          {/* Khusus Mobile: Menu Pintasan Cepat */}
-          <div className="lg:hidden pt-3 mt-2.5 border-t border-white/15">
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                { tab: 'generate', label: 'Jadwal KBM', icon: '/icons/011-schedule.svg' },
-                { tab: 'laporan_absensi', label: 'Absensi', icon: '/icons/046-report.svg' },
-                { tab: 'pesan', label: 'Pengumuman', icon: '/icons/028-megaphone.svg' },
-                { tab: 'kedisiplinan_hub', label: 'Pusat BK', icon: '/icons/014-award.svg' },
-                { tab: 'pkl_dashboard', label: 'PKL', icon: '/icons/008-warehouse.svg' },
-                { tab: 'data_pegawai', label: 'Data Guru', icon: '/icons/045-account.svg' },
-                { tab: 'siswa', label: 'Data Siswa', icon: '/icons/066-education.svg' },
-                { tab: 'akademik', label: 'Kalender', icon: '/icons/060-calendar.svg' },
-              ].map(m => (
-                <button
-                  key={m.tab}
-                  type="button"
-                  onClick={() => gotoTab(m.tab)}
-                  className="flex flex-col items-center justify-center p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-90 border border-white/20 backdrop-blur-md transition-all text-center cursor-pointer group shadow-2xs"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center mb-1 group-active:scale-95 transition-transform shadow-2xs">
-                    <img src={m.icon} alt={m.label} className="w-4 h-4 object-contain" />
-                  </div>
-                  <span className="text-[9.5px] font-black text-white leading-tight truncate w-full text-center">
-                    {m.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 
 
       {/* ═══════════════ UNIFIED DASHBOARD TAB NAVIGATOR ═══════════════ */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 p-1.5 bg-white border border-slate-200/80 rounded-2xl shadow-xs">
+      <div className="ui-card flex flex-wrap items-center justify-between gap-2.5 p-1.5 bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] shadow-xs">
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={() => setActiveDashboardTab('ringkasan')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeDashboardTab === 'ringkasan'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'bg-[var(--ui-primary)] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
           >
-            <LayoutDashboard size={14} />
             <span>Ringkasan Eksekutif</span>
           </button>
           
@@ -1011,7 +912,6 @@ export default function KepsekExecutiveDashboard({
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
           >
-            <BookOpen size={14} />
             <span>Jam Ajar & KBM Hari Ini</span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
               activeDashboardTab === 'jam_ajar'
@@ -1031,7 +931,6 @@ export default function KepsekExecutiveDashboard({
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
             }`}
           >
-            <GraduationCap size={14} />
             <span>Perangkat Ajar Guru</span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
               activeDashboardTab === 'perangkat_ajar'
@@ -1049,7 +948,6 @@ export default function KepsekExecutiveDashboard({
             onClick={() => setShowReportModal(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold shadow-2xs transition-all cursor-pointer"
           >
-            <FileText size={13} className="text-emerald-600" />
             <span>Cetak Laporan</span>
           </button>
         </div>
@@ -1087,7 +985,7 @@ export default function KepsekExecutiveDashboard({
 
         {/* Box 2 (4 Kolom): Persentase Donut + Presensi Live */}
         <div className="lg:col-span-4 flex flex-col h-full">
-          <div className="bg-[var(--ui-card-bg,white)] rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between h-full">
+          <div className="bg-emerald-50/50 rounded-[var(--ui-radius-card)] border border-emerald-200/60 shadow-xs hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between h-full">
             
             {/* Header */}
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-1">
@@ -1198,7 +1096,7 @@ export default function KepsekExecutiveDashboard({
 
         {/* Box 3 (3 Kolom): Jam Ajar Guru & KBM Hari Ini (Live Jam 1 - 7) */}
         <div className="lg:col-span-3 flex flex-col h-full">
-          <div className="bg-[var(--ui-card-bg,white)] rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between h-full">
+          <div className="bg-amber-50/50 rounded-[var(--ui-radius-card)] border border-amber-200/60 shadow-xs hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between h-full">
             
             {/* Header */}
             <div>
@@ -1245,7 +1143,7 @@ export default function KepsekExecutiveDashboard({
                         key={s.num} 
                         className={`text-center py-1.5 rounded-lg text-[9px] font-black border transition-all shadow-2xs ${
                           isNow 
-                            ? 'bg-gradient-to-br from-amber-500 to-amber-600 text-white border-amber-600 shadow-xs ring-1 ring-amber-400/50' 
+                            ? 'bg-amber-500 text-white border-amber-600 shadow-xs ring-1 ring-amber-400/50'
                             : 'bg-slate-50/90 hover:bg-slate-100 text-slate-600 border-slate-200/70'
                         }`}
                         title={`${s.label}: ${s.time}`}
@@ -1323,7 +1221,7 @@ export default function KepsekExecutiveDashboard({
 
       {/* ═══════════════ TAB VIEW 2: JAM AJAR GURU & KBM (NATIVE UNIFIED VIEW) ═══════════════ */}
       {activeDashboardTab === 'jam_ajar' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs w-full flex flex-col overflow-hidden animate-in fade-in duration-200">
+        <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-xs w-full flex flex-col overflow-hidden animate-in fade-in duration-200">
           
           {/* Section Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/80">
@@ -1360,7 +1258,7 @@ export default function KepsekExecutiveDashboard({
           {/* Quick KPI Stats Summary */}
           <div className="p-4 sm:p-5 pb-3 bg-slate-50/50 border-b border-slate-100">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
+              <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Guru Mengajar Hari Ini</span>
                   <Users size={13} className="text-slate-400" />
@@ -1370,7 +1268,7 @@ export default function KepsekExecutiveDashboard({
                   <span className="text-[11px] text-slate-500 font-medium">Guru Aktif</span>
                 </div>
               </div>
-              <div className="p-3 bg-gradient-to-br from-white to-emerald-50/50 border border-emerald-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
+              <div className="p-3 bg-emerald-50/50 border border-emerald-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider block">Jurnal KBM Terisi</span>
                   <CheckCircle2 size={13} className="text-emerald-500" />
@@ -1380,7 +1278,7 @@ export default function KepsekExecutiveDashboard({
                   <span className="text-[11px] text-emerald-600 font-bold">Guru ({jurnalPct}%)</span>
                 </div>
               </div>
-              <div className="p-3 bg-gradient-to-br from-white to-rose-50/50 border border-rose-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
+              <div className="p-3 bg-rose-50/50 border border-rose-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-rose-600 font-bold uppercase tracking-wider block">Belum Isi Jurnal</span>
                   <AlertTriangle size={13} className="text-rose-500" />
@@ -1390,7 +1288,7 @@ export default function KepsekExecutiveDashboard({
                   <span className="text-[11px] text-rose-500 font-medium">Guru Pengajar</span>
                 </div>
               </div>
-              <div className="p-3 bg-gradient-to-br from-white to-indigo-50/50 border border-indigo-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
+              <div className="p-3 bg-indigo-50/50 border border-indigo-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-wider block">Utilisasi Ruang & Lab</span>
                   <Building2 size={13} className="text-indigo-500" />
@@ -1709,7 +1607,7 @@ export default function KepsekExecutiveDashboard({
 
       {/* ═══════════════ TAB VIEW 3: PERANGKAT AJAR GURU (NATIVE UNIFIED VIEW) ═══════════════ */}
       {activeDashboardTab === 'perangkat_ajar' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs w-full flex flex-col overflow-hidden animate-in fade-in duration-200">
+        <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-xs w-full flex flex-col overflow-hidden animate-in fade-in duration-200">
           
           {/* Section Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/80">
@@ -1746,7 +1644,7 @@ export default function KepsekExecutiveDashboard({
           {/* Quick KPI Overview */}
           <div className="p-4 sm:p-5 pb-2 bg-slate-50/50 border-b border-slate-100">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="p-3 bg-gradient-to-br from-white to-emerald-50/50 border border-emerald-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
+              <div className="p-3 bg-emerald-50/50 border border-emerald-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider block">Lengkap (100%)</span>
                   <CheckCircle2 size={13} className="text-emerald-500" />
@@ -1758,7 +1656,7 @@ export default function KepsekExecutiveDashboard({
                   <span className="text-[11px] text-slate-500 font-medium">dari {syllabusStatsPerTeacher.length} Guru</span>
                 </div>
               </div>
-              <div className="p-3 bg-gradient-to-br from-white to-amber-50/50 border border-amber-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
+              <div className="p-3 bg-amber-50/50 border border-amber-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider block">Dalam Progres (50-99%)</span>
                   <Clock size={13} className="text-amber-500" />
@@ -1770,7 +1668,7 @@ export default function KepsekExecutiveDashboard({
                   <span className="text-[11px] text-slate-500 font-medium">Guru Mengunggah</span>
                 </div>
               </div>
-              <div className="p-3 bg-gradient-to-br from-white to-rose-50/50 border border-rose-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
+              <div className="p-3 bg-rose-50/50 border border-rose-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-rose-700 font-bold uppercase tracking-wider block">Perlu Dilengkapi (&lt;50%)</span>
                   <AlertTriangle size={13} className="text-rose-500" />
@@ -1960,7 +1858,7 @@ export default function KepsekExecutiveDashboard({
             }
           `}</style>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
             
             {/* Modal Navigation Header (Screen Only) */}
             <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/90 no-print">

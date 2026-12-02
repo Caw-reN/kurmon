@@ -1,3 +1,4 @@
+import { loadNisResolver } from '../utils/studentNis.mjs';
 /**
  * server/routes/jurnal.mjs
  * 
@@ -422,6 +423,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
       const siswaList = siswaPaged.map(r => typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload);
 
       // 2. Petakan mapping employee_id / NIS dengan mst_students dan hikvision_students
+      const resolveSchoolNis = await loadNisResolver(dbPool);
       const employeeToNisMap = {};
       // Pre-index siswa dengan Map untuk O(1) lookup (mengganti O(n*m) nested loop)
       const siswaByNis = new Map();
@@ -431,7 +433,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         if (nis) {
           employeeToNisMap[nis.toLowerCase()] = nis;
           siswaByNis.set(nis.toLowerCase(), nis);
-          if (nis.length === 9) {
+          if (nis.length === 9 && resolveSchoolNis(nis.slice(1)) === nis) {
             const eight = nis.slice(1).toLowerCase();
             employeeToNisMap[eight] = nis;
             siswaByNis.set(eight, nis);

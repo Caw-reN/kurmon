@@ -217,7 +217,7 @@ export default function DashboardKonfigurasiSistem(props) {
       {/* ── KONTEN LEBAR PENUH ── */}
       <div className="w-full">
         <Suspense fallback={
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-slate-400 font-bold animate-pulse shadow-xs">
+          <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-8 text-center text-slate-400 font-bold animate-pulse shadow-xs">
             Memuat modul pengaturan...
           </div>
         }>
@@ -229,7 +229,7 @@ export default function DashboardKonfigurasiSistem(props) {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div
                   onClick={() => setActiveTab('pengaturanuser')}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
+                  className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -259,7 +259,7 @@ export default function DashboardKonfigurasiSistem(props) {
 
                 <div
                   onClick={() => setActiveTab('hak_akses')}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
+                  className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -289,7 +289,7 @@ export default function DashboardKonfigurasiSistem(props) {
 
                 <div
                   onClick={() => setActiveTab('fitur')}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
+                  className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -319,7 +319,7 @@ export default function DashboardKonfigurasiSistem(props) {
 
                 <div
                   onClick={() => setActiveTab('gdrive_backup')}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
+                  className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">

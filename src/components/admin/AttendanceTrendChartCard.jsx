@@ -149,7 +149,7 @@ export default function AttendanceTrendChartCard({ dashLogs, siswaStats, guruSta
   }, [hourlyData]);
 
   return (
-    <div className="bg-[var(--ui-card-bg,white)] rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between overflow-hidden h-full">
+    <div className="bg-emerald-50/50 rounded-[var(--ui-radius-card)] border border-emerald-200/60 shadow-xs hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between overflow-hidden h-full">
       
       {/* ── Header ── */}
       <div>

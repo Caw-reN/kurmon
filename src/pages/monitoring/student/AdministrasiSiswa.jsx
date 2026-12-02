@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { 
-  CheckCircle, AlertCircle, XCircle, Clock, Plus, FileText, Download, 
+  CheckCircle, AlertCircle, XCircle, Clock, Plus, FileText,
   Trash2, Send, Building, Building2, RefreshCw, FolderOpen, ArrowLeftRight, 
   Contact, Calendar, MapPin, Users, CheckCircle2, ShieldAlert, Sparkles, UserCheck, Search, ChevronRight, X
 } from 'lucide-react';
@@ -28,6 +28,7 @@ const AdministrasiSiswa = () => {
   // Data
   const [suratList, setSuratList] = useState([]);
   const [mutasiList, setMutasiList] = useState([]);
+  const [pklRecord, setPklRecord] = useState(null);
 
   // Form Pengajuan Surat
   const [formSurat, setFormSurat] = useState({ 
@@ -80,9 +81,23 @@ const AdministrasiSiswa = () => {
     } catch (e) { console.error(e); }
   };
 
+  const fetchPklRecord = async () => {
+    try {
+      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const res = await fetch('/api/monitoring/pkl-students', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      const data = await res.json();
+      setPklRecord(data.ok && Array.isArray(data.data) ? (data.data[0] || null) : null);
+    } catch {
+      setPklRecord(null);
+    }
+  };
+
   useEffect(() => {
     fetchSurat();
     fetchMutasi();
+    fetchPklRecord();
   }, []);
 
   const handleAddStudent = () => {
@@ -141,17 +156,7 @@ const AdministrasiSiswa = () => {
         setSuratError(data.error || "Gagal mengajukan surat pengantar.");
       }
     } catch {
-      const newSurat = {
-        id: Date.now(),
-        pt_name: formSurat.pt_name,
-        pt_address: formSurat.pt_address,
-        status: 'PENDING',
-        created_at: new Date().toISOString(),
-        students: formSurat.students
-      };
-      setSuratList(prev => [newSurat, ...prev]);
-      showToast("Pengajuan Surat Pengantar berhasil dikirim!");
-      setShowSuratModal(false);
+      setSuratError('Tidak dapat terhubung ke server. Pengajuan belum tersimpan.');
     }
   };
 
@@ -184,28 +189,23 @@ const AdministrasiSiswa = () => {
         setMutasiError(data.error || "Gagal mengajukan mutasi PKL.");
       }
     } catch {
-      const newMut = {
-        id: Date.now(),
-        new_pt_name: formMutasi.new_pt_name,
-        alasan: formMutasi.alasan,
-        status: 'PENDING',
-        created_at: new Date().toISOString()
-      };
-      setMutasiList(prev => [newMut, ...prev]);
-      showToast("Pengajuan Mutasi PKL berhasil dikirimkan!");
-      setShowMutasiModal(false);
+      setMutasiError('Tidak dapat terhubung ke server. Pengajuan belum tersimpan.');
     }
   };
 
   const getStatusBadge = (status) => {
-    switch (status) {
-      case 'STAMPED':
-      case 'DISETUJUI':
-      case 'ACC':
+    const normalized = String(status || '').trim().toLowerCase();
+    switch (normalized) {
+      case 'stamped':
+      case 'stempel_selesai':
+      case 'disetujui':
+      case 'acc':
+      case 'acc_hubin':
         return <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">DISETUJUI &amp; DITEMPEL</span>;
-      case 'ACC_PEMBIMBING':
+      case 'acc_pembimbing':
         return <span className="bg-sky-100 text-sky-800 border border-sky-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">ACC PEMBIMBING</span>;
-      case 'DITOLAK':
+      case 'ditolak':
+      case 'rejected':
         return <span className="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">DITOLAK</span>;
       default:
         return <span className="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">MENUNGGU VERIFIKASI</span>;
@@ -351,16 +351,6 @@ const AdministrasiSiswa = () => {
                       TGL: {new Date(item.created_at || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
                     </span>
 
-                    {(item.status === 'STAMPED' || item.status === 'DISETUJUI') && (
-                      <button
-                        type="button"
-                        onClick={() => showToast('Mengunduh berkas Surat Pengantar PDF resmi...')}
-                        className="px-3 py-1.5 rounded-[var(--ui-radius-small,12px)] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        <Download size={13} />
-                        <span>Unduh PDF</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               ))}
@@ -385,14 +375,18 @@ const AdministrasiSiswa = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-100 space-y-2">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">PERUSAHAAN TERDAFTAR</span>
-              <p className="font-black text-sm text-slate-900">PT. TELKOM INDONESIA - DIVISI DIGITAL</p>
-              <p className="text-xs text-slate-500 font-semibold">Jl. Japati No. 1, Bandung &bull; Pembimbing: Pembimbing Sekolah</p>
+              <p className="font-black text-sm text-slate-900">{pklRecord?.company_name || 'Belum ada perusahaan yang ditetapkan'}</p>
+              <p className="text-xs text-slate-500 font-semibold">{pklRecord?.teacher_code ? `Kode pembimbing: ${pklRecord.teacher_code}` : 'Pembimbing belum ditetapkan'}</p>
             </div>
 
             <div className="p-4 rounded-[var(--ui-radius-control,16px)] bg-emerald-50 border border-emerald-100 space-y-2">
               <span className="text-[10px] font-black text-emerald-600 uppercase tracking-wider">STATUS VENUE PKL</span>
-              <p className="font-black text-sm text-emerald-900">DIKONFIRMASI &amp; AKTIF</p>
-              <p className="text-xs text-emerald-700 font-semibold">Pelaksanaan: 01 Juli 2026 s/d 30 September 2026</p>
+              <p className="font-black text-sm text-emerald-900">{pklRecord?.status ? String(pklRecord.status).toUpperCase() : 'BELUM DIKONFIRMASI'}</p>
+              <p className="text-xs text-emerald-700 font-semibold">
+                {pklRecord?.start_date || pklRecord?.end_date
+                  ? `Pelaksanaan: ${pklRecord.start_date || 'belum ditentukan'} s/d ${pklRecord.end_date || 'belum ditentukan'}`
+                  : 'Periode pelaksanaan belum ditentukan'}
+              </p>
             </div>
           </div>
         </div>
@@ -433,7 +427,7 @@ const AdministrasiSiswa = () => {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {getStatusBadge(item.status)}
+                    {getStatusBadge(item.final_status || item.status || item.acc_hubin || item.acc_pembimbing)}
                   </div>
                 </div>
               ))}

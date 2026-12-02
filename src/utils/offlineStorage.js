@@ -72,13 +72,15 @@ export const saveOfflineSnapshot = async (payload) => {
       };
 
       const putRequest = store.put(record);
-      putRequest.onsuccess = () => resolve(true);
       putRequest.onerror = () => reject(putRequest.error);
 
-      tx.oncomplete = () => db.close();
-      tx.onerror = () => {
+      tx.oncomplete = () => {
         db.close();
-        reject(tx.error);
+        resolve(true);
+      };
+      tx.onerror = tx.onabort = () => {
+        db.close();
+        reject(tx.error || new Error('Transaksi cache dibatalkan'));
       };
     });
   } catch (idbErr) {
@@ -112,7 +114,7 @@ export const loadOfflineSnapshot = async () => {
       getReq.onerror = () => reject(getReq.error);
 
       tx.oncomplete = () => db.close();
-      tx.onerror = () => {
+      tx.onerror = tx.onabort = () => {
         db.close();
         reject(tx.error);
       };
@@ -172,7 +174,7 @@ export const clearOfflineSnapshot = async () => {
         db.close();
         resolve(true);
       };
-      tx.onerror = () => {
+      tx.onerror = tx.onabort = () => {
         db.close();
         resolve(false);
       };
