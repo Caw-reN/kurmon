@@ -806,7 +806,7 @@ export default function MyAttendancePage({ setActiveTab }) {
 
             const currentDateStr = `${filter.year}-${String(filter.month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
             const dayEvent = academicCalendar.find(evt => evt.dateStart <= currentDateStr && evt.dateEnd >= currentDateStr);
-            const isHolidayEvent = dayEvent && (dayEvent.categoryId === 'cal-c5' || dayEvent.title.toLowerCase().includes('libur'));
+            const isHolidayEvent = dayEvent && (dayEvent.isHoliday === true || dayEvent.isHoliday === 'true' || dayEvent.categoryId === 'cal-c5' || String(dayEvent.title || '').toLowerCase().includes('libur'));
 
             return (
               <button

@@ -1551,8 +1551,9 @@ async function _cmdTerlambat(chatId, dateInfo = null, filterType = 'all') {
         LEFT JOIN hikvision_students hs ON hs.nis = l.employee_id
         WHERE l.timestamp::date = $1::date
           AND (l.person_type = 'siswa' OR (l.person_type IS NULL AND (ms.payload IS NOT NULL OR hs.nis IS NOT NULL)))
+          AND (l.event_type IS NULL OR l.event_type NOT LIKE '%-1')
         GROUP BY l.employee_id, ms.payload, hs.name, hs.class_name
-        HAVING TO_CHAR(MIN(l.timestamp), 'HH24:MI') > $2
+        HAVING TO_CHAR(MIN(l.timestamp), 'HH24:MI') > $2 AND TO_CHAR(MIN(l.timestamp), 'HH24:MI') <= '11:30'
         ORDER BY scan_time ASC
         LIMIT 50
       `, [targetDate, masukLate]).catch(() => ({ rows: [] }));
@@ -3252,7 +3253,7 @@ async function _cmdRekapSemuaKelas(chatId) {
     _dbPool.query("SELECT payload FROM mst_students").catch(() => ({ rows: [] })),
     _dbPool.query("SELECT nis, class_name FROM hikvision_students").catch(() => ({ rows: [] })),
     _dbPool.query(
-      `SELECT DISTINCT employee_id FROM hikvision_logs WHERE timestamp::date = $1::date`,
+      `SELECT DISTINCT employee_id FROM hikvision_logs WHERE timestamp::date = $1::date AND (person_type != 'siswa' OR event_type IS NULL OR event_type NOT LIKE '%-1')`,
       [today]
     ).catch(() => ({ rows: [] })),
     _dbPool.query(

@@ -773,7 +773,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                   await dbPool.query("INSERT INTO hikvision_students (nis, name, device_group_id, class_name) VALUES ($1, $2, $3, $4)", [empNo, name, dbGrpId, dtype]);
                 }
                 
-                allPulledNis.add(empNo);
+                allPulledNis.add(resolveNis(empNo) || empNo);
                 usersSynced++;
               }
             }
@@ -827,6 +827,10 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
                 // ATURAN KETAT: Jika tidak terdaftar di data master (siswa/guru/karyawan), JANGAN DICATAT!
                 if (!personType) {
+                  continue;
+                }
+                // STRICT BIOMETRIC ENFORCEMENT: Siswa DILARANG menggunakan kartu RFID (minor: 1) di mesin mana pun
+                if (personType === 'siswa' && l.minor === 1) {
                   continue;
                 }
 
@@ -951,7 +955,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           if (isWeekendHoliday) {
             sessionName = time < "12:00" ? "Masuk Pagi" : "Kegiatan / Hadir";
             status = "Hadir";
-          } else if (time >= roleConf.masuk_open && time < roleConf.pulang_open) {
+          } else if (time >= roleConf.masuk_open && time <= (roleConf.masuk_close || roleConf.pulang_open)) {
             sessionName = "Masuk Pagi";
             status = time > roleConf.masuk_late ? "Terlambat" : "Hadir";
           } else if (time >= roleConf.pulang_open && time <= roleConf.pulang_close) {
@@ -2191,7 +2195,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const isSchoolHours = currentHour >= 5 && currentHour <= 18;
         const cacheTtl = isCurrentMonth ? (isSchoolHours ? 10 * 1000 : 60 * 1000) : 15 * 60 * 1000;
         global._matrixCache = global._matrixCache || {};
-        const cacheKey = `${reportType}_${year}_${month}_${targetClassName}`;
+        const cacheKey = `${reportType}_${year}_${month}_${targetClassName}_${isSuperAdminUser ? 'sa' : 'std'}`;
         if (isForceRefresh) {
           delete global._matrixCache[cacheKey];
         } else {
@@ -2286,8 +2290,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         // Function to check if YYYY-MM-DD is holiday or weekend (supports specific classes & academic remarks)
         const isHolidayOrWeekend = (dateStr, personItem) => {
-          const d = new Date(dateStr);
-          const day = d.getDay();
+          const d = new Date(dateStr + 'T12:00:00Z');
+          const day = d.getUTCDay();
           if (day === 0 || day === 6) return true; // Saturday & Sunday are weekends
           
           let personGrade = "";
@@ -2575,16 +2579,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         // Overlay manual attendance records
         attendanceRecords.forEach(rec => {
-          const recDate = new Date(rec.date);
-          if (isNaN(recDate.getTime())) return;
-          const recMonth = recDate.getMonth() + 1;
-          const recYear = recDate.getFullYear();
+          const dateParts = String(rec.date || '').split('-').map(Number);
+          if (dateParts.length !== 3 || dateParts.some(isNaN)) return;
+          const [recYear, recMonth, day] = dateParts;
           if (recMonth !== month || recYear !== year) return;
 
           const recCode = String(rec.teacherCode || '').trim().toLowerCase();
           const matchedNis = codeToNis[recCode] || employeeToNisMap[recCode] || rec.teacherCode;
           if (matrix[matchedNis]) {
-            const day = recDate.getDate();
             const status = rec.status;
             
             if (rec.approvalStatus === 'pending') {
@@ -2695,7 +2697,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                  const parsedTime = timeMatch ? timeMatch[1].replace('.', ':') : null;
                  const isPermit = ["Izin", "Sakit", "Alpa", "Cuti", "Dinas Luar", "PraPKL", "Pra-PKL", "PKL", "Libur", "Dispensasi"].includes(status) || String(status || '').startsWith("PKL");
                  const actualIn = prevDayData.in || (parsedTime && parsedTime < "12:00" ? parsedTime : null) || (isPermit ? status : (status === "Hadir" && !isOtomatis && !prevDayData.out ? "07:00" : null));
-                 const dayOfWeek = rec.tanggal_str ? new Date(rec.tanggal_str + 'T00:00:00').getDay() : 0;
+                 const dayOfWeek = rec.tanggal_str ? new Date(rec.tanggal_str + 'T12:00:00Z').getUTCDay() : 0;
                  const cutoffTime = dayOfWeek === 5 ? "11:20" : "12:00";
                  const isAfternoonTime = parsedTime && parsedTime >= cutoffTime;
                  const actualOut = prevDayData.out || (isAfternoonTime ? parsedTime : null) || (isPermit ? status : null);
@@ -2754,14 +2756,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const eligiblePklClass = String(pklSettings.eligibleClass || "XII").toUpperCase();
 
         const pklPlacedRes = await dbPool.query(`
-          SELECT nis, start_date, end_date, status FROM pkl_students 
+          SELECT nis, TO_CHAR(start_date, 'YYYY-MM-DD') as start_date_str, TO_CHAR(end_date, 'YYYY-MM-DD') as end_date_str, status FROM pkl_students 
           WHERE location_id IS NOT NULL OR teacher_code IS NOT NULL
         `).catch(() => ({ rows: [] }));
         const pklPlacedMap = new Map();
         pklPlacedRes.rows.forEach(r => {
           pklPlacedMap.set(String(r.nis).trim().toLowerCase(), {
-            startDate: r.start_date ? new Date(r.start_date).toISOString().slice(0, 10) : null,
-            endDate: r.end_date ? new Date(r.end_date).toISOString().slice(0, 10) : null,
+            startDate: r.start_date_str || null,
+            endDate: r.end_date_str || null,
             status: r.status
           });
         });
@@ -3004,7 +3006,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 if (dayData.status) {
                   if (dayData.status === "Mutasi" || dayData.isMutasi) {
                     totalMutasi++;
-                  } else if (dayData.status === "Izin") totalIzin++;
+                  } else if (["Izin", "Dispensasi", "Dinas Luar", "Cuti"].includes(dayData.status)) totalIzin++;
                   else if (dayData.status === "Sakit") totalSakit++;
                   else if (dayData.status === "Alpa") totalAlpa++;
                   else if (dayData.status === "PKL" || String(dayData.status).startsWith("PKL") || dayData.status === "PraPKL" || dayData.status === "Pra-PKL") {

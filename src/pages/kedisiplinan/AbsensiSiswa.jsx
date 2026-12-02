@@ -1059,6 +1059,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                     <option value="Hadir">Hadir (Tepat Waktu / Hadir di Kelas)</option>
                     <option value="Sakit">Sakit</option>
                     <option value="Izin">Izin</option>
+                    <option value="Dispensasi">Dispensasi</option>
                     <option value="PraPKL">PraPKL</option>
                     <option value="PKL">PKL</option>
                     <option value="Alpa">Alpa</option>
@@ -1089,7 +1090,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                 )}
              </div>
              
-             {["Sakit","Izin","PraPKL","PKL"].includes(form.status) && (
+             {["Sakit","Izin","Dispensasi","PraPKL","PKL"].includes(form.status) && (
                <div>
                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Upload Surat / Bukti (Gambar)</label>
                  <label className="flex items-center justify-center w-full px-3 py-4 border-2 border-dashed border-slate-300 rounded-[var(--ui-radius-small)] cursor-pointer hover:border-[var(--ui-primary)] hover:bg-slate-50 transition-all overflow-hidden relative">
@@ -1193,13 +1194,14 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                     <option value="Hadir">Hadir (Tepat Waktu / Hadir di Kelas)</option>
                    <option value="Sakit">Sakit</option>
                    <option value="Izin">Izin</option>
+                   <option value="Dispensasi">Dispensasi</option>
                    <option value="PraPKL">PraPKL</option>
                    <option value="PKL">PKL</option>
                    <option value="Alpa">Alpa</option>
                  </UISelect>
                </div>
                
-               {["Sakit","Izin","PraPKL","PKL"].includes(editForm.status) && (
+               {["Sakit","Izin","Dispensasi","PraPKL","PKL"].includes(editForm.status) && (
                  <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Upload Surat (Otomatis ke GDrive)</label>
                   <label className="flex items-center justify-center w-full px-3 py-4 border-2 border-dashed border-slate-300 rounded-[var(--ui-radius-small)] cursor-pointer hover:border-[var(--ui-primary)] hover:bg-slate-50 transition-all overflow-hidden relative">
