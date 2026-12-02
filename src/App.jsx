@@ -197,7 +197,7 @@ const GlobalLoader = ({ title = DEFAULT_LOADER_TITLE, showTip = true, error = nu
   return (
     <div 
       className="flex min-h-screen w-full flex-col items-center justify-center relative overflow-hidden font-sans text-slate-700 bg-white p-4"
-      style={{ background: "radial-gradient(circle at center, #ffffff 0%, #f4f6f8 100%)" }}
+      style={{ backgroundColor: "var(--ui-bg-page, #f4f6f8)" }}
     >
       <div className="relative z-10 flex flex-col items-center justify-center max-w-md w-full px-4 text-center">
         

@@ -1015,13 +1015,13 @@ export default function DashboardPage({
     if (!isTeacher) return 0;
     return (students || []).filter(s =>
       String(s.class_id) === String(currentUser?.walasClass) || String(s.className) === String(currentUser?.walasClass)
-    ).length || 75;
+    ).length;
   }, [isTeacher, students, currentUser?.walasClass]);
 
   const teacherStatCards = useMemo(() => [
     { label: "Siswa Saya", value: myStudentsCount, icon: "/icons/045-account.svg", color: "bg-cyan-50 text-cyan-600" },
-    { label: "Kelas Saya", value: myClasses || 4, icon: "/icons/066-education.svg", color: "bg-amber-50 text-amber-600" },
-    { label: "JP Aktual/Minggu", value: `${totalBebanJam || 36} JP`, icon: "/icons/035-graph bar.svg", color: "bg-indigo-50 text-indigo-600" },
+    { label: "Kelas Saya", value: myClasses || 0, icon: "/icons/066-education.svg", color: "bg-amber-50 text-amber-600" },
+    { label: "JP Aktual/Minggu", value: `${totalBebanJam || 0} JP`, icon: "/icons/035-graph bar.svg", color: "bg-indigo-50 text-indigo-600" },
     { label: "Modul Ajar", value: mySyllabuses || 0, icon: "/icons/092-file.svg", color: "bg-emerald-50 text-emerald-600" },
   ], [myStudentsCount, myClasses, totalBebanJam, mySyllabuses]);
 
@@ -2027,7 +2027,7 @@ export default function DashboardPage({
       {
         icon: School, iconBg: "bg-[var(--ui-primary)]/10", iconColor: "text-indigo-500",
         label: "Data Kelas", date: todayShort, count: `${classes.length} Kelas`,
-        note: "Rombongan belajar aktif", progress: classes.length > 0 ? 100 : 5, type: "kelas",
+        note: "Rombongan belajar aktif", progress: classes.length > 0 ? 100 : 0, type: "kelas",
         statusLabel: classes.length > 0 ? "Selesai" : "Belum Ada",
         statusCls: classes.length > 0 ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-slate-50 text-slate-400 border-slate-100",
         statusDot: classes.length > 0 ? "bg-emerald-500" : "bg-slate-300"
@@ -2035,7 +2035,7 @@ export default function DashboardPage({
       {
         icon: Users, iconBg: "bg-emerald-50", iconColor: "text-emerald-500",
         label: "Data Guru", date: todayShort, count: `${teachers.length} Guru`,
-        note: "SDM pengajar terdaftar", progress: teachers.length > 0 ? 100 : 5, type: "guru",
+        note: "SDM pengajar terdaftar", progress: teachers.length > 0 ? 100 : 0, type: "guru",
         statusLabel: teachers.length > 0 ? "Selesai" : "Belum Ada",
         statusCls: teachers.length > 0 ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-slate-50 text-slate-400 border-slate-100",
         statusDot: teachers.length > 0 ? "bg-emerald-500" : "bg-slate-300"
@@ -2043,7 +2043,7 @@ export default function DashboardPage({
       {
         icon: BookOpen, iconBg: "bg-purple-50", iconColor: "text-purple-500",
         label: "Mata Pelajaran", date: todayShort, count: `${subjects.length} Mapel`,
-        note: "Struktur kurikulum", progress: subjects.length > 0 ? 100 : 5, type: "mapel",
+        note: "Struktur kurikulum", progress: subjects.length > 0 ? 100 : 0, type: "mapel",
         statusLabel: subjects.length > 0 ? "Selesai" : "Belum Ada",
         statusCls: subjects.length > 0 ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-slate-50 text-slate-400 border-slate-100",
         statusDot: subjects.length > 0 ? "bg-emerald-500" : "bg-slate-300"
@@ -2061,7 +2061,7 @@ export default function DashboardPage({
       {
         icon: DoorOpen, iconBg: "bg-amber-50", iconColor: "text-amber-500",
         label: "Data Ruangan", date: todayShort, count: `${rooms.length} Ruang`,
-        note: "Kapasitas & Fasilitas (Sarpras)", progress: rooms.length > 0 ? 100 : 5, type: "ruangan",
+        note: "Kapasitas & Fasilitas (Sarpras)", progress: rooms.length > 0 ? 100 : 0, type: "ruangan",
         statusLabel: rooms.length > 0 ? "Selesai" : "Belum Ada",
         statusCls: rooms.length > 0 ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-slate-50 text-slate-400 border-slate-100",
         statusDot: rooms.length > 0 ? "bg-emerald-500" : "bg-slate-300"
@@ -3267,7 +3267,7 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
   const guruStats = useMemo(() => {
     // 1. Buat Set daftar guru valid dari master data & logs
     const validTeachers = new Set();
-    const baseTotalGuru = dashLogs?.totalTeachers || (teachers || []).length || 53;
+    const baseTotalGuru = dashLogs?.totalTeachers || (teachers || []).length;
     (teachers || []).forEach(t => {
       if (t.code) validTeachers.add(String(t.code).toLowerCase());
       if (t.username) validTeachers.add(String(t.username).toLowerCase());
@@ -3367,7 +3367,7 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
   const karyawanStats = useMemo(() => {
     const validStaffs = new Set();
     const currentStaffList = (staffs && staffs.length > 0) ? staffs : (storeStaffs && storeStaffs.length > 0 ? storeStaffs : []);
-    const baseTotalKaryawan = dashLogs?.totalStaffs || currentStaffList.length || 27;
+    const baseTotalKaryawan = dashLogs?.totalStaffs || currentStaffList.length;
     currentStaffList.forEach(t => {
       if (t.code) validStaffs.add(String(t.code).toLowerCase());
       if (t.username) validStaffs.add(String(t.username).toLowerCase());

@@ -77,7 +77,7 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
     <div 
       className="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden font-sans select-none"
       style={{
-        background: "radial-gradient(ellipse at 50% 20%, #f0fdf4 0%, #f8fafc 60%, #e2e8f0 100%)"
+        backgroundColor: "var(--ui-bg-page, #f8fafc)"
       }}
     >
       {/* Background Subtle Gear Watermarks */}

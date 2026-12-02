@@ -19,6 +19,7 @@ const getInitials = (name) => { if (!name) return '?'; const parts = name.trim()
 const getStudentName = (s) => s?.namaSiswa || s?.name || s?.nama || s?.nama_siswa || s?.nama_lengkap || '-';
 const getStudentNis  = (s) => s?.nis || s?.NIS || s?.code || s?.id || '';
 const getStudentClass = (s) => s?.class_name || s?.kelas || s?.className || '';
+const getJakartaDate = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
 
 export default function DashboardBPBK({ students = [], classes = [], teachers = [], tab = 'ringkasan', onTabChange }) {
   const { authToken, user: tokenUser } = useAuthToken();
@@ -136,7 +137,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
   const [formSession, setFormSession] = useState({
     student_nis: '',
     category: 'Kedisiplinan',
-    session_date: new Date().toISOString().slice(0, 10),
+    session_date: getJakartaDate(),
     problem: '',
     solution: '',
     follow_up_date: '',
@@ -148,7 +149,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
   const [editingVisit, setEditingVisit] = useState(null);
   const [formVisit, setFormVisit] = useState({
     student_nis: '',
-    visit_date: new Date().toISOString().slice(0, 10),
+    visit_date: getJakartaDate(),
     result: '',
     photo_url: ''
   });
@@ -159,7 +160,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
     student_nis: '',
     letter_type: 'Panggilan Orang Tua I',
     letter_no: '',
-    issue_date: new Date().toISOString().slice(0, 10),
+    issue_date: getJakartaDate(),
     appointment_date: new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10),
     appointment_time: '09.00 WIB s/d Selesai',
     appointment_place: 'Ruang Bimbingan & Konseling (BK)',
@@ -468,7 +469,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
     setFormSession({
       student_nis: nis,
       category: 'Kedisiplinan',
-      session_date: new Date().toISOString().slice(0, 10),
+      session_date: getJakartaDate(),
       problem: `Pembinaan kedisiplinan siswa terkait akumulasi poin / evaluasi belajar di kelas ${cls}.`,
       solution: '',
       follow_up_date: '',
@@ -487,7 +488,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
       student_nis: nis,
       letter_type: totalPoin >= 100 ? 'SP 2' : totalPoin >= 75 ? 'SP 1' : 'Panggilan Orang Tua I',
       letter_no: `421.5/${Math.floor(100 + Math.random() * 900)}/SMK-BK/${new Date().getFullYear()}`,
-      issue_date: new Date().toISOString().slice(0, 10),
+      issue_date: getJakartaDate(),
       appointment_date: new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10),
       appointment_time: '09.00 WIB s/d Selesai',
       appointment_place: 'Ruang Bimbingan & Konseling (BK)',
@@ -503,7 +504,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
     setModalClassFilter(cls || 'all');
     setFormVisit({
       student_nis: nis,
-      visit_date: new Date().toISOString().slice(0, 10),
+      visit_date: getJakartaDate(),
       result: '',
       photo_url: ''
     });
@@ -533,7 +534,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
       const payload = {
         ...formSession,
         follow_up_date: formSession.follow_up_date?.trim() || null,
-        session_date: formSession.session_date?.trim() || new Date().toISOString().slice(0, 10)
+        session_date: formSession.session_date?.trim() || getJakartaDate()
       };
 
       const res = await fetch(url, {
@@ -591,7 +592,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
       const payload = {
         ...formVisit,
-        visit_date: formVisit.visit_date && String(formVisit.visit_date).trim() ? String(formVisit.visit_date).trim() : new Date().toISOString().slice(0, 10)
+        visit_date: formVisit.visit_date && String(formVisit.visit_date).trim() ? String(formVisit.visit_date).trim() : getJakartaDate()
       };
 
       const res = await fetch(url, {
@@ -648,7 +649,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
       const payload = {
         ...formLetter,
         letter_no: generatedNo,
-        issue_date: formLetter.issue_date?.trim() || new Date().toISOString().slice(0, 10),
+        issue_date: formLetter.issue_date?.trim() || getJakartaDate(),
         appointment_date: formLetter.appointment_date?.trim() || null
       };
 
@@ -1506,7 +1507,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                     setFormSession({
                       student_nis: '',
                       category: 'Kedisiplinan',
-                      session_date: new Date().toISOString().slice(0, 10),
+                      session_date: getJakartaDate(),
                       problem: '',
                       solution: '',
                       follow_up_date: '',
@@ -1692,7 +1693,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                                 setFormSession({
                                   student_nis: ses.student_nis,
                                   category: ses.category || 'Kedisiplinan',
-                                  session_date: ses.session_date?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+                                  session_date: ses.session_date?.slice(0, 10) || getJakartaDate(),
                                   problem: ses.problem || '',
                                   solution: ses.solution || '',
                                   follow_up_date: ses.follow_up_date?.slice(0, 10) || '',
@@ -1801,7 +1802,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                           setFormSession({
                             student_nis: ses.student_nis,
                             category: ses.category || 'Kedisiplinan',
-                            session_date: ses.session_date?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+                            session_date: ses.session_date?.slice(0, 10) || getJakartaDate(),
                             problem: ses.problem || '',
                             solution: ses.solution || '',
                             follow_up_date: ses.follow_up_date?.slice(0, 10) || '',
@@ -1870,7 +1871,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                       student_nis: '',
                       letter_type: 'Panggilan Orang Tua I',
                       letter_no: `421.5/${Math.floor(100 + Math.random() * 900)}/SMK-BK/${new Date().getFullYear()}`,
-                      issue_date: new Date().toISOString().slice(0, 10),
+                      issue_date: getJakartaDate(),
                       appointment_date: new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10),
                       appointment_time: '09.00 WIB s/d Selesai',
                       appointment_place: 'Ruang Bimbingan & Konseling (BK)',
@@ -2097,7 +2098,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                                 student_nis: lettr.student_nis,
                                 letter_type: lettr.letter_type || 'Panggilan Orang Tua I',
                                 letter_no: lettr.letter_no || '',
-                                issue_date: lettr.issue_date ? lettr.issue_date.slice(0, 10) : new Date().toISOString().slice(0, 10),
+                                issue_date: lettr.issue_date ? lettr.issue_date.slice(0, 10) : getJakartaDate(),
                                 appointment_date: lettr.appointment_date ? lettr.appointment_date.slice(0, 10) : '',
                                 appointment_time: lettr.appointment_time || '09.00 WIB s/d Selesai',
                                 appointment_place: lettr.appointment_place || 'Ruang Bimbingan & Konseling (BK)',
@@ -2170,7 +2171,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                     setEditingVisit(null);
                     setFormVisit({
                       student_nis: '',
-                      visit_date: new Date().toISOString().slice(0, 10),
+                      visit_date: getJakartaDate(),
                       result: '',
                       photo_url: ''
                     });
@@ -2342,7 +2343,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                               setEditingVisit(hv);
                               setFormVisit({
                                 student_nis: hv.student_nis,
-                                visit_date: hv.visit_date ? hv.visit_date.slice(0, 10) : new Date().toISOString().slice(0, 10),
+                                visit_date: hv.visit_date ? hv.visit_date.slice(0, 10) : getJakartaDate(),
                                 result: hv.result || '',
                                 photo_url: hv.photo_url || ''
                               });

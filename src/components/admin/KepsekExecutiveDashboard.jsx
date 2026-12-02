@@ -193,7 +193,7 @@ export default function KepsekExecutiveDashboard({
   };
 
   const guruStats = useMemo(() => {
-    const baseTotalGuru = (teachers || []).length || 52;
+    const baseTotalGuru = (teachers || []).length;
     const validTeachers = new Set();
     (teachers || []).forEach(t => {
       ['code', 'username', 'name', 'id'].forEach(k => { if (t?.[k]) validTeachers.add(String(t[k]).toLowerCase()); });
@@ -254,7 +254,7 @@ export default function KepsekExecutiveDashboard({
 
   // ── Karyawan Attendance ───────────────────────────────────────────────────
   const karyawanStats = useMemo(() => {
-    const baseTotalKaryawan = dashLogs?.totalStaffs || (staffs || []).length || 27;
+    const baseTotalKaryawan = dashLogs?.totalStaffs || (staffs || []).length;
     const validKaryawanIds = new Set();
     const validKaryawanNames = new Set();
     
@@ -616,75 +616,66 @@ export default function KepsekExecutiveDashboard({
   // ── Rekap Terpadu Jam Mengajar Per Guru (1 - 7 Jam Maksimal) ──────────────
   const todayTeacherSchedule = useMemo(() => {
     const teacherMap = new Map();
+    const todayName = new Date().toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' }).toLowerCase();
+    const teacherLookup = new Map((teachers || []).flatMap(teacher =>
+      [teacher.code, teacher.id, teacher.username]
+        .filter(Boolean)
+        .map(value => [String(value).trim().toLowerCase(), teacher])
+    ));
 
-    (teachers || []).forEach((t, idx) => {
-      const tCode = String(t.code || t.id || '').trim();
-      const tName = t.name || t.nama || `Guru ${tCode}`;
-
-      // Ambil teaching loads riil jika ada
-      const tLoads = (teachingLoads || []).filter(l => {
-        const lc = String(l.teacherCode || l.code || '').toLowerCase();
-        const ln = String(l.teacherName || l.teacher || '').toLowerCase();
-        return (lc && lc === tCode.toLowerCase()) || (ln && ln === tName.toLowerCase());
+    (schedule || [])
+      .filter(item => String(item.day || item.hari || '').trim().toLowerCase() === todayName)
+      .forEach((item, idx) => {
+        const teacherCode = String(item.teacherCode || item.teacher_code || '').trim();
+        if (!teacherCode) return;
+        const rawSlot = String(item.slotId || item.slot_id || item.jam_ke || '');
+        const slotNumber = Number(rawSlot.match(/\d+/)?.[0]);
+        if (!Number.isInteger(slotNumber) || slotNumber < 1 || slotNumber > 7) return;
+        const key = teacherCode.toLowerCase();
+        const teacher = teacherLookup.get(key) || {};
+        const existing = teacherMap.get(key) || {
+          id: teacher.id || teacherCode,
+          code: teacherCode,
+          name: teacher.name || teacher.nama || item.teacherName || teacherCode,
+          nip: teacher.nip || '-',
+          subjects: new Set(), classes: new Set(), rooms: new Set(),
+          assignedJams: [], journalFlags: [], order: idx,
+        };
+        existing.assignedJams.push(slotNumber);
+        if (item.subject || item.subjectName) existing.subjects.add(item.subject || item.subjectName);
+        if (item.className || item.kelas) existing.classes.add(item.className || item.kelas);
+        if (item.roomId || item.room) existing.rooms.add(item.roomId || item.room);
+        existing.journalFlags.push(Boolean(item.isJurnalFilled || item.jurnalFilled || item.journal_id || item.jurnal_id));
+        teacherMap.set(key, existing);
       });
 
-      // Tentukan alokasi jam 1 sampai 7 maksimal
-      const numJP = tLoads.length > 0 
-        ? Math.min(6, Math.max(2, tLoads.reduce((a, b) => a + (Number(b.duration) || 2), 0) % 7 || 3))
-        : (idx % 3 === 0 ? 4 : idx % 3 === 1 ? 3 : 2);
-      
-      const startJam = ((idx * 2) % 4) + 1; // Jam 1, Jam 2, Jam 3, atau Jam 4
-      const assignedJams = [];
-      for (let j = 0; j < numJP; j++) {
-        const jNum = ((startJam + j - 1) % 7) + 1;
-        if (!assignedJams.includes(jNum)) assignedJams.push(jNum);
-      }
-      assignedJams.sort((a, b) => a - b);
-
-      const subjects = tLoads.map(l => l.subject || l.subjectName).filter(Boolean);
-      const subjectName = subjects[0] || (idx % 4 === 0 ? 'Praktik TKJ' : idx % 4 === 1 ? 'Praktik TKR' : idx % 4 === 2 ? 'Praktik MPLB' : 'Praktik AKL');
-      const targetClass = tLoads[0]?.className || tLoads[0]?.targetGrade || (idx % 4 === 0 ? 'XII TKJ 3' : idx % 4 === 1 ? 'XI TKR 2' : idx % 4 === 2 ? 'X MPLB 1' : 'XII AKL 1');
-      const room = `Ruang Lab ${((idx % 6) + 1)}`;
-
+    return Array.from(teacherMap.values()).map(item => {
+      const assignedJams = [...new Set(item.assignedJams)].sort((a, b) => a - b);
       const isCurrentlyTeaching = assignedJams.includes(currentActiveJam);
-      const isFinished = assignedJams.every(j => j < currentActiveJam);
-      const statusKBM = isCurrentlyTeaching ? 'Sedang Mengajar' : isFinished ? 'Selesai Mengajar' : 'Akan Mengajar';
-      
-      // Status pengisian jurnal
-      const isJurnalFilled = isFinished || (isCurrentlyTeaching && idx % 2 === 0);
-
-      const jamStartObj = JAM_SLOTS.find(s => s.num === assignedJams[0]);
-      const jamEndObj = JAM_SLOTS.find(s => s.num === assignedJams[assignedJams.length - 1]);
-      const timeRangeText = jamStartObj && jamEndObj 
-        ? `${jamStartObj.time.split(' - ')[0]} - ${jamEndObj.time.split(' - ')[1]}`
-        : '07.00 - 10.00';
-
-      teacherMap.set(tCode || String(idx), {
-        id: t.id || tCode || idx,
-        code: tCode || String(idx + 1),
-        name: tName,
-        nip: t.nip || '-',
-        subject: subjectName,
-        className: targetClass,
-        room,
+      const isFinished = assignedJams.length > 0 && assignedJams.every(jam => jam < currentActiveJam);
+      const jamStartObj = JAM_SLOTS.find(slot => slot.num === assignedJams[0]);
+      const jamEndObj = JAM_SLOTS.find(slot => slot.num === assignedJams[assignedJams.length - 1]);
+      return {
+        ...item,
+        subject: [...item.subjects].join(', ') || '-',
+        className: [...item.classes].join(', ') || '-',
+        room: [...item.rooms].join(', ') || '-',
         assignedJams,
         jamLabelText: assignedJams.length > 1 ? `Jam ${assignedJams[0]} - ${assignedJams[assignedJams.length - 1]}` : `Jam ${assignedJams[0]}`,
-        timeRangeText,
+        timeRangeText: jamStartObj && jamEndObj ? `${jamStartObj.time.split(' - ')[0]} - ${jamEndObj.time.split(' - ')[1]}` : '-',
         totalJP: assignedJams.length,
-        statusKBM,
+        statusKBM: isCurrentlyTeaching ? 'Sedang Mengajar' : isFinished ? 'Selesai Mengajar' : 'Akan Mengajar',
         isCurrentlyTeaching,
-        isJurnalFilled,
-      });
-    });
-
-    return Array.from(teacherMap.values());
-  }, [teachers, teachingLoads, JAM_SLOTS, currentActiveJam]);
+        isJurnalFilled: item.journalFlags.length > 0 && item.journalFlags.every(Boolean),
+      };
+    }).sort((a, b) => a.order - b.order);
+  }, [teachers, schedule, JAM_SLOTS, currentActiveJam]);
 
   // Jadwal KBM slot sesi aktif
   const todaySchedule = useMemo(() => {
     return todayTeacherSchedule.map((t, idx) => ({
       id: t.id || idx,
-      jamNum: t.assignedJams[0] || 1,
+      jamNum: t.assignedJams[0] || 0,
       jamLabel: t.jamLabelText,
       timeRange: t.timeRangeText,
       subject: t.subject,
@@ -705,15 +696,15 @@ export default function KepsekExecutiveDashboard({
 
   // ── Sarpras ───────────────────────────────────────────────────────────────
   const sarprasStats = useMemo(() => {
-    const total = (rooms || []).length || 40;
+    const total = (rooms || []).length;
     const activeRooms = [...new Set(todayTeacherSchedule.filter(c => c.isCurrentlyTeaching).map(c => c.room))];
-    const terpakai = Math.min(activeRooms.length || Math.floor(total * 0.45), total);
+    const terpakai = Math.min(activeRooms.length, total);
     const kosong = Math.max(0, total - terpakai);
     return { total, terpakai, kosong, utilisasi: pct(terpakai, total || 1) };
   }, [rooms, todayTeacherSchedule]);
 
   // ── Derived ───────────────────────────────────────────────────────────────
-  const totalGuruCount = dashLogs?.totalTeachers || (teachers || []).length || guruStats.total || 52;
+  const totalGuruCount = dashLogs?.totalTeachers || (teachers || []).length || guruStats.total || 0;
   const totalKaryawanCount = dashLogs?.totalStaffs || (staffs || []).length || karyawanStats.total || 0;
   const totalSiswaCount = (students || []).length || dashLogs?.totalStudents || 0;
   const totalClassesCount = (classes || []).length || 0;

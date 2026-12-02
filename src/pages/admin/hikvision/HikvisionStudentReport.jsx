@@ -138,7 +138,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
   const isWalasUser = Boolean(user?.isWalas || user?.walasClass || roleStr === 'walas' || roleStr === 'walikelas' || subroleStr === 'walikelas');
   const isWalasReport = routeTab === "walas_report" || routeTab === "laporan_rekap_walas" || (isWalasUser && !isKesiswaanOrAdmin && routeTab !== "keterangan_massal");
   const activeWalasClass = user?.walasClass || (filter.class_name !== 'all' && filter.class_name !== 'none' ? filter.class_name : '');
-  const todayIsoKey = new Date().toISOString().slice(0, 10);
+  const todayIsoKey = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
   const walasValidationKey = `walas_attendance_validated_${user?.id || user?.username || 'user'}_${activeWalasClass}_${todayIsoKey}`;
 
   // Sinkronisasi tab saat navigasi menu sidebar dipanggil

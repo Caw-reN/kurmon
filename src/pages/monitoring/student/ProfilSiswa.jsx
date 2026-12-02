@@ -312,7 +312,7 @@ const ProfilSiswa = () => {
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-black text-slate-700">Tanggal Lahir</label>
-                <input type="date" required max={new Date().toISOString().slice(0, 10)} value={ttlForm.tanggal_lahir} onChange={event => setTtlForm(previous => ({ ...previous, tanggal_lahir: event.target.value }))} className="w-full p-2.5 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)]" />
+                <input type="date" required max={new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' })} value={ttlForm.tanggal_lahir} onChange={event => setTtlForm(previous => ({ ...previous, tanggal_lahir: event.target.value }))} className="w-full p-2.5 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)]" />
               </div>
               <div className="flex gap-2 pt-2">
                 <button type="button" onClick={() => setShowTtlModal(false)} className="flex-1 py-2.5 rounded-[var(--ui-radius-control)] bg-slate-100 text-slate-700 text-xs font-bold border-none cursor-pointer">Batal</button>

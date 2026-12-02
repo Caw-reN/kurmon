@@ -873,9 +873,7 @@ function PklCardItem({ loc, isSelected, onSelect }) {
         <div className="flex items-start gap-3.5 mb-3">
           <div 
             className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-xs text-white font-black text-base"
-            style={{ 
-              background: `linear-gradient(135deg, ${color} 0%, color-mix(in srgb, ${color} 80%, #000000) 100%)` 
-            }}
+            style={{ backgroundColor: color }}
           >
             <Building2 size={22} strokeWidth={2.2} />
           </div>

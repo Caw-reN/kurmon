@@ -1223,15 +1223,14 @@ a[class*="active:scale"]:active {
   50%       { box-shadow: 0 0 0 10px rgba(21, 128, 61, 0); }
 }
 @keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 .animate-fade-in-up { animation: fadeInUp 0.5s ease-out forwards; }
 .animate-pulse-green { animation: pulse-green 2s ease-in-out infinite; }
 .skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  background: var(--ui-surface-muted, #f0f0f0);
+  animation: shimmer 1.5s ease-in-out infinite;
   border-radius: 4px;
 }
 .delay-100 { animation-delay: 100ms; }
@@ -1440,9 +1439,8 @@ a[class*="active:scale"]:active {
   }
   .bg-grid-gradient body,
   .bg-grid-gradient .public-layout-bg {
-    background-image:
-      radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--ui-primary, #3b82f6) 12%, transparent) 0, transparent 40rem),
-      radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--ui-accent, #10b981) 12%, transparent) 0, transparent 40rem) !important;
+    background-image: none !important;
+    background-color: color-mix(in srgb, var(--ui-primary, #3b82f6) 4%, #ffffff) !important;
   }
 
   /* Animasi Transisi Halaman */

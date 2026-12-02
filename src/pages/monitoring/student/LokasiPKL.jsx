@@ -47,6 +47,7 @@ const LokasiPKL = () => {
   const [lokasiAktif, setLokasiAktif] = useState(null);
   const [pklRecord, setPklRecord] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [radiusMeters, setRadiusMeters] = useState(150);
 
   // Live GPS Distance State
   const [userLiveCoords, setUserLiveCoords] = useState(null);
@@ -98,7 +99,7 @@ const LokasiPKL = () => {
               lng: lngVal,
               pembimbing: me.teacher_name || me.pembimbing_nama || 'Pembimbing Sekolah',
               alamat: alamatVal,
-              radius: me.radius_meters || 100,
+              radius: radiusMeters,
               isPlotted: Boolean(me.location_id || me.company_name || me.nama_perusahaan)
             });
           } else {
@@ -108,7 +109,7 @@ const LokasiPKL = () => {
               lng: null,
               pembimbing: me.teacher_name || 'Pembimbing Sekolah',
               alamat: 'Lokasi PKL belum ditentukan oleh pihak sekolah',
-              radius: 100,
+              radius: radiusMeters,
               isPlotted: false
             });
           }
@@ -119,7 +120,7 @@ const LokasiPKL = () => {
             lng: null,
             pembimbing: 'Pembimbing Sekolah',
             alamat: 'Lokasi PKL belum ditentukan oleh pihak sekolah',
-            radius: 100,
+            radius: radiusMeters,
             isPlotted: false
           });
         }
@@ -131,13 +132,26 @@ const LokasiPKL = () => {
         lng: null,
         pembimbing: 'Pembimbing Sekolah',
         alamat: 'Lokasi PKL belum ditentukan oleh pihak sekolah',
-        radius: 100,
+        radius: radiusMeters,
         isPlotted: false
       });
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, radiusMeters]);
+
+  useEffect(() => {
+    const authToken = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    if (!authToken) return;
+    fetch('/api/settings/pkl', { headers: { Authorization: `Bearer ${authToken}` } })
+      .then(async response => {
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) throw new Error(payload.error || 'Pengaturan radius gagal dimuat.');
+        const configuredRadius = Number(payload.data?.radiusMeters);
+        if (Number.isFinite(configuredRadius) && configuredRadius >= 10) setRadiusMeters(configuredRadius);
+      })
+      .catch(() => showToast('Pengaturan radius belum dapat dimuat. Nilai aman 150 meter digunakan sementara.', 'error'));
+  }, []);
 
   useEffect(() => {
     fetchLokasi();
@@ -221,7 +235,7 @@ const LokasiPKL = () => {
     ? calculateDistanceMeters(userLiveCoords.lat, userLiveCoords.lng, lokasiAktif.lat, lokasiAktif.lng)
     : null;
 
-  const isWithinRadius = liveDistanceMeters !== null ? liveDistanceMeters <= (lokasiAktif?.radius || 100) : null;
+  const isWithinRadius = liveDistanceMeters !== null ? liveDistanceMeters <= (lokasiAktif?.radius || radiusMeters) : null;
   const placementStatus = String(pklRecord?.status || '').toLowerCase();
   const isPlacementActive = ['aktif', 'active'].includes(placementStatus);
   const placementLabel = isPlacementActive
@@ -303,7 +317,7 @@ const LokasiPKL = () => {
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <Navigation size={14} className="text-white/80 shrink-0" />
-                <span>Radius Presensi: <strong className="font-bold text-white">{lokasiAktif?.radius || 100} Meter</strong></span>
+                <span>Radius Presensi: <strong className="font-bold text-white">{lokasiAktif?.radius || radiusMeters} Meter</strong></span>
               </div>
             </div>
           </div>
@@ -420,7 +434,7 @@ const LokasiPKL = () => {
                   </Marker>
                   <Circle
                     center={[lokasiAktif.lat, lokasiAktif.lng]}
-                    radius={lokasiAktif.radius || 100}
+                    radius={lokasiAktif.radius || radiusMeters}
                     pathOptions={{ color: '#059669', fillColor: '#10b981', fillOpacity: 0.2 }}
                   />
 

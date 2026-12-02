@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleAuthRoutes } from '../server/routes/auth.mjs';
 import { handlePklRoutes } from '../server/routes/pkl.mjs';
+import { handleBkRoutes } from '../server/routes/bk.mjs';
+import { handleJurnalRoutes } from '../server/routes/jurnal.mjs';
 
 process.env.CARD_SECRET_KEY ||= 'audit-only-test-key';
 const { handleDataRoutes } = await import('../server/routes/data.mjs');
@@ -267,4 +269,84 @@ test('student PKL letter request must include the authenticated student identity
   );
   assert.equal(response.status, 403);
   assert.match(response.body.error, /siswa yang sedang login/);
+});
+
+test('ordinary teacher cannot read restricted BK counseling data', async () => {
+  let response;
+  await handleBkRoutes(
+    { method: 'GET' },
+    {},
+    new URL('http://localhost/api/kedisiplinan/bk/sessions'),
+    {
+      getSession: () => ({ role: 'guru', username: 'G001' }),
+      isAdminRole: () => false,
+      dbPool: { query: async sql => {
+        if (sql.includes('CREATE TABLE IF NOT EXISTS bk_sessions')) return { rows: [] };
+        assert.fail('Restricted BK records must not be queried');
+      } },
+      send: (_req, _res, status, body) => { response = { status, body }; },
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+    }
+  );
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /tidak memiliki izin/);
+});
+
+test('student cannot access teacher journal APIs', async () => {
+  let response;
+  await handleJurnalRoutes(
+    { method: 'GET' },
+    {},
+    new URL('http://localhost/api/jurnal/harian'),
+    {
+      requireAuthenticated: () => ({ role: 'siswa' }),
+      getSession: () => ({ role: 'siswa', username: '242510241' }),
+      dbPool: { query: async () => assert.fail('Student request must not query teacher journals') },
+      send: (_req, _res, status, body) => { response = { status, body }; },
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+    }
+  );
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /hanya untuk guru/);
+});
+
+test('ordinary teacher cannot access cross-teacher journal summaries', async () => {
+  let response;
+  await handleJurnalRoutes(
+    { method: 'GET' },
+    {},
+    new URL('http://localhost/api/jurnal/classes-summary'),
+    {
+      requireAuthenticated: () => ({ role: 'guru' }),
+      getSession: () => ({ role: 'guru', code: 'G001' }),
+      dbPool: { query: async () => assert.fail('Teacher request must not query cross-class summary') },
+      send: (_req, _res, status, body) => { response = { status, body }; },
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+    }
+  );
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /pengelola kurikulum/);
+});
+
+test('ordinary teacher cannot delete student PKL logbooks', async () => {
+  let response;
+  await handlePklRoutes(
+    { method: 'DELETE' },
+    {},
+    new URL('http://localhost/api/pkl/logbooks/44'),
+    {
+      requireAuthenticated: () => ({ role: 'guru', code: 'G001' }),
+      getSession: () => ({ role: 'guru', code: 'G001' }),
+      isAdminRole: () => false,
+      isMonitoringAdmin: () => false,
+      dbPool: { query: async sql => {
+        if (sql.includes('CREATE TABLE')) return { rows: [], rowCount: 0 };
+        assert.fail('Unauthorized deletion must not reach the database');
+      } },
+      send: (_req, _res, status, body) => { response = { status, body }; },
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+    }
+  );
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /pengelola PKL/);
 });

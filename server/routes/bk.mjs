@@ -76,6 +76,7 @@ export async function initBkTables(dbPool) {
 
 export async function handleBkRoutes(req, res, url, ctx) {
   const { dbPool, send, sendDatabaseError, requireAuthenticated, getSession, readJsonBody, isAdminRole } = ctx;
+  const todayJakarta = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
 
   // Pastikan tabel BK sudah ada
   if (!_bkTablesInitialized && dbPool) {
@@ -84,14 +85,9 @@ export async function handleBkRoutes(req, res, url, ctx) {
 
   // Peran yang boleh mengakses modul BK
   const BK_ALLOWED_ROLES = [
-    'bk', 'bpbk', 'guru', 'walikelas', 'walas', 
-    'admin', 'superadmin', 'waka', 'waka_kesiswaan', 
-    'waka_kurikulum', 'waka_hubin', 'waka_sarpras', 'waka_humas',
-    'kesiswaan', 'kurikulum', 'hubin', 'sarpras',
-    'pembina_osis', 'sekretaris_osis', 'sekretaris_kesiswaan', 'anggota_kesiswaan',
-    'sekretaris_kurikulum', 'anggota_kurikulum', 'sekretaris_hubin', 'anggota_hubin',
-    'sekretaris_sarpras', 'anggota_sarpras', 'sekretaris_tu', 'bendahara',
-    'kepsek', 'tu', 'tata_usaha', 'karyawan', 'staff'
+    'bk', 'bpbk', 'guru_bk',
+    'admin', 'superadmin', 'super_admin', 'kepsek', 'waka_kesiswaan',
+    'kesiswaan', 'sekretaris_kesiswaan', 'anggota_kesiswaan',
   ];
   const requireBkAccess = (req, res) => {
     const session = getSession(req);
@@ -105,7 +101,6 @@ export async function handleBkRoutes(req, res, url, ctx) {
     const isAllowed = BK_ALLOWED_ROLES.includes(role) ||
       BK_ALLOWED_ROLES.includes(subrole) ||
       role.includes('admin') ||
-      role.startsWith('waka_') ||
       role.includes('kesiswaan') ||
       role.includes('bk') ||
       subrole.includes('kesiswaan') ||
@@ -200,7 +195,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
         `, [
           cleanNis,
           category || 'Umum',
-          session_date && String(session_date).trim() ? String(session_date).trim() : new Date().toISOString().slice(0, 10),
+          session_date && String(session_date).trim() ? String(session_date).trim() : todayJakarta(),
           problem || '',
           solution || '',
           follow_up_date && String(follow_up_date).trim() ? String(follow_up_date).trim() : null,
@@ -323,7 +318,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
           RETURNING *
         `, [
           cleanNis,
-          visit_date && String(visit_date).trim() ? String(visit_date).trim() : new Date().toISOString().slice(0, 10),
+          visit_date && String(visit_date).trim() ? String(visit_date).trim() : todayJakarta(),
           result || '',
           photo_url || null,
           currentUserId,
@@ -464,7 +459,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
           cleanNis,
           letter_type || 'Panggilan Orang Tua',
           letter_no || `BK/${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`,
-          issue_date && String(issue_date).trim() ? String(issue_date).trim() : new Date().toISOString().slice(0, 10),
+          issue_date && String(issue_date).trim() ? String(issue_date).trim() : todayJakarta(),
           reason || '',
           appointment_date && String(appointment_date).trim() ? String(appointment_date).trim() : null,
           appointment_time || '09.00 WIB s/d Selesai',

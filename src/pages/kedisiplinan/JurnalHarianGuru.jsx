@@ -1605,7 +1605,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
   const [isExportSemesterOpen, setIsExportSemesterOpen] = useState(false);
   const [filterDate, setFilterDate] = useState(new Date().toISOString().split('T')[0]);
   const [filterTeacher, setFilterTeacher] = useState('');
-  const [filterMonth, setFilterMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [filterMonth, setFilterMonth] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 7));
   const [activeView, setActiveView] = useState(initialView || 'harian'); // harian | rekap_kelas | rekap
   const [harianSubView, setHarianSubView] = useState('hari_ini'); // hari_ini | terlewat | riwayat
   const [missedRangeDays, setMissedRangeDays] = useState(14); // 7 | 14 | 30
@@ -1937,7 +1937,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
   };
 
   const handleResetThisMonth = () => {
-    setFilterMonth(new Date().toISOString().slice(0, 7));
+    setFilterMonth(new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 7));
     setRekapCurrentPage(1);
   };
 

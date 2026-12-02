@@ -40,24 +40,36 @@ export default function KunjunganPKL() {
   // tidak bisa di-cleanup dan tidak refresh jika authToken berubah.
   useEffect(() => {
     if (!authToken) return;
-    fetch('/api/pkl/locations', {
+    fetch('/api/monitoring/pkl-students', {
       headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
     })
       .then(r => r.json())
       .then(res => {
         if (res.ok && Array.isArray(res.data)) {
-          setCompanies(res.data);
-          if (res.data.length > 0) {
-            setSelectedCompanyId(String(res.data[0].id));
+          const teacherCode = String(user?.code || user?.username || user?.id || '').trim().toLowerCase();
+          const assigned = res.data.filter(item => String(item.teacher_code || '').trim().toLowerCase() === teacherCode);
+          const uniqueCompanies = Array.from(new Map(assigned
+            .filter(item => item.location_id)
+            .map(item => [String(item.location_id), {
+              id: item.location_id,
+              nama_perusahaan: item.company_name,
+              kota: item.company_address,
+              jurusan: item.major,
+              lat: item.lat,
+              lng: item.lng,
+            }])).values());
+          setCompanies(uniqueCompanies);
+          if (uniqueCompanies.length > 0) {
+            setSelectedCompanyId(String(uniqueCompanies[0].id));
           }
         }
       })
       .catch(() => {});
-  }, [authToken]);
+  }, [authToken, user?.code, user?.username, user?.id]);
 
   const selectedCompany = companies.find(c => String(c.id) === String(selectedCompanyId));
-  const companyLat = parseFloat(selectedCompany?.lat) || -6.2425;
-  const companyLng = parseFloat(selectedCompany?.lng) || 106.9982;
+  const companyLat = Number(selectedCompany?.lat);
+  const companyLng = Number(selectedCompany?.lng);
 
   const getGPSLocation = () => {
     setLoadingLoc(true);
@@ -94,16 +106,16 @@ export default function KunjunganPKL() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!selectedCompany || !Number.isFinite(companyLat) || !Number.isFinite(companyLng)) {
+      showToast("Lokasi penugasan PKL belum memiliki koordinat yang valid. Hubungi Hubin.", "error");
+      return;
+    }
     if (!location || !photo) {
       showToast("Harap ambil lokasi GPS dan foto kunjungan terlebih dahulu!", "warning");
       return;
     }
     
     setIsSubmitting(true);
-    
-    // Calculate distance to selected real company
-    const dist = getDistance(location.lat, location.lng, companyLat, companyLng);
-    const radiusValid = dist <= 250; // 250 meters geofence radius
     
     try {
       const res = await fetch('/api/pkl/kunjungan-guru', {
@@ -114,14 +126,10 @@ export default function KunjunganPKL() {
         },
         body: JSON.stringify({
           location_id: selectedCompany?.id || null,
-          nama_perusahaan: selectedCompany?.nama_perusahaan || 'Mitra DUDI',
           lat: location.lat,
           lng: location.lng,
-          distance_meters: Math.round(dist),
-          is_valid_radius: radiusValid,
           photo,
-          notes,
-          teacher_code: user?.username || user?.code
+          notes
         })
       });
       const data = await res.json();
@@ -189,16 +197,14 @@ export default function KunjunganPKL() {
                   <div className="text-sm text-slate-700">
                     <p className="font-bold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={14}/> Lokasi Ditemukan</p>
                     <p className="font-mono text-xs mt-1 text-slate-500">Lat: {location.lat.toFixed(6)}, Lng: {location.lng.toFixed(6)}</p>
-                    {/* Radius Calculation Demo */}
-                    {(() => {
+                    {Number.isFinite(companyLat) && Number.isFinite(companyLng) ? (() => {
                       const dist = Math.round(getDistance(location.lat, location.lng, companyLat, companyLng));
-                      const isInside = dist <= 150;
                       return (
-                        <p className={`text-xs font-bold mt-1 ${isInside ?'text-emerald-600' :'text-rose-600'}`}>
-                          Jarak ke Perusahaan (Target): {dist} meter {isInside ?'(Sesuai Radius)' :'(Di luar Radius)'}
+                        <p className="text-xs font-bold mt-1 text-slate-600">
+                          Perkiraan jarak ke perusahaan: {dist} meter. Validasi radius dilakukan oleh server.
                         </p>
                       );
-                    })()}
+                    })() : <p className="text-xs font-bold mt-1 text-rose-600">Koordinat perusahaan belum tersedia.</p>}
                   </div>
                 ) : (
                   <p className="text-sm text-slate-400 font-medium">Klik tombol untuk mendeteksi lokasi Anda saat ini.</p>

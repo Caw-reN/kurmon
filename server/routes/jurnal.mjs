@@ -15,20 +15,25 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
   if (url.pathname.startsWith('/api/jurnal/')) {
     if (!requireAuthenticated(req, res)) return;
     const session = getSession(req);
+    const sessionRole = String(session?.role || '').toLowerCase();
+    const sessionSubrole = String(session?.subrole || '').toLowerCase();
+    const sessionDivision = String(session?.division || '').toLowerCase();
+    const isCurriculumManager = ['admin', 'superadmin', 'super_admin', 'waka', 'waka_kurikulum', 'kurikulum', 'kepsek'].includes(sessionRole) ||
+      sessionRole.includes('admin') ||
+      sessionSubrole.includes('kurikulum') ||
+      sessionDivision.includes('kurikulum') ||
+      Boolean(session?.isSuperAdmin) ||
+      Boolean(session?.isAdmin);
+    const isTeacher = ['guru', 'teacher', 'walas', 'walikelas'].includes(sessionRole) || sessionRole.includes('guru');
+    if (!isCurriculumManager && !isTeacher) {
+      send(req, res, 403, { ok: false, error: 'Akses jurnal mengajar hanya untuk guru dan pengelola kurikulum.' });
+      return true;
+    }
 
     try {
       // GET /api/jurnal/harian — daftar jurnal (guru: milik sendiri; kurikulum/admin: semua)
       if (req.method === 'GET' && url.pathname === '/api/jurnal/harian') {
-        const role = session?.role || '';
-        const roleStr = String(role || '').toLowerCase();
-        const subrole = String(session?.subrole || '').toLowerCase();
-        const division = String(session?.division || '').toLowerCase();
-        const isKurikulum = ['admin', 'superadmin', 'super_admin', 'waka', 'waka_kurikulum', 'kurikulum', 'kepsek'].includes(roleStr) ||
-          roleStr.includes('admin') ||
-          subrole.includes('kurikulum') ||
-          division.includes('kurikulum') ||
-          Boolean(session?.isSuperAdmin) ||
-          Boolean(session?.isAdmin);
+        const isKurikulum = isCurriculumManager;
         const filterDate = url.searchParams.get('tanggal') || '';
         const filterTeacher = url.searchParams.get('teacher_code') || '';
         const filterKelas = url.searchParams.get('kelas') || '';
@@ -53,7 +58,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
                              url.searchParams.get('scope') === 'kelas' || 
                              url.searchParams.get('rekap_kelas') === 'true';
 
-        if (isRekapKelas && filterKelas) {
+        if (isRekapKelas && filterKelas && isKurikulum) {
           // Rekapan Jurnal Kelas: Boleh melihat seluruh guru di kelas tersebut
           if (filterTeacher) {
             params.push(filterTeacher);
@@ -119,6 +124,10 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
 
       // GET /api/jurnal/classes-summary — ringkasan keaktifan jurnal per kelas
       if (req.method === 'GET' && url.pathname === '/api/jurnal/classes-summary') {
+        if (!isCurriculumManager) {
+          send(req, res, 403, { ok: false, error: 'Ringkasan lintas kelas hanya untuk pengelola kurikulum.' });
+          return true;
+        }
         const { rows } = await dbPool.query(`
           SELECT 
             TRIM(kelas) AS kelas,
@@ -138,7 +147,11 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
 
       // GET /api/jurnal/rekap — rekap statistik jurnal per guru (untuk kurikulum)
       if (req.method === 'GET' && url.pathname === '/api/jurnal/rekap') {
-        const filterMonth = url.searchParams.get('bulan') || new Date().toISOString().slice(0, 7);
+        if (!isCurriculumManager) {
+          send(req, res, 403, { ok: false, error: 'Rekap lintas guru hanya untuk pengelola kurikulum.' });
+          return true;
+        }
+        const filterMonth = url.searchParams.get('bulan') || new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 7);
         const { rows } = await dbPool.query(`
           SELECT 
             teacher_code,

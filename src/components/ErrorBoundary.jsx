@@ -109,7 +109,7 @@ export default class ErrorBoundary extends React.Component {
       errorMsg.includes('error loading dynamically imported module');
 
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg,#f8fafc 0%,#f1f5f9 100%)", fontFamily: '"Plus Jakarta Sans",sans-serif', padding: 24 }}>
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--ui-bg-page, #f8fafc)", fontFamily: '"Plus Jakarta Sans",sans-serif', padding: 24 }}>
         <div style={{ maxWidth: 480, width: "100%", background: "#fff", borderRadius: 24, padding: "40px 32px", boxShadow: "0 20px 60px -10px rgba(0,0,0,.10)", border: "1px solid #f1f5f9", textAlign: "center" }}>
           {/* Mascot Brand Avatar / Illustration */}
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 16 }}>
