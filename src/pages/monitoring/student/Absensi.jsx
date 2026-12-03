@@ -341,7 +341,7 @@ const StudentAbsensi = () => {
         <section className="ui-card min-w-0 space-y-3 p-4 sm:p-5" aria-label="Presensi hari ini">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="break-words text-sm font-bold text-slate-900">{studentName}</h3>
+              <h3 className="text-base font-semibold leading-snug break-words text-slate-900">{studentName}</h3>
               <p className="text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
             </div>
           </div>
@@ -353,7 +353,7 @@ const StudentAbsensi = () => {
             {[['Masuk', todayStatus?.timeIn], ['Pulang', todayStatus?.timeOut]].map(([label, time]) => (
               <div key={label} className="min-w-0 rounded-[var(--ui-radius-small)] bg-slate-50 px-3 py-2">
                 <dt className="text-xs text-slate-600">{label}</dt>
-                <dd className="text-sm font-semibold text-slate-900">{time || (loading ? 'Memuat…' : loadError ? 'Tidak tersedia' : todayStatus?.isLibur ? 'Libur' : 'Belum tercatat')}</dd>
+                <dd className="text-base font-semibold tabular-nums text-slate-900">{time || (loading ? 'Memuat…' : loadError ? 'Tidak tersedia' : todayStatus?.isLibur ? 'Libur' : 'Belum tercatat')}</dd>
               </div>
             ))}
           </dl>
@@ -396,7 +396,7 @@ const StudentAbsensi = () => {
               <CheckCircle2 size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-black text-emerald-700 leading-none">{totalHadir} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-emerald-700 leading-none">{totalHadir} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
         </div>
 
         <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
@@ -406,7 +406,7 @@ const StudentAbsensi = () => {
               <Clock size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-black text-amber-700 leading-none">{totalTerlambat} <span className="text-xs font-bold text-slate-400">Kali</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-amber-700 leading-none">{totalTerlambat} <span className="text-xs font-bold text-slate-400">Kali</span></h4>
         </div>
 
         <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
@@ -416,7 +416,7 @@ const StudentAbsensi = () => {
               <Calendar size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-black text-sky-700 leading-none">{totalIzinSakit} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-sky-700 leading-none">{totalIzinSakit} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
         </div>
 
         <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
@@ -426,7 +426,7 @@ const StudentAbsensi = () => {
               <AlertCircle size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-black text-rose-700 leading-none">{totalAlpa} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-rose-700 leading-none">{totalAlpa} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
         </div>
       </div>
 
@@ -435,7 +435,7 @@ const StudentAbsensi = () => {
         {/* Header & Filter Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900">
+            <h3 className="text-base font-semibold leading-snug text-slate-900">
               Kalender Absensi Bulan {months.find(m => m.value === filter.month)?.label || ''} {filter.year}
             </h3>
             <p className="text-xs text-slate-400 font-medium">Rekapitulasi riwayat presensi harian siswa</p>
@@ -604,7 +604,7 @@ const StudentAbsensi = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <MapPin className="text-[var(--ui-primary,#064e3b)]" size={20} />
-                <h3 className="font-black text-slate-800 text-base">Konfirmasi Absen Sharelok</h3>
+                <h3 className="text-base font-semibold leading-snug text-slate-800">Konfirmasi Absen Sharelok</h3>
               </div>
               <button type="button" onClick={() => setShowFormModal(false)} className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer">
                 <X size={16} />

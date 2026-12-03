@@ -237,7 +237,7 @@ const AdministrasiSiswa = () => {
       {activeTab === 'surat' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
               <FileText size={16} className="text-emerald-600" /> Riwayat Pengajuan Surat Pengantar
             </h2>
 
@@ -263,7 +263,7 @@ const AdministrasiSiswa = () => {
                 <div key={item.id} className="ui-card p-4 sm:p-5 space-y-3.5 hover:shadow-xs transition-all">
                   <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                     <div>
-                      <h3 className="font-black text-sm text-slate-900 uppercase">{item.pt_name}</h3>
+                      <h3 className="text-sm font-semibold text-slate-900">{item.pt_name}</h3>
                       <p className="text-xs text-slate-500 font-semibold mt-0.5">{item.pt_address}</p>
                     </div>
                     {getStatusBadge(item.status)}
@@ -302,7 +302,7 @@ const AdministrasiSiswa = () => {
               <CheckCircle2 size={20} />
             </div>
             <div>
-              <h2 className="text-sm font-black text-slate-900">Konfirmasi Status Penerimaan PKL</h2>
+              <h2 className="text-base font-semibold leading-snug text-slate-900">Konfirmasi Status Penerimaan PKL</h2>
               <p className="text-xs text-slate-500 font-semibold">Konfirmasikan bukti surat balasan resmi dari perusahaan tempat PKL</p>
             </div>
           </div>
@@ -331,7 +331,7 @@ const AdministrasiSiswa = () => {
       {activeTab === 'mutasi' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
               <ArrowLeftRight size={16} className="text-emerald-600" /> Permohonan Mutasi / Pindah Tempat PKL
             </h2>
 
@@ -357,7 +357,7 @@ const AdministrasiSiswa = () => {
                 <div key={item.id} className="ui-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <span className="text-[10px] font-black text-amber-600 uppercase tracking-wider">PERUSAHAAN TUJUAN BARU</span>
-                    <h3 className="font-black text-sm text-slate-900 uppercase">{item.new_pt_name}</h3>
+                    <h3 className="text-sm font-semibold text-slate-900">{item.new_pt_name}</h3>
                     <p className="text-xs text-slate-500 font-semibold mt-1">Alasan: {item.alasan}</p>
                   </div>
 
@@ -376,7 +376,7 @@ const AdministrasiSiswa = () => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowSuratModal(false)}>
           <div className="bg-white w-full max-w-lg rounded-[var(--ui-radius-card,24px)] p-6 space-y-5 shadow-[var(--ui-shadow-modal)] border border-slate-100 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
+              <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <FileText size={18} className="text-emerald-600" /> Form Surat Pengantar PKL
               </h3>
               <button type="button" onClick={() => setShowSuratModal(false)} className="text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer">
@@ -479,7 +479,7 @@ const AdministrasiSiswa = () => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowMutasiModal(false)}>
           <div className="bg-white w-full max-w-md rounded-[var(--ui-radius-card,24px)] p-6 space-y-5 shadow-[var(--ui-shadow-modal)] border border-slate-100" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
+              <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <ArrowLeftRight size={18} className="text-amber-600" /> Form Permohonan Mutasi PKL
               </h3>
               <button type="button" onClick={() => setShowMutasiModal(false)} className="text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer">

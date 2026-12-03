@@ -125,7 +125,7 @@ const ProfilSiswa = () => {
             : photoUrl ? <img src={photoUrl} alt="Foto siswa" className="h-full w-full object-cover" /> : initials}
         </div>
         <div className="min-w-0">
-          <h2 className="break-words text-base font-semibold">{nama}</h2>
+          <h2 className="text-base font-semibold leading-snug break-words">{nama}</h2>
           <p className="mt-0.5 text-xs text-slate-600">NIS {nis} · {kelas}{jurusan !== '-' && ` · ${jurusan}`}</p>
           {!studentProfile && !loading && <p className="mt-1 text-xs text-slate-600">Menampilkan data dari sesi masuk.</p>}
         </div>
@@ -136,7 +136,7 @@ const ProfilSiswa = () => {
         <div className="ui-card overflow-hidden">
           <div className="px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
             <User size={16} className="text-slate-500" />
-            <h3 className="font-black text-sm text-slate-800 uppercase tracking-wider">Identitas Siswa Terverifikasi</h3>
+            <h3 className="text-base font-semibold leading-snug text-slate-800">Identitas Siswa Terverifikasi</h3>
           </div>
           <div className="divide-y divide-slate-100">
             {[
@@ -179,7 +179,7 @@ const ProfilSiswa = () => {
         <div className="ui-card overflow-hidden">
           <div className="px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
             <Building size={16} className="text-slate-500" />
-            <h3 className="font-black text-sm text-slate-800 uppercase tracking-wider">Status PKL & Penempatan</h3>
+            <h3 className="text-base font-semibold leading-snug text-slate-800">Status PKL & Penempatan</h3>
           </div>
           <div className="p-5 space-y-4">
             {loading ? (
@@ -236,7 +236,7 @@ const ProfilSiswa = () => {
       <div className="ui-card overflow-hidden">
         <div className="px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
           <Lock size={16} className="text-slate-500" />
-          <h3 className="font-black text-sm text-slate-800 uppercase tracking-wider">Keamanan Akun</h3>
+          <h3 className="text-base font-semibold leading-snug text-slate-800">Keamanan Akun</h3>
         </div>
         <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -260,7 +260,7 @@ const ProfilSiswa = () => {
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,white)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><CalendarDays size={16} /></div>
                 <div>
-                  <h3 className="font-black text-slate-800 text-sm">Tempat &amp; Tanggal Lahir</h3>
+                  <h3 className="text-base font-semibold leading-snug text-slate-800">Tempat &amp; Tanggal Lahir</h3>
                   <p className="text-[10px] text-slate-400 font-semibold">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>
                 </div>
               </div>
@@ -293,7 +293,7 @@ const ProfilSiswa = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200"><Lock size={16} /></div>
-                <h3 className="font-black text-slate-800 text-base">Ganti Kata Sandi</h3>
+                <h3 className="text-base font-semibold leading-snug text-slate-800">Ganti Kata Sandi</h3>
               </div>
               <button type="button" onClick={() => { setShowPasswordModal(false); setPassError(''); }} className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer text-xs font-black transition-colors"><X size={14} /></button>
             </div>

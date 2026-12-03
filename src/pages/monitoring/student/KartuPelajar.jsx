@@ -433,7 +433,7 @@ const KartuPelajarSiswa = () => {
         <div className="lg:col-span-7 space-y-4">
           
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
               <Sparkles size={16} style={{ color: themeColorCSS }} /> Pratinjau Kartu Digital Resmi
             </h2>
 
@@ -530,7 +530,7 @@ const KartuPelajarSiswa = () => {
           {/* Identitas Ringkas Card */}
           <div className="ui-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <UserCheck size={16} style={{ color: themeColorCSS }} /> Data Identitas Terverifikasi
               </h3>
               <button
@@ -577,7 +577,7 @@ const KartuPelajarSiswa = () => {
           {/* History / Status Pengajuan Cetak Card */}
           <div className="ui-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <Clock size={16} style={{ color: themeColorCSS }} /> Riwayat Pengajuan ({cardRequests.length})
               </h3>
               <button
@@ -718,7 +718,7 @@ const KartuPelajarSiswa = () => {
             
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
+                <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                   <Camera size={18} style={{ color: themeColorCSS }} /> Form Permohonan Data &amp; Kartu
                 </h3>
                 <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -777,7 +777,7 @@ const KartuPelajarSiswa = () => {
                           <User size={24} className="text-slate-400" />
                         )}
                       </div>
-                      <span className="text-[9px] text-slate-500 font-bold block mt-1">Saat Ini</span>
+                      <span className="text-xs text-slate-500 font-bold block mt-1">Saat Ini</span>
                     </div>
 
                     {/* Arrow Divider */}
@@ -805,14 +805,14 @@ const KartuPelajarSiswa = () => {
                             />
                             <div className="text-left min-w-0">
                               <span className="text-[10px] font-black text-emerald-700 block">Foto Terpilih</span>
-                              <span className="text-[9px] text-slate-400 block truncate">Klik untuk mengganti</span>
+                              <span className="text-xs text-slate-400 block truncate">Klik untuk mengganti</span>
                             </div>
                           </>
                         ) : (
                           <div className="text-center">
                             <Upload size={18} className="mx-auto text-slate-400 mb-0.5" />
                             <span className="text-[10px] font-bold text-slate-600 block">Pilih Pas Foto Baru</span>
-                            <span className="text-[9px] text-slate-400 block">Klik di sini</span>
+                            <span className="text-xs text-slate-400 block">Klik di sini</span>
                           </div>
                         )}
                       </div>

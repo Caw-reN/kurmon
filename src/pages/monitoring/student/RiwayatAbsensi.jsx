@@ -103,7 +103,7 @@ const RiwayatAbsensi = () => {
       <StudentPageHeader title="Riwayat"><span>{currentMonth}</span></StudentPageHeader>
       <section className="ui-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-label="Rekap kehadiran">
         <div className="min-w-0">
-          <h2 className="break-words text-sm font-semibold">{studentName}</h2>
+          <h2 className="text-base font-semibold leading-snug break-words">{studentName}</h2>
           <p className="mt-1 text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
         </div>
         <p className="text-xs text-slate-600">Kehadiran <strong className="ml-1 text-base text-[var(--ui-primary)]">{attendanceRate}%</strong></p>
@@ -161,7 +161,7 @@ const RiwayatAbsensi = () => {
       {/* ── 3. ATTENDANCE HISTORY LOG LIST & FILTER SEARCH ── */}
       <div className="ui-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <h2 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+          <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
             <Clock size={16} style={{ color: themeColorCSS }} /> Histori Absensi Harian
           </h2>
 
