@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { 
@@ -129,52 +130,22 @@ const Logbook = () => {
   }
 
   return (
-    <div className="space-y-6 w-full animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="min-w-0 space-y-4">
       
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
-      <div 
-        className="rounded-[var(--ui-radius-card)] p-6 md:p-8 text-white relative overflow-hidden shadow-[var(--ui-shadow-card)] flex flex-col md:flex-row md:items-center justify-between gap-6"
-        style={{ backgroundColor: 'var(--ui-primary,#064e3b)' }}
-      >
-        <div className="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-10 -left-10 w-44 h-44 rounded-full bg-cyan-400/10 blur-xl" />
-
-        <div className="relative z-10 space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--ui-radius-pill)] bg-white/15 text-white text-[10px] font-black uppercase tracking-wider border border-white/20 mb-1">
-            <BookOpen size={14} /> Jurnal Harian PKL
-          </div>
-          <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
-            Logbook Jurnal Kegiatan
-          </h1>
-          <p className="text-white/80 text-xs md:text-sm font-medium">
-            Dokumentasikan seluruh aktivitas, kendala, dan foto kegiatan PKL Anda hari ini.
-          </p>
-        </div>
-
-        {/* View Switcher Buttons */}
-        <div className="relative z-10 flex items-center gap-2 bg-white/10 backdrop-blur-md p-1.5 rounded-[var(--ui-radius-control)] border border-white/20 shrink-0">
-          <button
-            type="button"
-            onClick={() => { setActiveSubTab('write'); setSubmitDone(false); }}
-            className={`px-4 py-2 rounded-[var(--ui-radius-small)] text-xs font-black transition-colors flex items-center gap-1.5 border-none cursor-pointer ${
-              activeSubTab === 'write' ? 'bg-white text-[var(--ui-primary,#064e3b)] shadow-sm' : 'text-white hover:bg-white/10'
-            }`}
-          >
-            <PenTool size={14} /> Tulis Jurnal
+      <StudentPageHeader title="Jurnal PKL" />
+      <div className="ui-card flex flex-wrap gap-1 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
+        {[
+          ['write', 'Tulis jurnal'],
+          ['history', 'Riwayat jurnal'],
+        ].map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={activeSubTab === id}
+            onClick={() => { setActiveSubTab(id); if (id === 'write') setSubmitDone(false); }}
+            className={`rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold ${activeSubTab === id ? 'bg-emerald-50 text-emerald-950' : 'text-slate-700 hover:bg-slate-50'}`}>
+            {label}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('history')}
-            className={`px-4 py-2 rounded-[var(--ui-radius-small)] text-xs font-black transition-colors flex items-center gap-1.5 border-none cursor-pointer ${
-              activeSubTab === 'history' ? 'bg-white text-[var(--ui-primary,#064e3b)] shadow-sm' : 'text-white hover:bg-white/10'
-            }`}
-          >
-            <BookOpen size={14} /> Riwayat Jurnal
-          </button>
-        </div>
+        ))}
       </div>
-
-      {/* ── SUCCESS STATE ───────────────────────────────────────────── */}
       {submitDone && activeSubTab === 'write' && (
         <div className="ui-card p-8 md:p-10 max-w-xl mx-auto text-center space-y-4 border border-slate-200/80">
           <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-inner">

@@ -24,6 +24,11 @@ const navItems = [
   { to: '/student/profil',        label: 'Profil',          Icon: User,        fiturKey: 'profil_siswa' },
 ];
 
+const studentNavGroups = [
+  { label: 'Sekolah', routes: ['/student', '/student/absensi', '/student/riwayat'] },
+  { label: 'Praktik kerja lapangan', routes: ['/student/lokasi', '/student/logbook', '/student/administrasi'] },
+  { label: 'Akun', routes: ['/student/kartu-pelajar', '/student/profil'] },
+];
 
 const StudentLayout = () => {
   const { user, logout, fetchStudentProfile } = useAuthStore();
@@ -38,6 +43,7 @@ const StudentLayout = () => {
   };
 
   const filteredNavItems = navItems.filter(item => isNavVisible(item.fiturKey));
+  const activeNavItem = navItems.find(item => item.to === location.pathname.replace(/\/$/, ''));
   const filteredMobileNavItems = filteredNavItems.filter(item =>
     ['/student', '/student/absensi', '/student/profil'].includes(item.to));
   const moreNavItems = filteredNavItems.filter(item => !filteredMobileNavItems.includes(item));
@@ -151,118 +157,75 @@ const StudentLayout = () => {
   const namaDisplay = (user?.name || user?.nama || user?.username || 'SISWA').toUpperCase();
 
   return (
-    <div className="flex h-screen bg-[var(--ui-bg-page,#eef2f7)] overflow-hidden w-full font-sans relative">
+    <div className="relative flex h-dvh w-full overflow-hidden bg-[var(--ui-bg-page,#eef2f7)] font-sans">
 
       {/* ── Desktop Sidebar ────────────────────────────────────────── */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-slate-200/80 flex-shrink-0 z-20 shadow-xs">
-
-        {/* Brand Header with School Logo */}
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white">
-          <div className="flex items-center gap-3">
-            {(appSettings.sidebarLogoMode || 'both') !== 'text' && (
-              <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary,#064e3b)] flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden p-1">
-                {schoolLogo ? (
-                  <img src={schoolLogo} alt="Logo Sekolah" className="w-full h-full object-contain" />
-                ) : (
-                  <GraduationCap size={22} className="text-white" />
-                )}
-              </div>
-            )}
-            {(appSettings.sidebarLogoMode || 'both') !== 'logo' && (
-              <div>
-                <p className="font-black text-sm text-slate-800 leading-tight tracking-tight">{appSettings.appName || 'PORTAL SISWA'}</p>
-                <span className="inline-block text-[9px] font-black text-[var(--ui-primary,#064e3b)] uppercase tracking-wider bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,transparent)] px-2 py-0.5 rounded-[var(--ui-radius-pill)] mt-1">
-                  {appSettings.logoSmallText || 'PKL & AKADEMIK'}
-                </span>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowProfileModal(true)}
-            className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors border-none cursor-pointer"
-            title="Pengaturan Profil"
-          >
-            <Settings size={16} />
-          </button>
+      <aside className="app-sidebar z-20 hidden w-60 shrink-0 flex-col border-r border-[var(--ui-border-soft)] bg-white md:flex xl:w-64">
+        <div className="flex min-h-16 items-center gap-3 border-b border-[var(--ui-border-soft)] px-4 py-3">
+          {(appSettings.sidebarLogoMode || 'both') !== 'text' && (
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] p-1 text-white">
+              {schoolLogo ? <img src={schoolLogo} alt="Logo sekolah" className="h-full w-full object-contain" /> : <GraduationCap size={19} />}
+            </div>
+          )}
+          {(appSettings.sidebarLogoMode || 'both') !== 'logo' && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">{appSettings.appName || 'Portal Siswa'}</p>
+              <p className="text-xs text-slate-600">Panel Siswa</p>
+            </div>
+          )}
         </div>
-
-        {/* Nav Items */}
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-          {filteredNavItems.map(({ to, label, Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `flex items-center justify-between px-3.5 py-2.5 rounded-[var(--ui-radius-control)] text-xs font-bold transition-all duration-150 ${
-                  isActive
-                    ? 'bg-[var(--ui-primary,#064e3b)] text-white shadow-xs font-black'
-                    : 'text-slate-600 hover:bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_8%,transparent)] hover:text-[var(--ui-primary,#064e3b)]'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <div className="flex items-center gap-3">
-                    <Icon size={18} className={isActive ? 'text-white' : 'text-slate-400'} />
-                    <span>{label}</span>
-                  </div>
-                  {isActive && <ChevronRight size={14} className="text-white/80" />}
-                </>
-              )}
-            </NavLink>
-          ))}
+        <nav aria-label="Navigasi siswa" className="flex-1 space-y-4 overflow-y-auto p-3">
+          {studentNavGroups.map(({ label, routes }) => {
+            const links = filteredNavItems.filter(item => routes.includes(item.to));
+            return links.length ? (
+              <div key={label} className="space-y-1">
+                <p className="px-3 py-1 text-xs font-semibold text-slate-600">{label}</p>
+                {links.map(({ to, label: name, Icon, end }) => (
+                  <NavLink key={to} to={to} end={end}
+                    className={({ isActive }) => `flex min-h-10 items-center gap-2.5 rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold transition-colors ${isActive
+                      ? 'bg-emerald-50 text-emerald-950'
+                      : 'text-slate-700 hover:bg-[var(--ui-surface-muted,#f7f7f7)]'}`}>
+                    <Icon size={17} className="shrink-0" aria-hidden="true" />
+                    {name}
+                  </NavLink>
+                ))}
+              </div>
+            ) : null;
+          })}
         </nav>
-
-        {/* User Card & Logout */}
-        <div className="p-4 border-t border-slate-100 bg-slate-50/50 space-y-3">
-          <div 
-            onClick={() => setShowProfileModal(true)}
-            className="flex items-center gap-3 cursor-pointer group hover:bg-slate-100/80 p-1.5 rounded-[var(--ui-radius-small)] transition-colors"
-          >
-            <div className="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center text-xs font-black text-white shadow-xs shrink-0 overflow-hidden">
-              {(user?.photo || user?.foto) ? (
-                <img src={user.photo || user.foto} alt="Foto Siswa" className="w-full h-full object-cover" />
-              ) : (
-                initials
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-black text-slate-800 truncate">{namaDisplay}</p>
-              <p className="text-[10px] text-slate-400 font-bold truncate">NIS: {user?.username || user?.nis || '-'}</p>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPasswordModal(true)}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-slate-200/80 hover:bg-slate-300/80 text-slate-700 rounded-[var(--ui-radius-control)] transition-colors h-9 px-2 text-[11px] font-bold border-none cursor-pointer"
-            >
-              <Lock size={13} />
-              Ganti Pass
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-[var(--ui-radius-control)] transition-colors border border-rose-200 h-9 px-2 text-[11px] font-bold cursor-pointer"
-            >
-              <LogOut size={13} />
-              Keluar
-            </button>
-          </div>
+        <div className="border-t border-[var(--ui-border-soft)] p-3">
+          <button type="button" onClick={handleLogout} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--ui-radius-small)] border border-rose-100 bg-rose-50 px-3 text-sm font-semibold text-rose-800 hover:bg-rose-100">
+            <LogOut size={16} /> Keluar
+          </button>
         </div>
       </aside>
 
-      {/* ── Main Content Column ────────────────────────────────────── */}
-      <div className="flex min-w-0 flex-1 flex-col h-dvh overflow-hidden">
-
-
+      <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="app-header z-10 flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--ui-border-soft)] bg-white px-4 py-2 md:px-6">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
+            <span className="hidden shrink-0 text-slate-600 sm:inline">Portal Siswa</span>
+            <ChevronRight size={14} className="hidden shrink-0 text-slate-500 sm:block" aria-hidden="true" />
+            <span className="truncate font-semibold text-slate-900">{activeNavItem?.label || 'Beranda'}</span>
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <button type="button" onClick={() => setShowProfileModal(true)}
+              className="flex min-h-9 min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] border border-[var(--ui-border-soft)] px-2 py-1 text-left hover:bg-slate-50"
+              aria-label="Pengaturan akun siswa" aria-haspopup="dialog">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-emerald-50 text-xs font-semibold text-emerald-950">
+                {user?.photo || user?.foto ? <img src={user.photo || user.foto} alt="" className="h-full w-full object-cover" /> : initials}
+              </span>
+              <span className="hidden max-w-44 truncate text-xs font-semibold text-slate-800 md:block">{namaDisplay}</span>
+              <Settings size={15} className="shrink-0 text-slate-600" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={handleLogout} aria-label="Keluar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-800 md:hidden">
+              <LogOut size={16} />
+            </button>
+          </div>
+        </header>
 
         {/* Page Content Viewport with Comfortable Mobile Top & Side Margins */}
         <main className="flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
-          <div className="mx-auto min-h-full w-full max-w-[88rem] p-4 pb-24 md:p-6">
+          <div className="min-h-full w-full p-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:p-6">
             {isCurrentRouteAllowed ? <Outlet /> : <Navigate to="/student" replace />}
           </div>
         </main>
