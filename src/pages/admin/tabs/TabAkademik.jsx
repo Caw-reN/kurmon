@@ -7,6 +7,7 @@ import {
 import { UISelect, Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
+import { classifyAcademicEvent } from '../../../utils/academicCalendar.js';
 
 export default function TabAkademik(props) {
   const authUser = useAuthStore(state => state.user);
@@ -38,7 +39,11 @@ export default function TabAkademik(props) {
     setActiveTab,
     formatCalendarDateRange,
     handleRemoveCalendarEventSafe,
-    setFormData
+    setFormData,
+    setAcademicCalendar,
+    setCalendarCategories,
+    showNotification,
+    saveDatabaseNow
   } = props;
 
   // Calendar Date State
@@ -52,6 +57,7 @@ export default function TabAkademik(props) {
   const [viewMode, setViewMode] = useState("split"); // 'split', 'cards', 'calendar'
   const [localSearch, setLocalSearch] = useState(calendarSearchTerm || "");
   const [mobileTab, setMobileTab] = useState("list"); // 'list' | 'calendar'
+  const [isSyncingNational, setIsSyncingNational] = useState(false);
 
   // Sync search state with parent if available
   const handleSearchChange = (val) => {
@@ -369,6 +375,41 @@ export default function TabAkademik(props) {
     openModal("event_kalender", "add");
   };
 
+  const syncNationalHolidays = async () => {
+    if (!canEdit || isSyncingNational || typeof setAcademicCalendar !== 'function') return;
+    setIsSyncingNational(true);
+    try {
+      const token = authUser?.authToken || props.currentUser?.authToken || '';
+      const response = await fetch(`/api/settings/national-holidays?year=${currentYear}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok || !Array.isArray(payload.data)) {
+        throw new Error(payload.error || 'Data libur nasional tidak tersedia.');
+      }
+
+      const retained = academicCalendar.filter((event) => !(event?.source === 'national-holiday-api' && Number(event?.sourceYear) === currentYear));
+      const existingKeys = new Set(retained.map((event) => `${event.dateStart}|${normalizeText(event.title)}`));
+      const imported = payload.data.filter((event) => !existingKeys.has(`${event.dateStart}|${normalizeText(event.title)}`));
+      const nextCalendar = [...retained, ...imported].sort((a, b) => String(a.dateStart || '').localeCompare(String(b.dateStart || '')));
+      let nextCategories = calendarCategories;
+      setAcademicCalendar(nextCalendar);
+
+      if (typeof setCalendarCategories === 'function' && !calendarCategories.some((category) => category.id === 'cal-national')) {
+        nextCategories = [...calendarCategories, { id: 'cal-national', name: 'Libur Nasional', color: 'rose' }];
+        setCalendarCategories(nextCategories);
+      }
+      if (typeof saveDatabaseNow === 'function') {
+        await saveDatabaseNow({ academicCalendar: nextCalendar, calendarCategories: nextCategories }, 'menyinkronkan libur nasional');
+      }
+      showNotification?.(`${imported.length} libur nasional ${currentYear} berhasil disinkronkan. Cocokkan dengan SKB pemerintah terbaru.`, 'success');
+    } catch (error) {
+      showNotification?.(error.message || 'Gagal menyinkronkan libur nasional.', 'error');
+    } finally {
+      setIsSyncingNational(false);
+    }
+  };
+
   const activeFiltersCount = (localSearch ? 1 : 0) + (selectedDate ? 1 : 0) + (selectedCategory !== "all" ? 1 : 0) + (timeFilter !== "all" ? 1 : 0);
 
   return (
@@ -436,6 +477,18 @@ export default function TabAkademik(props) {
 
           {/* Action Buttons Toolbar */}
           <div className="flex flex-wrap items-center gap-1.5 justify-end">
+            {canEdit && (
+              <button
+                type="button"
+                onClick={syncNationalHolidays}
+                disabled={isSyncingNational}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-60 rounded-[var(--ui-radius-small)] border border-emerald-200/80 shadow-2xs transition-all active:scale-95 cursor-pointer"
+                title={`Tarik libur nasional Indonesia tahun ${currentYear}`}
+              >
+                <RotateCcw size={13} className={isSyncingNational ? 'animate-spin' : ''} />
+                <span>{isSyncingNational ? 'Sinkronisasi...' : `Libur Nasional ${currentYear}`}</span>
+              </button>
+            )}
             {openAcademicCalendarGuide && (
               <button
                 type="button"
@@ -715,6 +768,7 @@ export default function TabAkademik(props) {
                   const cat = calendarCategories.find((c) => c.id === evt.categoryId);
                   const colors = getCategoryColor(cat?.color);
                   const status = getEventStatus(evt.dateStart, evt.dateEnd);
+                  const academicStatus = classifyAcademicEvent(evt, calendarCategories);
                   const isPast = status.type === 'past';
 
                   return (
@@ -759,9 +813,14 @@ export default function TabAkademik(props) {
                             </div>
 
                             {/* Badge Libur / Sasaran Kelas */}
-                            {(evt.isHoliday === true || evt.isHoliday === "true") && (
+                            {academicStatus.isHoliday && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-50 text-rose-700 border border-rose-200/90 shrink-0 shadow-2xs">
                                 Libur: {evt.applicableClasses === "daily_rotation" ? `Rotasi Harian (${Object.keys(evt.dailyClassSchedule || {}).length} Hari)` : (evt.applicableClasses || "Semua Kelas")}
+                              </span>
+                            )}
+                            {academicStatus.isExam && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200/90 shrink-0">
+                                Ujian · Bebas Jurnal
                               </span>
                             )}
                           </div>

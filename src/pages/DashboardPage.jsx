@@ -694,6 +694,8 @@ export default function DashboardPage({
   const removeDashboardMessage = useAppStore((state) => state.removeDashboardMessage);
   const featureSettings = useAppStore((state) => state.featureSettings);
   const attendanceRecords = useAppStore((state) => state.attendanceRecords);
+  const academicCalendar = useAppStore((state) => state.academicCalendar);
+  const calendarCategories = useAppStore((state) => state.calendarCategories);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [activityPage, setActivityPage] = React.useState(0);
   const [dashLogs, setDashLogs] = React.useState(null);
@@ -2163,7 +2165,8 @@ export default function DashboardPage({
         attendanceRecords={attendanceRecords}
         syllabuses={syllabuses}
         dashboardMessages={dashboardMessages}
-        academicCalendar={useAppStore.getState().academicCalendar || []}
+        academicCalendar={academicCalendar || []}
+        calendarCategories={calendarCategories || []}
         activityLogs={useAppStore.getState().activityLogs || []}
         setActiveTab={setActiveTab}
       />

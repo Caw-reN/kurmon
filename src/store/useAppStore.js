@@ -370,15 +370,10 @@ const DEFAULT_CALENDAR_CATEGORIES = [
   { id: "cal-c2", name: "Kurikulum", color: "emerald" },
   { id: "cal-c3", name: "Hubin", color: "orange" },
   { id: "cal-c4", name: "Jurusan", color: "purple" },
-  { id: "cal-c5", name: "Libur Nasional", color: "red" }
+  { id: "cal-national", name: "Libur Nasional", color: "rose" }
 ];
 
-const DEFAULT_ACADEMIC_CALENDAR = [
-  { id: "evt-1", title: "Tahun Baru Masehi", dateStart: "2026-01-01", dateEnd: "2026-01-01", categoryId: "cal-c5", description: "Libur Tahun Baru 2026" },
-  { id: "evt-2", title: "Libur Idul Fitri", dateStart: "2026-03-20", dateEnd: "2026-03-24", categoryId: "cal-c5", description: "Cuti Bersama dan Libur Hari Raya Idul Fitri" },
-  { id: "evt-3", title: "Hari Kemerdekaan RI", dateStart: "2026-08-17", dateEnd: "2026-08-17", categoryId: "cal-c5", description: "Upacara Peringatan HUT Kemerdekaan RI" },
-  { id: "evt-4", title: "Ujian TKA Siswa Kelas XII", dateStart: "2026-10-26", dateEnd: "2026-10-29", categoryId: "cal-c2", description: "Siswa kelas XII melakukan Ujian TKA masuk dibagi 3 sesi (Bebas Absensi Harian)", exemptAbsensi: true, targetClasses: ["XII", "12"], exemptLabel: "Ujian TKA" },
-];
+const DEFAULT_ACADEMIC_CALENDAR = [];
 
 const DEFAULT_ACTIVITY_LOGS = [];
 const DEFAULT_DASHBOARD_MESSAGES = [];

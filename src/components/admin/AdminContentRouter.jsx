@@ -105,7 +105,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
     saveQuickEditGuru, startQuickEditGuru, getPracticeRoomLabel, setStudents, students, setTeachers, setStaffs, getTeacherName,
     adminUser, setAdminUser, syncAuthSnapshotNow,
     setSearchTerm, setTableSorts, setLoadFilters, loadFilters, applyRecommendations, recommendedLoads,
-    openImportGuide, downloadMasterTemplate,
+    openImportGuide, downloadMasterTemplate, academicCalendar, calendarCategories,
   } = tabProps;
 
   const activeTab = rawActiveTab || 'dashboard';
@@ -922,11 +922,11 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         </Suspense>;
       case"jurnal_harian":
         return <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">Memuat jurnal harian...</div>}>
-          <JurnalHarianGuru classes={classes} teachers={teachers} schedule={schedule} onBack={() => setActiveTab('dashboard')} />
+          <JurnalHarianGuru classes={classes} teachers={teachers} schedule={schedule} academicCalendar={academicCalendar} calendarCategories={calendarCategories} onBack={() => setActiveTab('dashboard')} />
         </Suspense>;
       case"rekap_jurnal_kelas":
         return <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">Memuat rekap jurnal kelas...</div>}>
-          <RekapJurnalKelas classes={classes} teachers={teachers} schedule={schedule} onBack={() => setActiveTab('dashboard')} />
+          <RekapJurnalKelas classes={classes} teachers={teachers} schedule={schedule} academicCalendar={academicCalendar} calendarCategories={calendarCategories} onBack={() => setActiveTab('dashboard')} />
         </Suspense>;
       case"catatan_walikelas":
         return <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">Memuat catatan walas...</div>}>

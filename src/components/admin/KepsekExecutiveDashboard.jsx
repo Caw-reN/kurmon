@@ -15,6 +15,7 @@ import LiveUserActivityLog from './LiveUserActivityLog.jsx';
 import UserLoginSessionTracker from './UserLoginSessionTracker.jsx';
 import JurusanKelasAttendanceSummary from './JurusanKelasAttendanceSummary.jsx';
 import AttendanceTrendChartCard from './AttendanceTrendChartCard.jsx';
+import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
 
 // ─── Mini Helpers ────────────────────────────────────────────────────────────
 const pct = (v, t) => (t > 0 ? Math.min(100, Math.round((v / t) * 100)) : 0);
@@ -156,6 +157,7 @@ export default function KepsekExecutiveDashboard({
   syllabuses = [],
   dashboardMessages = [],
   academicCalendar = [],
+  calendarCategories = [],
   activityLogs = [],
   subjectComposition = [],
   setActiveTab: setParentTab,
@@ -625,6 +627,7 @@ export default function KepsekExecutiveDashboard({
 
     (schedule || [])
       .filter(item => String(item.day || item.hari || '').trim().toLowerCase() === todayName)
+      .filter(item => !getAcademicDayStatus(todayStr, academicCalendar, calendarCategories, item.className || item.kelas)?.exemptJournal)
       .forEach((item, idx) => {
         const teacherCode = String(item.teacherCode || item.teacher_code || '').trim();
         if (!teacherCode) return;
@@ -669,7 +672,7 @@ export default function KepsekExecutiveDashboard({
         isJurnalFilled: item.journalFlags.length > 0 && item.journalFlags.every(Boolean),
       };
     }).sort((a, b) => a.order - b.order);
-  }, [teachers, schedule, JAM_SLOTS, currentActiveJam]);
+  }, [teachers, schedule, JAM_SLOTS, currentActiveJam, todayStr, academicCalendar, calendarCategories]);
 
   // Jadwal KBM slot sesi aktif
   const todaySchedule = useMemo(() => {

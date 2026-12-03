@@ -4,6 +4,7 @@ import { handleAuthRoutes } from '../server/routes/auth.mjs';
 import { handlePklRoutes } from '../server/routes/pkl.mjs';
 import { handleBkRoutes } from '../server/routes/bk.mjs';
 import { handleJurnalRoutes } from '../server/routes/jurnal.mjs';
+import { handleSettingsRoutes } from '../server/routes/settings.mjs';
 
 process.env.CARD_SECRET_KEY ||= 'audit-only-test-key';
 const { handleDataRoutes } = await import('../server/routes/data.mjs');
@@ -326,6 +327,56 @@ test('ordinary teacher cannot access cross-teacher journal summaries', async () 
   );
   assert.equal(response.status, 403);
   assert.match(response.body.error, /pengelola kurikulum/);
+});
+
+test('teacher cannot submit a journal on an exam or holiday date', async () => {
+  let response;
+  let mutationReached = false;
+  await handleJurnalRoutes(
+    { method: 'POST' },
+    {},
+    new URL('http://localhost/api/jurnal/harian'),
+    {
+      requireAuthenticated: () => ({ role: 'guru', code: 'G001' }),
+      getSession: () => ({ role: 'guru', code: 'G001', name: 'Guru Satu' }),
+      readJsonBody: async () => ({ tanggal: '2026-12-03', kelas: 'XII TKJ 3', mapel: 'Produktif', status: 'submitted' }),
+      dbPool: { query: async (sql) => {
+        if (sql.includes("store_key = 'main_store'")) {
+          return { rows: [{ data: { academicCalendar: [{ title: 'Ujian Akhir Semester', dateStart: '2026-12-01', dateEnd: '2026-12-05', eventType: 'exam', applicableClasses: 'XII' }] } }] };
+        }
+        mutationReached = true;
+        return { rows: [] };
+      } },
+      send: (_req, _res, status, body) => { response = { status, body }; },
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+    }
+  );
+  assert.equal(response.status, 409);
+  assert.equal(response.body.code, 'JOURNAL_EXEMPT_DATE');
+  assert.equal(mutationReached, false);
+});
+
+test('curriculum manager can normalize national holidays from the external source', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => ({ data: [{ date: '2026-08-17', name: 'Hari Kemerdekaan Republik Indonesia', type: 'national_holiday' }] })
+  }));
+  let response;
+  await handleSettingsRoutes(
+    { method: 'GET' },
+    {},
+    new URL('http://localhost/api/settings/national-holidays?year=2026'),
+    {
+      requireAuthenticated: () => ({ role: 'waka_kurikulum' }),
+      isAdminRole: () => false,
+      send: (_req, _res, status, body) => { response = { status, body }; },
+    }
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.body.data.length, 1);
+  assert.equal(response.body.data[0].isHoliday, true);
+  assert.equal(response.body.data[0].exemptJournal, true);
+  assert.equal(response.body.data[0].dateStart, '2026-08-17');
 });
 
 test('ordinary teacher cannot delete student PKL logbooks', async () => {

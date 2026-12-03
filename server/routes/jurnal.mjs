@@ -1,4 +1,39 @@
 import { loadNisResolver } from '../utils/studentNis.mjs';
+
+const EXAM_EVENT_PATTERN = /\b(ujian|asesmen|assessment|pts|pas|pat|uts|uas|tka|anbk|sumatif)\b/i;
+const HOLIDAY_EVENT_PATTERN = /\b(libur|cuti bersama|hari raya)\b/i;
+
+const eventTargetsClass = (event, date, className) => {
+  const target = String(className || '').trim().toLowerCase();
+  const legacyTargets = Array.isArray(event?.targetClasses) ? event.targetClasses.join(',') : event?.targetClasses;
+  const mode = String(event?.applicableClasses || legacyTargets || 'Semua').trim();
+  if (!target || !mode || mode.toLowerCase() === 'semua') return true;
+  if (mode === 'daily_rotation') {
+    const selected = event?.dailyClassSchedule?.[date] || [];
+    const list = Array.isArray(selected) ? selected : String(selected).split(',');
+    return list.some((item) => String(item).trim().toLowerCase() === target);
+  }
+  return mode.split(',').map((item) => item.trim().toLowerCase()).some((item) => {
+    if (item === target) return true;
+    if (item === 'x') return /^(x|10)\b/i.test(target);
+    if (item === 'xi') return /^(xi|11)\b/i.test(target);
+    if (item === 'xii') return /^(xii|12)\b/i.test(target);
+    return target.startsWith(`${item} `);
+  });
+};
+
+const findJournalExemption = (date, className, payload = {}) => {
+  const events = Array.isArray(payload?.academicCalendar) ? payload.academicCalendar : [];
+  const categories = Array.isArray(payload?.calendarCategories) ? payload.calendarCategories : [];
+  return events.find((event) => {
+    const start = String(event?.dateStart || event?.date || '').slice(0, 10);
+    const end = String(event?.dateEnd || start).slice(0, 10);
+    if (!start || date < start || date > end || !eventTargetsClass(event, date, className)) return false;
+    const category = categories.find((item) => String(item.id) === String(event?.categoryId));
+    const text = `${event?.title || ''} ${event?.description || ''} ${category?.name || ''}`;
+    return event?.exemptJournal === true || event?.exemptJournal === 'true' || event?.isHoliday === true || event?.isHoliday === 'true' || event?.isExam === true || event?.isExam === 'true' || event?.eventType === 'holiday' || event?.eventType === 'exam' || HOLIDAY_EVENT_PATTERN.test(text) || EXAM_EVENT_PATTERN.test(text);
+  }) || null;
+};
 /**
  * server/routes/jurnal.mjs
  * 
@@ -180,6 +215,30 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
           roleStr.includes('admin') ||
           Boolean(session?.isSuperAdmin) ||
           Boolean(session?.isAdmin);
+
+        if (body.action !== 'delete') {
+          const journalDate = String(body.tanggal || '').slice(0, 10);
+          if (journalDate && body.kelas) {
+            const storeResult = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store' LIMIT 1").catch(() => ({ rows: [] }));
+            const rawStore = storeResult.rows?.[0]?.data;
+            let mainStore = {};
+            try {
+              mainStore = typeof rawStore === 'string' ? JSON.parse(rawStore) : (rawStore || {});
+            } catch {
+              mainStore = {};
+            }
+            const exemption = findJournalExemption(journalDate, body.kelas, mainStore);
+            if (exemption) {
+              send(req, res, 409, {
+                ok: false,
+                code: 'JOURNAL_EXEMPT_DATE',
+                error: `Jurnal tidak diperlukan karena ${exemption.title || 'tanggal tersebut ditetapkan sebagai libur/ujian'}.`,
+                calendarEvent: { id: exemption.id, title: exemption.title, dateStart: exemption.dateStart, dateEnd: exemption.dateEnd }
+              });
+              return true;
+            }
+          }
+        }
 
         // NOTE: ALTER TABLE sudah dipindahkan ke startup migration di auth-server.mjs
         // Tidak perlu dijalankan lagi di sini.

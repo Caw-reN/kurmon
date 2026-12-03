@@ -670,6 +670,8 @@ export default function CrudModals({
           )}
           {modalConfig.type === "event_kalender" && (() => {
             const isHolidayVal = formData.isHoliday === true || formData.isHoliday === "true";
+            const isExamVal = !isHolidayVal && (formData.isExam === true || formData.isExam === "true" || formData.eventType === "exam");
+            const calendarMode = isHolidayVal ? 'holiday' : isExamVal ? 'exam' : 'normal';
             const standardLevels = ["Semua", "X", "XI", "XII", "X,XI", "XI,XII"];
             const currentApplicable = formData.applicableClasses || "Semua";
             const isDailyRotationMode = currentApplicable === "daily_rotation";
@@ -812,22 +814,36 @@ export default function CrudModals({
                 <div className="flex flex-col sm:flex-row gap-4 mt-1">
                   <div className="flex-1">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Status KBM &amp; Absensi</label>
-                    <UISelect 
-                      value={isHolidayVal ? "true" : "false"} 
+                    <UISelect
+                      value={calendarMode}
                       onChange={(e) => {
-                        const val = e.target.value === "true";
+                        const mode = e.target.value;
+                        const val = mode === 'holiday';
+                        const exam = mode === 'exam';
                         let remark = formData.attendanceRemark || "";
                         if (val && (!remark || remark === "-")) {
                           remark = formData.title ? (formData.title.toLowerCase().includes("libur") ? formData.title : `Diliburkan karena ${formData.title}`) : "";
                         }
-                        setFormData({ ...formData, isHoliday: val, attendanceRemark: remark });
+                        setFormData({
+                          ...formData,
+                          eventType: mode === 'normal' ? 'activity' : mode,
+                          isHoliday: val,
+                          isExam: exam,
+                          exemptJournal: val || exam,
+                          exemptAbsensi: val,
+                          attendanceRemark: val ? remark : ''
+                        });
                       }} 
                       required 
                       className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]"
                     >
-                      <option value="false">Masuk Normal (Ada KBM &amp; Wajib Absen)</option>
-                      <option value="true">Diliburkan / Bebas Absensi (Tidak Dihitung Alpa)</option>
+                      <option value="normal">KBM Normal — Wajib Jurnal &amp; Absensi</option>
+                      <option value="exam">Jadwal Ujian — Tidak Wajib Jurnal, Absensi Tetap Berlaku</option>
+                      <option value="holiday">Hari Libur — Tidak Wajib Jurnal &amp; Bebas Absensi</option>
                     </UISelect>
+                    <p className="mt-1.5 text-[10px] font-medium text-slate-500">
+                      {calendarMode === 'exam' ? 'Jadwal pelajaran pada kelas terdampak tidak dihitung sebagai jurnal kosong.' : calendarMode === 'holiday' ? 'Jurnal dan absensi pada kelas terdampak dihitung sebagai libur.' : 'Jadwal berjalan normal dan guru tetap wajib mengisi jurnal.'}
+                    </p>
                   </div>
                   <div className="flex-1">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Target / Sasaran Kelas</label>

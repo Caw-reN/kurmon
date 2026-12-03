@@ -1,6 +1,7 @@
 import { BULK_IMPORT_CONFIG, parseBulkTextRows, workbookSheetToDelimitedText } from'../../utils/bulkImport.js';
 import { useAppStore } from'../../store/useAppStore.js';
 import { sameText, normalizeText, getLoadKey, parsePositiveInt, serializeCsvList, parseCsvList, createClientId } from'../../utils/adminHelpers.js';
+import { classifyAcademicEvent } from '../../utils/academicCalendar.js';
 
 function sanitizeExcelString(str) {
   if (typeof str !== 'string') return str;
@@ -1666,6 +1667,12 @@ export function useAdminImportExport(props) {
             categoryId,
             description
           };
+          const classification = classifyAcademicEvent(event, nextCategories);
+          event.eventType = classification.type;
+          event.isHoliday = classification.isHoliday;
+          event.isExam = classification.isExam;
+          event.exemptJournal = classification.exemptJournal;
+          event.exemptAbsensi = classification.exemptAttendance;
           const key = [normalizeText(title), event.dateStart, event.dateEnd].join("__");
           if (eventMap.has(key)) {
             event.id = eventMap.get(key).id;

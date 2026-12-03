@@ -16,12 +16,13 @@ import { UISelect, Modal, Button } from '../../components/ui.jsx';
 import { PaginationControls } from '../../components/ui/PaginationControls.jsx';
 import { PageHeader } from '../../components/monitoring/ui/index.js';
 import { getJurnalSubmissionStatus } from '../../utils/jurnalHelpers.js';
+import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
 import { drawKopSurat, getPrimaryColorRgb } from '../../utils/pdfHelpers.js';
 import { saveAs } from 'file-saver';
 
 const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-export default function RekapJurnalKelas({ classes = [], teachers = [], schedule = [], onBack }) {
+export default function RekapJurnalKelas({ classes = [], teachers = [], schedule = [], academicCalendar = [], calendarCategories = [], onBack }) {
   const { authToken, user: tokenUser } = useAuthToken();
   const authStoreUser = useAuthStore(state => state.user);
   const user = tokenUser || authStoreUser;
@@ -246,6 +247,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
   // Filtered Jurnals (Mapel & Search)
   const filteredJurnals = useMemo(() => {
     return jurnalList.filter(item => {
+      if (getAcademicDayStatus(item.tanggal, academicCalendar, calendarCategories, item.kelas || selectedKelas)?.exemptJournal) return false;
       if (selectedMapel !== 'all' && item.mapel !== selectedMapel) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -258,7 +260,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
       }
       return true;
     });
-  }, [jurnalList, selectedMapel, searchQuery]);
+  }, [jurnalList, selectedMapel, searchQuery, academicCalendar, calendarCategories, selectedKelas]);
 
   // Options Mapel
   const mapelOptions = useMemo(() => {

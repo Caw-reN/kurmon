@@ -15,6 +15,7 @@ import { Modal, Button } from '../../components/ui.jsx';
 import { logJournalEntry, logFileDownload } from '../../utils/auditLogger.js';
 import RekapJurnalKelas from './RekapJurnalKelas.jsx';
 import { getJurnalSubmissionStatus } from '../../utils/jurnalHelpers.js';
+import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
 export { getJurnalSubmissionStatus };
 
 const HARI_ID = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -1590,7 +1591,7 @@ function JurnalModal({
 
 }
 
-export default function JurnalHarianGuru({ classes = [], teachers = [], schedule = [], onBack, initialView = 'harian' }) {
+export default function JurnalHarianGuru({ classes = [], teachers = [], schedule = [], academicCalendar = [], calendarCategories = [], onBack, initialView = 'harian' }) {
   const user = useAuthStore(state => state.user);
   const authToken = user?.authToken;
   const role = user?.role ||'';
@@ -1718,6 +1719,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       .filter(s => {
         const dayMatch = s.day === dayName;
         if (!dayMatch) return false;
+        if (getAcademicDayStatus(filterDate, academicCalendar, calendarCategories, s.className || s.kelas)?.exemptJournal) return false;
         if (myCode) {
           const codes = (s.teacherCode ||'').split(',').map(c => c.trim());
           return codes.includes(myCode);
@@ -1790,7 +1792,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       if (a.jam_ke !== b.jam_ke) return a.jam_ke - b.jam_ke;
       return a.className.localeCompare(b.className);
     });
-  }, [schedule, filterDate, teacherCode, isKurikulum, filterTeacher, getSlotPeriodIndexAndLabel]);
+  }, [schedule, filterDate, teacherCode, isKurikulum, filterTeacher, getSlotPeriodIndexAndLabel, academicCalendar, calendarCategories]);
 
   // Reset slots page when filter date or teacher changes
   useEffect(() => {
@@ -2235,9 +2237,19 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
             };
           });
 
+        // Hari libur atau ujian tidak membentuk kewajiban jurnal.
+        const dayStatusByClass = new Map();
+        const isJournalExemptForClass = (className) => {
+          if (!dayStatusByClass.has(className)) {
+            dayStatusByClass.set(className, getAcademicDayStatus(dStr, academicCalendar, calendarCategories, className));
+          }
+          return Boolean(dayStatusByClass.get(className)?.exemptJournal);
+        };
+
         // Grouping Mapel Blok
         const groupedMap = new Map();
         rawSlots.forEach(s => {
+          if (isJournalExemptForClass(s.className)) return;
           const groupKey = `${s.className}-${s.subject}`;
           if (!groupedMap.has(groupKey)) {
             groupedMap.set(groupKey, []);
@@ -2303,7 +2315,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       if (a.date !== b.date) return b.date.localeCompare(a.date);
       return a.jam_ke - b.jam_ke;
     });
-  }, [schedule, isKurikulum, filterTeacher, teacherCode, missedRangeDays, getSlotPeriodIndexAndLabel, recentJurnals, filterDate, jurnalList]);
+  }, [schedule, isKurikulum, filterTeacher, teacherCode, missedRangeDays, getSlotPeriodIndexAndLabel, recentJurnals, filterDate, jurnalList, academicCalendar, calendarCategories]);
 
   const filteredMissedSlots = useMemo(() => {
     return missedPastSlots.filter(slot => {

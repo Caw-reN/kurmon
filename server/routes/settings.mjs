@@ -11,6 +11,82 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
     writeStore
   } = ctx;
 
+  if (req.method === "GET" && url.pathname === "/api/settings/national-holidays") {
+    const session = requireAuthenticated(req, res);
+    if (!session) return true;
+    const role = String(session?.role || '').toLowerCase();
+    const subrole = String(session?.subrole || '').toLowerCase();
+    const division = String(session?.division || '').toLowerCase();
+    const isAuthorized = isAdminRole(role) || ['admin', 'superadmin', 'kepsek', 'waka', 'waka_kurikulum', 'kurikulum'].includes(role) || subrole.includes('kurikulum') || division.includes('kurikulum');
+    if (!isAuthorized) {
+      send(req, res, 403, { ok: false, error: "Hanya pengelola kurikulum yang dapat menarik libur nasional." });
+      return true;
+    }
+
+    const year = Number(url.searchParams.get('year'));
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      send(req, res, 400, { ok: false, error: "Tahun libur nasional tidak valid." });
+      return true;
+    }
+
+    const sources = [
+      `https://indonesian-holidays.ahrulsyamil.com/holidays/${year}`,
+      `https://indonesia-holiday-api.vercel.app/api/${year}`,
+      `https://nagerholidays.com/api/v4/Holidays/ID/${year}`,
+      `https://date.nager.at/api/v3/PublicHolidays/${year}/ID`
+    ];
+    let holidays = null;
+    let usedSource = '';
+    let lastError = null;
+    for (const source of sources) {
+      try {
+        const response = await fetch(source, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        const list = Array.isArray(payload) ? payload : (payload?.holidays || payload?.data || []);
+        if (!Array.isArray(list) || list.length === 0) throw new Error('Data libur kosong');
+        holidays = list;
+        usedSource = source;
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    if (!holidays) {
+      send(req, res, 502, { ok: false, error: `Sumber libur nasional tidak dapat diakses: ${lastError?.message || 'tidak diketahui'}` });
+      return true;
+    }
+
+    const normalized = holidays
+      .map((item) => {
+        const date = String(item?.date || item?.holiday_date || '').slice(0, 10);
+        const title = String(item?.localName || item?.name || item?.title || item?.holiday_name || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title) return null;
+        return {
+          id: `national-${date}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36)}`,
+          title,
+          dateStart: date,
+          dateEnd: date,
+          categoryId: 'cal-national',
+          description: `${item?.type === 'joint_leave' || item?.is_joint_holiday ? 'Cuti bersama' : 'Libur nasional'} Indonesia ${year}. Verifikasi akhir mengikuti SKB pemerintah yang berlaku.`,
+          eventType: 'holiday',
+          isHoliday: true,
+          exemptJournal: true,
+          exemptAbsensi: true,
+          applicableClasses: 'Semua',
+          attendanceRemark: title,
+          source: 'national-holiday-api',
+          sourceYear: year
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.dateStart.localeCompare(b.dateStart));
+
+    send(req, res, 200, { ok: true, data: normalized, year, source: usedSource, advisory: 'Cocokkan dengan SKB pemerintah karena cuti bersama dapat berubah.' });
+    return true;
+  }
+
   if (req.method === "GET" && url.pathname === "/api/settings/pkl") {
     if (!requireAuthenticated(req, res)) return true;
     try {

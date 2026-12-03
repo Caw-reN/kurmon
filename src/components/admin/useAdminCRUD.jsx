@@ -1015,6 +1015,7 @@ export function useAdminCRUD(props) {
           return;
         }
         const isHoliday = formData.isHoliday === true || formData.isHoliday === "true";
+        const isExam = !isHoliday && (formData.isExam === true || formData.isExam === "true" || formData.eventType === "exam");
         let attendanceRemark = String(formData.attendanceRemark || "").trim();
         if (isHoliday && (!attendanceRemark || attendanceRemark === "-")) {
           attendanceRemark = title.toLowerCase().includes("libur") ? title : `Diliburkan karena ${title}`;
@@ -1023,6 +1024,10 @@ export function useAdminCRUD(props) {
           ...formData,
           title,
           isHoliday,
+          isExam,
+          eventType: isHoliday ? "holiday" : isExam ? "exam" : "activity",
+          exemptJournal: isHoliday || isExam,
+          exemptAbsensi: isHoliday,
           attendanceRemark: isHoliday ? attendanceRemark : (formData.attendanceRemark || ""),
           dateStart,
           dateEnd: dateEnd || dateStart
