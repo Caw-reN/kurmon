@@ -1,38 +1,11 @@
 import { loadNisResolver } from '../utils/studentNis.mjs';
-
-const EXAM_EVENT_PATTERN = /\b(ujian|asesmen|assessment|pts|pas|pat|uts|uas|tka|anbk|sumatif)\b/i;
-const HOLIDAY_EVENT_PATTERN = /\b(libur|cuti bersama|hari raya)\b/i;
-
-const eventTargetsClass = (event, date, className) => {
-  const target = String(className || '').trim().toLowerCase();
-  const legacyTargets = Array.isArray(event?.targetClasses) ? event.targetClasses.join(',') : event?.targetClasses;
-  const mode = String(event?.applicableClasses || legacyTargets || 'Semua').trim();
-  if (!target || !mode || mode.toLowerCase() === 'semua') return true;
-  if (mode === 'daily_rotation') {
-    const selected = event?.dailyClassSchedule?.[date] || [];
-    const list = Array.isArray(selected) ? selected : String(selected).split(',');
-    return list.some((item) => String(item).trim().toLowerCase() === target);
-  }
-  return mode.split(',').map((item) => item.trim().toLowerCase()).some((item) => {
-    if (item === target) return true;
-    if (item === 'x') return /^(x|10)\b/i.test(target);
-    if (item === 'xi') return /^(xi|11)\b/i.test(target);
-    if (item === 'xii') return /^(xii|12)\b/i.test(target);
-    return target.startsWith(`${item} `);
-  });
-};
+import { getAcademicDayStatus } from '../../src/utils/academicCalendar.js';
 
 const findJournalExemption = (date, className, payload = {}) => {
-  const events = Array.isArray(payload?.academicCalendar) ? payload.academicCalendar : [];
-  const categories = Array.isArray(payload?.calendarCategories) ? payload.calendarCategories : [];
-  return events.find((event) => {
-    const start = String(event?.dateStart || event?.date || '').slice(0, 10);
-    const end = String(event?.dateEnd || start).slice(0, 10);
-    if (!start || date < start || date > end || !eventTargetsClass(event, date, className)) return false;
-    const category = categories.find((item) => String(item.id) === String(event?.categoryId));
-    const text = `${event?.title || ''} ${event?.description || ''} ${category?.name || ''}`;
-    return event?.exemptJournal === true || event?.exemptJournal === 'true' || event?.isHoliday === true || event?.isHoliday === 'true' || event?.isExam === true || event?.isExam === 'true' || event?.eventType === 'holiday' || event?.eventType === 'exam' || HOLIDAY_EVENT_PATTERN.test(text) || EXAM_EVENT_PATTERN.test(text);
-  }) || null;
+  const events = Array.isArray(payload.academicCalendar) ? payload.academicCalendar : [];
+  const categories = Array.isArray(payload.calendarCategories) ? payload.calendarCategories : [];
+  const status = getAcademicDayStatus(date, events, categories, className);
+  return status?.exemptJournal ? status.event : null;
 };
 /**
  * server/routes/jurnal.mjs

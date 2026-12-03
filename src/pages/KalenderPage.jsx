@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { subscribeDatabaseSnapshot } from '../utils/dataSource.js';
 import { loadInitialState } from '../utils/state.js';
+import { classifyAcademicEvent } from '../utils/academicCalendar.js';
 import { 
   CalendarDays, 
   Search, 
@@ -125,6 +126,7 @@ export default function KalenderPage() {
       end.setHours(23, 59, 59, 999);
       
       const cat = categoryById.get(event.categoryId);
+      const { isHoliday, isExam } = classifyAcademicEvent(event, calendarCategories);
       return {
         id: event.id,
         title: event.title,
@@ -135,7 +137,8 @@ export default function KalenderPage() {
         categoryName: cat ? cat.name : 'Sekolah',
         color: cat ? cat.color : 'amber', 
         type: 'akademik',
-        isHoliday: event.isHoliday === true || event.isHoliday === 'true',
+        isHoliday,
+        isExam,
         applicableClasses: event.applicableClasses || 'Semua',
         dailyClassSchedule: event.dailyClassSchedule || null,
         attendanceRemark: event.attendanceRemark || ''
@@ -181,6 +184,7 @@ export default function KalenderPage() {
 
   // -- FILTER LOGIC --
   const filteredEvents = useMemo(() => {
+    const eventsOnDate = selectedDate ? new Set(getEventsOnDate(selectedDate, allEvents)) : null;
     return allEvents.filter(event => {
       // 1. Search Query
       if (searchQuery) {
@@ -210,15 +214,7 @@ export default function KalenderPage() {
       if (timeFilter === 'past' && !isPast) return false;
 
       // 4. Selected Date (from mini calendar)
-      if (selectedDate) {
-        const clickDate = new Date(selectedDate);
-        clickDate.setHours(0,0,0,0);
-        const evStart = new Date(event.start); evStart.setHours(0,0,0,0);
-        const evEnd = new Date(event.end); evEnd.setHours(23,59,59,999);
-        if (clickDate < evStart || clickDate > evEnd) {
-          return false;
-        }
-      }
+      if (eventsOnDate && !eventsOnDate.has(event)) return false;
 
       return true;
     });
@@ -279,15 +275,20 @@ export default function KalenderPage() {
   const isCurrentMonthView = calYear === currentYear && calMonth === currentMonth;
 
   // Calendar Day Events map
-  const getEventsForDay = (day) => {
-    const d = new Date(calYear, calMonth, day);
+  function getEventsOnDate(date, events) {
+    const d = new Date(date);
     d.setHours(0,0,0,0);
-    return allEvents.filter(e => {
+    const matches = events.filter(e => {
       const s = new Date(e.start); s.setHours(0,0,0,0);
       const end = new Date(e.end); end.setHours(23,59,59,999);
       return d >= s && d <= end;
     });
-  };
+    const schoolHoliday = matches.some(e => e.type === 'holiday' || (e.isHoliday && e.applicableClasses === 'Semua'));
+    return schoolHoliday || d.getDay() === 0 || d.getDay() === 6
+      ? matches.filter(e => !e.isExam)
+      : matches;
+  }
+  const getEventsForDay = (day) => getEventsOnDate(new Date(calYear, calMonth, day), allEvents);
 
   return (
     <div className="w-full flex flex-col gap-6 select-none animate-in fade-in duration-300 pb-12">

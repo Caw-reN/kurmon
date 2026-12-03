@@ -7,7 +7,7 @@ import {
 import { UISelect, Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
-import { classifyAcademicEvent } from '../../../utils/academicCalendar.js';
+import { classifyAcademicEvent, getVisibleAcademicEvents } from '../../../utils/academicCalendar.js';
 
 export default function TabAkademik(props) {
   const authUser = useAuthStore(state => state.user);
@@ -235,6 +235,10 @@ export default function TabAkademik(props) {
     });
   }, [academicCalendar]);
 
+  const selectedDayEvents = useMemo(() => selectedDate
+    ? new Set(getVisibleAcademicEvents(selectedDate, sortedCalendar, calendarCategories))
+    : null, [selectedDate, sortedCalendar, calendarCategories]);
+
   // Comprehensive Filtering
   const filteredCalendar = useMemo(() => {
     const startOfMonth = new Date(currentYear, currentMonth, 1);
@@ -257,14 +261,7 @@ export default function TabAkademik(props) {
       }
 
       // 2. Specific Date Selection Filter (from calendar click)
-      if (selectedDate) {
-        if (!evt.dateStart) return false;
-        const evtStartStr = evt.dateStart.slice(0, 10);
-        const evtEndStr = (evt.dateEnd || evt.dateStart).slice(0, 10);
-        if (selectedDate < evtStartStr || selectedDate > evtEndStr) {
-          return false;
-        }
-      }
+      if (selectedDayEvents && !selectedDayEvents.has(evt)) return false;
 
       // 3. Category Filter
       if (selectedCategory !== "all") {
@@ -287,7 +284,7 @@ export default function TabAkademik(props) {
 
       return true;
     });
-  }, [sortedCalendar, localSearch, selectedDate, selectedCategory, timeFilter, currentYear, currentMonth, calendarCategories, today]);
+  }, [sortedCalendar, localSearch, selectedDayEvents, selectedCategory, timeFilter, currentYear, currentMonth, calendarCategories, today]);
 
   // Statistics KPI calculations
   const stats = useMemo(() => {
@@ -966,11 +963,7 @@ export default function TabAkademik(props) {
                   const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
                   
                   // Find all events on this date
-                  const dayEvents = sortedCalendar.filter((evt) => {
-                    const start = evt.dateStart ? evt.dateStart.slice(0, 10) : "";
-                    const end = evt.dateEnd ? evt.dateEnd.slice(0, 10) : start;
-                    return dateStr >= start && dateStr <= end;
-                  });
+                  const dayEvents = getVisibleAcademicEvents(dateStr, sortedCalendar, calendarCategories);
 
                   const dayOfWeek = idx % 7;
                   const isSunday = dayOfWeek === 0;

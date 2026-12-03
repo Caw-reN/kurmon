@@ -50,6 +50,7 @@ export function getAcademicDayStatus(date, events = [], categories = [], classNa
   const targetDate = normalizeDate(date);
   if (!targetDate) return null;
 
+  let exemption = null;
   for (const rawEvent of events || []) {
     const start = normalizeDate(rawEvent?.dateStart || rawEvent?.date || rawEvent?.startDate);
     const end = normalizeDate(rawEvent?.dateEnd || rawEvent?.endDate || start);
@@ -57,10 +58,32 @@ export function getAcademicDayStatus(date, events = [], categories = [], classNa
     const event = { ...rawEvent, _matchDate: targetDate };
     if (!calendarEventAppliesToClass(event, className)) continue;
     const classification = classifyAcademicEvent(event, categories);
+    if (classification.isExam && isAcademicWeekend(targetDate)) continue;
     if (classification.exemptJournal || classification.exemptAttendance) {
-      return { ...classification, event: rawEvent, date: targetDate };
+      const status = { ...classification, event: rawEvent, date: targetDate };
+      if (classification.isHoliday) return status;
+      exemption ??= status;
     }
   }
-  return null;
+  return exemption;
+}
+
+export function isAcademicWeekend(date) {
+  const day = new Date(`${normalizeDate(date)}T00:00:00Z`).getUTCDay();
+  return day === 0 || day === 6;
+}
+
+export function getVisibleAcademicEvents(date, events, categories) {
+  const matches = events.filter((event) => {
+    const start = normalizeDate(event.dateStart);
+    const end = normalizeDate(event.dateEnd || start);
+    return start && start <= date && date <= end;
+  });
+  const schoolHoliday = matches.some((event) => {
+    const targets = event.applicableClasses || event.targetClasses || 'Semua';
+    return normalizeText(targets) === 'semua' && classifyAcademicEvent(event, categories).isHoliday;
+  });
+  if (!schoolHoliday && !isAcademicWeekend(date)) return matches;
+  return matches.filter((event) => !classifyAcademicEvent(event, categories).isExam);
 }
 

@@ -1,4 +1,5 @@
 import { Button } from '../../components/ui.jsx';
+import { classifyAcademicEvent, getVisibleAcademicEvents, isAcademicWeekend } from '../../utils/academicCalendar.js';
 import { normalizeUserRole, ROLE_OPTIONS, WAKA_DIVISION_OPTIONS, SUBROLE_OPTIONS_BY_DIVISION } from '../../utils/constants.js';
 import { CheckCircle2, Sparkles, Users, Check, CalendarDays } from 'lucide-react';
 import { Modal, UISelect } from'../ui.jsx';
@@ -8,7 +9,7 @@ import { Modal, UISelect } from'../ui.jsx';
 export default function CrudModals({
   modalConfig, closeModal, handleSave, formData, setFormData,
   classes, majors, teachers, subjects, currentUser,
-  isSavingModal,
+  isSavingModal, academicCalendar = [],
   GRADES, isAllLike, isSuperAdminRole, appSettings,
   rooms, parseCsvList, serializeCsvList, days, selectedDaySetting, teacherAvailability, csvValuesIntersect, setBulkConflictMode, bulkConflictMode, setBulkLoadGrades, bulkLoadGrades, setBulkLoadMajors, bulkLoadMajors, handleBulkAddLoads, calendarCategories, syllabuses, sameText, syllabusCategories
 }) {
@@ -811,8 +812,8 @@ export default function CrudModals({
                     ))}
                   </UISelect>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-4 mt-1">
-                  <div className="flex-1">
+                <div className="grid grid-cols-1 gap-4 mt-1">
+                  <div className="min-w-0">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Status KBM &amp; Absensi</label>
                     <UISelect
                       value={calendarMode}
@@ -842,8 +843,27 @@ export default function CrudModals({
                       <option value="holiday">Hari Libur — Tidak Wajib Jurnal &amp; Bebas Absensi</option>
                     </UISelect>
                     <p className="mt-1.5 text-[10px] font-medium text-slate-500">
-                      {calendarMode === 'exam' ? 'Jadwal pelajaran pada kelas terdampak tidak dihitung sebagai jurnal kosong.' : calendarMode === 'holiday' ? 'Jurnal dan absensi pada kelas terdampak dihitung sebagai libur.' : 'Jadwal berjalan normal dan guru tetap wajib mengisi jurnal.'}
+                      {calendarMode === 'exam' ? 'Jurnal tidak wajib pada hari ujian. Sabtu, Minggu, dan hari libur tidak dihitung sebagai hari ujian.' : calendarMode === 'holiday' ? 'Jurnal dan absensi pada kelas terdampak dihitung sebagai libur.' : 'Jadwal berjalan normal dan guru tetap wajib mengisi jurnal.'}
                     </p>
+                    {isExamVal && formData.dateStart && (
+                      <details className="mt-3 rounded-[var(--ui-radius-small)] border border-slate-200 p-3 text-xs text-slate-700">
+                        <summary className="cursor-pointer font-bold">Pratinjau hari ujian</summary>
+                        <p className="mt-2">Menampilkan maksimal 60 hari pertama. Libur khusus kelas mengikuti kelas masing-masing.</p>
+                        <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto">
+                          {getDatesInRange(formData.dateStart, formData.dateEnd).map((date) => {
+                            const holidays = getVisibleAcademicEvents(date, academicCalendar, calendarCategories)
+                              .filter(event => event.id !== formData.id &&
+                                String(event.applicableClasses || event.targetClasses || 'Semua').trim().toLowerCase() === 'semua' &&
+                                classifyAcademicEvent(event, calendarCategories).isHoliday);
+                            const status = holidays.length ? `Libur — ${holidays[0].title}`
+                              : isAcademicWeekend(date) ? 'Akhir pekan'
+                              : isDailyRotationMode && !formData.dailyClassSchedule?.[date]?.length ? 'Belum ada kelas terpilih'
+                              : 'Ujian — jurnal tidak wajib, absensi tetap berlaku';
+                            return <li key={date}><time dateTime={date}>{date.split('-').reverse().join('/')}</time> · {status}</li>;
+                          })}
+                        </ul>
+                      </details>
+                    )}
                   </div>
                   <div className="flex-1">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Target / Sasaran Kelas</label>
