@@ -260,7 +260,7 @@ const LokasiPKL = () => {
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-black text-slate-900 text-base sm:text-lg">Lokasi Tempat PKL</h2>
+          <h2 className="text-base font-bold text-slate-900 sm:text-lg">Lokasi PKL</h2>
           <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3.5 py-1.5 rounded-[var(--ui-radius-pill)] text-xs font-bold flex items-center gap-1.5">
             <Calendar size={14} className="text-emerald-600" /> Hari Ini, {dateFormatted}
           </span>

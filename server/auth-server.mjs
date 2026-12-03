@@ -1,4 +1,5 @@
 import { createNisResolver } from './utils/studentNis.mjs';
+import { calendarEventAppliesToClass, classifyAcademicEvent } from '../src/utils/academicCalendar.js';
 import "./auto-backup.mjs";
 import { safeLog, safeWarn, safeError, maskSensitiveData } from "./utils/logger.mjs";
 import { handlePklRoutes } from "./routes/pkl.mjs";
@@ -2737,50 +2738,19 @@ const server = createServer(async (req, res) => {
             continue;
           }
 
-          // Cek Kalender Akademik (misal: 26-29 Okt Ujian TKA kelas XII masuk dibagi 3 sesi)
-          const matchedCal = academicCalendar.find(evt => {
-            const start = evt.dateStart;
-            const end = evt.dateEnd || evt.dateStart;
-            if (dateStr < start || dateStr > end) return false;
-
-            const cat = calendarCategories.find(c => c.id === evt.categoryId);
-            const catName = (cat?.name || '').toLowerCase();
-            const title = (evt.title || '').toLowerCase();
-            const desc = (evt.description || '').toLowerCase();
-            const isLiburCat = catName.includes('libur') || title.includes('libur') || evt.isHoliday;
-
-            if (isLiburCat) return true;
-
-            const isUjianOrExempt = evt.exemptAbsensi || title.includes('ujian tka') || title.includes('tka') || desc.includes('ujian tka') || desc.includes('tka');
-            if (isUjianOrExempt) {
-              if (evt.targetClasses && Array.isArray(evt.targetClasses) && evt.targetClasses.length > 0) {
-                return evt.targetClasses.some(tc => {
-                  const tcClean = String(tc).trim().toLowerCase();
-                  const scClean = String(studentClass || '').trim().toLowerCase();
-                  if (!tcClean || tcClean === 'semua' || tcClean === 'all' || !scClean) return true;
-                  if (scClean === tcClean) return true;
-                  if (tcClean === 'xii' || tcClean === '12') return scClean.startsWith('xii ') || scClean.startsWith('12 ') || scClean === 'xii' || scClean === '12';
-                  if (tcClean === 'xi' || tcClean === '11') return scClean.startsWith('xi ') || scClean.startsWith('11 ') || scClean === 'xi' || scClean === '11';
-                  if (tcClean === 'x' || tcClean === '10') return scClean.startsWith('x ') || scClean.startsWith('10 ') || scClean === 'x' || scClean === '10';
-                  return scClean.split(/\s+/).includes(tcClean);
-                });
-              }
-              if (title.includes('xii') || desc.includes('xii') || title.includes('tka') || desc.includes('tka')) {
-                const sCls = String(studentClass || '').toLowerCase();
-                if (sCls.includes('xii') || sCls.includes('12') || !sCls) return true;
-                return false;
-              }
-              return true;
-            }
-            return false;
+          const matchedCal = academicCalendar.find(event => {
+            const start = String(event.dateStart || event.date || '').slice(0, 10);
+            const end = String(event.dateEnd || start).slice(0, 10);
+            return start && dateStr >= start && dateStr <= end &&
+              calendarEventAppliesToClass({ ...event, _matchDate: dateStr }, studentClass) &&
+              classifyAcademicEvent(event, calendarCategories).exemptAttendance;
           });
 
           if (matchedCal) {
-            const isExempt = matchedCal.exemptAbsensi || String(matchedCal.title).toLowerCase().includes('tka') || String(matchedCal.description).toLowerCase().includes('tka');
             records[dateStr] = {
-              status: matchedCal.exemptLabel || matchedCal.title || 'Kegiatan Akademik',
+              status: matchedCal.exemptLabel || matchedCal.title || 'Libur',
               isLibur: true,
-              isExempt: Boolean(isExempt),
+              isExempt: true,
               keterangan: matchedCal.description || matchedCal.title
             };
             continue;

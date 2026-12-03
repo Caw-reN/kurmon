@@ -122,6 +122,7 @@ const ProfilSiswa = () => {
 
   return (
     <div className="pb-8 space-y-5 w-full animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <h2 className="text-base font-bold text-slate-900 sm:text-lg">Profil</h2>
 
       {/* ── HERO CARD ──────────────────────────────────────────── */}
       <div

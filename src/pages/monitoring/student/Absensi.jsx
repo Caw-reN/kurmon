@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { 
   CheckCircle2, Clock, Calendar, AlertCircle, Fingerprint, MapPin, Camera, 
-  Navigation, Crosshair, ArrowRight, Check, X, Building2, User, RefreshCw, 
+  Crosshair, ArrowRight, Check, X, RefreshCw,
   History, Target, ShieldAlert, HelpCircle, Loader2 
 } from 'lucide-react';
 import { compressImage } from '../../../utils/imageUtils.js';
@@ -59,14 +59,15 @@ const StudentAbsensi = () => {
   const [selfiePhoto, setSelfiePhoto] = useState(null);
   const [checkingIn, setCheckingIn] = useState(false);
   const [todayStatus, setTodayStatus] = useState(null);
+  const attendanceRequest = useRef(0);
   const [showFormModal, setShowFormModal] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
   const [loadError, setLoadError] = useState('');
 
   const todayDate = new Date();
-  const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
-  const tanggal = todayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-  const dateFormatted = `${hari}, ${tanggal}`;
+  const dateFormatted = todayDate.toLocaleDateString('id-ID', {
+    timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
+  });
 
   const months = [
     { value: 1, label: "Januari" },
@@ -184,37 +185,40 @@ const StudentAbsensi = () => {
 
 
   const fetchAbsensiData = useCallback(() => {
+    const request = ++attendanceRequest.current;
     setLoading(true);
     setLoadError('');
     const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
-    const url = `/api/monitoring/absensi/siswa?month=${filter.month}&year=${filter.year}&nis=${user?.username || user?.nis || ''}`;
-
-    fetch(url, {
+    const todayKey = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+    const [year, month] = todayKey.split('-').map(Number);
+    const fetchMonth = (period) => fetch(`/api/monitoring/absensi/siswa?${new URLSearchParams(period)}`, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     })
       .then(async res => {
         const payload = await res.json();
         if (!res.ok || !payload.ok) throw new Error(payload.error || 'Riwayat absensi gagal dimuat.');
         return payload;
-      })
-      .then(resData => {
+      });
+    const selected = fetchMonth(filter);
+    const current = filter.month === month && filter.year === year ? selected : fetchMonth({ month, year });
+    Promise.all([selected, current])
+      .then(([resData, todayData]) => {
+        if (request !== attendanceRequest.current) return;
         if (resData.data) {
           setData(resData.data);
           setDaysInMonth(resData.daysInMonth || 31);
-          const todayKey = new Date().toLocaleDateString('en-CA');
-          const current = resData.data.records?.[todayKey];
-          setTodayStatus(current && !current.isLibur ? {
-            status: current.status,
-            time: current.timeIn || current.timeOut || null,
-          } : null);
+          setTodayStatus(todayData.data?.records?.[todayKey] || null);
         }
       })
       .catch((error) => {
+        if (request !== attendanceRequest.current) return;
         setData(null);
         setTodayStatus(null);
         setLoadError(error.message || 'Riwayat absensi tidak dapat dimuat dari server.');
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (request === attendanceRequest.current) setLoading(false);
+      });
   }, [filter, user]);
 
   // BUG-01 + BUG-05 FIX: handleDoAbsen sekarang menyimpan absensi ke database melalui API.
@@ -271,12 +275,12 @@ const StudentAbsensi = () => {
 
       // Sukses — perbarui status hari ini dan tampilkan toast sukses
       const serverTime = resData.time || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      setTodayStatus({
-        mode: type,
-        time: serverTime,
+      setTodayStatus(previous => ({
+        ...previous,
+        [type === 'masuk' ? 'timeIn' : 'timeOut']: serverTime,
         status: resData.status,
         method: payload.method,
-      });
+      }));
       showToast(`Absen ${type === 'masuk' ? 'Masuk' : 'Pulang'} berhasil dicatat pukul ${serverTime} — Status: ${resData.status}`, 'success');
       setShowFormModal(false);
       setSelfiePhoto(null);
@@ -312,7 +316,7 @@ const StudentAbsensi = () => {
   const studentClass = user?.class_name || user?.kelas || '-';
   const companyName = pklData?.nama_perusahaan || pklData?.company_name || 'Belum Diplot Perusahaan';
   const isPklActive = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
-  const attendanceMode = data?.attendanceMode || (isPklActive ? 'pkl' : 'school');
+  const attendanceMode = data?.attendanceMode;
 
   return (
     <div className="space-y-6 w-full pb-20 font-sans text-slate-800">
@@ -332,82 +336,32 @@ const StudentAbsensi = () => {
 
       {/* ── 1. HEADER & TOP BANNER (MATCHES THEME SETTINGS) ── */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-black text-slate-900 text-base sm:text-lg">Presensi &amp; Kehadiran Siswa</h2>
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3.5 py-1.5 rounded-[var(--ui-radius-pill)] text-xs font-bold flex items-center gap-1.5">
-            <Calendar size={14} className="text-emerald-600" /> Hari Ini, {dateFormatted}
-          </span>
-        </div>
-
-        {/* Dynamic Theme Banner Hero Card */}
-        <div 
-          className="rounded-[var(--ui-radius-card)] p-5 sm:p-6 text-white space-y-4 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
-          style={{ backgroundColor: themeColorCSS }}
-        >
-          {/* Top Row: Method Badge & Live Status Pill */}
-          <div className="flex items-center justify-between gap-2 relative z-10 flex-wrap">
-            <span className="bg-white/15 border border-white/20 backdrop-blur-md rounded-full px-3 py-1 text-xs font-bold text-white inline-flex items-center gap-1.5">
-              <Fingerprint size={14} /> Presensi GPS &amp; Mesin Tap
-            </span>
-
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-white/70 font-semibold uppercase tracking-wider">STATUS PRESENSI:</span>
-              <span className={`font-black text-xs px-3 py-1 rounded-[var(--ui-radius-pill)] uppercase tracking-wider ${
-                todayStatus 
-                  ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40' 
-                  : 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
-              }`}>
-                {todayStatus ? `TERCATAT (${todayStatus.time})` : 'BELUM PRESENSI'}
-              </span>
+        <h2 className="text-base font-bold text-slate-900 sm:text-lg">Absensi</h2>
+        <section className="ui-card min-w-0 space-y-3 p-4 sm:p-5" aria-label="Presensi hari ini">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="break-words text-sm font-bold text-slate-900">{studentName}</h3>
+              <p className="text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
             </div>
+            <p className="text-xs text-slate-600">{dateFormatted}</p>
           </div>
-
-          {/* Student Profile Info */}
-          <div className="flex items-center gap-3.5 relative z-10 pt-1">
-            <div 
-              className="w-14 h-14 sm:w-16 sm:h-16 rounded-[var(--ui-radius-card)] bg-white flex items-center justify-center shrink-0 shadow-sm font-black text-lg overflow-hidden p-1"
-              style={{ color: themeColorCSS }}
-            >
-              <User size={30} className="text-slate-400" />
-            </div>
-
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3 className="font-extrabold text-base sm:text-xl text-white tracking-wide truncate leading-tight uppercase">
-                {studentName}
-              </h3>
-              <div className="flex items-center gap-2 text-xs text-white/90 flex-wrap">
-                <span className="bg-white/15 border border-white/20 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] font-semibold">
-                  NIS: <strong className="font-extrabold text-white">{studentNis}</strong>
-                </span>
-                <span className="bg-white/15 border border-white/20 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] font-semibold">
-                  Kelas: <strong className="font-extrabold text-white">{studentClass}</strong>
-                </span>
+          <p className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <Fingerprint size={15} className="shrink-0 text-[var(--ui-primary)]" />
+            {attendanceMode === 'pkl' ? companyName : attendanceMode === 'school' ? 'Fingerprint sekolah' : 'Sumber presensi belum tersedia'}
+          </p>
+          <dl className="grid grid-cols-2 gap-2">
+            {[['Masuk', todayStatus?.timeIn], ['Pulang', todayStatus?.timeOut]].map(([label, time]) => (
+              <div key={label} className="min-w-0 rounded-[var(--ui-radius-small)] bg-slate-50 px-3 py-2">
+                <dt className="text-xs text-slate-600">{label}</dt>
+                <dd className="text-sm font-semibold text-slate-900">{time || (loading ? 'Memuat…' : loadError ? 'Tidak tersedia' : todayStatus?.isLibur ? 'Libur' : 'Belum tercatat')}</dd>
               </div>
-            </div>
-          </div>
-
-          {/* Inset Company & GPS Status Box */}
-          <div className="bg-white/10 rounded-[var(--ui-radius-control)] p-3.5 sm:p-4 border border-white/15 space-y-2.5 relative z-10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-white/90">
-              <div className="flex items-center gap-2 truncate">
-                {attendanceMode === 'pkl' ? <Building2 size={16} className="text-white/80 shrink-0" /> : <Fingerprint size={16} className="text-white/80 shrink-0" />}
-                <span className="truncate">
-                  {attendanceMode === 'pkl' ? 'Perusahaan' : 'Sumber presensi'}:{' '}
-                  <strong className="font-bold text-white">{attendanceMode === 'pkl' ? companyName : 'Mesin Fingerprint Sekolah'}</strong>
-                </span>
-              </div>
-              {attendanceMode === 'pkl' && <div className="flex items-center gap-2 shrink-0">
-                <Navigation size={14} className="text-white/80 shrink-0" />
-                <span>Radius Max: <strong className="font-bold text-white">{allowedRadius}m</strong></span>
-                {userCoords && distanceMeters !== null && (
-                  <span className={`px-2 py-0.5 rounded-[var(--ui-radius-small)] font-bold text-[11px] ${withinRadius ? 'bg-emerald-500/30 text-emerald-200' : 'bg-rose-500/30 text-rose-200'}`}>
-                    ({distanceMeters}m {withinRadius ? 'di radius' : 'di luar'})
-                  </span>
-                )}
-              </div>}
-            </div>
-          </div>
-
+            ))}
+          </dl>
+          {attendanceMode === 'pkl' && (
+            <p className="text-xs text-slate-600">
+              Radius presensi {allowedRadius} m{userCoords && distanceMeters !== null ? ` · Jarak ${distanceMeters} m (${withinRadius ? 'dalam radius' : 'di luar radius'})` : ''}
+            </p>
+          )}
           {/* Primary Action Button */}
           {attendanceMode === 'pkl' ? <button
             type="button"
@@ -422,12 +376,8 @@ const StudentAbsensi = () => {
             <Fingerprint size={20} className="transition-transform group-hover:scale-110" />
             <span>{isPklActive ? 'Presensi Sekarang' : 'Penempatan PKL belum aktif'}</span>
             <ArrowRight size={16} className="ml-auto text-slate-400 group-hover:translate-x-1 transition-transform" />
-          </button> : (
-            <div className="w-full bg-white/10 border border-white/20 rounded-[var(--ui-radius-control)] py-3 px-4 text-xs font-bold text-white text-center relative z-10">
-              Presensi masuk dan pulang dibaca otomatis dari mesin fingerprint sekolah.
-            </div>
-          )}
-        </div>
+          </button> : null}
+        </section>
       </div>
 
       {/* ── 2. SUMMARY STAT CARDS ── */}

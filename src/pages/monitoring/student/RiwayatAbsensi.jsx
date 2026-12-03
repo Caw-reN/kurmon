@@ -102,7 +102,7 @@ const RiwayatAbsensi = () => {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Riwayat Kehadiran</h1>
+            <h1 className="text-base font-bold text-slate-900 sm:text-lg">Riwayat</h1>
             <p className="text-xs text-slate-500 font-semibold mt-0.5">Rekapitulasi aktivitas presensi harian siswa</p>
           </div>
 

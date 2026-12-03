@@ -16,21 +16,14 @@ import {
 const navItems = [
   { to: '/student',               label: 'Beranda',          Icon: Home,        end: true, fiturKey: null },
   { to: '/student/absensi',       label: 'Absensi',          Icon: Fingerprint, fiturKey: 'absensi' },
-  { to: '/student/riwayat',       label: 'Riwayat Absensi',  Icon: PieChart,    fiturKey: 'absensi' },
+  { to: '/student/riwayat',       label: 'Riwayat',          Icon: PieChart,    fiturKey: 'absensi' },
   { to: '/student/logbook',       label: 'Jurnal',           Icon: BookCheck,   fiturKey: 'jurnal' },
   { to: '/student/lokasi',        label: 'Lokasi PKL',       Icon: MapPin,      fiturKey: 'lokasi_pkl' },
-  { to: '/student/administrasi',  label: 'Administrasi PKL', Icon: FolderOpen,  fiturKey: 'administrasi_pkl' },
+  { to: '/student/administrasi',  label: 'Administrasi',     Icon: FolderOpen,  fiturKey: 'administrasi_pkl' },
   { to: '/student/kartu-pelajar', label: 'Kartu Pelajar',    Icon: CreditCard,  fiturKey: 'kartu_pelajar' },
-  { to: '/student/profil',        label: 'Profil Siswa',     Icon: User,        fiturKey: 'profil_siswa' },
+  { to: '/student/profil',        label: 'Profil',          Icon: User,        fiturKey: 'profil_siswa' },
 ];
 
-const mobileNavItems = [
-  { to: '/student',               label: 'Beranda',    Icon: Home,        end: true, fiturKey: null },
-  { to: '/student/absensi',       label: 'Absensi',    Icon: Fingerprint, fiturKey: 'absensi' },
-  { to: '/student/logbook',       label: 'Jurnal',     Icon: BookCheck,   fiturKey: 'jurnal' },
-  { to: '/student/kartu-pelajar', label: 'Kartu',      Icon: CreditCard,  fiturKey: 'kartu_pelajar' },
-  { to: '/student/profil',        label: 'Profil',     Icon: User,        fiturKey: 'profil_siswa' },
-];
 
 const StudentLayout = () => {
   const { user, logout, fetchStudentProfile } = useAuthStore();
@@ -38,20 +31,6 @@ const StudentLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isHomePage = location.pathname === '/student' || location.pathname === '/student/';
-
-  const getPageTitle = (path) => {
-    if (path.includes('/absensi')) return 'Presensi Siswa';
-    if (path.includes('/logbook')) return 'Jurnal Harian PKL';
-    if (path.includes('/lokasi')) return 'Lokasi Tempat PKL';
-    if (path.includes('/administrasi')) return 'Administrasi PKL';
-    if (path.includes('/kartu-pelajar')) return 'Kartu Pelajar Digital';
-    if (path.includes('/profil')) return 'Profil Saya';
-    if (path.includes('/riwayat')) return 'Riwayat Kehadiran';
-    return 'Portal Siswa';
-  };
-
-  const pageTitle = getPageTitle(location.pathname);
 
   const isNavVisible = (key) => {
     if (!key) return true;
@@ -59,7 +38,9 @@ const StudentLayout = () => {
   };
 
   const filteredNavItems = navItems.filter(item => isNavVisible(item.fiturKey));
-  const filteredMobileNavItems = mobileNavItems.filter(item => isNavVisible(item.fiturKey));
+  const filteredMobileNavItems = filteredNavItems.filter(item =>
+    ['/student', '/student/absensi', '/student/profil'].includes(item.to));
+  const moreNavItems = filteredNavItems.filter(item => !filteredMobileNavItems.includes(item));
   const activeRouteFeature = navItems
     .filter(item => item.fiturKey && location.pathname.startsWith(item.to))
     .sort((a, b) => b.to.length - a.to.length)[0]?.fiturKey;
@@ -275,7 +256,7 @@ const StudentLayout = () => {
       </aside>
 
       {/* ── Main Content Column ────────────────────────────────────── */}
-      <div className="flex flex-col flex-1 h-screen overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col h-dvh overflow-hidden">
 
 
 
@@ -311,7 +292,7 @@ const StudentLayout = () => {
                       <Icon 
                         size={21} 
                         strokeWidth={isActive ? 2.2 : 1.85}
-                        className={isActive ? 'text-emerald-600' : 'text-slate-500'} 
+                        className={isActive ? 'text-[var(--ui-primary)]' : 'text-slate-500'}
                       />
                     </div>
                     <span className={`mt-1 block text-center text-[11px] leading-tight tracking-tight ${
@@ -323,6 +304,22 @@ const StudentLayout = () => {
                 )}
               </NavLink>
             ))}
+            {moreNavItems.length > 0 && (
+              <details key={location.pathname} className="relative flex-1 text-center">
+                <summary className="flex cursor-pointer list-none flex-col items-center gap-1 py-1 text-[11px] font-semibold text-slate-700 [&::-webkit-details-marker]:hidden">
+                  <Layers size={21} />
+                  Lainnya
+                </summary>
+                <div className="absolute bottom-full right-0 mb-3 w-44 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-1.5 text-left shadow-lg">
+                  {moreNavItems.map(({ to, label, Icon }) => (
+                    <NavLink key={to} to={to} className={({ isActive }) =>
+                      `flex items-center gap-2 rounded-[var(--ui-radius-small)] px-3 py-2.5 text-xs font-semibold ${isActive ? 'text-[var(--ui-primary)] bg-slate-100' : 'text-slate-700'}`}>
+                      <Icon size={15} />{label}
+                    </NavLink>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         </nav>
       </div>
