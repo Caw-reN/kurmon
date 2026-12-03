@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.js';
+import { resolveSchoolName } from '../../utils/schoolIdentity.js';
 
 export default function PublicFooter({ 
   appSettings = {}, 
@@ -36,15 +37,11 @@ export default function PublicFooter({
   // Dynamic colors from admin settings
   const primaryColor = appSettings?.primaryColor || '#059669';
 
-  // Dynamic school name resolution (strict filtering of any legacy 'SMK Negeri 1')
-  const rawSchool = 
-    appSettings?.instansiName || 
-    (appSettings?.schoolName && appSettings.schoolName !== 'SMK Negeri 1' ? appSettings.schoolName : null) || 
-    schoolProfile?.nama_sekolah || 
-    'SMK Karya Guna 2 Bekasi';
-  const schoolName = (rawSchool && rawSchool.toLowerCase().includes('negeri 1'))
-    ? 'SMK Karya Guna 2 Bekasi'
-    : (rawSchool || 'SMK Karya Guna 2 Bekasi');
+  const schoolName = resolveSchoolName(
+    appSettings?.instansiName,
+    appSettings?.schoolName,
+    schoolProfile?.nama_sekolah,
+  );
 
   const appName = appSettings?.appName || 'KG2 School';
   const logoUrl = appSettings?.logoWebUrl || schoolProfile?.logo_url || appSettings?.logoUrl;

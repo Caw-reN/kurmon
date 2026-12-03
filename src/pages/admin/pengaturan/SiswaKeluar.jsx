@@ -1130,7 +1130,7 @@ export default function SiswaKeluar() {
                     rows="2.5"
                     value={exitForm.keterangan} 
                     onChange={e => setExitForm({ ...exitForm, keterangan: e.target.value })}
-                    placeholder="Contoh: Pindah ke SMKN 1 Jakarta / Alasan ikut orang tua..."
+                    placeholder="Contoh: Pindah sekolah / Alasan ikut orang tua..."
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-small)] text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all resize-none" 
                   />
                 </div>

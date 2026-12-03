@@ -2464,7 +2464,7 @@ async function _handleSmartAssistant(chatId, queryText) {
       rows.forEach(r => { profileData[r.key] = r.value; });
     } catch (e) {}
 
-    const schoolName = profileData.name || profileData.school_name || 'SMK / SMA Kurmon';
+    const schoolName = profileData.name || profileData.school_name || 'SMK Karya Guna 2 Bekasi';
     const kepsek = profileData.headmaster || profileData.kepala_sekolah || profileData.kepsek || 'Belum diatur di Profil Sekolah';
     const npsn = profileData.npsn || 'Belum diatur';
     const address = profileData.address || profileData.alamat || 'Belum diatur';

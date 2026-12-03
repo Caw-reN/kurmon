@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { LogIn, X, Menu, HelpCircle, Info, MessageSquare, Mail, BookOpen, ArrowUpRight, ExternalLink, ChevronDown, Clock, Sun, SunMedium, CloudSun, CloudRain, CloudDrizzle, CloudLightning, Moon } from 'lucide-react';
 import { PublicHelpModal } from '../landing/LandingModals.jsx';
+import { resolveSchoolName } from '../../utils/schoolIdentity.js';
 
 const InstagramIcon = ({ size = 14, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -75,14 +76,11 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
   const logoUrl = appSettings?.logoWebUrl || schoolProfile?.logo_url || appSettings?.logoUrl;
   const logoText = appSettings?.logoText || '2';
   const appName = appSettings?.appName || 'KG2 School';
-  const rawSchool = 
-    appSettings?.instansiName || 
-    (appSettings?.schoolName && appSettings.schoolName !== 'SMK Negeri 1' ? appSettings.schoolName : null) || 
-    schoolProfile?.nama_sekolah || 
-    'SMK Karya Guna 2 Bekasi';
-  const schoolName = (rawSchool && rawSchool.toLowerCase().includes('negeri 1'))
-    ? 'SMK Karya Guna 2 Bekasi'
-    : (rawSchool || 'SMK Karya Guna 2 Bekasi');
+  const schoolName = resolveSchoolName(
+    appSettings?.instansiName,
+    appSettings?.schoolName,
+    schoolProfile?.nama_sekolah,
+  );
 
   // Dynamic colors from admin settings
   const primaryColor = appSettings?.primaryColor || '#059669';

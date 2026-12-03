@@ -10,6 +10,7 @@ import { UISelect } from '../../../components/ui.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { useDataStore } from '../../../store/useDataStore.js';
 import { isSuperAdminRole, isLeadershipRole, normalizeUserRole } from '../../../utils/constants.js';
+import { resolveSchoolName } from '../../../utils/schoolIdentity.js';
 
 export default function TabPesan(props) {
   const { 
@@ -37,6 +38,11 @@ export default function TabPesan(props) {
   const storeAppSettings = useAppStore(state => state.appSettings) || useDataStore.getState().appSettings || {};
   const appSettings = propAppSettings || storeAppSettings;
   const setAppSettings = propSetAppSettings || useAppStore.getState().setAppSettings;
+  const schoolName = resolveSchoolName(
+    appSettings?.instansiName,
+    appSettings?.schoolProfile?.nama_sekolah,
+    appSettings?.schoolName,
+  );
 
   // ── 1. State Broadcast Alert Form ──
   const defaultBroadcast = {
@@ -1130,7 +1136,7 @@ export default function TabPesan(props) {
 
                   {/* Mini Footer (Matching Image 4) */}
                   <div className="w-full max-w-xs pt-3 mt-1 border-t border-slate-200/70 flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                    <span>SMK Negeri 1 • KG2 School</span>
+                    <span>{schoolName} • {appSettings?.appName || 'KG2 School'}</span>
                     <span className="inline-flex items-center gap-1.5 text-slate-700 bg-white/95 border border-slate-200/90 px-2.5 py-1 rounded-lg shadow-2xs font-extrabold text-[10px]">
                       <LogIn size={11} strokeWidth={2.4} />
                       <span>Login Admin</span>
