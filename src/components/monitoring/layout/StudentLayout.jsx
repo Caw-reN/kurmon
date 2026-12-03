@@ -35,6 +35,7 @@ const StudentLayout = () => {
   const { fetchFiturFromServer, isFiturAktif } = useFiturStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const isHome = location.pathname.replace(/\/$/, '') === '/student';
 
 
   const isNavVisible = (key) => {
@@ -199,8 +200,11 @@ const StudentLayout = () => {
         </div>
       </aside>
 
-      <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="app-header z-10 flex min-h-14 shrink-0 items-center justify-end gap-3 border-b border-[var(--ui-border-soft)] bg-white px-4 py-2 md:px-6">
+      <div className="relative flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="relative flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
+        <header className={isHome
+          ? 'absolute right-5 top-5 z-10 flex items-center justify-end md:right-6 md:top-6'
+          : 'app-header z-10 flex min-h-14 shrink-0 items-center justify-end gap-3 border-b border-[var(--ui-border-soft)] bg-white px-4 py-2 md:px-6'}>
           <div className="flex min-w-0 items-center gap-2">
             <details key={location.pathname} className="relative">
               <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -217,14 +221,13 @@ const StudentLayout = () => {
               <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-emerald-50 text-xs font-semibold text-emerald-950">
                 {user?.photo || user?.foto ? <img src={user.photo || user.foto} alt="" className="h-full w-full object-cover" /> : initials}
               </span>
-              <span className="hidden max-w-44 truncate text-xs font-semibold text-slate-800 md:block">{namaDisplay}</span>
+              {!isHome && <span className="hidden max-w-44 truncate text-xs font-semibold text-slate-800 md:block">{namaDisplay}</span>}
             </button>
           </div>
         </header>
 
         {/* Page Content Viewport with Comfortable Mobile Top & Side Margins */}
-        <main className="flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
-          <div className="min-h-full w-full p-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:p-6">
+          <div className="min-h-full w-full p-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:p-6">
             {isCurrentRouteAllowed ? <Outlet /> : <Navigate to="/student" replace />}
           </div>
         </main>

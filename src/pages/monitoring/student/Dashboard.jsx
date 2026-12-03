@@ -111,7 +111,7 @@ const StudentDashboard = () => {
     <div className="space-y-5 w-full pb-20 font-sans text-slate-800 pt-1">
 
       {/* ── 1. TOP GREETING & MOBILE CONTROLS ROW ── */}
-      <div className="flex items-start justify-between gap-3 pt-1 pb-1">
+      <div className="flex min-h-12 items-start justify-between gap-3 pt-1 pb-1 pr-24">
         <div className="space-y-1">
           <p className="text-xs font-bold text-slate-500">{dateFormatted}</p>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
@@ -235,18 +235,18 @@ const StudentDashboard = () => {
       <div className="space-y-3 pt-1">
         <h2 className="font-black text-slate-900 text-base sm:text-lg">Pintasan Cepat</h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3.5 sm:gap-4">
+        <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.ceil(quickActionModules.length / 2))}, minmax(0, 1fr))` }}>
           {quickActionModules.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => navigate(item.route)}
-              className="ui-card bg-white rounded-[var(--ui-radius-card)] p-4 border border-slate-200/80 hover:border-slate-300 hover:shadow-xs cursor-pointer transition-all flex flex-col items-center justify-center text-center space-y-3 group"
+              className="ui-card min-w-0 bg-white rounded-[var(--ui-radius-card)] px-2 py-3 border border-slate-200/80 hover:border-slate-300 hover:shadow-xs cursor-pointer transition-all flex flex-col items-center justify-center text-center gap-2 group"
             >
-              <div className={`w-14 h-14 rounded-[var(--ui-radius-card)] flex items-center justify-center border p-3.5 transition-transform group-hover:scale-105 ${item.bg}`}>
+              <div className={`w-9 h-9 rounded-[var(--ui-radius-small)] flex items-center justify-center border p-2 transition-transform group-hover:scale-105 ${item.bg}`}>
                 <img src={item.iconSrc} alt={item.label} className="w-full h-full object-contain" />
               </div>
-              <span className="text-xs font-black text-slate-800 group-hover:text-[var(--ui-primary)] transition-colors">
+              <span className="text-xs leading-4 font-semibold text-slate-800 group-hover:text-[var(--ui-primary)] transition-colors">
                 {item.label}
               </span>
             </button>
