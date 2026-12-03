@@ -7,8 +7,7 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
     getSession,
     readJsonBody,
     isAdminRole,
-    store,
-    writeStore
+    readMainPayload
   } = ctx;
 
   if (req.method === "GET" && url.pathname === "/api/settings/national-holidays") {
@@ -146,7 +145,12 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
   }
 
   if (req.method === "GET" && url.pathname === "/api/settings/feature") {
-    send(req, res, 200, { ok: true, data: store.featureSettings || {} });
+    try {
+      const payload = await readMainPayload();
+      send(req, res, 200, { ok: true, data: payload?.featureSettings || {} });
+    } catch (error) {
+      sendDatabaseError(req, res, error);
+    }
     return true;
   }
 
@@ -168,9 +172,18 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
       }
     }
 
-    store.featureSettings = safeFeatureSettings;
-    await writeStore(store);
-    send(req, res, 200, { ok: true, data: store.featureSettings });
+    try {
+      await readMainPayload();
+      await dbPool.query(`
+        INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
+        ON CONFLICT (store_key) DO UPDATE SET
+          data = (COALESCE(app_data.data::jsonb, '{}'::jsonb) || EXCLUDED.data::jsonb)::text,
+          updated_at = CURRENT_TIMESTAMP
+      `, [JSON.stringify({ featureSettings: safeFeatureSettings })]);
+      send(req, res, 200, { ok: true, data: safeFeatureSettings });
+    } catch (error) {
+      sendDatabaseError(req, res, error);
+    }
     return true;
   }
 

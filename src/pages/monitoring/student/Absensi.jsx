@@ -207,8 +207,13 @@ const StudentAbsensi = () => {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     })
       .then(async res => {
-        const payload = await res.json();
-        if (!res.ok || !payload.ok) throw new Error(payload.error || 'Riwayat absensi gagal dimuat.');
+        const payload = await res.json().catch(() => null);
+        if (res.status === 401 || res.status === 403) {
+          throw new Error(payload?.error || 'Sesi atau akses absensi tidak tersedia. Silakan masuk kembali.');
+        }
+        if (!res.ok || !payload?.ok || !payload.data?.records) {
+          throw new Error(payload?.error || 'Data absensi belum dapat dimuat dari server.');
+        }
         return payload;
       });
     const selected = fetchMonth(filter);
@@ -226,7 +231,7 @@ const StudentAbsensi = () => {
         if (request !== attendanceRequest.current) return;
         setData(null);
         setTodayStatus(null);
-        setLoadError(error.message || 'Riwayat absensi tidak dapat dimuat dari server.');
+        setLoadError(error instanceof TypeError ? 'Koneksi ke server absensi terputus.' : error.message || 'Riwayat absensi belum dapat dimuat.');
       })
       .finally(() => {
         if (request === attendanceRequest.current) setLoading(false);
@@ -396,9 +401,15 @@ const StudentAbsensi = () => {
 
       {/* ── 2. SUMMARY STAT CARDS ── */}
       {loadError && (
-        <div className="ui-card p-4 border-rose-200 bg-rose-50 text-rose-800 flex items-start gap-2 text-xs font-semibold" role="alert">
-          <AlertCircle size={16} className="shrink-0 mt-0.5" />
-          <span>{loadError} Data lokal tidak digunakan agar rekap tetap konsisten dengan server.</span>
+        <div className="ui-card flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-rose-800">
+          <p className="flex items-start gap-2" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            {loadError}
+          </p>
+          <button type="button" onClick={fetchAbsensiData}
+            className="rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50">
+            Coba lagi
+          </button>
         </div>
       )}
 
