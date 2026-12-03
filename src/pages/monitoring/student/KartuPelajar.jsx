@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import useAuthStore from '../../../store/monitoring/authStore.js';
+import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
+import useAuthStore from '../../../store/monitoring/authStore.js';
 import { 
   CreditCard, Printer, Download, RefreshCw, CheckCircle2, 
   Clock, AlertCircle, FileText, UserCheck, ShieldCheck, Sparkles, 
@@ -72,10 +73,6 @@ const KartuPelajarSiswa = () => {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
-  const todayDate = new Date();
-  const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
-  const tanggal = todayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-  const dateFormatted = `${hari}, ${tanggal}`;
 
   // Priority: live master data -> session user -> fallback kosong
   const currentStudent = studentProfile || user || {};
@@ -377,7 +374,6 @@ const KartuPelajarSiswa = () => {
     card_token: currentStudent.card_token || user?.card_token
   };
 
-  const schoolNameDisplay = schoolData.nama_sekolah || appSettings.schoolName || appSettings.namaSekolah || 'SMK KARYA GUNA 2 BEKASI';
 
   // Check if there is an approved request
   const hasApprovedRequest = cardRequests.some(r => r.status === 'disetujui' || r.status === 'selesai');
@@ -398,76 +394,13 @@ const KartuPelajarSiswa = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 sm:text-lg">Kartu Pelajar</h2>
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3.5 py-1.5 rounded-[var(--ui-radius-pill,9999px)] text-xs font-bold flex items-center gap-1.5">
-            <Calendar size={14} className="text-emerald-600" /> Hari Ini, {dateFormatted}
-          </span>
-        </div>
+      <StudentPageHeader title="Kartu Pelajar">
+        <button type="button" onClick={() => setShowModalForm(true)}
+          className="rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-3 py-2 font-semibold text-white">
+          Kelola kartu
+        </button>
+      </StudentPageHeader>
 
-        {/* Banner Card */}
-        <div 
-          className="rounded-[var(--ui-radius-card,24px)] p-6 sm:p-7 text-white space-y-5 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
-          style={{ 
-            backgroundColor: themeColorCSS
-          }}
-        >
-          {/* Top Row: Status Pill & Action Button */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="bg-white/20 border border-white/30 backdrop-blur-md rounded-full px-3.5 py-1 text-xs font-bold text-white inline-flex items-center gap-1.5">
-              <CreditCard size={14} /> Kartu Identitas Digital Siswa
-            </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowModalForm(true)}
-                className="bg-white/20 hover:bg-white/30 border border-white/30 text-white px-4 py-1.5 rounded-[var(--ui-radius-card,20px)] text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-98"
-              >
-                <Camera size={14} />
-                <span>Ajukan Update Foto / TTL &amp; Cetak</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Student Identity Typography */}
-          <div className="space-y-3">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight uppercase">
-                {studentName}
-              </h1>
-              <div className="flex items-center gap-2 mt-1.5 text-xs font-extrabold text-white/90 flex-wrap">
-                <span className="bg-white/20 border border-white/30 px-2.5 py-0.5 rounded-[var(--ui-radius-small,12px)]">
-                  NIS: {studentNis}
-                </span>
-                <span className="bg-white/20 border border-white/30 px-2.5 py-0.5 rounded-[var(--ui-radius-small,12px)]">
-                  Kelas: {studentClass}
-                </span>
-                {studentMajor !== '-' && (
-                  <span className="bg-white/20 border border-white/30 px-2.5 py-0.5 rounded-[var(--ui-radius-small,12px)]">
-                    {studentMajor}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Sleek Horizontal Divider */}
-            <div className="border-t border-white/20 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-semibold text-white/90">
-              <div className="flex items-center gap-1.5 truncate">
-                <Building size={14} className="text-white/80 shrink-0" />
-                <span className="truncate">Sekolah: <strong className="font-bold text-white">{schoolNameDisplay}</strong></span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <CheckCircle2 size={14} className="text-white/80 shrink-0" />
-                <span>Status Kartu: <strong className="font-bold text-white">AKTIF &amp; TERVERIFIKASI</strong></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── INFO BANNER IF AN UPDATE HAS BEEN APPROVED ── */}
       {hasApprovedRequest && (
         <div className="p-4 rounded-[var(--ui-radius-card,20px)] bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-3">

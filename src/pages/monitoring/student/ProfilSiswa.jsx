@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react';
+import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import { User, GraduationCap, Shield, CheckCircle2, Building, Building2, MapPin, Fingerprint, Phone, BookOpen, Loader2, Lock, X, Pencil, CalendarDays } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { useAppStore } from '../../../store/useAppStore.js';
 
 /**
  * student/ProfilSiswa.jsx — Full Student Profile synced with admin via useAppStore + API
  */
 const ProfilSiswa = () => {
   const { user } = useAuthStore();
-  const appSettings = useAppStore((state) => state.appSettings) || {};
-  const schoolName = appSettings.kopSuratBaris1 || 'SMK';
-  const schoolLogo = appSettings.kopSuratLogo || appSettings.logoUrl || null;
 
   const [studentProfile, setStudentProfile] = useState(null);
   const [pklData, setPklData] = useState(null);
@@ -118,57 +115,22 @@ const ProfilSiswa = () => {
 
   const pembimbing = pklData?.teacher_name || pklData?.teacher_code || 'Belum ditugaskan';
   const statusPKL = pklData?.status || 'Belum ada penempatan PKL';
-  const isAktif = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
 
   return (
     <div className="pb-8 space-y-5 w-full animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <h2 className="text-base font-bold text-slate-900 sm:text-lg">Profil</h2>
-
-      {/* ── HERO CARD ──────────────────────────────────────────── */}
-      <div
-        className="rounded-[var(--ui-radius-card)] overflow-hidden shadow-[var(--ui-shadow-card)] relative"
-        style={{ backgroundColor: 'var(--ui-primary,#064e3b)' }}
-      >
-        <div className="absolute top-4 right-4 opacity-10 pointer-events-none">
-          {schoolLogo
-            ? <img src={schoolLogo} alt="logo" className="w-20 h-20 object-contain" />
-            : <GraduationCap size={64} className="text-white" />
-          }
+      <StudentPageHeader title="Profil" />
+      <section className="ui-card flex min-w-0 items-center gap-4 p-4 sm:p-5" aria-label="Identitas akun">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-control)] bg-slate-100 text-lg font-semibold text-[var(--ui-primary)] sm:h-16 sm:w-16">
+          {loading ? <Loader2 size={22} className="animate-spin" aria-label="Memuat foto" />
+            : photoUrl ? <img src={photoUrl} alt="Foto siswa" className="h-full w-full object-cover" /> : initials}
         </div>
-        <div className="relative z-10 p-6 md:p-8 flex flex-col md:flex-row items-center md:items-start gap-6">
-          <div className="w-24 h-24 md:w-28 md:h-28 rounded-[var(--ui-radius-control)] overflow-hidden bg-white/20 border-2 border-white/30 flex items-center justify-center shrink-0 shadow-sm">
-            {loading ? (
-              <Loader2 size={32} className="text-white animate-spin" />
-            ) : photoUrl ? (
-              <img src={photoUrl} alt="Foto Siswa" className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-4xl font-black text-white">{initials}</span>
-            )}
-          </div>
-          <div className="flex-1 text-center md:text-left space-y-2">
-            <div>
-              <h1 className="text-xl md:text-2xl font-black text-white leading-tight">{nama}</h1>
-              <p className="text-white/70 text-xs font-bold mt-1">NIS: {nis} &nbsp;&bull;&nbsp; Kelas: {kelas}</p>
-              {jurusan !== '-' && <p className="text-white/60 text-xs font-semibold mt-0.5">{jurusan}</p>}
-            </div>
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-[var(--ui-radius-pill)] text-[10px] font-black uppercase tracking-wider border ${isAktif ? 'bg-emerald-400/20 text-emerald-200 border-emerald-300/30' : 'bg-white/10 text-white/70 border-white/20'}`}>
-                <CheckCircle2 size={12} className={isAktif ? 'text-emerald-300' : 'text-white/50'} />
-                {statusPKL}
-              </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-[var(--ui-radius-pill)] bg-white/10 text-white/70 border border-white/20 text-[10px] font-black uppercase tracking-wider">
-                <Shield size={12} /> {studentProfile ? 'Data master tersinkron' : 'Data sesi'}
-              </span>
-            </div>
-          </div>
-          <div className="hidden md:flex flex-col items-end gap-1">
-            <p className="text-white/40 text-[9px] font-black uppercase tracking-widest">Portal Resmi Siswa</p>
-            <p className="text-white/60 text-[10px] font-bold max-w-[200px] text-right leading-tight">{schoolName}</p>
-          </div>
+        <div className="min-w-0">
+          <h2 className="break-words text-base font-semibold">{nama}</h2>
+          <p className="mt-0.5 text-xs text-slate-600">NIS {nis} · {kelas}{jurusan !== '-' && ` · ${jurusan}`}</p>
+          {!studentProfile && !loading && <p className="mt-1 text-xs text-slate-600">Menampilkan data dari sesi masuk.</p>}
         </div>
-      </div>
+      </section>
 
-      {/* ── DATA AKUN & PKL ──────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Identitas Akun */}
         <div className="ui-card overflow-hidden">

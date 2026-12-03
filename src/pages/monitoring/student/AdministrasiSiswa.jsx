@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import useAuthStore from '../../../store/monitoring/authStore.js';
-import { useAppStore } from '../../../store/useAppStore.js';
 import { 
   CheckCircle, AlertCircle, XCircle, Clock, Plus, FileText,
   Trash2, Send, Building, Building2, RefreshCw, FolderOpen, ArrowLeftRight, 
@@ -15,8 +15,6 @@ import { PaginationControls } from '../../../components/ui/PaginationControls.js
 
 const AdministrasiSiswa = () => {
   const { user } = useAuthStore();
-  const appSettings = useAppStore((state) => state.appSettings) || {};
-  const primaryColor = appSettings.primaryColor || 'var(--ui-primary, #064e3b)';
 
   const [activeTab, setActiveTab] = useState('surat'); // 'surat' | 'konfirmasi' | 'mutasi'
   const [loading, setLoading] = useState(false);
@@ -43,10 +41,6 @@ const AdministrasiSiswa = () => {
   const [mutasiError, setMutasiError] = useState("");
   const [toast, setToast] = useState(null);
 
-  const todayDate = new Date();
-  const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
-  const tanggal = todayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-  const dateFormatted = `${hari}, ${tanggal}`;
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -226,81 +220,20 @@ const AdministrasiSiswa = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 sm:text-lg">Administrasi</h2>
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3.5 py-1.5 rounded-[var(--ui-radius-pill)] text-xs font-bold flex items-center gap-1.5">
-            <Calendar size={14} className="text-emerald-600" /> Hari Ini, {dateFormatted}
-          </span>
-        </div>
-
-        {/* Clean Green Banner Card matching Dashboard Theme & Radius */}
-        <div 
-          className="rounded-[var(--ui-radius-card,24px)] p-6 sm:p-7 text-white space-y-5 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
-          style={{ backgroundColor: primaryColor }}
-        >
-          {/* Top Row: Title & Access Pill */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="bg-white/20 border border-white/30 backdrop-blur-md rounded-full px-3.5 py-1 text-xs font-bold text-white inline-flex items-center gap-1.5">
-              <FolderOpen size={14} /> Berkas Administrasi PKL
-            </span>
-
-            <div className="text-right">
-              <span className="text-[9px] text-white/80 font-bold uppercase tracking-widest block">STATUS LAYANAN</span>
-              <span className="font-black text-sm text-white tracking-wider">AKTIF ONLINE</span>
-            </div>
-          </div>
-
-          {/* Clean Subtitle & Sub-nav Pills */}
-          <div className="space-y-3">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight uppercase">
-                BERKAS &amp; DOKUMEN PKL
-              </h1>
-              <p className="text-xs text-white/90 font-medium mt-1">
-                Layanan pengajuan Surat Pengantar, Konfirmasi Tempat PKL, dan Permohonan Mutasi Perusahaan.
-              </p>
-            </div>
-
-            {/* Sleek Horizontal Sub-nav Tabs */}
-            <div className="border-t border-white/20 pt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('surat')}
-                className={`px-4 py-2 rounded-[var(--ui-radius-card)] text-xs font-black transition-all border-none cursor-pointer ${
-                  activeTab === 'surat' ? 'bg-white text-[var(--ui-primary,#064e3b)] shadow-xs' : 'bg-white/20 text-white hover:bg-white/30'
-                }`}
-              >
-                Surat Pengantar PKL
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('konfirmasi')}
-                className={`px-4 py-2 rounded-[var(--ui-radius-card)] text-xs font-black transition-all border-none cursor-pointer ${
-                  activeTab === 'konfirmasi' ? 'bg-white text-[var(--ui-primary,#064e3b)] shadow-xs' : 'bg-white/20 text-white hover:bg-white/30'
-                }`}
-              >
-                Konfirmasi PKL
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('mutasi')}
-                className={`px-4 py-2 rounded-[var(--ui-radius-card)] text-xs font-black transition-all border-none cursor-pointer ${
-                  activeTab === 'mutasi' ? 'bg-white text-[var(--ui-primary,#064e3b)] shadow-xs' : 'bg-white/20 text-white hover:bg-white/30'
-                }`}
-              >
-                Mutasi / Pindah PKL
-              </button>
-            </div>
-          </div>
-        </div>
+      <StudentPageHeader title="Administrasi" />
+      <div className="ui-card flex flex-wrap gap-1 p-1.5" role="group" aria-label="Layanan PKL">
+        {[
+          ['surat', 'Surat pengantar'],
+          ['konfirmasi', 'Konfirmasi PKL'],
+          ['mutasi', 'Pindah PKL'],
+        ].map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}
+            className={`rounded-[var(--ui-radius-small)] px-3 py-2 text-xs font-semibold ${activeTab === id ? 'bg-[var(--ui-primary)] text-white' : 'text-slate-700 hover:bg-slate-50'}`}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* ── 2. CONTENT SECTIONS MATCHING THEME RADIUS & SHADOW ── */}
-
-      {/* TAB 1: SURAT PENGANTAR PKL */}
       {activeTab === 'surat' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">

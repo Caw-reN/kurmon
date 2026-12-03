@@ -262,7 +262,7 @@ const StudentLayout = () => {
 
         {/* Page Content Viewport with Comfortable Mobile Top & Side Margins */}
         <main className="flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
-          <div className={`w-full min-h-full px-5 sm:px-6 md:px-8 lg:px-10 pt-5 sm:pt-6 md:pt-8 ${tabbarMode === 'floating' ? 'pb-40 sm:pb-36' : 'pb-32 sm:pb-28'} md:pb-10`}>
+          <div className={`mx-auto w-full min-h-full max-w-[88rem] px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 ${tabbarMode === 'floating' ? 'pb-28' : 'pb-24'} md:pb-10`}>
             {isCurrentRouteAllowed ? <Outlet /> : <Navigate to="/student" replace />}
           </div>
         </main>

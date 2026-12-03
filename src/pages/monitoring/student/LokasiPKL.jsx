@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
+import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Circle, Popup } from 'react-leaflet';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { useAppStore } from '../../../store/useAppStore.js';
 import { 
   CheckCircle2, AlertCircle, Info, Navigation, Calendar, Clock,
   MapPin, Building2, UserCheck, ShieldAlert, Sparkles, RefreshCw, Crosshair, Phone, Mail, Building, User, X, Check
@@ -41,8 +41,6 @@ const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
 
 const LokasiPKL = () => {
   const { user } = useAuthStore();
-  const appSettings = useAppStore((state) => state.appSettings) || {};
-  const primaryColor = appSettings.primaryColor || 'var(--ui-primary, #064e3b)';
 
   const [lokasiAktif, setLokasiAktif] = useState(null);
   const [pklRecord, setPklRecord] = useState(null);
@@ -63,10 +61,6 @@ const LokasiPKL = () => {
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const todayDate = new Date();
-  const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
-  const tanggal = todayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-  const dateFormatted = `${hari}, ${tanggal}`;
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -258,73 +252,29 @@ const LokasiPKL = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 sm:text-lg">Lokasi PKL</h2>
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3.5 py-1.5 rounded-[var(--ui-radius-pill)] text-xs font-bold flex items-center gap-1.5">
-            <Calendar size={14} className="text-emerald-600" /> Hari Ini, {dateFormatted}
-          </span>
-        </div>
-
-        {/* Clean Green Banner Card matching Dashboard Theme & Radius */}
-        <div 
-          className="rounded-[var(--ui-radius-card,24px)] p-6 sm:p-7 text-white space-y-5 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
-          style={{ backgroundColor: primaryColor }}
-        >
-          {/* Top Row: Status Pill & Action Button */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="bg-white/20 border border-white/30 backdrop-blur-md rounded-full px-3.5 py-1 text-xs font-bold text-white inline-flex items-center gap-1.5">
-              {isPlacementActive ? <CheckCircle2 size={14} /> : <Clock size={14} />}
-              Status: {placementLabel}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (lokasiAktif) {
-                  setFormNamaLokasi(lokasiAktif.namaLokasi);
-                  setFormAlamat(lokasiAktif.alamat);
-                  setFormLat(String(lokasiAktif.lat));
-                  setFormLng(String(lokasiAktif.lng));
-                }
-                setShowUpdateModal(true);
-              }}
-              className="bg-white/20 hover:bg-white/30 border border-white/30 text-white px-3.5 py-1.5 rounded-[var(--ui-radius-card)] text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer border-none"
-            >
-              <RefreshCw size={13} />
-              <span>Ajukan Perubahan Lokasi</span>
-            </button>
+      <StudentPageHeader title="Lokasi PKL" />
+      <section className="ui-card space-y-3 p-4 sm:p-5" aria-label="Penempatan PKL">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="break-words text-base font-semibold">{lokasiAktif?.namaLokasi || 'Belum ada penempatan'}</h2>
+            <p className="text-xs text-slate-600">{placementLabel}</p>
           </div>
-
-          {/* Company & Placement Typography Section */}
-          <div className="space-y-3">
-            <div>
-              <p className="text-[9px] text-white/80 font-bold uppercase tracking-widest block">NAMA PERUSAHAAN / INSTANSI</p>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight uppercase mt-0.5">
-                {lokasiAktif?.namaLokasi || 'Belum Diplot Perusahaan'}
-              </h1>
-              <p className="text-xs text-white/90 font-medium flex items-center gap-1.5 mt-1">
-                <MapPin size={14} className="text-white/80 shrink-0" />
-                <span>{lokasiAktif?.alamat || 'Lokasi PKL belum ditentukan oleh pihak sekolah'}</span>
-              </p>
-            </div>
-
-            {/* Sleek Horizontal Divider & PKL Details */}
-            <div className="border-t border-white/20 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-semibold text-white/90">
-              <div className="flex items-center gap-1.5 truncate">
-                <User size={14} className="text-white/80 shrink-0" />
-                <span className="truncate">Pembimbing Sekolah: <strong className="font-bold text-white">{lokasiAktif?.pembimbing || 'Pembimbing Sekolah'}</strong></span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Navigation size={14} className="text-white/80 shrink-0" />
-                <span>Radius Presensi: <strong className="font-bold text-white">{lokasiAktif?.radius || radiusMeters} Meter</strong></span>
-              </div>
-            </div>
-          </div>
+          <button type="button" className="rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-2 text-xs font-semibold text-[var(--ui-primary)]" onClick={() => {
+            if (lokasiAktif) {
+              setFormNamaLokasi(lokasiAktif.namaLokasi);
+              setFormAlamat(lokasiAktif.alamat);
+              setFormLat(String(lokasiAktif.lat));
+              setFormLng(String(lokasiAktif.lng));
+            }
+            setShowUpdateModal(true);
+          }}>Ajukan perubahan</button>
         </div>
-      </div>
+        {lokasiAktif && <>
+          <p className="break-words text-sm text-slate-600">{lokasiAktif.alamat}</p>
+          <p className="text-xs text-slate-600">Pembimbing: {lokasiAktif.pembimbing || 'Belum ditugaskan'} · Radius: {lokasiAktif.radius || radiusMeters} m</p>
+        </>}
+      </section>
 
-      {/* ── 2. MAIN GRID: GPS DISTANCE TESTER & LEAFLET MAP ── */}
       {loading ? (
         <div className="bg-white p-8 rounded-[var(--ui-radius-card,24px)] border border-slate-100 text-center text-slate-400 shadow-[var(--ui-shadow-card)]">
           <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-600" />

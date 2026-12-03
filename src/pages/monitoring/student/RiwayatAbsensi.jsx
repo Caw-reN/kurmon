@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import { 
   CheckCircle2, XCircle, Clock, AlertTriangle, Calendar, CalendarDays, Loader2, 
   Search, Filter, MapPin, Fingerprint, RefreshCw, UserCheck, ShieldCheck, ArrowUpRight, ShieldAlert, Sparkles
@@ -99,46 +100,15 @@ const RiwayatAbsensi = () => {
     <div className="space-y-5 w-full pb-20 font-sans text-slate-800">
       
       {/* ── 1. HEADER TITLE & HERO REKAP CARD ── */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-base font-bold text-slate-900 sm:text-lg">Riwayat</h1>
-            <p className="text-xs text-slate-500 font-semibold mt-0.5">Rekapitulasi aktivitas presensi harian siswa</p>
-          </div>
-
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3.5 py-1.5 rounded-[var(--ui-radius-pill)] text-xs font-bold flex items-center gap-1.5 shrink-0">
-            <CalendarDays size={14} className="text-emerald-600" /> {currentMonth}
-          </span>
+      <StudentPageHeader title="Riwayat"><span>{currentMonth}</span></StudentPageHeader>
+      <section className="ui-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-label="Rekap kehadiran">
+        <div className="min-w-0">
+          <h2 className="break-words text-sm font-semibold">{studentName}</h2>
+          <p className="mt-1 text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
         </div>
+        <p className="text-xs text-slate-600">Kehadiran <strong className="ml-1 text-base text-[var(--ui-primary)]">{attendanceRate}%</strong></p>
+      </section>
 
-        {/* Clean Theme Hero Card */}
-        <div 
-          className="rounded-[var(--ui-radius-card)] p-6 text-white space-y-4 relative overflow-hidden transition-all shadow-[var(--ui-shadow-card)]"
-          style={{ backgroundColor: themeColorCSS }}
-        >
-          <div className="flex items-center justify-between gap-2 relative z-10">
-            <span className="bg-white/20 border border-white/30 backdrop-blur-md rounded-full px-3 py-1 text-[10px] font-black text-white uppercase tracking-wider inline-flex items-center gap-1.5">
-              <ShieldCheck size={14} /> REKAP PRESENSI DIGITAL
-            </span>
-
-            <div className="text-right">
-              <span className="text-[9px] text-white/80 font-bold uppercase tracking-widest block">TINGKAT KEHADIRAN</span>
-              <span className="font-black text-base text-white tracking-wider">{attendanceRate}%</span>
-            </div>
-          </div>
-
-          <div className="space-y-1 relative z-10">
-            <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight">
-              {studentName}
-            </h2>
-            <p className="text-xs text-white/90 font-medium">
-              NIS: <strong className="font-extrabold text-white">{studentNis}</strong> &bull; Kelas: <strong className="font-extrabold text-white">{studentClass}</strong>
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 2. METRIC SUMMARY STAT CARDS (2x2 Mobile Grid) ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <div className="bg-white p-4.5 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs space-y-2 flex flex-col justify-between">
           <div className="flex items-center justify-between">

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -336,14 +337,13 @@ const StudentAbsensi = () => {
 
       {/* ── 1. HEADER & TOP BANNER (MATCHES THEME SETTINGS) ── */}
       <div className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900 sm:text-lg">Absensi</h2>
+        <StudentPageHeader title="Absensi"><span>{dateFormatted}</span></StudentPageHeader>
         <section className="ui-card min-w-0 space-y-3 p-4 sm:p-5" aria-label="Presensi hari ini">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="break-words text-sm font-bold text-slate-900">{studentName}</h3>
               <p className="text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
             </div>
-            <p className="text-xs text-slate-600">{dateFormatted}</p>
           </div>
           <p className="flex items-center gap-2 text-xs font-semibold text-slate-700">
             <Fingerprint size={15} className="shrink-0 text-[var(--ui-primary)]" />
