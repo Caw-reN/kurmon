@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { BookOpen } from 'lucide-react';
 import useAuthStore from'../../store/monitoring/authStore.js';
@@ -373,7 +374,7 @@ export async function generateRekapJurnalPDF({
 
   // Save PDF
   const cleanTeacher = (teacherInfo.name || teacherInfo.code || 'Guru').replace(/[\s\-_.]/g, '_');
-  const fileName = `Rekap_Jurnal_KBM_${semester}_${cleanTeacher}_${new Date().toISOString().split('T')[0]}.pdf`;
+  const fileName = `Rekap_Jurnal_KBM_${semester}_${cleanTeacher}_${getSchoolDate()}.pdf`;
   doc.save(fileName);
 }
 
@@ -775,7 +776,7 @@ function JurnalModal({
     laporan_bk: [], // Siswa yang dilapor ke BK {nis, name, kasus}
     teacher_name: jurnal?.teacher_name || user?.name || '',
     teacher_code: jurnal?.teacher_code || '',
-    tanggal: jurnal?.tanggal || new Date().toISOString().split('T')[0],
+    tanggal: jurnal?.tanggal || getSchoolDate(),
     status: 'submitted',
   });
 
@@ -817,7 +818,7 @@ function JurnalModal({
       return matched.map(s => {
         const nis = String(s.nis || s.code || s.id || '').trim();
         const att = studentAttendance.find(a => {
-          const isSameDate = a.tanggal === (jurnal?.tanggal || new Date().toISOString().split('T')[0]);
+          const isSameDate = a.tanggal === (jurnal?.tanggal || getSchoolDate());
           return isSameDate && String(a.siswa_nis).trim() === nis && a.approval_status !== 'rejected';
         });
         return {
@@ -887,7 +888,7 @@ function JurnalModal({
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
 
   // Late Calculation for Form Modal
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => getSchoolDate(), []);
   const isFillingPastDate = form.tanggal && form.tanggal < todayStr;
   const diffDaysFromToday = useMemo(() => {
     if (!isFillingPastDate) return 0;
@@ -1604,7 +1605,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
   const [isLoading, setIsLoading] = useState(false);
   const [activeModal, setActiveModal] = useState(null); // null | jurnal object
   const [isExportSemesterOpen, setIsExportSemesterOpen] = useState(false);
-  const [filterDate, setFilterDate] = useState(new Date().toISOString().split('T')[0]);
+  const [filterDate, setFilterDate] = useState(getSchoolDate());
   const [filterTeacher, setFilterTeacher] = useState('');
   const [filterMonth, setFilterMonth] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 7));
   const [activeView, setActiveView] = useState(initialView || 'harian'); // harian | rekap_kelas | rekap
@@ -1873,8 +1874,8 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       const now = new Date();
       const past = new Date(now);
       past.setDate(now.getDate() - 30);
-      const startStr = past.toISOString().split('T')[0];
-      const endStr = now.toISOString().split('T')[0];
+      const startStr = getSchoolDate(past);
+      const endStr = getSchoolDate(now);
 
       const params = new URLSearchParams();
       params.set('start_date', startStr);
@@ -2187,11 +2188,13 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       : (msg) => Promise.resolve(window.confirm(msg));
     if (!await confirmFn('Hapus jurnal ini?')) return;
     try {
-      await fetch('/api/jurnal/harian', {
+      const response = await fetch('/api/jurnal/harian', {
         method:'POST',
         headers: { Authorization: `Bearer ${authToken}`,'Content-Type':'application/json' },
         body: JSON.stringify({ action:'delete', id })
       });
+      const result = await response.json();
+      if (!response.ok || result.ok !== true) throw new Error(result.error || 'Gagal menghapus jurnal');
       showToast('Jurnal dihapus');
       fetchJurnal();
       fetchRecentJurnals();
@@ -2205,7 +2208,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
     if (!myCode && !isKurikulum) return [];
 
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = getSchoolDate(now);
 
     const past = new Date(now);
     past.setDate(now.getDate() - (missedRangeDays || 14));
@@ -2217,7 +2220,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       const dayOfWeek = cur.getDay();
       if (dayOfWeek !== 0) { // Lewati hari Minggu
         const dayName = HARI_ID[dayOfWeek];
-        const dStr = cur.toISOString().split('T')[0];
+        const dStr = getSchoolDate(cur);
 
         const rawSlots = schedule
           .filter(s => {
@@ -2357,7 +2360,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       mapel: '',
       jam_ke: 1,
       slot_label: 'Jam ke-1',
-      tanggal: filterDate || new Date().toISOString().split('T')[0],
+      tanggal: filterDate || getSchoolDate(),
       teacher_code: (isKurikulum ? filterTeacher : teacherCode) || '',
     });
   };

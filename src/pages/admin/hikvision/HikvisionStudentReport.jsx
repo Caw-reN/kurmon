@@ -17,7 +17,6 @@ import { fetchAttendancePresets, DEFAULT_STUDENT_ATTENDANCE_NOTES } from '../../
 import ManageAttendanceNotesModal from '../../../components/admin/attendance/ManageAttendanceNotesModal.jsx';
 import { logWalasAttendanceCheck } from '../../../utils/auditLogger.js';
 import SuperAdminAttendanceOverrideModal from '../../../components/admin/SuperAdminAttendanceOverrideModal.jsx';
-import StudentAttendanceReconciliation from '../../../components/admin/hikvision/StudentAttendanceReconciliation.jsx';
 
 const KeteranganMasalAbsensi = React.lazy(() => import('../../KeteranganMasalAbsensi.jsx'));
 const SiswaTerajinPanel = React.lazy(() => import('../../../components/admin/hikvision/SiswaTerajinPanel.jsx'));
@@ -2639,18 +2638,6 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
               </div>
             )}
           </div>
-
-          <StudentAttendanceReconciliation
-            students={filteredData}
-            days={daysToRender}
-            period={`${filter.year}-${String(filter.month).padStart(2, '0')}`}
-            loadedAt={loadedReport?.filter === filter ? loadedReport.time : null}
-            loading={loading}
-            onReview={(student, day) => {
-              openStudentDetail(student);
-              setSelectedDayInModal(day);
-            }}
-          />
 
           {/* Mobile Sticky Matriks Header Bar */}
           <div className="md:hidden px-3 py-2 rounded-xl border border-slate-200/80 bg-white flex items-center justify-between gap-2">

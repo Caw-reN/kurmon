@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { drawKopSurat } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
@@ -49,7 +50,7 @@ function CatatanModal({ catatan, students = [], classes = [], riwayatPoin = [], 
     id: catatan?.id || null,
     siswa_nis: catatan?.siswa_nis ? String(catatan.siswa_nis) : '',
     siswa_name: catatan?.siswa_name || '',
-    tanggal: catatan?.tanggal || new Date().toISOString().split('T')[0],
+    tanggal: catatan?.tanggal || getSchoolDate(),
     jenis_catatan: catatan?.jenis_catatan || 'umum',
     isi_catatan: catatan?.isi_catatan || '',
     tindak_lanjut: catatan?.tindak_lanjut || '',
@@ -730,7 +731,7 @@ export default function CatatanWaliKelas({
       data.forEach(item => ws.addRow(keys.map(k => item[k])));
     }
     wb.xlsx.writeBuffer().then(buf => {
-      saveAs(new Blob([buf]), `Catatan_Walikelas_${new Date().toISOString().split('T')[0]}.xlsx`);
+      saveAs(new Blob([buf]), `Catatan_Walikelas_${getSchoolDate()}.xlsx`);
     });
   };
 
@@ -773,7 +774,7 @@ export default function CatatanWaliKelas({
       data.forEach(item => ws.addRow(keys.map(k => item[k])));
     }
     wb.xlsx.writeBuffer().then(buf => {
-      saveAs(new Blob([buf]), `Rekap_WaliKelas_${filterKelas !== 'all' ? filterKelas : 'Filtered'}_${new Date().toISOString().split('T')[0]}.xlsx`);
+      saveAs(new Blob([buf]), `Rekap_WaliKelas_${filterKelas !== 'all' ? filterKelas : 'Filtered'}_${getSchoolDate()}.xlsx`);
     });
   };
 
@@ -918,7 +919,7 @@ export default function CatatanWaliKelas({
         tindakLanjut: n.tindak_lanjut || '-'
       })),
       ...studentCounseling.map(c => ({
-        tanggal: c.tanggal_konseling ? c.tanggal_konseling.split('T')[0] : new Date().toISOString().split('T')[0],
+        tanggal: c.tanggal_konseling ? c.tanggal_konseling.split('T')[0] : getSchoolDate(),
         tipe: 'BP/BK',
         oleh: c.guru_bk_nama || 'Konselor BK',
         kategori: c.jenis_kasus || 'Konseling',

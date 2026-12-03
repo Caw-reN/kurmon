@@ -1,3 +1,41 @@
+# Audit aplikasi - 3 Desember 2026
+
+Status: perbaikan sumber dan tes regresi selesai untuk temuan di bawah. Aplikasi belum dapat dinyatakan bebas bug atau sepenuhnya konsisten pada seluruh alur produksi.
+
+## Perbaikan terverifikasi
+
+- Tanggal kalender sekolah memakai utilitas bersama Asia/Jakarta pada 22 berkas frontend dan rute jurnal backend. Formulir absensi, jurnal, catatan wali kelas, siswa keluar, laporan, dan nama ekspor tidak lagi memakai tanggal UTC saat menentukan hari ini. Rentang rekap jurnal dan akhir semester juga dikoreksi. Timestamp kejadian tetap dipertahankan sebagai timestamp.
+- Respons profil siswa yang datang setelah logout atau pergantian akun diabaikan. Data profil tidak dapat menimpa token dan peran sesi. Pembaruan profil mengirim event sinkronisasi sesi.
+- Pengguna tanpa token/peran tidak lagi ditandai sebagai staf sekolah oleh useAuthToken.
+- Kegagalan membaca tabel master pada endpoint public/load diteruskan sebagai error, bukan respons sukses dengan snapshot lama/parsial. Konfigurasi kosong tetap dapat digabungkan dengan tabel master.
+- Payload penyimpanan master harus berupa objek dengan array dan identitas record yang valid. Input rusak ditolak sebelum upsert/delete, mencegah baris tanpa ID menyebabkan penghapusan data yang sah.
+- Parameter paginasi siswa divalidasi sebagai integer aman; parameter rusak ditolak dengan HTTP 400 sebelum mencapai SQL.
+- Penyimpanan langsung/debounced harus menerima ok:true; HTTP 200 dengan penolakan bisnis, HTML proxy, atau isi kosong tidak dianggap berhasil. Hydration menolak snapshot yang hilang/tidak valid.
+- Pengambilan berkas administrasi guru menerapkan batas kepemilikan yang sama dengan daftar dokumen, pada kedua alias endpoint. Admin/kurikulum mempertahankan akses sesuai peran. ID berkas harus integer positif yang valid.
+- Aksi hapus jurnal baru menampilkan sukses setelah HTTP dan hasil bisnis diperiksa.
+
+## Verifikasi
+
+- Baseline: 98 tes lulus. Setelah perbaikan: 113 tes lulus, 0 gagal, 0 dilewati; 15 tes regresi tambahan.
+- Build produksi Vite/PWA berhasil setelah perubahan terakhir.
+- ESLint seluruh proyek: 235 berkas, 0 error, 1.324 warning. Pemeriksaan tambahan pada dua berkas yang terakhir diubah juga tidak menemukan error.
+- Pemeriksaan sintaks Node pada 26 berkas backend berhasil.
+- git diff --check bersih; Git memberi pemberitahuan konversi line ending pada beberapa berkas.
+- Smoke test read-only backend yang sedang berjalan: /api/auth/ping dan /api/data/public HTTP 200. Proses tersebut tidak direstart, sehingga ini bukan bukti bahwa backend aktif sudah memuat perbaikan terbaru.
+- Tes rute memakai database tiruan; tidak memodifikasi data sekolah atau mengirim notifikasi.
+
+## Batas audit dan tindak lanjut
+
+- Browser/app inventory kosong: interaksi desktop/mobile, login seluruh peran, cetak, unggah, dan alur end-to-end belum terverifikasi.
+- npm audit gagal menghubungi endpoint npm registry. Jumlah advisori pada laporan sebelumnya bukan hasil pemeriksaan terbaru.
+- 1.324 warning masih tersisa: 721 variabel tidak terpakai, 478 import tidak terpakai, 102 dependensi React Hook, 22 ekspor React Refresh, dan 1 directive ESLint tidak terpakai. Dependensi Hook perlu ditelaah per alur sebelum diubah otomatis.
+- Konflik penyimpanan snapshot dari dua pengguna/perangkat bersamaan masih memerlukan kontrol versi dan pengujian integrasi PostgreSQL, sebagaimana temuan audit sebelumnya.
+- Pengujian integrasi database nyata, perangkat Hikvision, GPS, Telegram/WhatsApp, backup cloud, serta perilaku aplikasi yang dibiarkan terbuka melewati pergantian hari belum dilakukan.
+- Audit ini mencakup pemeriksaan statis lint/build, tes otomatis yang tersedia, dan penelaahan terarah tanggal, sesi, persistence, rute data, jurnal, serta otorisasi dokumen. Ini bukan pembuktian seluruh cabang kode dan setiap kombinasi peran telah diuji.
+- Tidak melakukan deployment, migrasi, restart server, atau commit.
+
+---
+
 # Audit aplikasi - 2 Desember 2026
 
 Status: perbaikan terverifikasi melalui tes otomatis dan build; aplikasi belum dapat dinyatakan bebas bug secara keseluruhan.

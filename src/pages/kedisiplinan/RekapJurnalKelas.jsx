@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   BookOpen, Calendar, Users, Filter, Search, Download, Printer, 
@@ -106,9 +107,9 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
   const [customStartDate, setCustomStartDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() - 30);
-    return d.toISOString().split('T')[0];
+    return getSchoolDate(d);
   });
-  const [customEndDate, setCustomEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [customEndDate, setCustomEndDate] = useState(() => getSchoolDate());
 
   // Filter Tambahan
   const [selectedMapel, setSelectedMapel] = useState('all');
@@ -202,13 +203,13 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
       if (periodeMode === 'minggu') {
         const start = new Date(today);
         start.setDate(today.getDate() - 6);
-        params.set('start_date', start.toISOString().split('T')[0]);
-        params.set('end_date', today.toISOString().split('T')[0]);
+        params.set('start_date', getSchoolDate(start));
+        params.set('end_date', getSchoolDate(today));
       } else if (periodeMode === 'bulan') {
         const start = new Date(today);
         start.setDate(today.getDate() - 29);
-        params.set('start_date', start.toISOString().split('T')[0]);
-        params.set('end_date', today.toISOString().split('T')[0]);
+        params.set('start_date', getSchoolDate(start));
+        params.set('end_date', getSchoolDate(today));
       } else if (periodeMode === 'semester') {
         params.set('semester', semesterChoice);
         params.set('tahun', String(tahunAjaran));

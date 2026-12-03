@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 
@@ -38,7 +39,7 @@ export default function SiswaKeluar() {
   const [selectedClassFilter, setSelectedClassFilter] = useState('ALL');
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [exitForm, setExitForm] = useState({
-    tanggal_keluar: new Date().toISOString().split('T')[0],
+    tanggal_keluar: getSchoolDate(),
     alasan: 'Pindah Sekolah',
     keterangan: '',
     hapus_mesin: true
@@ -188,7 +189,7 @@ export default function SiswaKeluar() {
       exportData.forEach(item => ws.addRow(keys.map(k => item[k])));
     }
     wb.xlsx.writeBuffer().then(buf => {
-      saveAs(new Blob([buf]), `Riwayat_Siswa_Keluar_${new Date().toISOString().split('T')[0]}.xlsx`);
+      saveAs(new Blob([buf]), `Riwayat_Siswa_Keluar_${getSchoolDate()}.xlsx`);
     });
     showToast('Berhasil mengunduh dokumen Excel riwayat siswa keluar');
   };
@@ -224,7 +225,7 @@ export default function SiswaKeluar() {
         setSelectedStudent(null);
         setSearchTerm('');
         setExitForm({
-          tanggal_keluar: new Date().toISOString().split('T')[0],
+          tanggal_keluar: getSchoolDate(),
           alasan: 'Pindah Sekolah',
           keterangan: '',
           hapus_mesin: true

@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useMemo, useEffect, useCallback } from'react';
 import { ShieldAlert, AlertTriangle, Clock, FileText } from'lucide-react';
 import useAuthStore from'../../store/monitoring/authStore.js';
@@ -56,7 +57,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
       const res = await fetch("/api/kedisiplinan/riwayat", { headers });
       const data = await res.json();
       if (data.ok) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getSchoolDate();
         setHistory((data.data || []).filter(h => h.tanggal_kejadian && h.tanggal_kejadian.startsWith(today)));
       }
     } catch (e) {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-  Trophy, Award, Medal, Clock, CheckCircle2, Search,
-  FileSpreadsheet, Users, ChevronRight, Sparkles
+  Trophy, Search,
+  FileSpreadsheet, Users, ChevronRight
 } from 'lucide-react';
 import { CustomSelect } from '../../CustomSelect.jsx';
 import { PaginationControls } from '../../ui/PaginationControls.jsx';
@@ -253,8 +253,6 @@ export default function SiswaTerajinPanel({
     return filteredRanked.slice(start, start + itemsPerPage);
   }, [filteredRanked, currentPage, itemsPerPage]);
 
-  const topThree = useMemo(() => rankedStudents.slice(0, 3), [rankedStudents]);
-
   const handleExportExcel = async () => {
     if (isExporting) return;
     if (filteredRanked.length === 0) {
@@ -311,50 +309,20 @@ export default function SiswaTerajinPanel({
     }
   };
 
-  const getRankStyle = (rank) => {
-    if (rank === 1) {
-      return {
-        card: "bg-amber-50/40 border-amber-200/90",
-        badge: "bg-amber-100 text-amber-800 border-amber-200",
-        iconBg: "bg-amber-100 text-amber-700 border-amber-200/80",
-        Icon: Trophy,
-        label: "Peringkat 1"
-      };
-    }
-    if (rank === 2) {
-      return {
-        card: "bg-slate-50/80 border-slate-200/90",
-        badge: "bg-slate-200/80 text-slate-800 border-slate-300/80",
-        iconBg: "bg-slate-200/70 text-slate-700 border-slate-300/80",
-        Icon: Medal,
-        label: "Peringkat 2"
-      };
-    }
-    return {
-      card: "bg-orange-50/30 border-orange-200/80",
-      badge: "bg-orange-100 text-orange-800 border-orange-200",
-      iconBg: "bg-orange-100 text-orange-700 border-orange-200/80",
-      Icon: Award,
-      label: "Peringkat 3"
-    };
-  };
-
   return (
-    <div className="space-y-4 animate-in fade-in duration-200">
+    <div className="space-y-3 animate-in fade-in duration-200">
       {/* Toolbar Filter Periode, Kelas, Search & Export */}
-      <div className="bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-3.5 sm:p-4 space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-[var(--ui-radius-control)] bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
+      <div className="ui-card border border-[var(--ui-card-border-color,transparent)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))] rounded-[var(--ui-radius-card)] bg-white p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
               <Trophy size={18} />
             </div>
-            <div>
-              <h3 className="text-sm font-black text-slate-800 tracking-tight">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-slate-900 leading-snug">
                 Peringkat Siswa Terajin — {monthName} {filter?.year}
               </h3>
-              <p className="text-[11px] text-slate-500 font-medium">
-                Hanya menghitung hari biasa (Senin–Jumat), Sabtu &amp; Minggu tidak dihitung. Dinilai dari hadir tepat waktu terbanyak, 0 alpa, minim terlambat, dan rata-rata jam datang paling pagi.
-              </p>
+              <p className="mt-1 text-sm text-slate-600">Peringkat berdasarkan hari hadir tepat waktu, Senin–Jumat.</p>
             </div>
           </div>
 
@@ -362,23 +330,23 @@ export default function SiswaTerajinPanel({
             type="button"
             onClick={handleExportExcel}
             disabled={isExporting || filteredRanked.length === 0}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 disabled:opacity-50 text-white text-xs font-bold transition-all cursor-pointer shrink-0 self-start lg:self-auto"
+            className="inline-flex min-h-10 items-center justify-center gap-2 px-3.5 py-2 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 disabled:opacity-50 text-white text-sm font-semibold transition-all cursor-pointer shrink-0 self-start"
           >
             <FileSpreadsheet size={14} />
             <span>{isExporting ? "Menyiapkan..." : "Export Excel"}</span>
           </button>
         </div>
 
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-2.5 border-t border-slate-100 items-center`}>
+        <div className={`grid grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-3 border-t border-slate-100 items-center`}>
           {/* Search */}
-          <div className="relative">
+          <div className="relative col-span-2 lg:col-span-1">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Cari nama, NIS, atau kelas..."
+              placeholder="Cari siswa, NIS, atau kelas"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-[38px] pl-8 pr-3 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[var(--ui-primary)] transition-all"
+              className="w-full min-h-10 pl-9 pr-3 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-[var(--ui-primary)] transition-all"
             />
           </div>
 
@@ -388,7 +356,7 @@ export default function SiswaTerajinPanel({
             onChange={(val) => setFilter(prev => ({ ...prev, month: Number(val) }))}
             options={MONTH_NAMES.map((m, idx) => ({ value: idx + 1, label: m }))}
             searchable={false}
-            className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+            className="[&>[data-slot=select-trigger]]:min-h-10 [&>[data-slot=select-trigger]]:text-sm"
           />
 
           {/* Year (CustomSelect) */}
@@ -397,7 +365,7 @@ export default function SiswaTerajinPanel({
             onChange={(val) => setFilter(prev => ({ ...prev, year: Number(val) }))}
             options={yearOptions.map(y => ({ value: y, label: `Tahun ${y}` }))}
             searchable={false}
-            className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+            className="[&>[data-slot=select-trigger]]:min-h-10 [&>[data-slot=select-trigger]]:text-sm"
           />
 
           {/* Jurusan Filter (CustomSelect - Untuk Kesiswaan/Admin/Role Keseluruhan) */}
@@ -413,13 +381,13 @@ export default function SiswaTerajinPanel({
                 ...majorOptions.map(m => ({ value: m, label: `Jurusan ${m}` }))
               ]}
               searchable={false}
-              className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+              className="[&>[data-slot=select-trigger]]:min-h-10 [&>[data-slot=select-trigger]]:text-sm"
             />
           )}
 
           {/* Class (CustomSelect or Walas badge) */}
           {isWalasOnly && user?.walasClass ? (
-            <div className="h-[38px] px-3 bg-emerald-50/70 border border-emerald-200/80 rounded-[var(--ui-radius-control)] text-xs font-black text-emerald-800 flex items-center justify-between">
+            <div className="col-span-2 lg:col-span-1 min-h-10 px-3 bg-emerald-50/70 border border-emerald-200/80 rounded-[var(--ui-radius-control)] text-sm font-semibold text-emerald-800 flex items-center justify-between">
               <span className="truncate">Kelas Binaan: {user.walasClass}</span>
             </div>
           ) : (
@@ -434,64 +402,14 @@ export default function SiswaTerajinPanel({
                 })
               ]}
               searchable={true}
-              className="[&>[data-slot=select-trigger]]:h-[38px] [&>[data-slot=select-trigger]]:min-h-[38px] [&>[data-slot=select-trigger]]:text-xs"
+              className="[&>[data-slot=select-trigger]]:min-h-10 [&>[data-slot=select-trigger]]:text-sm"
             />
           )}
         </div>
       </div>
 
-      {/* Podium Top 3 */}
-      {!loading && topThree.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {topThree.map((student) => {
-            const st = getRankStyle(student.rank);
-            const RankIcon = st.Icon;
-            return (
-              <div
-                key={`podium_${student.nis}_${student.rank}`}
-                onClick={() => onSelectStudent?.(student)}
-                className={`rounded-[var(--ui-radius-card)] border p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 ${st.card}`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`w-10 h-10 rounded-[var(--ui-radius-control)] border flex items-center justify-center shrink-0 ${st.iconBg}`}>
-                      <RankIcon size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] border text-[10px] font-black uppercase tracking-wider mb-1 ${st.badge}`}>
-                        <Sparkles size={10} />
-                        <span>{st.label}</span>
-                      </span>
-                      <h4 className="text-sm font-black text-slate-900 truncate">{student.name}</h4>
-                      <p className="text-[11px] text-slate-500 font-semibold truncate">
-                        {student.class_name} &bull; NIS {student.nis}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-200/60 text-center">
-                  <div className="bg-white/90 rounded-xl border border-slate-200/70 p-2">
-                    <span className="text-[10px] font-bold text-slate-400 block">Tepat Waktu</span>
-                    <span className="text-sm font-black text-emerald-700">{student.tepatWaktu} Hari</span>
-                  </div>
-                  <div className="bg-white/90 rounded-xl border border-slate-200/70 p-2">
-                    <span className="text-[10px] font-bold text-slate-400 block">Rata Masuk</span>
-                    <span className="text-sm font-black text-slate-800 font-mono">{student.avgArrivalTime}</span>
-                  </div>
-                  <div className="bg-white/90 rounded-xl border border-slate-200/70 p-2">
-                    <span className="text-[10px] font-bold text-slate-400 block">Kehadiran</span>
-                    <span className="text-sm font-black text-indigo-700">{student.attendancePct}%</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
       {/* Tabel Peringkat (Desktop) & Card List (Mobile) */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="ui-card border border-[var(--ui-card-border-color,transparent)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))] rounded-[var(--ui-radius-card)] bg-white overflow-hidden">
         {loading ? (
           <div className="p-10 text-center text-xs font-bold text-slate-400 animate-pulse">
             Menghitung peringkat siswa terajin bulan {monthName}...
@@ -506,18 +424,15 @@ export default function SiswaTerajinPanel({
           <>
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200/80">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead className="bg-slate-50/90 text-slate-600 text-xs border-b border-slate-200/80">
                   <tr>
-                    <th className="px-4 py-3 text-center w-16">Rank</th>
+                    <th className="px-4 py-3 text-center w-16">Peringkat</th>
                     <th className="px-4 py-3">Siswa</th>
                     <th className="px-3 py-3">Kelas</th>
                     <th className="px-3 py-3 text-center">Tepat Waktu</th>
-                    <th className="px-3 py-3 text-center">Total Hadir</th>
-                    <th className="px-3 py-3 text-center">Telat</th>
-                    <th className="px-3 py-3 text-center">I / S / A</th>
                     <th className="px-3 py-3 text-center">Rata-rata Masuk</th>
-                    <th className="px-4 py-3 text-right">Skor Hadir</th>
+                    <th className="px-4 py-3 text-right">Kehadiran</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -525,7 +440,10 @@ export default function SiswaTerajinPanel({
                     <tr
                       key={`row_${s.nis}`}
                       onClick={() => onSelectStudent?.(s)}
-                      className="hover:bg-slate-50/80 transition-colors cursor-pointer"
+                      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectStudent?.(s); } }}
+                      tabIndex={0}
+                      aria-label={`Lihat detail ${s.name}, peringkat ${s.rank}`}
+                      className="hover:bg-slate-50/80 focus-visible:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 transition-colors cursor-pointer"
                     >
                       <td className="px-4 py-2.5 text-center">
                         <span className={`inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-black border ${
@@ -538,35 +456,18 @@ export default function SiswaTerajinPanel({
                         </span>
                       </td>
                       <td className="px-4 py-2.5">
-                        <p className="font-extrabold text-slate-800">{s.name}</p>
-                        <p className="text-[10.5px] font-mono text-slate-400">NIS {s.nis}</p>
+                        <p className="font-semibold text-slate-800">{s.name}</p>
+                        <p className="text-xs text-slate-500">NIS {s.nis}</p>
                       </td>
                       <td className="px-3 py-2.5 font-bold text-slate-600">{s.class_name}</td>
                       <td className="px-3 py-2.5 text-center">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-black shadow-2xs">
-                          <CheckCircle2 size={11} />
-                          <span>{s.tepatWaktu}</span>
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-center font-bold text-slate-700">{s.hadir}</td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className={`font-bold ${s.terlambat === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
-                          {s.terlambat}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-center font-mono text-[11px] text-slate-500">
-                        {s.izin} / {s.sakit} / <span className={s.alpa === 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-black'}>{s.alpa}</span>
+                        <span className="font-semibold text-emerald-700">{s.tepatWaktu} hari</span>
                       </td>
                       <td className="px-3 py-2.5 text-center">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono font-bold text-[11px] border border-slate-200/70">
-                          <Clock size={11} className="text-slate-400" />
-                          <span>{s.avgArrivalTime}</span>
-                        </span>
+                        <span className="font-mono text-slate-700">{s.avgArrivalTime}</span>
                       </td>
                       <td className="px-4 py-2.5 text-right">
-                        <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-black text-[11px]">
-                          {s.attendancePct}%
-                        </span>
+                        <span className="font-semibold text-slate-700">{s.attendancePct}%</span>
                       </td>
                     </tr>
                   ))}
@@ -577,35 +478,30 @@ export default function SiswaTerajinPanel({
             {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-slate-100">
               {paginatedRanked.map(s => (
-                <div
+                <button
+                  type="button"
                   key={`mob_${s.nis}`}
                   onClick={() => onSelectStudent?.(s)}
-                  className="p-3.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                  className="w-full p-4 hover:bg-slate-50/70 transition-colors cursor-pointer flex items-center gap-3 text-left"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-8 h-8 rounded-lg text-xs font-black border flex items-center justify-center shrink-0 ${
+                    <span className={`w-9 h-9 rounded-[var(--ui-radius-small)] text-sm font-bold border flex items-center justify-center shrink-0 ${
                       s.rank === 1 ? 'bg-amber-100 text-amber-800 border-amber-200' :
                       s.rank === 2 ? 'bg-slate-200 text-slate-800 border-slate-300' :
                       s.rank === 3 ? 'bg-orange-100 text-orange-800 border-orange-200' :
                       'bg-slate-50 text-slate-600 border-slate-200/80'
                     }`}>
                       #{s.rank}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-black text-slate-800 truncate">{s.name}</p>
-                      <p className="text-[10.5px] text-slate-500 font-medium truncate">
-                        {s.class_name} &bull; Masuk ~{s.avgArrivalTime}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="text-right">
-                      <span className="text-xs font-black text-emerald-700 block">{s.tepatWaktu}x Tepat</span>
-                      <span className="text-[10px] font-bold text-slate-400">{s.attendancePct}% Hadir</span>
-                    </div>
-                    <ChevronRight size={14} className="text-slate-400" />
-                  </div>
-                </div>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-slate-900 truncate">{s.name}</span>
+                      <span className="block text-xs text-slate-500 truncate">{s.class_name} · Rata-rata masuk {s.avgArrivalTime}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm font-semibold text-emerald-700">{s.tepatWaktu} hari</span>
+                      <span className="block text-xs text-slate-500">tepat waktu</span>
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-slate-400" />
+                </button>
               ))}
             </div>
 

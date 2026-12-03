@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import React, { useState, useMemo } from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import {
@@ -202,7 +203,7 @@ export default function KepsekExecutiveDashboard({
     });
     const recs = (attendanceRecords || []).filter(r => {
       const d = r?.date ? String(r.date).slice(0, 10) : '';
-      return d === todayStr || d === new Date().toISOString().slice(0, 10);
+      return d === todayStr || d === getSchoolDate();
     });
     const recentLogs = ([...(dashLogs?.teacherLogs || []), ...(dashLogs?.recentLogs || [])]).filter(r => {
       const t = String(r?.true_person_type || r?.role_type || r?.device_type || '').toUpperCase();

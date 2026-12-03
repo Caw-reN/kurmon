@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../utils/schoolDate.js';
 import { Button } from '../components/ui.jsx';
 /*  */import React, { lazy, Suspense, useMemo, useState, useEffect, useCallback } from "react";
 import {
@@ -3316,7 +3317,7 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
 
     const recs = (attendanceRecords || []).filter(r => {
       const recDate = r.date ? String(r.date).slice(0, 10) : '';
-      return recDate === todayStr || recDate === new Date().toISOString().slice(0, 10);
+      return recDate === todayStr || recDate === getSchoolDate();
     });
 
     const extractJktDate = (val) => {

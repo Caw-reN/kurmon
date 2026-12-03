@@ -20,7 +20,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
 
   if (req.method === "GET" && url.pathname === "/api/data/public") {
     try {
-      const payload = await readMainPayload();
+      const payload = (await readMainPayload()) || {};
       
       // Merge with relational tables (all master data sources)
       try {
@@ -49,7 +49,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
         });
         payload.students = [];
       } catch (e) {
-        console.warn("Failed to merge relational tables on load", e);
+        throw e;
       }
 
       send(req, res, 200, { ok: true, payload: payload ? toPublicPayload(payload) : null });
@@ -63,7 +63,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
   if (req.method === "GET" && url.pathname === "/api/data/load") {
     if (!requireAuthenticated(req, res)) return true;
     try {
-      const payload = await readMainPayload();
+      const payload = (await readMainPayload()) || {};
       if (payload) {
         if (!payload.syllabuses && Array.isArray(payload.teacher_syllabus)) {
           payload.syllabuses = payload.teacher_syllabus;
@@ -135,7 +135,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
           return p; 
         });
       } catch (e) {
-        console.warn("Failed to merge relational tables on load", e);
+        throw e;
       }
 
       send(req, res, 200, { ok: true, payload: payload ? sanitizePayload(payload) : null });
@@ -151,8 +151,14 @@ export async function handleDataRoutes(req, res, url, ctx) {
   if (req.method === "GET" && url.pathname === "/api/data/students") {
     if (!requireAuthenticated(req, res)) return true;
     try {
-      const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10));
-      const limit = Math.min(500, Math.max(1, parseInt(url.searchParams.get('limit') || '100', 10)));
+      const page = Number(url.searchParams.get('page') || 1);
+      const limit = Number(url.searchParams.get('limit') || 100);
+      if (!Number.isSafeInteger(page) || page < 1 ||
+          !Number.isSafeInteger(limit) || limit < 1 || limit > 500 ||
+          !Number.isSafeInteger((page - 1) * limit)) {
+        send(req, res, 400, { ok: false, error: 'Page harus bilangan bulat positif dan limit antara 1–500.' });
+        return true;
+      }
       const offset = (page - 1) * limit;
       const search = (url.searchParams.get('search') || '').trim();
       const kelasFilter = (url.searchParams.get('kelas') || '').trim();
@@ -237,7 +243,31 @@ export async function handleDataRoutes(req, res, url, ctx) {
     try {
       if (!dbPool) throw createDatabaseUnavailableError();
       const body = await readJsonBody(req);
+      if (!body?.payload || typeof body.payload !== 'object' || Array.isArray(body.payload)) {
+        send(req, res, 400, { ok: false, error: 'Payload data harus berupa objek.' });
+        return true;
+      }
       const payload = { ...body.payload };
+      // Reject malformed snapshots before any upsert/delete can discard valid rows.
+      const masterKeys = {
+        majors: ['name'], classes: ['name'], rooms: ['id'], subjects: ['id'],
+        teachers: ['code', 'nip', 'id'], staffs: ['code', 'staff_code', 'nip', 'id'],
+        students: ['nis', 'code', 'id'],
+      };
+      for (const [key, identifiers] of Object.entries(masterKeys)) {
+        if (!Object.hasOwn(payload, key)) continue;
+        const allowsString = ['majors', 'classes', 'rooms', 'subjects'].includes(key);
+        const valid = Array.isArray(payload[key]) && payload[key].every(item => {
+          if (allowsString && typeof item === 'string') return Boolean(item.trim());
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+          const id = identifiers.map(field => item[field]).find(value => value);
+          return ['string', 'number'].includes(typeof id) && Boolean(String(id).trim());
+        });
+        if (!valid) {
+          send(req, res, 400, { ok: false, error: `Data ${key} harus berupa daftar dengan identitas yang valid.` });
+          return true;
+        }
+      }
       
       // Preserve passwords and check if payload has actually changed
       let fullExistingPayload = null;

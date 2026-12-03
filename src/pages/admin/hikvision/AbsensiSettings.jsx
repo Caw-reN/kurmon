@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useEffect } from 'react';
 import { 
   MapPin, Camera, QrCode, PenLine, Save, Settings, 
@@ -312,7 +313,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
           {startDate && endDate && (
             <div className="shrink-0 flex items-center gap-2">
               {(() => {
-                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayStr = getSchoolDate();
                 const isActive = todayStr >= startDate && todayStr <= endDate;
                 const isPassed = todayStr > endDate;
                 const totalDays = calculateDays(startDate, endDate);

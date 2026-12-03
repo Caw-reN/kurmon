@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useMemo, useEffect } from "react";
 import { 
   FileBarChart2, FileSpreadsheet, Calendar, Search, Filter, 
@@ -227,7 +228,7 @@ const LaporanAdmin = ({ students = [], teachers = [], readOnly, activeTab = 'pkl
       rows.forEach(item => ws.addRow(keys.map(k => item[k])));
     }
     wb.xlsx.writeBuffer().then(buf => {
-      saveAs(new Blob([buf]), `PKL_${sheetName.replace(/\s/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      saveAs(new Blob([buf]), `PKL_${sheetName.replace(/\s/g, '_')}_${getSchoolDate()}.xlsx`);
       setGenerating(false);
       showToast("Laporan Excel berhasil diunduh!");
     });

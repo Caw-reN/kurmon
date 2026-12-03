@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../src/utils/schoolDate.js';
 import { loadNisResolver } from '../utils/studentNis.mjs';
 import { getAcademicDayStatus } from '../../src/utils/academicCalendar.js';
 
@@ -274,7 +275,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14)
           `, [
             teacherCode, teacherName,
-            body.tanggal || new Date().toISOString().split('T')[0],
+            body.tanggal || getSchoolDate(),
             body.kelas, body.mapel, body.jam_ke || 1, body.slot_label || '',
             body.materi_pokok, body.kegiatan_pembelajaran,
             body.metode_pembelajaran || 'Ceramah & Diskusi',
@@ -407,7 +408,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $9 AND ($10::boolean OR teacher_code = $11 OR LOWER(TRIM(kelas)) = LOWER(TRIM($12)))
           `, [
-            body.siswa_nis, body.siswa_name || '', body.tanggal || new Date().toISOString().split('T')[0],
+            body.siswa_nis, body.siswa_name || '', body.tanggal || getSchoolDate(),
             body.jenis_catatan || 'umum', body.isi_catatan, body.tindak_lanjut || null,
             body.poin_pelanggaran_id || null, body.kelas || null,
             body.id, canManageAll, teacherCode, walasClass
@@ -428,7 +429,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
           `, [
             teacherCode, teacherName, kelasCatatan,
             body.siswa_nis, body.siswa_name || '', 
-            body.tanggal || new Date().toISOString().split('T')[0],
+            body.tanggal || getSchoolDate(),
             body.jenis_catatan || 'umum', body.isi_catatan,
             body.tindak_lanjut || null, body.poin_pelanggaran_id || null
           ]);
@@ -449,7 +450,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
     if (!requireAuthenticated(req, res)) return;
     try {
       const filterKelas = url.searchParams.get('kelas') || '';
-      const filterDate = url.searchParams.get('tanggal') || new Date().toISOString().split('T')[0];
+      const filterDate = url.searchParams.get('tanggal') || getSchoolDate();
 
       if (!filterKelas) {
         send(req, res, 400, { ok: false, error: 'Parameter kelas diperlukan' });

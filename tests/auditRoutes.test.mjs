@@ -1,3 +1,4 @@
+import { handleAdministrasiRoutes } from '../server/routes/administrasi.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleAuthRoutes } from '../server/routes/auth.mjs';
@@ -400,4 +401,95 @@ test('ordinary teacher cannot delete student PKL logbooks', async () => {
   );
   assert.equal(response.status, 403);
   assert.match(response.body.error, /pengelola PKL/);
+});
+
+
+test('master table read failures never return a successful stale snapshot', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  for (const endpoint of ['/api/data/load', '/api/data/public']) {
+    const failure = new Error('table unavailable');
+    let reported;
+    await handleDataRoutes({ method: 'GET' }, {}, new URL('http://localhost' + endpoint), {
+      requireAuthenticated: () => ({ role: 'admin' }),
+      readMainPayload: async () => ({ students: [{ nis: 'old', password: 'private' }] }),
+      dbPool: { query: async () => { throw failure; } },
+      send: () => assert.fail('Must not return a successful partial snapshot'),
+      sendDatabaseError: (_req, _res, error) => { reported = error; },
+    });
+    assert.equal(reported, failure);
+  }
+});
+
+test('empty config still loads relational master tables', async () => {
+  let result;
+  await handleDataRoutes({ method: 'GET' }, {}, new URL('http://localhost/api/data/load'), {
+    requireAuthenticated: () => ({ role: 'admin' }),
+    readMainPayload: async () => null,
+    dbPool: { query: async (sql) => ({ rows: sql.includes('mst_classes') ? [{ payload: 'X RPL' }] : [] }) },
+    sanitizePayload: (payload) => payload,
+    send: (_req, _res, status, body) => { assert.equal(status, 200); result = body; },
+    sendDatabaseError: () => assert.fail('Valid empty configuration is supported'),
+  });
+  assert.deepEqual(result.payload.classes, ['X RPL']);
+});
+
+test('invalid student pagination is rejected before querying the database', async () => {
+  for (const query of ['page=abc', 'limit=Infinity', 'page=0', 'limit=-1', 'page=1.5', 'limit=501', 'page=9007199254740991&limit=500']) {
+    let status;
+    await handleDataRoutes({ method: 'GET' }, {}, new URL('http://localhost/api/data/students?' + query), {
+      requireAuthenticated: () => ({ role: 'admin' }),
+      dbPool: { query: () => assert.fail('Invalid pagination must not reach SQL') },
+      send: (_req, _res, code) => { status = code; },
+    });
+    assert.equal(status, 400, query);
+  }
+});
+
+test('malformed master snapshots are rejected before existing records can be deleted', async () => {
+  for (const payload of [null, [], 'bad', { classes: [null] }, { classes: [{}] }, { rooms: [''] }, { teachers: [{ name: 'No identifier' }] }, { students: {} }]) {
+    let status;
+    await handleDataRoutes({ method: 'POST' }, {}, new URL('http://localhost/api/data/save'), {
+      requireAuthenticated: () => ({ role: 'admin' }),
+      getSession: () => ({ role: 'admin' }),
+      readJsonBody: async () => ({ payload }),
+      dbPool: { query: () => assert.fail('Malformed snapshot must not reach SQL') },
+      readMainPayload: () => assert.fail('Reject before reading or writing data'),
+      send: (_req, _res, code) => { status = code; },
+    });
+    assert.equal(status, 400);
+  }
+});
+
+
+test('teacher document files enforce ownership on both route aliases', async () => {
+  for (const route of ['/api/administrasi-guru/file/12', '/api/modul-ajar-guru/file/12']) {
+    let status;
+    await handleAdministrasiRoutes({ method: 'GET' }, {}, new URL('http://localhost' + route), {
+      requireAuthenticated: () => ({ role: 'guru', code: 'G1' }),
+      getSession: () => ({ role: 'guru', code: 'G1' }),
+      dbPool: { query: async (sql, params) => {
+        assert.match(sql, /AND teacher_code = \$2/);
+        assert.deepEqual(params, [12, 'G1']);
+        return { rows: [] };
+      } },
+      send: (_req, _res, code) => { status = code; },
+      sendDatabaseError: (_req, _res, err) => { throw err; },
+    });
+    assert.equal(status, 404);
+  }
+});
+
+test('curriculum manager can retrieve teacher document files', async () => {
+  let result;
+  await handleAdministrasiRoutes({ method: 'GET' }, {}, new URL('http://localhost/api/administrasi-guru/file/12'), {
+    requireAuthenticated: () => ({ role: 'waka_kurikulum' }),
+    getSession: () => ({ role: 'waka_kurikulum' }),
+    dbPool: { query: async (_sql, params) => {
+      assert.deepEqual(params, [12]);
+      return { rows: [{ file_url: 'document.pdf' }] };
+    } },
+    send: (_req, _res, code, body) => { assert.equal(code, 200); result = body; },
+    sendDatabaseError: (_req, _res, err) => { throw err; },
+  });
+  assert.equal(result.file_url, 'document.pdf');
 });

@@ -76,12 +76,18 @@ export async function handleAdministrasiRoutes(req, res, url, ctx) {
       try {
         // SEC-C FIX: Validasi ID dari URL — cegah non-numeric atau ID negatif
         const rawId = url.pathname.split('/').pop();
-        const id = parseInt(rawId, 10);
-        if (isNaN(id) || id <= 0) {
+        const id = Number(rawId);
+        if (!Number.isSafeInteger(id) || id <= 0) {
           send(req, res, 400, { ok: false, error: 'ID file tidak valid.' });
           return true;
         }
-        const { rows } = await dbPool.query("SELECT file_url FROM modul_ajar_guru WHERE id = $1", [id]);
+        // File retrieval must enforce the same ownership as the document list.
+        const privileged = isCurriculumOrAdmin(session);
+        const teacherCode = session?.code || session?.id || session?.username || '';
+        const { rows } = await dbPool.query(
+          'SELECT file_url FROM modul_ajar_guru WHERE id = $1' + (privileged ? '' : ' AND teacher_code = $2'),
+          privileged ? [id] : [id, teacherCode]
+        );
         if (rows.length > 0) {
           send(req, res, 200, { ok: true, file_url: rows[0].file_url });
         } else {

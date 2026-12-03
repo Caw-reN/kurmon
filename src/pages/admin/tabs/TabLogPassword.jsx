@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { 
@@ -309,7 +310,7 @@ export default function TabLogPassword(props) {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `log_status_password_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `log_status_password_${getSchoolDate()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { splitBulkColumns } from'../../utils/bulkImport.js';
 import { useAppStore } from'../../store/useAppStore.js';
 import { sameText, normalizeText, isAllLike, getLoadKey, renameClassReferences, renameMajorReferences, renameRoomReferences, parsePositiveInt, serializeCsvList, parseCsvList, createClientId } from'../../utils/adminHelpers.js';
@@ -167,7 +168,7 @@ export function useAdminCRUD(props) {
         ...data
       });
     } else if (type ==="event_kalender" && action ==="add") {
-      const todayStr = new Date().toISOString().split("T")[0];
+      const todayStr = getSchoolDate();
       setFormData({
         title:"",
         categoryId: calendarCategories[0]?.id ||"",

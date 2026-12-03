@@ -185,50 +185,43 @@
 }
 
 /* 2. Sidebar Styles (Unified System) */
-.sidebar-white aside,
 .sidebar-white .app-sidebar { 
   background-color: #ffffff !important; 
   border-right: 1px solid var(--ui-border-soft) !important; 
 }
-.sidebar-gray aside,
 .sidebar-gray .app-sidebar { 
   background-color: var(--ui-surface-muted, #f8fafc) !important; 
   border-right: 1px solid var(--ui-border-soft) !important; 
 }
-.sidebar-primary aside,
 .sidebar-primary .app-sidebar { 
   background: var(--ui-primary, #059669) !important;
   border-right: none !important;
 }
-.sidebar-primary aside h1,
-.sidebar-primary aside h2,
-.sidebar-primary aside p,
-.sidebar-primary aside span:not(.bg-white *):not(.bg-primary *),
 .sidebar-primary .app-sidebar h1,
 .sidebar-primary .app-sidebar h2,
 .sidebar-primary .app-sidebar p,
 .sidebar-primary .app-sidebar span:not(.bg-white *):not(.bg-primary *) { 
   color: rgba(255, 255, 255, 0.9) !important; 
 }
-.sidebar-primary aside button:hover,
 .sidebar-primary .app-sidebar button:hover { 
   background-color: rgba(255, 255, 255, 0.12) !important; 
   color: #ffffff !important; 
 }
-.sidebar-primary aside .text-primary,
 .sidebar-primary .app-sidebar .text-primary { 
   color: var(--ui-accent, #a3e635) !important; 
 }
 
 /* 3. Header Styles (Unified System) */
-.header-solid header,
+.header-solid .landing-navbar,
+.header-solid .public-mobile-header,
 .header-solid .app-header { 
   background-color: var(--ui-surface, #ffffff) !important; 
   backdrop-filter: none !important;
   border-bottom: none !important;
   box-shadow: none !important;
 }
-.header-glass header,
+.header-glass .landing-navbar,
+.header-glass .public-mobile-header,
 .header-glass .app-header {
   background-color: rgba(255, 255, 255, 0.8) !important;
   backdrop-filter: blur(16px) saturate(180%) !important;
@@ -237,7 +230,7 @@
 }
 /* Mode header-primary: Berwarna pada desktop (>=640px), putih bersih & netral pada mobile (<640px) */
 @media (min-width: 640px) {
-  .header-primary header:not(.landing-navbar),
+  .header-primary .public-mobile-header,
   .header-primary .app-header {
     background: var(--ui-primary, #064e3b) !important;
     background-color: var(--ui-primary, #064e3b) !important;
@@ -245,15 +238,16 @@
     border-bottom: none !important;
     box-shadow: none !important;
   }
-  .header-primary header:not(.landing-navbar) h1,
-  .header-primary header:not(.landing-navbar) p,
+  .header-primary .public-mobile-header h1,
+  .header-primary .public-mobile-header p,
   .header-primary .app-header h1,
   .header-primary .app-header p {
     color: #ffffff !important;
   }
 }
 @media (max-width: 639px) {
-  .header-primary header,
+  .header-primary .landing-navbar,
+  .header-primary .public-mobile-header,
   .header-primary .app-header {
     background-color: var(--ui-card-bg, #ffffff) !important;
     color: var(--ui-text, #0f172a) !important;
@@ -262,8 +256,10 @@
     padding-top: env(safe-area-inset-top, 0px) !important;
     min-height: calc(3.5rem + env(safe-area-inset-top, 0px)) !important;
   }
-  .header-primary header h1,
-  .header-primary header p,
+  .header-primary .landing-navbar h1,
+  .header-primary .landing-navbar p,
+  .header-primary .public-mobile-header h1,
+  .header-primary .public-mobile-header p,
   .header-primary .app-header h1,
   .header-primary .app-header p {
     color: var(--ui-text, #0f172a) !important;
@@ -273,7 +269,8 @@
     color: var(--ui-text, #1e293b);
   }
 }
-.header-minimal header,
+.header-minimal .landing-navbar,
+.header-minimal .public-mobile-header,
 .header-minimal .app-header {
   background-color: transparent !important;
   border-bottom: none !important;
@@ -890,12 +887,12 @@ a[class*="active:scale"]:active {
   background: transparent;
 }
 
-/* Sidebar dedicated scrollbar on the LEFT with Modern Custom Styling */
+/* Keep sidebar navigation scrollable without a visible scroll track. */
 .sidebar-scroll-left {
-  direction: rtl !important;
+  direction: ltr !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
-  scrollbar-width: thin !important;
+  scrollbar-width: none !important;
   scrollbar-color: #cbd5e1 transparent !important;
 }
 
@@ -908,8 +905,9 @@ a[class*="active:scale"]:active {
 }
 
 .sidebar-scroll-left::-webkit-scrollbar {
-  width: 5px !important;
-  height: 5px !important;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
   background: transparent !important;
 }
 

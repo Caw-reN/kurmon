@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
@@ -54,7 +55,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
     peringkat: "",
     tingkat: "Kabupaten/Kota",
     penyelenggara: "",
-    tanggal_prestasi: new Date().toISOString().slice(0, 10),
+    tanggal_prestasi: getSchoolDate(),
     keterangan: ""
   });
 
@@ -132,7 +133,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
       peringkat: item.peringkat || "",
       tingkat: item.tingkat || "Kabupaten/Kota",
       penyelenggara: item.penyelenggara || "",
-      tanggal_prestasi: item.tanggal_prestasi ? item.tanggal_prestasi.slice(0, 10) : new Date().toISOString().slice(0, 10),
+      tanggal_prestasi: item.tanggal_prestasi ? item.tanggal_prestasi.slice(0, 10) : getSchoolDate(),
       keterangan: item.keterangan || ""
     });
     setShowModal(true);
@@ -243,7 +244,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
       data.forEach(item => ws.addRow(keys.map(k => item[k])));
     }
     wb.xlsx.writeBuffer().then(buf => {
-      saveAs(new Blob([buf]), `Riwayat_Prestasi_Siswa_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      saveAs(new Blob([buf]), `Riwayat_Prestasi_Siswa_${getSchoolDate()}.xlsx`);
     });
   };
 
@@ -292,7 +293,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
         {canEditPrestasi && (
           <button
             type="button"
-            onClick={() => { setIsEditing(null); setFormData({ siswa_nis: "", nama_prestasi: "", peringkat: "", tingkat: "Kabupaten/Kota", penyelenggara: "", tanggal_prestasi: new Date().toISOString().slice(0, 10), keterangan: "" }); setShowModal(true); }}
+            onClick={() => { setIsEditing(null); setFormData({ siswa_nis: "", nama_prestasi: "", peringkat: "", tingkat: "Kabupaten/Kota", penyelenggara: "", tanggal_prestasi: getSchoolDate(), keterangan: "" }); setShowModal(true); }}
             className="py-2 px-4 rounded-[var(--ui-radius-small)] font-black text-xs bg-[var(--ui-primary-btn,var(--ui-primary))] text-white hover:opacity-90 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95 border-none"
           >
             <Plus size={16} strokeWidth={2.5} />

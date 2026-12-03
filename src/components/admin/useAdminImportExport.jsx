@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { BULK_IMPORT_CONFIG, parseBulkTextRows, workbookSheetToDelimitedText } from'../../utils/bulkImport.js';
 import { useAppStore } from'../../store/useAppStore.js';
 import { sameText, normalizeText, getLoadKey, parsePositiveInt, serializeCsvList, parseCsvList, createClientId } from'../../utils/adminHelpers.js';
@@ -711,7 +712,7 @@ export function useAdminImportExport(props) {
     ];
     cols.forEach((col, idx) => { if(col.wch) wsAbsensi.getColumn(idx + 1).width = col.wch; });
 
-    const tgl = new Date().toISOString().split('T')[0];
+    const tgl = getSchoolDate();
     const buf = await wb.xlsx.writeBuffer();
     saveAs(new Blob([buf]), `Laporan_Absensi_Guru_${tgl}.xlsx`);
     showNotification("Laporan Absensi berhasil diekspor ke Excel.", "success");

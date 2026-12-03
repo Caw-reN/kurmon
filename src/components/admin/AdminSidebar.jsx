@@ -239,9 +239,9 @@ export default function AdminSidebar({
 
   const [appVersion, setAppVersion] = useState({
     version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v2.1.0',
-    commit: '',
-    date: '',
-    time: '',
+    commit: typeof __GIT_COMMIT__ !== 'undefined' ? __GIT_COMMIT__ : '',
+    date: typeof __GIT_DATE__ !== 'undefined' ? __GIT_DATE__ : '',
+    time: typeof __GIT_TIME__ !== 'undefined' ? __GIT_TIME__ : '',
     detail: typeof __GIT_FULL_DETAIL__ !== 'undefined' ? __GIT_FULL_DETAIL__ : 'Update Sistem Terkini'
   });
 
@@ -250,13 +250,13 @@ export default function AdminSidebar({
       .then(r => r.json())
       .then(data => {
         if (data.ok) {
-          setAppVersion({
-            version: data.version || 'v2.1.0',
-            commit: data.commit || '',
-            date: data.date || '',
-            time: data.time || '',
-            detail: data.detail || `Update ${data.date || ''} (${data.commit || ''})`
-          });
+          setAppVersion(previous => ({
+            version: data.version || previous.version,
+            commit: data.commit && data.commit !== 'dev' ? data.commit : previous.commit,
+            date: data.commit && data.commit !== 'dev' ? (data.date || previous.date) : previous.date,
+            time: data.commit && data.commit !== 'dev' ? (data.time || previous.time) : previous.time,
+            detail: data.detail || previous.detail
+          }));
         }
       })
       .catch(() => { });
@@ -1014,7 +1014,7 @@ export default function AdminSidebar({
             isCollapsed ? "px-2" : "pl-2.5 pr-2.5"
           )}
           style={{ scrollBehavior: 'smooth' }}
-          title="Gunakan scroll mouse atau seret scrollbar di kiri untuk menggulir"
+          aria-label="Navigasi utama"
         >
           <div className="w-full flex flex-col min-w-0" style={{ direction: 'ltr' }}>
             {searchQuery.trim() ? (
@@ -1124,14 +1124,26 @@ export default function AdminSidebar({
             </button>
           </div>
 
-          {/* Clean single-line version footer */}
-          <div className="flex items-center justify-between px-1 pt-1 text-[11px] text-[#777777] select-none">
-            <span className="font-medium truncate" title={appVersion.detail}>
-              {appSettings.appName || "KG2 School"}
-            </span>
-            <span className="font-mono text-[10.5px] text-[#777777] shrink-0">
-              {appVersion.version}
-            </span>
+          <div className="space-y-1 px-1 pt-1 text-[11px] text-[#777777]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium truncate">
+                {appSettings.appName || "KG2 School"}
+              </span>
+              <span className="font-mono text-[10.5px] shrink-0">
+                {appVersion.version}
+              </span>
+            </div>
+            {isSuperAdminRole(activeUserRole) && <>
+            <div className="flex items-center justify-between gap-2 text-[10px]">
+              <span>Commit</span>
+              <span className="font-mono select-text">{appVersion.commit && appVersion.commit !== 'dev' ? appVersion.commit : 'Tidak tersedia'}</span>
+            </div>
+            <p className="text-[10px] leading-relaxed break-words">
+              Commit terakhir: {appVersion.commit && appVersion.commit !== 'dev' && appVersion.date
+                ? `${appVersion.date}${appVersion.time ? `, ${appVersion.time}` : ''}`
+                : 'Tidak tersedia'}
+            </p>
+            </>}
           </div>
         </div>
       ) : (
@@ -1150,7 +1162,8 @@ export default function AdminSidebar({
 
           {/* Static Version Status Indicator in Collapsed Mode */}
           <div
-            data-sidebar-tooltip={`Versi ${appVersion.version}`}
+            data-sidebar-tooltip={isSuperAdminRole(activeUserRole) ? `Versi ${appVersion.version} · ${appVersion.detail}` : `Versi ${appVersion.version}`}
+            title={isSuperAdminRole(activeUserRole) ? `Versi ${appVersion.version} · ${appVersion.detail}` : `Versi ${appVersion.version}`}
             className="w-9 h-9 rounded-lg bg-[var(--ui-surface-muted,#f7f7f7)] border border-[var(--ui-border-soft,#e5e5e5)] flex items-center justify-center cursor-default text-[10px] font-mono font-bold text-[#777777]"
           >
             {appVersion.version}

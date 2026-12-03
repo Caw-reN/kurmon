@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { Button, Modal, TablePagination } from '../../../components/ui.jsx';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { MessageSquare, CheckCircle2, AlertCircle, Clock, Settings, LayoutDashboard, KeyRound, DatabaseBackup } from'lucide-react';
@@ -213,7 +214,7 @@ export default function IntegrasiWhatsApp(props) {
         body: JSON.stringify({
           target:"siswa",
           type: type,
-          date: new Date().toISOString().split("T")[0]
+          date: getSchoolDate()
         })
       });
       const data = await res.json();

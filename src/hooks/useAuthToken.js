@@ -90,7 +90,7 @@ export function useAuthToken() {
       /** true jika admin atau superadmin */
       isAdmin: ADMIN_ROLES.includes(role),
       /** true jika staf sekolah (guru, admin, tu, bk, piket, dll) */
-      isSchoolStaff: STAFF_ROLES.includes(role) || role !== 'siswa',
+      isSchoolStaff: Boolean(token && role) && (STAFF_ROLES.includes(role) || role !== 'siswa'),
       /** true jika tim kesiswaan / waka kesiswaan */
       isKesiswaan: KESISWAAN_ROLES.includes(role) || 
         role.includes('kesiswaan') || role.includes('osis') ||

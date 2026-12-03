@@ -13,7 +13,7 @@ const readResponsePayload = async (res) => {
 };
 
 const createServerError = (fallbackMessage, res, result = {}) => {
-  const message = result?.error || fallbackMessage;
+  const message = result?.error || result?.message || fallbackMessage;
   const error = new Error(message);
   error.status = res.status;
   error.serverMessage = result?.error || "";
@@ -39,7 +39,7 @@ export const saveToServer = (payload, authToken = "", options = {}) => {
         body: JSON.stringify({ payload }),
       });
       const result = await readResponsePayload(res);
-      if (!res.ok) {
+      if (!res.ok || result?.ok !== true) {
         const error = createServerError(`Gagal menyimpan data ke database server: ${res.statusText || res.status}`, res, result);
         console.warn(error.message);
         options.onError?.(error);
@@ -69,7 +69,7 @@ export const saveToServerNow = async (payload, authToken = "") => {
     body: JSON.stringify({ payload }),
   });
   const result = await readResponsePayload(res);
-  if (!res.ok) {
+  if (!res.ok || result?.ok !== true) {
     throw createServerError(`Gagal menyimpan data ke database server: ${res.statusText || res.status}`, res, result);
   }
   return result;
@@ -84,7 +84,7 @@ export const loadFromServer = async (authToken = "") => {
     },
   });
   const result = await readResponsePayload(res);
-  if (!res.ok) {
+  if (!res.ok || result?.ok !== true || !result?.payload || typeof result.payload !== 'object' || Array.isArray(result.payload)) {
     const error = createServerError(`Gagal memuat snapshot database lengkap (HTTP ${res.status})`, res, result);
     throw error;
   }

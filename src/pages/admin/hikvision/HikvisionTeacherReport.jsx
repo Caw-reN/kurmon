@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { printLetterhead, printPageStyle, waitForPrintImages } from '../../../utils/letterhead.js';
 import { drawKopSurat } from '../../../utils/pdfHelpers.js';
 import { Button, TablePagination } from '../../../components/ui.jsx';
@@ -302,7 +303,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
         type: type,
         month: filter.month,
         year: filter.year,
-        date: new Date().toISOString().split('T')[0]
+        date: getSchoolDate()
       };
       
       const res = await fetch("/api/whatsapp/send-rekap", {

@@ -1,3 +1,4 @@
+import { getSchoolDate } from './utils/schoolDate.js';
 import { useState, useRef, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
 
 import { useAppStore } from './store/useAppStore.js';
@@ -2748,7 +2749,7 @@ export default function App() {
     });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `denah-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `denah-backup-${getSchoolDate()}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

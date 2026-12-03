@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../utils/schoolDate.js';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   ClipboardList, 
@@ -59,8 +60,8 @@ const getDaysDiff = (date, dateEnd) => {
 };
 
 const EMPTY_FORM = {
-  date: new Date().toISOString().split('T')[0],
-  dateEnd: new Date().toISOString().split('T')[0],
+  date: getSchoolDate(),
+  dateEnd: getSchoolDate(),
   keterangan: '',
   label: 'Kegiatan Sekolah',
   targetClasses: [],
@@ -279,7 +280,7 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
     }
   };
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getSchoolDate();
 
   const processedRemarks = useMemo(() => {
     return remarks.map(r => {

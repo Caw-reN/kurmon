@@ -43,11 +43,15 @@ const useAuthStore = create((set, get) => ({
         headers: { Authorization: `Bearer ${current.authToken}` }
       });
       const json = await res.json();
-      if (json.ok && json.data) {
+      // Ignore responses from a session that logged out or switched accounts.
+      if (get().user?.authToken !== current.authToken || readSession()?.authToken !== current.authToken) return null;
+      if (res.ok && json.ok && json.data) {
         const d = json.data;
         const updated = {
           ...current,
           ...d,
+          authToken: current.authToken,
+          role: current.role,
           id: d.nis || current.id,
           nis: d.nis || current.nis || current.username,
           name: d.name || d.nama || d.namaSiswa || current.name,
@@ -72,6 +76,7 @@ const useAuthStore = create((set, get) => ({
           console.warn('Failed to persist session to storage:', err);
         }
         set({ user: updated, isLoggedIn: true });
+        window.dispatchEvent(new Event('session-updated'));
         return updated;
       }
     } catch (err) {

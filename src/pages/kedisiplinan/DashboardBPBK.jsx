@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   BookOpen, Search, ShieldAlert, CheckCircle2, History, MessageSquare, 
@@ -1216,7 +1217,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
       ws.getRow(1).font = { bold: true };
       wb.xlsx.writeBuffer().then(buf => {
-        saveAs(new Blob([buf]), `Rekap_Sesi_Konseling_BK_${new Date().toISOString().slice(0,10)}.xlsx`);
+        saveAs(new Blob([buf]), `Rekap_Sesi_Konseling_BK_${getSchoolDate()}.xlsx`);
         showToast("Rekap sesi konseling berhasil diexport ke Excel!");
       });
     } catch (e) {

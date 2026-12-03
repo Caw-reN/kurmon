@@ -1,3 +1,4 @@
+import { getSchoolDate } from './schoolDate.js';
 /**
  * jurnalHelpers.js
  * Utility murni untuk perhitungan status dan format pengisian jurnal KBM.
@@ -7,7 +8,7 @@
 
 export function getJurnalSubmissionStatus(tanggalKBM, submittedAt) {
   if (!submittedAt) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getSchoolDate();
     if (tanggalKBM && tanggalKBM < today) {
       const diffMs = new Date(today) - new Date(tanggalKBM);
       const diffDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));

@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useEffect, useRef } from 'react';
 import { 
   CloudUpload, Settings, LayoutDashboard, KeyRound, DatabaseBackup, 
@@ -84,7 +85,7 @@ export default function BackupGDrive(props) {
     loadData();
     const d = new Date();
     d.setMonth(d.getMonth() - 6);
-    setArchiveDate(d.toISOString().split('T')[0]);
+    setArchiveDate(getSchoolDate(d));
   }, [authToken]);
 
   const handleManualBackup = async (type) => {
@@ -160,7 +161,7 @@ export default function BackupGDrive(props) {
       
       let finalName = typeOrFilename;
       if (!isLocalFile) {
-        const dateStr = new Date().toISOString().slice(0, 10);
+        const dateStr = getSchoolDate();
         const ext = typeOrFilename === 'excel' ? 'xlsx' : typeOrFilename === 'json' ? 'json' : 'sql';
         finalName = `kurmon_backup_${typeOrFilename}_${dateStr}.${ext}`;
       }

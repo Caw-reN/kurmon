@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
@@ -130,7 +131,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
   };
 
   const [showFormModal, setShowFormModal] = useState(false);
-  const [form, setForm] = useState({ siswa_nis: [], tanggal: new Date().toISOString().split('T')[0], status: 'Sakit', keterangan: '', fileData: null, fileName: null, fileSizeKB: null });
+  const [form, setForm] = useState({ siswa_nis: [], tanggal: getSchoolDate(), status: 'Sakit', keterangan: '', fileData: null, fileName: null, fileSizeKB: null });
   const [editForm, setEditForm] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [toast, setToast] = useState(null);
@@ -432,7 +433,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
         showToast("Semua data gagal disimpan ke server", "error");
       }
       setShowFormModal(false);
-      setForm({ siswa_nis: [], tanggal: new Date().toISOString().split('T')[0], status:'Sakit', keterangan:'', fileData: null, fileName: null, fileSizeKB: null });
+      setForm({ siswa_nis: [], tanggal: getSchoolDate(), status:'Sakit', keterangan:'', fileData: null, fileName: null, fileSizeKB: null });
       fetchData();
     } catch {
       showToast("Gagal menyimpan","error");
@@ -489,7 +490,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
   };
 
   const openAdd = () => {
-    setForm({ siswa_nis: [], tanggal: new Date().toISOString().split('T')[0], status:'Sakit', keterangan:'', fileData: null, fileName: null, fileSizeKB: null });
+    setForm({ siswa_nis: [], tanggal: getSchoolDate(), status:'Sakit', keterangan:'', fileData: null, fileName: null, fileSizeKB: null });
     setShowFormModal(true);
   };
 

@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import { drawKopSurat } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
@@ -77,7 +78,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
     return {
       start,
       end: semesterEnd,
-      label: `Semester ${now.getMonth() >= 6 ? 'Ganjil' : 'Genap'} (${start} s.d. ${new Date(new Date(`${semesterEnd}T00:00:00`).getTime() - 86400000).toISOString().slice(0, 10)})`
+      label: `Semester ${now.getMonth() >= 6 ? 'Ganjil' : 'Genap'} (${start} s.d. ${getSchoolDate(new Date(new Date(`${semesterEnd}T00:00:00+07:00`).getTime() - 86400000))})`
     };
   }, [periodStartDate]);
 
@@ -506,7 +507,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
         tindakLanjut: n.tindak_lanjut || '-'
       })),
       ...studentCounseling.map(c => ({
-        tanggal: c.tanggal_konseling ? c.tanggal_konseling.split('T')[0] : new Date().toISOString().split('T')[0],
+        tanggal: c.tanggal_konseling ? c.tanggal_konseling.split('T')[0] : getSchoolDate(),
         tipe: 'BP/BK',
         oleh: c.guru_bk_nama || 'Konselor BK',
         kategori: c.jenis_kasus || 'Konseling',

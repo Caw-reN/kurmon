@@ -1,3 +1,4 @@
+import WeatherModal from '../components/landing/WeatherModal.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';
 import { Lock, User, CalendarDays, MapPin, BookOpenText, Calendar, Briefcase, HelpCircle, ShieldCheck, BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, Users, Sparkles, LogIn, FileText, Sun, CloudRain, Moon, CloudSun, Trophy, Droplets, Wind, Umbrella, Bell, AlertTriangle, RefreshCw, Compass, CloudLightning, CloudDrizzle, SunMedium, Cloud } from 'lucide-react';
@@ -823,6 +824,7 @@ export default function LandingPage() {
 
       const details = {
         temp: Math.round(temperature_2m),
+        feelsLike: Number.isFinite(data.current.apparent_temperature) ? Math.round(data.current.apparent_temperature) : null,
         humidity: relative_humidity_2m,
         windSpeed: wind_speed_10m,
         precipitation: Number(precipitation.toFixed(1)),
@@ -832,7 +834,7 @@ export default function LandingPage() {
         weatherCode: weather_code,
         intensityLabel: intensity,
         isActualRain,
-        lastUpdated: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        lastUpdated: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
       };
 
       setLiveWeather(detected);
@@ -2542,208 +2544,32 @@ export default function LandingPage() {
         setIsLoginModalOpen={setIsLoginModalOpen}
       />
 
-      {/* WEATHER DETAIL & RADAR TELEMETRY MODAL */}
       {isWeatherModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-scaleUp">
-            {/* Modal Header */}
-            <div 
-              className="px-5 py-4 text-white flex items-center justify-between"
-              style={{ backgroundColor: 'var(--ui-primary, #064e3b)' }}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shadow-xs">
-                  {weatherCondition === 'badai' ? <CloudLightning size={20} className="text-amber-300 animate-pulse" /> :
-                   weatherCondition === 'hujan_lebat' ? <CloudRain size={20} className="text-sky-200 animate-bounce" /> :
-                   weatherCondition === 'hujan_ringan' ? <CloudDrizzle size={20} className="text-sky-200" /> :
-                   weatherCondition === 'malam' ? <Moon size={20} className="text-amber-200" /> :
-                   weatherCondition === 'terik' ? <Sun size={20} className="text-amber-300" /> :
-                   weatherCondition === 'berawan' ? <CloudSun size={20} className="text-slate-200" /> :
-                   <SunMedium size={20} className="text-amber-200" />}
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-white">Stasiun Cuaca Real-Time</h3>
-                  <p className="text-[11px] text-emerald-100 font-medium">SMK Karya Guna 2 Bekasi</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsWeatherModalOpen(false)}
-                className="p-1.5 rounded-lg text-emerald-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                title="Tutup Modal"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-5 space-y-4">
-              {/* Titik Lokasi Presisi */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin size={14} className="text-rose-500 shrink-0" />
-                    Titik Presisi Sekolah
-                  </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold border border-emerald-200">
-                    GPS Terkunci
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                  Jl. Karang Satria No. 503, Duren Jaya, {locationDisplayName}
-                </p>
-                <p className="text-[10px] text-slate-400 font-mono">
-                  Koordinat: {validLat.toFixed(4)}° S, {validLng.toFixed(4)}° E
-                </p>
-              </div>
-
-              {/* Status Kondisi Utama */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
-                  <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Kondisi Cuaca</span>
-                  <span className="text-base font-black text-emerald-950 mt-1 block truncate">
-                    {weatherDetails.intensityLabel || (
-                      weatherCondition === 'badai' ? 'Badai Petir' :
-                      weatherCondition === 'hujan_lebat' ? 'Hujan Lebat' :
-                      weatherCondition === 'hujan_ringan' ? 'Hujan Ringan' :
-                      weatherCondition === 'malam' ? 'Malam Hari' :
-                      weatherCondition === 'terik' ? 'Panas Terik' :
-                      weatherCondition === 'berawan' ? 'Teduh Berawan' : 'Cerah'
-                    )}
-                  </span>
-                  <span className="text-[10px] text-emerald-700 font-medium block mt-0.5">
-                    Mode: {manualWeather ? 'Simulasi Manual' : 'Satelit Live'}
-                  </span>
-                </div>
-                <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/80">
-                  <span className="text-[10px] font-bold text-sky-800 uppercase tracking-wider block">Suhu Udara</span>
-                  <span className="text-base font-black text-sky-950 mt-1 block">
-                    {weatherDetails.temp !== null ? `${weatherDetails.temp}°C` : (weatherTemp ? `${weatherTemp}°C` : '--')}
-                  </span>
-                  <span className="text-[10px] text-sky-700 font-medium block mt-0.5">
-                    Sensasi: {weatherDetails.temp ? `${weatherDetails.temp + 3}°C` : '--'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Telemetri Satelit Grid */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                  <Droplets size={16} className="mx-auto text-sky-600 mb-1" />
-                  <span className="text-[9.5px] text-slate-500 font-medium block">Curah Hujan</span>
-                  <span className="text-xs font-black text-slate-800 block mt-0.5">
-                    {weatherDetails.precipitation} <span className="text-[9px] font-normal text-slate-400">mm/j</span>
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                  <Wind size={16} className="mx-auto text-teal-600 mb-1" />
-                  <span className="text-[9.5px] text-slate-500 font-medium block">Kecepatan Angin</span>
-                  <span className="text-xs font-black text-slate-800 block mt-0.5">
-                    {weatherDetails.windSpeed} <span className="text-[9px] font-normal text-slate-400">km/j</span>
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
-                  <Compass size={16} className="mx-auto text-amber-600 mb-1" />
-                  <span className="text-[9.5px] text-slate-500 font-medium block">Kelembapan</span>
-                  <span className="text-xs font-black text-slate-800 block mt-0.5">
-                    {weatherDetails.humidity || 75}%
-                  </span>
-                </div>
-              </div>
-
-              {/* Push Notification Setting */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0 text-emerald-700">
-                    <Bell size={16} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-800">Notifikasi Browser Hujan</p>
-                    <p className="text-[10.5px] text-slate-500 truncate">Peringatan otomatis saat hujan di sekolah</p>
-                  </div>
-                </div>
-                {notifPermission === 'granted' ? (
-                  <span className="text-[10.5px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 shrink-0">
-                    Aktif
-                  </span>
-                ) : notifPermission === 'denied' ? (
-                  <span className="text-[10.5px] font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200 shrink-0">
-                    Diblokir
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleRequestNotifPermission}
-                    className="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shrink-0 shadow-xs"
-                  >
-                    Aktifkan
-                  </button>
-                )}
-              </div>
-
-              {/* Simulasi Cuaca Manual Selector */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span className="text-[11px] font-bold text-slate-700 block mb-2.5">
-                  Simulasi Kondisi Cuaca & Animasi:
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { key: null, label: 'Otomatis Satelit', icon: RefreshCw },
-                    { key: 'cerah', label: 'Cerah', icon: SunMedium },
-                    { key: 'berawan', label: 'Teduh Berawan', icon: CloudSun },
-                    { key: 'terik', label: 'Panas Terik', icon: Sun },
-                    { key: 'hujan_ringan', label: 'Hujan Ringan', icon: CloudDrizzle },
-                    { key: 'hujan_lebat', label: 'Hujan Lebat', icon: CloudRain },
-                    { key: 'badai', label: 'Badai Petir', icon: CloudLightning },
-                    { key: 'malam', label: 'Malam Hari', icon: Moon },
-                  ].map((item) => {
-                    const ItemIcon = item.icon;
-                    const isActive = manualWeather === item.key;
-                    return (
-                      <button
-                        key={String(item.key)}
-                        type="button"
-                        onClick={() => {
-                          setManualWeather(item.key);
-                          if (['hujan_ringan', 'hujan_lebat', 'badai'].includes(item.key)) {
-                            setIsRainAlertDismissed(false);
-                            triggerRainNotification(
-                              item.key === 'badai' ? 'Peringatan Hujan Badai Petir' : item.key === 'hujan_lebat' ? 'Peringatan Hujan Lebat' : 'Peringatan Hujan Ringan',
-                              item.key === 'badai' ? 12.0 : item.key === 'hujan_lebat' ? 4.5 : 1.2
-                            );
-                          }
-                        }}
-                        className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[10.5px] font-bold text-center transition-all cursor-pointer shadow-2xs ${
-                          isActive 
-                            ? 'text-white shadow-xs font-black' 
-                            : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/80'
-                        }`}
-                        style={isActive ? { backgroundColor: 'var(--ui-primary, #064e3b)' } : undefined}
-                      >
-                        <ItemIcon size={13} className="shrink-0" />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Footer Actions */}
-              <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500">
-                <span>Diperbarui: {weatherDetails.lastUpdated || 'Baru saja'}</span>
-                <button
-                  type="button"
-                  onClick={() => fetchWeatherData(true)}
-                  disabled={isRefreshingWeather}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <RefreshCw size={12} className={isRefreshingWeather ? "animate-spin" : ""} />
-                  <span>Segarkan Satelit</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <WeatherModal
+          onClose={() => setIsWeatherModalOpen(false)}
+          appSettings={appSettings}
+          condition={weatherCondition}
+          details={weatherDetails}
+          temperature={weatherTemp}
+          manualWeather={manualWeather}
+          location={locationDisplayName}
+          lat={validLat}
+          lng={validLng}
+          permission={notifPermission}
+          onRequestPermission={handleRequestNotifPermission}
+          onRefresh={() => fetchWeatherData(true)}
+          refreshing={isRefreshingWeather}
+          onSelectWeather={key => {
+            setManualWeather(key);
+            if (['hujan_ringan', 'hujan_lebat', 'badai'].includes(key)) {
+              setIsRainAlertDismissed(false);
+              triggerRainNotification(
+                key === 'badai' ? 'Peringatan Hujan Badai Petir' : key === 'hujan_lebat' ? 'Peringatan Hujan Lebat' : 'Peringatan Hujan Ringan',
+                key === 'badai' ? 12.0 : key === 'hujan_lebat' ? 4.5 : 1.2
+              );
+            }
+          }}
+        />
       )}
 
       {/* PUBLIC HELP BOTTOM SHEET */}

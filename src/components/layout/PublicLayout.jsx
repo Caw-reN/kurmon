@@ -146,7 +146,7 @@ export default function PublicLayout() {
             </div>
 
             {/* Mobile Header (Judul & Tombol Back di Bagian Atas) */}
-            <header className="md:hidden w-full fixed top-0 left-0 right-0 z-50 h-[calc(4rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 flex items-center justify-between shadow-2xs print:hidden transition-all">
+            <header className="public-mobile-header md:hidden w-full fixed top-0 left-0 right-0 z-50 h-[calc(4rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 flex items-center justify-between shadow-2xs print:hidden transition-all">
               <button 
                 type="button"
                 onClick={() => {
