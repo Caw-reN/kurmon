@@ -15,6 +15,7 @@ import { PaginationControls } from '../../components/ui/PaginationControls.jsx';
 import { UISelect, Modal, Button } from '../../components/ui.jsx';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
+import ClassIssuesSummary from '../../components/admin/ClassIssuesSummary.jsx';
 
 const JENIS_CATATAN = [
   { value: 'umum', label: 'Catatan Umum', color: 'bg-slate-50 text-slate-700 border-slate-200/60', icon: MessageSquare },
@@ -334,6 +335,7 @@ export default function CatatanWaliKelas({
   const [catatanList, setCatatanList] = useState([]);
   const [riwayatPoin, setRiwayatPoin] = useState([]);
   const [absensiList, setAbsensiList] = useState([]);
+  const [attendanceState, setAttendanceState] = useState('loading');
   const [konselingList, setKonselingList] = useState([]);
   const [bkLetters, setBkLetters] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -414,14 +416,17 @@ export default function CatatanWaliKelas({
   }, [authToken]);
 
   const fetchAbsensi = useCallback(async () => {
-    if (!authToken) return;
+    if (!authToken) { setAttendanceState('error'); return; }
+    setAttendanceState('loading');
     try {
       const res = await fetch('/api/kedisiplinan/absensi?limit=999999&includeHikvision=true', {
         headers: { Authorization: `Bearer ${authToken}` }
       });
       const data = await res.json();
-      if (data.ok) setAbsensiList(data.data || []);
-    } catch (e) { console.error(e); }
+      if (!res.ok || !data.ok || !Array.isArray(data.data)) throw new Error(data.error || 'Data absensi gagal dimuat');
+      setAbsensiList(data.data);
+      setAttendanceState('ready');
+    } catch (e) { setAttendanceState('error'); console.error(e); }
   }, [authToken]);
 
   const fetchKonseling = useCallback(async () => {
@@ -988,6 +993,32 @@ export default function CatatanWaliKelas({
         onBack={onBack}
       />
 
+      <ClassIssuesSummary
+        students={students}
+        attendance={absensiList}
+        attendanceState={attendanceState}
+        onRetry={fetchAbsensi}
+        lockedClass={isWalas ? walasClass : ''}
+        allowAll={!isWalas && isKesiswaan}
+        canAdd={canAdd}
+        onReview={student => {
+          setSelectedSiswa(student);
+          setMobileTab('catatan');
+          setSearchCatatan('');
+          setFilterCatatanKelas('all');
+          setFilterCatatanJenis('all');
+          setFilterCatatanWaktu('all');
+          setCatatanPage(1);
+          requestAnimationFrame(() => document.getElementById('walas-student-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }}
+        onFollowUp={(student, issues) => setActiveModal({
+          siswa_nis: getStudentNis(student), siswa_name: getStudentName(student),
+          kelas: getStudentClass(student), jenis_catatan: 'umum',
+          isi_catatan: `Temuan untuk ditinjau: ${issues.map(issue => issue.label + (issue.dates.length ? ` (${issue.dates.join(', ')})` : '')).join('; ')}.`,
+          tindak_lanjut: '',
+        })}
+      />
+
       {/* === TOP KPI & PEMETAAN OVERVIEW CARDS (2x2+1 Grid on Mobile, 5-Col on Desktop) === */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 shrink-0">
         {/* Card 1: Total Siswa Binaan */}
@@ -1061,6 +1092,7 @@ export default function CatatanWaliKelas({
         </div>
       </div>
 
+      <div id="walas-student-detail" className="scroll-mt-4" />
       {/* Mobile Tab Switcher */}
       <div className="lg:hidden bg-white rounded-xl border border-slate-200/80 p-1.5 shadow-xs">
         <div className="flex items-center gap-1.5">
