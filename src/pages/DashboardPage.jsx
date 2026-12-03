@@ -401,10 +401,20 @@ function TeachingScheduleCard({
 
           {/* Action Button: Direct to Jurnal Harian */}
           {academicStatus?.exemptJournal ? (
-            <div className="rounded-[var(--ui-radius-small)] border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950" role="status">
-              <p className="font-semibold">{academicStatus.label}</p>
-              <p className="mt-1">Tidak wajib mengisi jurnal untuk kelas ini hari ini.</p>
-              <p className="mt-1 text-xs">{academicStatus.exemptAttendance ? 'Absensi juga dikecualikan.' : 'Absensi tetap berlaku sesuai pengaturan sekolah.'}</p>
+            <div className="flex flex-wrap items-center gap-3 rounded-[var(--ui-radius-small)] border border-sky-200 bg-sky-50 p-2.5 text-sky-950">
+              <div className="min-w-0 flex-1 basis-36" role="status">
+                <p className="text-xs font-semibold leading-snug">{academicStatus.label}</p>
+                <p className="mt-1 text-xs leading-snug">Bebas jurnal · {academicStatus.exemptAttendance ? 'Bebas absensi' : 'Absensi tetap berlaku'}</p>
+              </div>
+              {academicStatus.isExam && (
+                <div className="flex shrink-0 flex-col items-center gap-1">
+                  <button type="button" disabled aria-describedby="invigilation-development"
+                    className="rounded-[var(--ui-radius-small)] border border-sky-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-500 cursor-not-allowed">
+                    Lihat jadwal mengawas
+                  </button>
+                  <span id="invigilation-development" className="text-[11px] leading-tight text-slate-600">Dalam pengembangan</span>
+                </div>
+              )}
             </div>
           ) : (
           <button
