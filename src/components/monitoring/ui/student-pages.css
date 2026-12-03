@@ -85,3 +85,21 @@
 @media (min-width: 768px) {
   .student-page-heading h1 { font-size: 24px; }
 }
+.student-page .student-history-row {
+  border: 1px solid var(--ui-border-soft);
+  background: var(--ui-card-bg, white);
+}
+.student-page .student-history-row:hover { background: var(--student-accent-soft); }
+.student-summary .student-summary-card {
+  min-height: 112px;
+  border-top: 3px solid var(--ui-primary) !important;
+  background: var(--student-primary-soft) !important;
+}
+.student-summary .student-summary-card:nth-child(3) {
+  border-top-color: #d97706 !important;
+  background: #fffbeb !important;
+}
+.student-summary .student-summary-card:nth-child(4) {
+  border-top-color: var(--ui-accent) !important;
+  background: var(--student-accent-soft) !important;
+}

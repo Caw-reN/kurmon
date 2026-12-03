@@ -58,7 +58,7 @@ const Badge = ({ variant ='default', label, withDot = true, className ='' }) => 
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] text-xs font-semibold
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-badge)] text-xs font-semibold
         ${style.bg} ${style.text} ${className}`}
     >
       {withDot && (

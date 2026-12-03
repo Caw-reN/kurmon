@@ -70,7 +70,8 @@
     --ui-radius-card: 12px;
     --ui-radius-control: 8px;
     --ui-radius-small: 8px;
-    --ui-radius-pill: 999px;
+    --ui-radius-badge: min(4px, var(--ui-radius-small, 6px));
+    --ui-radius-pill: var(--ui-radius-badge);
 
     /* Soft Off-White Canvas so borderless Pure White boxes stand out cleanly */
     --ui-bg-page: #f4f6f9;
@@ -2115,4 +2116,9 @@ select:user-invalid:focus,
 textarea:user-invalid:focus {
   outline: 2px solid rgb(244 63 94 / 0.4) !important;
   outline-offset: 1px !important;
+}
+
+/* Legacy text badges share the small system radius; avatars, dots and switches remain circular. */
+span.rounded-full[class*="px-"] {
+  border-radius: var(--ui-radius-badge);
 }

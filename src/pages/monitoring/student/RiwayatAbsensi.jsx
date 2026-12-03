@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import { attendanceStatus } from './attendanceStatus.mjs';
 import { 
   CheckCircle2, XCircle, Clock, AlertTriangle, Calendar, CalendarDays, Loader2, 
   Search, Filter, MapPin, Fingerprint, RefreshCw, UserCheck, ShieldCheck, ArrowUpRight, ShieldAlert, Sparkles
@@ -13,6 +14,8 @@ import { useAppStore } from '../../../store/useAppStore.js';
  */
 
 const STATUS_CONFIG = {
+  libur: { label: 'Libur', icon: CalendarDays, color: 'text-slate-600', bg: 'bg-slate-50 border-slate-200', badge: 'bg-slate-100 text-slate-700 border-slate-200' },
+  unknown: { label: 'Belum tercatat', icon: Clock, color: 'text-slate-600', bg: 'bg-slate-50 border-slate-200', badge: 'bg-slate-100 text-slate-700 border-slate-200' },
   hadir:     { label: 'Tepat Waktu', icon: CheckCircle2, color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200/80', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
   terlambat: { label: 'Terlambat',   icon: Clock,        color: 'text-amber-700',   bg: 'bg-amber-50/80 border-amber-200/80', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
   izin:      { label: 'Izin / Sakit', icon: Calendar,     color: 'text-sky-700',     bg: 'bg-sky-50/80 border-sky-200/80', badge: 'bg-sky-100 text-sky-800 border-sky-300' },
@@ -75,12 +78,8 @@ const RiwayatAbsensi = () => {
   }, [fetchAttendanceHistory]);
 
   const counts = attendance.reduce((acc, a) => {
-    if (a.isLibur) return acc;
-    const s = String(a.status || '').toLowerCase();
-    if (s.includes('terlambat') || s.includes('late')) acc.terlambat = (acc.terlambat || 0) + 1;
-    else if (s.includes('izin') || s.includes('sakit')) acc.izin = (acc.izin || 0) + 1;
-    else if (s.includes('alpa') || s.includes('absen')) acc.absen = (acc.absen || 0) + 1;
-    else if (s.includes('tepat') || s.includes('hadir')) acc.hadir = (acc.hadir || 0) + 1;
+    const status = attendanceStatus(a);
+    if (Object.hasOwn(acc, status)) acc[status] += 1;
     return acc;
   }, { hadir: 0, terlambat: 0, izin: 0, absen: 0 });
 
@@ -190,14 +189,9 @@ const RiwayatAbsensi = () => {
             <p className="text-xs text-slate-600">Absensi harian via Sharelok GPS atau Mesin Tap akan otomatis dicatat di sini.</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="space-y-3">
             {[...filteredAttendance].reverse().map((item, idx) => {
-              const rawStatus = String(item.status || 'hadir').toLowerCase();
-              let cfgKey = 'hadir';
-              if (rawStatus.includes('terlambat') || rawStatus.includes('late')) cfgKey = 'terlambat';
-              else if (rawStatus.includes('izin') || rawStatus.includes('sakit')) cfgKey = 'izin';
-              else if (rawStatus.includes('alpa') || rawStatus.includes('absen')) cfgKey = 'absen';
-              else if (rawStatus.includes('tka') || rawStatus.includes('ujian') || rawStatus.includes('khusus') || rawStatus.includes('kegiatan') || item.isExempt) cfgKey = 'khusus';
+              const cfgKey = attendanceStatus(item);
 
               const cfg = STATUS_CONFIG[cfgKey];
               const IconComp = cfg.icon;
@@ -208,21 +202,21 @@ const RiwayatAbsensi = () => {
                 : '-';
 
               return (
-                <div key={item.id || idx} className="py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors px-2 rounded-[var(--ui-radius-small)]">
+                <div key={item.id || idx} className="student-history-row p-3 flex flex-wrap items-center justify-between gap-3 transition-colors rounded-[var(--ui-radius-small)]">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border ${cfg.bg}`}>
                       <IconComp size={18} className={cfg.color} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{dateDisplay}</p>
-                      <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
+                      <p className="text-sm font-semibold text-slate-900">{dateDisplay}</p>
+                      <p className="text-xs text-slate-600 font-medium mt-1">
                         Masuk: {item.jam_masuk || item.timeIn || '-'} • Pulang: {item.jam_keluar || item.timeOut || '-'}
                       </p>
                       {item.source && <p className="text-xs text-slate-600 font-semibold mt-0.5">Sumber: {item.source}</p>}
                     </div>
                   </div>
 
-                  <span className={`px-2.5 py-1 rounded-[var(--ui-radius-pill)] text-xs font-black uppercase tracking-wider shrink-0 border ${cfg.badge}`}>
+                  <span className={`px-2.5 py-1 rounded-[var(--ui-radius-small)] text-xs font-semibold shrink-0 border ${cfg.badge}`}>
                     {cfg.label}
                   </span>
                 </div>

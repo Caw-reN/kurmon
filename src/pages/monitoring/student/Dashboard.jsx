@@ -1,3 +1,4 @@
+import '../../../components/monitoring/ui/student-pages.css';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
@@ -255,28 +256,28 @@ const StudentDashboard = () => {
       </div>
 
       {/* ── 4. LIVE LOGS & AKTIVITAS PEMANTAUAN SYSTEM ── */}
-      <div className="space-y-3 pt-1">
+      <div className="student-page student-summary space-y-3 pt-1">
         <h2 className="font-black text-slate-900 text-base sm:text-lg">Ringkasan Saya</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card p-3.5 text-left cursor-pointer">
+          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card student-summary-card p-4 text-left cursor-pointer">
             <BookOpenCheck size={18} className="text-[var(--ui-primary)] mb-2" />
             <p className="text-xl font-black text-slate-900">{journalStats.total}</p>
-            <p className="text-[11px] font-bold text-slate-500">Total jurnal</p>
+            <p className="text-xs font-medium text-slate-600">Total jurnal</p>
           </button>
-          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card p-3.5 text-left cursor-pointer">
+          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card student-summary-card p-4 text-left cursor-pointer">
             <CheckCircle2 size={18} className="text-emerald-600 mb-2" />
             <p className="text-xl font-black text-slate-900">{journalStats.approved}</p>
-            <p className="text-[11px] font-bold text-slate-500">Jurnal disetujui</p>
+            <p className="text-xs font-medium text-slate-600">Jurnal disetujui</p>
           </button>
-          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card p-3.5 text-left cursor-pointer">
+          <button type="button" onClick={() => navigate('/student/logbook')} className="ui-card student-summary-card p-4 text-left cursor-pointer">
             <Clock3 size={18} className="text-amber-600 mb-2" />
             <p className="text-xl font-black text-slate-900">{journalStats.pending}</p>
-            <p className="text-[11px] font-bold text-slate-500">Menunggu validasi</p>
+            <p className="text-xs font-medium text-slate-600">Menunggu validasi</p>
           </button>
-          <button type="button" onClick={() => navigate('/student/lokasi')} className="ui-card p-3.5 text-left cursor-pointer">
+          <button type="button" onClick={() => navigate('/student/lokasi')} className="ui-card student-summary-card p-4 text-left cursor-pointer">
             <Building2 size={18} className="text-sky-600 mb-2" />
             <p className="text-sm font-black text-slate-900 truncate">{isPklActive ? 'Aktif' : 'Belum aktif'}</p>
-            <p className="text-[11px] font-bold text-slate-500">Penempatan PKL</p>
+            <p className="text-xs font-medium text-slate-600">Penempatan PKL</p>
           </button>
         </div>
       </div>
