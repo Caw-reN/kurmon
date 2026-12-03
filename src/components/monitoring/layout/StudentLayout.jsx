@@ -5,8 +5,8 @@ import useFiturStore from '../../../store/monitoring/fiturStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { 
   GraduationCap, LogOut, Home, Fingerprint, BookCheck, 
-  MapPin, FolderOpen, User, ChevronRight, ChevronLeft, Settings, 
-  Lock, Bell, X, SlidersHorizontal, Sparkles, Layers, CheckCircle2, PieChart, CreditCard
+  MapPin, FolderOpen, User,
+  Lock, Bell, X, SlidersHorizontal, Layers, PieChart, CreditCard
 } from 'lucide-react';
 
 /**
@@ -43,7 +43,6 @@ const StudentLayout = () => {
   };
 
   const filteredNavItems = navItems.filter(item => isNavVisible(item.fiturKey));
-  const activeNavItem = navItems.find(item => item.to === location.pathname.replace(/\/$/, ''));
   const filteredMobileNavItems = filteredNavItems.filter(item =>
     ['/student', '/student/absensi', '/student/profil'].includes(item.to));
   const moreNavItems = filteredNavItems.filter(item => !filteredMobileNavItems.includes(item));
@@ -201,24 +200,24 @@ const StudentLayout = () => {
       </aside>
 
       <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="app-header z-10 flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--ui-border-soft)] bg-white px-4 py-2 md:px-6">
-          <div className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="hidden shrink-0 text-slate-600 sm:inline">Portal Siswa</span>
-            <ChevronRight size={14} className="hidden shrink-0 text-slate-500 sm:block" aria-hidden="true" />
-            <span className="truncate font-semibold text-slate-900">{activeNavItem?.label || 'Beranda'}</span>
-          </div>
+        <header className="app-header z-10 flex min-h-14 shrink-0 items-center justify-end gap-3 border-b border-[var(--ui-border-soft)] bg-white px-4 py-2 md:px-6">
           <div className="flex min-w-0 items-center gap-2">
+            <details key={location.pathname} className="relative">
+              <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                <Bell size={18} aria-hidden="true" />
+              </summary>
+              <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--ui-radius-card)] border border-[var(--ui-border-soft)] bg-white p-4 shadow-lg">
+                <h2 className="text-sm font-semibold text-slate-900">Notifikasi</h2>
+                <p className="mt-2 text-sm text-slate-600">Pusat notifikasi siswa belum tersedia.</p>
+              </div>
+            </details>
             <button type="button" onClick={() => setShowProfileModal(true)}
               className="flex min-h-9 min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] border border-[var(--ui-border-soft)] px-2 py-1 text-left hover:bg-slate-50"
-              aria-label="Pengaturan akun siswa" aria-haspopup="dialog">
+              aria-label="Profil siswa" aria-haspopup="dialog">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-emerald-50 text-xs font-semibold text-emerald-950">
                 {user?.photo || user?.foto ? <img src={user.photo || user.foto} alt="" className="h-full w-full object-cover" /> : initials}
               </span>
               <span className="hidden max-w-44 truncate text-xs font-semibold text-slate-800 md:block">{namaDisplay}</span>
-              <Settings size={15} className="shrink-0 text-slate-600" aria-hidden="true" />
-            </button>
-            <button type="button" onClick={handleLogout} aria-label="Keluar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-800 md:hidden">
-              <LogOut size={16} />
             </button>
           </div>
         </header>
