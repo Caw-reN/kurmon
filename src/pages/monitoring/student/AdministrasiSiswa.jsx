@@ -119,6 +119,7 @@ const AdministrasiSiswa = () => {
 
   const handleCreateSurat = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setSuratError("");
 
     if (!formSurat.pt_name.trim() || !formSurat.pt_address.trim()) {
@@ -126,6 +127,7 @@ const AdministrasiSiswa = () => {
       return;
     }
 
+    setLoading(true);
     try {
       const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
       const res = await fetch("/api/pkl/surat-pengantar", {
@@ -136,8 +138,8 @@ const AdministrasiSiswa = () => {
         },
         body: JSON.stringify(formSurat)
       });
-      const data = await res.json();
-      if (data.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
         showToast("Pengajuan Surat Pengantar berhasil dikirim!");
         setShowSuratModal(false);
         setFormSurat({ 
@@ -147,15 +149,18 @@ const AdministrasiSiswa = () => {
         });
         fetchSurat();
       } else {
-        setSuratError(data.error || "Gagal mengajukan surat pengantar.");
+        setSuratError(data?.error || "Server belum mengonfirmasi pengajuan. Periksa riwayat sebelum mengirim ulang.");
       }
     } catch {
-      setSuratError('Tidak dapat terhubung ke server. Pengajuan belum tersimpan.');
+      setSuratError('Koneksi terputus. Periksa riwayat sebelum mengirim ulang.');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleCreateMutasi = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setMutasiError("");
 
     if (!formMutasi.new_pt_name.trim() || !formMutasi.alasan.trim()) {
@@ -163,6 +168,7 @@ const AdministrasiSiswa = () => {
       return;
     }
 
+    setLoading(true);
     try {
       const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
       const res = await fetch("/api/pkl/mutasi", {
@@ -173,17 +179,19 @@ const AdministrasiSiswa = () => {
         },
         body: JSON.stringify(formMutasi)
       });
-      const data = await res.json();
-      if (data.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
         showToast("Pengajuan Mutasi PKL berhasil dikirimkan!");
         setShowMutasiModal(false);
         setFormMutasi({ new_pt_name: "", alasan: "" });
         fetchMutasi();
       } else {
-        setMutasiError(data.error || "Gagal mengajukan mutasi PKL.");
+        setMutasiError(data?.error || "Server belum mengonfirmasi pengajuan. Periksa riwayat sebelum mengirim ulang.");
       }
     } catch {
-      setMutasiError('Tidak dapat terhubung ke server. Pengajuan belum tersimpan.');
+      setMutasiError('Koneksi terputus. Periksa riwayat sebelum mengirim ulang.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -192,10 +200,11 @@ const AdministrasiSiswa = () => {
     switch (normalized) {
       case 'stamped':
       case 'stempel_selesai':
+        return <span className="rounded-[var(--ui-radius-small)] bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">Sudah distempel</span>;
       case 'disetujui':
       case 'acc':
       case 'acc_hubin':
-        return <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">DISETUJUI &amp; DITEMPEL</span>;
+        return <span className="rounded-[var(--ui-radius-small)] bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">Disetujui</span>;
       case 'acc_pembimbing':
         return <span className="bg-sky-100 text-sky-800 border border-sky-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">ACC PEMBIMBING</span>;
       case 'ditolak':
@@ -220,30 +229,31 @@ const AdministrasiSiswa = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <StudentPageHeader title="Administrasi" />
-      <div className="ui-card flex flex-wrap gap-1 p-1.5" role="group" aria-label="Layanan PKL">
+      <StudentPageHeader title="Administrasi PKL" />
+      <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Pilih layanan PKL">
         {[
-          ['surat', 'Surat pengantar'],
-          ['konfirmasi', 'Konfirmasi PKL'],
-          ['mutasi', 'Pindah PKL'],
-        ].map(([id, label]) => (
+          ['surat', 'Surat pengantar', 'Minta surat sekolah untuk melamar ke perusahaan.'],
+          ['konfirmasi', 'Status penempatan', 'Cek perusahaan, pembimbing, dan periode yang dicatat sekolah.'],
+          ['mutasi', 'Pindah tempat PKL', 'Ajukan perusahaan pengganti beserta alasannya.'],
+        ].map(([id, label, description]) => (
           <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}
-            className={`rounded-[var(--ui-radius-small)] px-3 py-2 text-xs font-semibold ${activeTab === id ? 'bg-[var(--ui-primary)] text-white' : 'text-slate-700 hover:bg-slate-50'}`}>
-            {label}
+            className={`ui-card flex min-w-0 flex-col gap-1 p-3 text-left ${activeTab === id ? 'ring-2 ring-inset ring-[var(--ui-primary)]' : 'hover:bg-slate-50'}`}>
+            <span className="text-sm font-semibold text-slate-900">{label}</span>
+            <span className="text-xs leading-relaxed text-slate-700">{description}</span>
           </button>
         ))}
       </div>
 
       {activeTab === 'surat' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-              <FileText size={16} className="text-emerald-600" /> Riwayat Pengajuan Surat Pengantar
+              <FileText size={16} className="text-emerald-600" /> Pengajuan surat pengantar
             </h2>
 
             <button
               type="button"
-              onClick={() => setShowSuratModal(true)}
+              onClick={() => { setSuratError(''); setShowSuratModal(true); }}
               className="px-4 py-2.5 rounded-[var(--ui-radius-control,16px)] bg-[var(--ui-primary,#064e3b)] hover:opacity-90 text-white text-xs font-black flex items-center gap-2 border-none cursor-pointer shadow-sm transition-all active:scale-[0.98]"
             >
               <Plus size={16} />
@@ -302,8 +312,8 @@ const AdministrasiSiswa = () => {
               <CheckCircle2 size={20} />
             </div>
             <div>
-              <h2 className="text-base font-semibold leading-snug text-slate-900">Konfirmasi Status Penerimaan PKL</h2>
-              <p className="text-xs text-slate-500 font-semibold">Konfirmasikan bukti surat balasan resmi dari perusahaan tempat PKL</p>
+              <h2 className="text-base font-semibold leading-snug text-slate-900">Status penempatan PKL</h2>
+              <p className="text-sm text-slate-600">Jika sudah menerima surat balasan perusahaan, hubungi pembimbing atau Hubin untuk memperbarui penempatan.</p>
             </div>
           </div>
 
@@ -315,7 +325,7 @@ const AdministrasiSiswa = () => {
             </div>
 
             <div className="p-4 rounded-[var(--ui-radius-control,16px)] bg-emerald-50 border border-emerald-100 space-y-2">
-              <span className="text-xs font-black text-emerald-600 uppercase tracking-wider">STATUS VENUE PKL</span>
+              <span className="text-xs font-semibold text-emerald-800">Status penempatan</span>
               <p className="font-black text-sm text-emerald-900">{pklRecord?.status ? String(pklRecord.status).toUpperCase() : 'BELUM DIKONFIRMASI'}</p>
               <p className="text-xs text-emerald-700 font-semibold">
                 {pklRecord?.start_date || pklRecord?.end_date
@@ -330,18 +340,18 @@ const AdministrasiSiswa = () => {
       {/* TAB 3: MUTASI PKL */}
       {activeTab === 'mutasi' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-              <ArrowLeftRight size={16} className="text-emerald-600" /> Permohonan Mutasi / Pindah Tempat PKL
+              <ArrowLeftRight size={16} className="text-emerald-600" /> Pengajuan pindah tempat
             </h2>
 
             <button
               type="button"
-              onClick={() => setShowMutasiModal(true)}
+              onClick={() => { setMutasiError(''); setShowMutasiModal(true); }}
               className="px-4 py-2.5 rounded-[var(--ui-radius-control,16px)] bg-amber-600 hover:opacity-90 text-white text-xs font-black flex items-center gap-2 border-none cursor-pointer shadow-sm transition-all active:scale-[0.98]"
             >
               <Plus size={16} />
-              <span>Ajukan Mutasi PKL</span>
+              <span>Ajukan pindah</span>
             </button>
           </div>
 
@@ -463,10 +473,10 @@ const AdministrasiSiswa = () => {
                   Batal
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={loading}
                   className="flex-1 py-2.5 rounded-[var(--ui-radius-control,16px)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black hover:opacity-90 cursor-pointer border-none shadow-sm"
                 >
-                  Kirim Pengajuan
+                  {loading ? 'Mengirim…' : 'Kirim pengajuan surat'}
                 </button>
               </div>
             </form>
@@ -477,10 +487,10 @@ const AdministrasiSiswa = () => {
       {/* Modal Form Mutasi */}
       {showMutasiModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowMutasiModal(false)}>
-          <div className="bg-white w-full max-w-md rounded-[var(--ui-radius-card,24px)] p-6 space-y-5 shadow-[var(--ui-shadow-modal)] border border-slate-100" onClick={e => e.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-md space-y-5 overflow-y-auto rounded-[var(--ui-radius-card)] border border-slate-100 bg-white p-4 shadow-[var(--ui-shadow-modal)] sm:p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                <ArrowLeftRight size={18} className="text-amber-600" /> Form Permohonan Mutasi PKL
+                <ArrowLeftRight size={18} className="text-amber-600" /> Ajukan pindah tempat PKL
               </h3>
               <button type="button" onClick={() => setShowMutasiModal(false)} className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer">
                 <X size={18} />
@@ -527,10 +537,10 @@ const AdministrasiSiswa = () => {
                   Batal
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={loading}
                   className="flex-1 py-2.5 rounded-[var(--ui-radius-control,16px)] bg-amber-600 text-white text-xs font-black hover:opacity-90 cursor-pointer border-none shadow-sm"
                 >
-                  Kirim Pengajuan Mutasi
+                  {loading ? 'Mengirim…' : 'Kirim pengajuan pindah'}
                 </button>
               </div>
             </form>

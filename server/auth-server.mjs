@@ -1,4 +1,5 @@
 import { createNisResolver } from './utils/studentNis.mjs';
+import { isActivePklAttendanceDate, usesPklAttendanceOnDate } from './utils/studentAttendanceSource.mjs';
 import { calendarEventAppliesToClass, classifyAcademicEvent, isAcademicWeekend } from '../src/utils/academicCalendar.js';
 import "./auto-backup.mjs";
 import { safeLog, safeWarn, safeError, maskSensitiveData } from "./utils/logger.mjs";
@@ -2594,30 +2595,27 @@ const server = createServer(async (req, res) => {
         const daysInMonth = new Date(year, month, 0).getDate();
 
         const { rows: placementRows } = await dbPool.query(
-          `SELECT status, start_date, end_date
+          `SELECT status, TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date, TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date
            FROM pkl_students
            WHERE nis = $1
            LIMIT 1`,
           [String(nis)]
         ).catch(() => ({ rows: [] }));
         const placement = placementRows[0] || null;
-        const placementStatus = String(placement?.status || '').toLowerCase();
-        const hasActivePklPlacement = ['aktif', 'active'].includes(placementStatus);
         const pklSettingsResult = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'pkl_settings' LIMIT 1").catch(() => ({ rows: [] }));
         const attendancePklSettings = pklSettingsResult.rows?.[0]?.data
           ? (typeof pklSettingsResult.rows[0].data === 'string' ? JSON.parse(pklSettingsResult.rows[0].data) : pklSettingsResult.rows[0].data)
           : {};
-        const isPklDate = dateStr => hasActivePklPlacement
-          && (!(placement.start_date || attendancePklSettings.startDate) || dateStr >= new Date(placement.start_date || attendancePklSettings.startDate).toISOString().slice(0, 10))
-          && (!(placement.end_date || attendancePklSettings.endDate) || dateStr <= new Date(placement.end_date || attendancePklSettings.endDate).toISOString().slice(0, 10));
+        const todayAttendanceDate = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
 
         // Ambil data absensi dari kedisiplinan_absensi (izin/sakit/alpa)
         const { rows: manualRows } = await dbPool.query(
-          `SELECT TO_CHAR(tanggal, 'YYYY-MM-DD') as tanggal, status, keterangan,
+          `SELECT TO_CHAR(tanggal, 'YYYY-MM-DD') as tanggal, status, keterangan, pelapor_nama,
                   TO_CHAR(created_at, 'HH24:MI') as recorded_time
            FROM kedisiplinan_absensi
            WHERE siswa_nis = $1 AND EXTRACT(MONTH FROM tanggal) = $2 AND EXTRACT(YEAR FROM tanggal) = $3
-             AND approval_status = 'approved'`,
+             AND approval_status = 'approved'
+           ORDER BY created_at ASC`,
           [String(nis), month, year]
         );
 
@@ -2757,11 +2755,16 @@ const server = createServer(async (req, res) => {
 
           const manualEntries = manualMap[dateStr] || [];
           const manualExcuse = manualEntries.find(entry => /IZIN|SAKIT|ALPA/i.test(String(entry.status || '')));
-          const selfCheckins = manualEntries.filter(entry => /Absen\s+(masuk|pulang)/i.test(String(entry.keterangan || '')));
+          const selfCheckins = manualEntries.filter(entry =>
+            /^Absen\s+(masuk|pulang)\s+via\b/i.test(String(entry.keterangan || '')) &&
+            entry.pelapor_nama === 'Siswa (Self-checkin)');
           const selfCheckinIn = selfCheckins.find(entry => /Absen\s+masuk/i.test(String(entry.keterangan || '')));
           const selfCheckinOut = selfCheckins.find(entry => /Absen\s+pulang/i.test(String(entry.keterangan || '')));
           const hik = hikMap[dateStr];
-          const usePklAttendance = isPklDate(dateStr);
+          const usePklAttendance = usesPklAttendanceOnDate({
+            date: dateStr, today: todayAttendanceDate, placement, settings: attendancePklSettings,
+            hasPklCheckin: selfCheckins.length > 0
+          });
 
           if (manualExcuse) {
             const st = String(manualExcuse.status || '').toUpperCase();
@@ -2773,8 +2776,9 @@ const server = createServer(async (req, res) => {
               alpa++;
             }
           } else if (usePklAttendance && (selfCheckinIn || selfCheckinOut)) {
-            const timeIn = selfCheckinIn?.recorded_time || null;
-            const timeOut = selfCheckinOut?.recorded_time || null;
+            const checkinTime = entry => String(entry?.keterangan || '').match(/\bpukul (\d{2}:\d{2})\b/i)?.[1] || entry?.recorded_time || null;
+            const timeIn = checkinTime(selfCheckinIn);
+            const timeOut = checkinTime(selfCheckinOut);
             const isLate = Boolean(timeIn && timeIn > masukLate);
             records[dateStr] = {
               status: isLate ? 'Terlambat' : 'Tepat Waktu',
@@ -2802,7 +2806,7 @@ const server = createServer(async (req, res) => {
           data: {
             records,
             summary: { hadir, terlambat, izinSakit, alpa },
-            attendanceMode: isPklDate(new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)) ? 'pkl' : 'school'
+            attendanceMode: isActivePklAttendanceDate(todayAttendanceDate, placement, attendancePklSettings) ? 'pkl' : 'school'
           },
           daysInMonth
         });
