@@ -1,5 +1,5 @@
 import { createNisResolver } from './utils/studentNis.mjs';
-import { calendarEventAppliesToClass, classifyAcademicEvent } from '../src/utils/academicCalendar.js';
+import { calendarEventAppliesToClass, classifyAcademicEvent, isAcademicWeekend } from '../src/utils/academicCalendar.js';
 import "./auto-backup.mjs";
 import { safeLog, safeWarn, safeError, maskSensitiveData } from "./utils/logger.mjs";
 import { handlePklRoutes } from "./routes/pkl.mjs";
@@ -2698,12 +2698,6 @@ const server = createServer(async (req, res) => {
 
         for (let day = 1; day <= daysInMonth; day++) {
           const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          const dow = new Date(year, month - 1, day).getDay();
-
-          if (dow === 0 || dow === 6) {
-            records[dateStr] = { status: 'Libur Akhir Pekan', isLibur: true };
-            continue;
-          }
 
           // Cek Keterangan Massal Absensi (misal: Hari Kamis X TKJ 3 libur karena Lab digunakan ujian TKA)
           const matchedBulkRemark = bulkRemarks.find(br => {
@@ -2753,6 +2747,11 @@ const server = createServer(async (req, res) => {
               isExempt: true,
               keterangan: matchedCal.description || matchedCal.title
             };
+            continue;
+          }
+
+          if (isAcademicWeekend(dateStr)) {
+            records[dateStr] = { status: 'Libur Akhir Pekan', isLibur: true };
             continue;
           }
 

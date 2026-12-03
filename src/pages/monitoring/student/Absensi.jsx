@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import { isAcademicWeekend } from '../../../utils/academicCalendar.js';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -501,8 +502,8 @@ const StudentAbsensi = () => {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-700 border border-indigo-100">
             <span className="w-2 h-2 rounded-full bg-indigo-500" /> Ujian / Khusus
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-slate-50 text-slate-500 border border-slate-100">
-            <span className="w-2 h-2 rounded-full bg-slate-300" /> Libur
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-900 border border-rose-200">
+            <span className="w-2 h-2 rounded-full bg-rose-700" /> Libur (tanggal merah)
           </span>
         </div>
 
@@ -529,7 +530,8 @@ const StudentAbsensi = () => {
           )}
           <ul className="divide-y divide-slate-200">
             {Object.entries(records).sort(([a], [b]) => b.localeCompare(a)).map(([date, record]) => {
-              const statusStyle = record.isLate ? 'bg-amber-100 text-amber-900'
+              const statusStyle = record.isLibur ? 'bg-rose-50 text-rose-900'
+                : record.isLate ? 'bg-amber-100 text-amber-900'
                 : record.isHadir ? 'bg-emerald-100 text-emerald-950'
                 : record.isIzin ? 'bg-sky-100 text-sky-900'
                 : record.isAlpa ? 'bg-rose-100 text-rose-900'
@@ -569,11 +571,12 @@ const StudentAbsensi = () => {
           {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
             const dateStr = `${filter.year}-${String(filter.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const record = records[dateStr];
+            const isClosed = record ? Boolean(record.isLibur) : isAcademicWeekend(dateStr);
             const isToday = todayDate.getDate() === day && todayDate.getMonth() + 1 === filter.month && todayDate.getFullYear() === filter.year;
 
             let tileStyle = "bg-white border-slate-200/80 hover:border-slate-300";
-            if (isToday) {
-              tileStyle = "bg-white border-2 border-emerald-500 ring-4 ring-emerald-500/10 shadow-xs";
+            if (isClosed) {
+              tileStyle = "bg-rose-50 border-rose-200";
             } else if (record?.isHadir) {
               tileStyle = "bg-emerald-50/60 border-emerald-200/80";
             } else if (record?.isLate) {
@@ -584,19 +587,17 @@ const StudentAbsensi = () => {
               tileStyle = "bg-rose-50/60 border-rose-200/80";
             } else if (record?.isExempt) {
               tileStyle = "bg-indigo-50/70 border-indigo-200/90 shadow-2xs";
-            } else if (record?.isLibur) {
-              tileStyle = "bg-slate-50/80 border-slate-100 opacity-60";
             }
 
             return (
               <button
                 key={day} type="button" aria-pressed={selectedDate === dateStr}
-                aria-label={`${day} ${months.find(m => m.value === filter.month)?.label}, ${record?.status || 'belum tercatat'}`}
+                aria-label={`${day} ${months.find(m => m.value === filter.month)?.label}, ${record?.status || (isClosed ? 'libur akhir pekan' : 'hari masuk, belum tercatat')}`}
                 onClick={() => setSelectedCalendarDate(dateStr)}
-                className={`flex min-h-10 min-w-0 flex-col justify-between rounded-[var(--ui-radius-small)] border p-1 text-left lg:min-h-[88px] lg:p-2 ${tileStyle} ${selectedDate === dateStr ? 'outline-2 outline-[var(--ui-primary)]' : ''}`}
+                className={`flex min-h-10 min-w-0 flex-col justify-between rounded-[var(--ui-radius-small)] border p-1 text-left lg:min-h-[88px] lg:p-2 ${tileStyle} ${isToday ? 'ring-1 ring-inset ring-[var(--ui-primary)]' : ''} ${selectedDate === dateStr ? 'outline-2 outline-[var(--ui-primary)]' : ''}`}
               >
                 <div className="flex w-full items-center justify-center lg:justify-between">
-                  <span className={`font-black text-xs sm:text-sm ${isToday ? 'text-emerald-700 font-extrabold' : 'text-slate-800'}`}>
+                  <span className={`text-xs font-bold sm:text-sm ${isClosed ? 'text-rose-800' : 'text-slate-900'}`}>
                     {day}
                   </span>
                   {isToday && (
@@ -662,7 +663,7 @@ const StudentAbsensi = () => {
               {new Date(`${selectedDate}T00:00:00Z`).toLocaleDateString('id-ID', { dateStyle: 'full', timeZone: 'UTC' })}
             </h4>
             <p className="break-words text-sm text-slate-700">
-              {loading ? 'Memuat catatan…' : loadError ? 'Catatan tidak tersedia' : selectedRecord?.status || 'Belum ada catatan'}
+              {loading ? 'Memuat catatan…' : loadError ? 'Catatan tidak tersedia' : selectedRecord?.status || (isAcademicWeekend(selectedDate) ? 'Libur akhir pekan' : 'Hari masuk · belum ada catatan')}
             </p>
             {selectedRecord && !selectedRecord.isLibur && (selectedRecord.timeIn || selectedRecord.timeOut) && (
               <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">

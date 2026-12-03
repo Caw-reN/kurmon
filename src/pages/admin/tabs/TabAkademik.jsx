@@ -7,7 +7,7 @@ import {
 import { UISelect, Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
-import { classifyAcademicEvent, getVisibleAcademicEvents } from '../../../utils/academicCalendar.js';
+import { classifyAcademicEvent, getVisibleAcademicEvents, isAcademicWeekend, isSchoolWideAcademicHoliday } from '../../../utils/academicCalendar.js';
 
 export default function TabAkademik(props) {
   const authUser = useAuthStore(state => state.user);
@@ -936,7 +936,7 @@ export default function TabAkademik(props) {
             {/* Quick helper tip */}
             <p className="text-[10.5px] font-medium text-slate-400 flex items-center gap-1.5">
               <CalendarCheck size={12} className="text-slate-400 shrink-0" />
-              <span>Klik tanggal untuk memfilter agenda kegiatan.</span>
+              <span>Tanggal merah berarti libur sekolah. Klik tanggal untuk melihat agenda.</span>
             </p>
 
             {/* Calendar Table Grid */}
@@ -965,8 +965,8 @@ export default function TabAkademik(props) {
                   // Find all events on this date
                   const dayEvents = getVisibleAcademicEvents(dateStr, sortedCalendar, calendarCategories);
 
-                  const dayOfWeek = idx % 7;
-                  const isSunday = dayOfWeek === 0;
+                  const holiday = dayEvents.find(event => isSchoolWideAcademicHoliday(event, calendarCategories));
+                  const isClosed = Boolean(holiday) || isAcademicWeekend(dateStr);
                   const isTodayCell = dateStr === todayStr;
                   const isSelectedCell = selectedDate === dateStr;
 
@@ -981,6 +981,7 @@ export default function TabAkademik(props) {
                     cellBg = colors.pillBg;
                     eventBadgeColor = colors.badge;
                   }
+                  if (isClosed) cellBg = 'bg-rose-50';
 
                   return (
                     <div
@@ -997,7 +998,7 @@ export default function TabAkademik(props) {
                         ${cellBg}
                         ${isSelectedCell ? 'ring-2 ring-[var(--ui-primary)] ring-inset z-20 font-black' : 'hover:bg-slate-100/80'}
                       `}
-                      title={dayEvents.length > 0 
+                      title={isClosed ? (holiday?.title || 'Libur akhir pekan') : dayEvents.length > 0
                         ? `${dayNum} ${monthNames[currentMonth]} - ${dayEvents.map(e => e.title).join(", ")} (Klik untuk filter)` 
                         : `${dayNum} ${monthNames[currentMonth]} (Klik untuk filter / tambah)`
                       }
@@ -1007,8 +1008,8 @@ export default function TabAkademik(props) {
                         <span className={`
                           text-[11px] font-extrabold inline-flex items-center justify-center
                           ${isTodayCell 
-                            ? 'w-4.5 h-4.5 rounded-full bg-[var(--ui-primary)] text-white shadow-xs font-black text-[10px]' 
-                            : isSunday ? 'text-rose-600' : 'text-slate-800'}
+                            ? `w-4.5 h-4.5 rounded-full ${isClosed ? 'bg-rose-700' : 'bg-[var(--ui-primary)]'} text-white shadow-xs font-black text-[10px]`
+                            : isClosed ? 'text-rose-800' : 'text-slate-800'}
                         `}>
                           {dayNum}
                         </span>
@@ -1024,7 +1025,7 @@ export default function TabAkademik(props) {
                       {dayEvents.length > 0 && (
                         <div className="mt-0.5 flex flex-col gap-0.5">
                           <div className={`text-[7px] font-black uppercase tracking-tight truncate px-1 py-0.5 rounded-[var(--ui-radius-small)] ${eventBadgeColor} shadow-2xs`}>
-                            {dayEvents[0].title}
+                            {(holiday || dayEvents[0]).title}
                           </div>
                         </div>
                       )}

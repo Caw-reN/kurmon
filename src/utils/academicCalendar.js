@@ -8,7 +8,7 @@ export function calendarEventAppliesToClass(event, className = '') {
   const target = normalizeText(className);
   const legacyTargets = Array.isArray(event?.targetClasses) ? event.targetClasses.join(',') : event?.targetClasses;
   const mode = String(event?.applicableClasses || legacyTargets || 'Semua').trim();
-  if (!target || !mode || normalizeText(mode) === 'semua') return true;
+  if (!target || ['', 'semua', 'all'].includes(normalizeText(mode))) return true;
 
   if (mode === 'daily_rotation') {
     const date = normalizeDate(event?._matchDate);
@@ -73,16 +73,18 @@ export function isAcademicWeekend(date) {
   return day === 0 || day === 6;
 }
 
+export function isSchoolWideAcademicHoliday(event, categories = []) {
+  const targets = normalizeText(event.applicableClasses || event.targetClasses);
+  return ['', 'semua', 'all'].includes(targets) && classifyAcademicEvent(event, categories).isHoliday;
+}
+
 export function getVisibleAcademicEvents(date, events, categories) {
   const matches = events.filter((event) => {
     const start = normalizeDate(event.dateStart);
     const end = normalizeDate(event.dateEnd || start);
     return start && start <= date && date <= end;
   });
-  const schoolHoliday = matches.some((event) => {
-    const targets = event.applicableClasses || event.targetClasses || 'Semua';
-    return normalizeText(targets) === 'semua' && classifyAcademicEvent(event, categories).isHoliday;
-  });
+  const schoolHoliday = matches.some((event) => isSchoolWideAcademicHoliday(event, categories));
   if (!schoolHoliday && !isAcademicWeekend(date)) return matches;
   return matches.filter((event) => !classifyAcademicEvent(event, categories).isExam);
 }

@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { subscribeDatabaseSnapshot } from '../utils/dataSource.js';
 import { loadInitialState } from '../utils/state.js';
-import { classifyAcademicEvent } from '../utils/academicCalendar.js';
+import { classifyAcademicEvent, isSchoolWideAcademicHoliday } from '../utils/academicCalendar.js';
 import { 
   CalendarDays, 
   Search, 
@@ -139,6 +139,7 @@ export default function KalenderPage() {
         type: 'akademik',
         isHoliday,
         isExam,
+        schoolWideHoliday: isSchoolWideAcademicHoliday(event, calendarCategories),
         applicableClasses: event.applicableClasses || 'Semua',
         dailyClassSchedule: event.dailyClassSchedule || null,
         attendanceRemark: event.attendanceRemark || ''
@@ -283,7 +284,7 @@ export default function KalenderPage() {
       const end = new Date(e.end); end.setHours(23,59,59,999);
       return d >= s && d <= end;
     });
-    const schoolHoliday = matches.some(e => e.type === 'holiday' || (e.isHoliday && e.applicableClasses === 'Semua'));
+    const schoolHoliday = matches.some(e => e.type === 'holiday' || e.schoolWideHoliday);
     return schoolHoliday || d.getDay() === 0 || d.getDay() === 6
       ? matches.filter(e => !e.isExam)
       : matches;
@@ -689,7 +690,7 @@ export default function KalenderPage() {
 
             <p className="text-[11px] font-medium text-slate-400 mb-3.5 flex items-center gap-1.5">
               <Info size={12} className="shrink-0" />
-              <span>Klik tanggal pada kalender untuk memfilter agenda.</span>
+              <span>Tanggal merah berarti libur sekolah. Klik tanggal untuk melihat agenda.</span>
             </p>
 
             {/* Calendar Grid */}
@@ -713,8 +714,9 @@ export default function KalenderPage() {
                   const day = i + 1;
                   const dateObj = new Date(calYear, calMonth, day);
                   const isToday = dateObj.toDateString() === today.toDateString();
-                  const isSunday = dateObj.getDay() === 0;
                   const dayEvents = getEventsForDay(day);
+                  const isClosed = dateObj.getDay() === 0 || dateObj.getDay() === 6 ||
+                    dayEvents.some(event => event.type === 'holiday' || event.schoolWideHoliday);
                   
                   const isSelected = selectedDate && dateObj.toDateString() === selectedDate.toDateString();
                   const validEvents = dayEvents.filter(e => e.color);
@@ -724,16 +726,17 @@ export default function KalenderPage() {
                       key={day} 
                       onClick={() => setSelectedDate(isSelected ? null : dateObj)}
                       className={`h-11 border-b border-r border-slate-100 p-1 flex flex-col items-center justify-start cursor-pointer hover:bg-slate-50 transition-colors relative ${
-                        isSelected ? 'bg-amber-50 ring-inset ring-2 ring-amber-400' : ''
+                        isSelected ? 'ring-inset ring-2 ring-[var(--ui-primary)]' : ''
+                      } ${isClosed ? 'bg-rose-50' : 'bg-white'
                       }`}
                     >
                       <span 
                         className={`text-[11px] font-black w-6 h-6 flex items-center justify-center rounded-full mt-0.5 z-10 transition-transform ${
                           isToday 
                             ? 'text-white shadow-xs scale-105' 
-                            : (isSunday ? 'text-rose-600' : 'text-slate-700')
+                            : (isClosed ? 'text-rose-800' : 'text-slate-700')
                         }`}
-                        style={isToday ? { backgroundColor: 'var(--ui-primary, #059669)' } : {}}
+                        style={isToday ? { backgroundColor: isClosed ? 'var(--color-rose-700)' : 'var(--ui-primary)' } : {}}
                       >
                         {day}
                       </span>

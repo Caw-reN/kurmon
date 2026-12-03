@@ -1,6 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyAcademicEvent, getAcademicDayStatus } from '../src/utils/academicCalendar.js';
+import { classifyAcademicEvent, getAcademicDayStatus, getVisibleAcademicEvents, isAcademicWeekend, isSchoolWideAcademicHoliday } from '../src/utils/academicCalendar.js';
+
+test('red days distinguish weekend and school-wide holidays from class-only closures and exams', () => {
+  const exam = { dateStart: '2026-12-03', dateEnd: '2026-12-09', eventType: 'exam' };
+  const schoolHoliday = { dateStart: '2026-12-07', eventType: 'holiday', targetClasses: ['all'] };
+  const classHoliday = { dateStart: '2026-12-08', eventType: 'holiday', applicableClasses: 'XII' };
+  const events = [exam, schoolHoliday, classHoliday];
+  assert.equal(isAcademicWeekend('2026-12-05'), true);
+  assert.equal(isAcademicWeekend('2026-12-06'), true);
+  assert.equal(isAcademicWeekend('2026-12-09'), false);
+  assert.equal(isSchoolWideAcademicHoliday(schoolHoliday), true);
+  assert.equal(isSchoolWideAcademicHoliday(classHoliday), false);
+  assert.deepEqual(getVisibleAcademicEvents('2026-12-05', events, []), []);
+  assert.deepEqual(getVisibleAcademicEvents('2026-12-07', events, []), [schoolHoliday]);
+  assert.deepEqual(getVisibleAcademicEvents('2026-12-08', events, []), [exam, classHoliday]);
+  assert.equal(getAcademicDayStatus('2026-12-07', events, [], 'XI TKJ 2').exemptAttendance, true);
+  assert.equal(getAcademicDayStatus('2026-12-08', events, [], 'XI TKJ 2').exemptAttendance, false);
+});
 
 test('holiday and exam dates are exempt from teacher journals', () => {
   const categories = [{ id: 'holiday', name: 'Libur Nasional' }, { id: 'curriculum', name: 'Kurikulum' }];
