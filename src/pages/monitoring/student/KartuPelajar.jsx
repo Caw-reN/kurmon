@@ -409,7 +409,7 @@ const KartuPelajarSiswa = () => {
             </div>
             <div>
               <p className="text-xs font-black">Data Kartu Terbaru Disetujui (ACC)!</p>
-              <p className="text-[11px] text-emerald-700 font-medium mt-0.5">
+              <p className="text-xs text-emerald-700 font-medium mt-0.5">
                 Pembaruan data/foto Anda telah divalidasi oleh Tata Usaha. Anda dapat langsung mengunduh kartu digital beresolusi tinggi di bawah.
               </p>
             </div>
@@ -538,7 +538,7 @@ const KartuPelajarSiswa = () => {
                 onClick={reloadStudentProfile}
                 disabled={loadingProfile}
                 title="Refresh Profil"
-                className="text-slate-400 hover:text-emerald-600 border-none bg-transparent cursor-pointer p-1"
+                className="text-slate-600 hover:text-emerald-600 border-none bg-transparent cursor-pointer p-1"
               >
                 <RefreshCw size={14} className={loadingProfile ? 'animate-spin text-emerald-600' : ''} />
               </button>
@@ -546,29 +546,29 @@ const KartuPelajarSiswa = () => {
 
             <div className="divide-y divide-slate-100 text-xs">
               <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-400 font-semibold">Nama Lengkap</span>
+                <span className="text-slate-600 font-semibold">Nama Lengkap</span>
                 <span className="font-black text-slate-900 text-right uppercase">{studentName}</span>
               </div>
               <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-400 font-semibold">NIS / Nomor Induk</span>
+                <span className="text-slate-600 font-semibold">NIS / Nomor Induk</span>
                 <span className="font-extrabold text-slate-800 font-mono">{studentNis}</span>
               </div>
               <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-400 font-semibold">NISN</span>
+                <span className="text-slate-600 font-semibold">NISN</span>
                 <span className="font-extrabold text-slate-800 font-mono">{studentNisn}</span>
               </div>
               <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-400 font-semibold">Tempat, Tgl Lahir</span>
+                <span className="text-slate-600 font-semibold">Tempat, Tgl Lahir</span>
                 <span className="font-extrabold text-slate-800">{studentTtl}</span>
               </div>
               <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-400 font-semibold">Kelas</span>
+                <span className="text-slate-600 font-semibold">Kelas</span>
                 <span className="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[var(--ui-radius-small,12px)] border border-emerald-200">
                   {studentClass}
                 </span>
               </div>
               <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-400 font-semibold">Jurusan</span>
+                <span className="text-slate-600 font-semibold">Jurusan</span>
                 <span className="font-extrabold text-slate-800 text-right">{studentMajor}</span>
               </div>
             </div>
@@ -584,7 +584,7 @@ const KartuPelajarSiswa = () => {
                 type="button"
                 onClick={fetchCardRequests}
                 disabled={loadingRequests}
-                className="text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer p-1"
+                className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer p-1"
                 title="Refresh Riwayat"
               >
                 <RefreshCw size={13} className={loadingRequests ? 'animate-spin text-emerald-600' : ''} />
@@ -592,12 +592,12 @@ const KartuPelajarSiswa = () => {
             </div>
 
             {loadingRequests ? (
-              <div className="p-6 text-center text-slate-400">
+              <div className="p-6 text-center text-slate-600">
                 <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-emerald-600" />
                 <p className="text-xs font-semibold">Memuat riwayat pengajuan...</p>
               </div>
             ) : cardRequests.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 bg-slate-50/50 rounded-[var(--ui-radius-control,16px)] border border-dashed border-slate-200">
+              <div className="p-6 text-center text-slate-600 bg-slate-50/50 rounded-[var(--ui-radius-control,16px)] border border-dashed border-slate-200">
                 <p className="text-xs font-semibold">Belum ada riwayat permohonan data/kartu.</p>
                 <button
                   type="button"
@@ -626,15 +626,15 @@ const KartuPelajarSiswa = () => {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-[var(--ui-radius-small,8px)] bg-slate-200/80 text-slate-700">
+                            <span className="text-xs font-black uppercase px-2 py-0.5 rounded-[var(--ui-radius-small,8px)] bg-slate-200/80 text-slate-700">
                               {req.request_type === 'update_foto_ttl' ? 'Foto & TTL' :
                                req.request_type === 'update_foto' ? 'Pas Foto' :
                                req.request_type === 'update_ttl' ? 'TTL Baru' : 'Cetak Fisik'}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-mono">#{req.id}</span>
+                            <span className="text-xs text-slate-600 font-mono">#{req.id}</span>
                           </div>
                           <p className="font-bold text-xs text-slate-800 mt-1">{req.alasan}</p>
-                          <p className="text-[10px] text-slate-400 font-medium">
+                          <p className="text-xs text-slate-600 font-medium">
                             {req.created_at
                               ? new Date(req.created_at).toLocaleDateString('id-ID', {
                                 day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -643,7 +643,7 @@ const KartuPelajarSiswa = () => {
                           </p>
                         </div>
 
-                        <span className={`px-2.5 py-1 rounded-[var(--ui-radius-small,12px)] text-[10px] font-black shrink-0 ${
+                        <span className={`px-2.5 py-1 rounded-[var(--ui-radius-small,12px)] text-xs font-black shrink-0 ${
                           isApproved
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                             : isRejected
@@ -658,7 +658,7 @@ const KartuPelajarSiswa = () => {
 
                       {/* Detail usulan perubahan */}
                       {(proposed.photo || proposed.ttl) && (
-                        <div className="bg-white/80 p-2.5 rounded-[var(--ui-radius-small,12px)] border border-slate-200/60 text-[11px] space-y-1.5">
+                        <div className="bg-white/80 p-2.5 rounded-[var(--ui-radius-small,12px)] border border-slate-200/60 text-xs space-y-1.5">
                           {proposed.photo && (
                             <div className="flex items-center gap-2">
                               <img 
@@ -671,7 +671,7 @@ const KartuPelajarSiswa = () => {
                           )}
                           {proposed.ttl && (
                             <p className="text-slate-600">
-                              <span className="text-slate-400 font-medium">TTL Baru: </span>
+                              <span className="text-slate-600 font-medium">TTL Baru: </span>
                               <strong className="text-slate-800">{proposed.ttl}</strong>
                             </p>
                           )}
@@ -680,7 +680,7 @@ const KartuPelajarSiswa = () => {
 
                       {/* Catatan Admin jika ada */}
                       {req.admin_note && (
-                        <div className={`p-2 rounded-[var(--ui-radius-small,10px)] text-[11px] font-semibold flex items-start gap-1.5 ${
+                        <div className={`p-2 rounded-[var(--ui-radius-small,10px)] text-xs font-semibold flex items-start gap-1.5 ${
                           isRejected ? 'bg-rose-100/70 text-rose-800' : 'bg-emerald-100/70 text-emerald-800'
                         }`}>
                           <Info size={13} className="shrink-0 mt-0.5" />
@@ -694,7 +694,7 @@ const KartuPelajarSiswa = () => {
                           type="button"
                           onClick={handleDownloadPDF}
                           disabled={isDownloadingPdf}
-                          className="w-full py-1.5 px-3 rounded-[var(--ui-radius-small,12px)] bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-98"
+                          className="w-full py-1.5 px-3 rounded-[var(--ui-radius-small,12px)] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-98"
                         >
                           <Download size={13} />
                           <span>Unduh Kartu PDF Terbaru</span>
@@ -721,11 +721,11 @@ const KartuPelajarSiswa = () => {
                 <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                   <Camera size={18} style={{ color: themeColorCSS }} /> Form Permohonan Data &amp; Kartu
                 </h3>
-                <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
                   Pengajuan akan ditinjau oleh Admin / Tata Usaha. Setelah di-ACC, kartu langsung diperbarui.
                 </p>
               </div>
-              <button type="button" onClick={() => setShowModalForm(false)} className="text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer p-1">
+              <button type="button" onClick={() => setShowModalForm(false)} className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer p-1">
                 <X size={20} />
               </button>
             </div>
@@ -753,7 +753,7 @@ const KartuPelajarSiswa = () => {
                       }`}
                     >
                       <div className="font-black text-xs">{item.label}</div>
-                      <div className="text-[10px] text-slate-500 font-medium mt-0.5 leading-tight">{item.desc}</div>
+                      <div className="text-xs text-slate-500 font-medium mt-0.5 leading-tight">{item.desc}</div>
                     </button>
                   ))}
                 </div>
@@ -764,7 +764,7 @@ const KartuPelajarSiswa = () => {
                 <div className="space-y-2 p-3.5 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-200/80">
                   <label className="text-xs font-black text-slate-700 flex items-center justify-between">
                     <span>Unggah Pas Foto Baru (Resmi/Seragam)</span>
-                    <span className="text-[10px] text-slate-400 font-semibold">JPG/PNG maks 5MB</span>
+                    <span className="text-xs text-slate-600 font-semibold">JPG/PNG maks 5MB</span>
                   </label>
 
                   <div className="flex items-center gap-4">
@@ -774,14 +774,14 @@ const KartuPelajarSiswa = () => {
                         {studentPhoto ? (
                           <img src={studentPhoto} alt="Foto Lama" className="w-full h-full object-cover" />
                         ) : (
-                          <User size={24} className="text-slate-400" />
+                          <User size={24} className="text-slate-600" />
                         )}
                       </div>
                       <span className="text-xs text-slate-500 font-bold block mt-1">Saat Ini</span>
                     </div>
 
                     {/* Arrow Divider */}
-                    <ChevronRight size={18} className="text-slate-400 shrink-0" />
+                    <ChevronRight size={18} className="text-slate-600 shrink-0" />
 
                     {/* Foto Baru Preview / Dropzone */}
                     <label className="flex-1 cursor-pointer">
@@ -804,15 +804,15 @@ const KartuPelajarSiswa = () => {
                               className="w-14 h-18 object-cover rounded-[var(--ui-radius-small,8px)] border border-emerald-300 shadow-xs" 
                             />
                             <div className="text-left min-w-0">
-                              <span className="text-[10px] font-black text-emerald-700 block">Foto Terpilih</span>
-                              <span className="text-xs text-slate-400 block truncate">Klik untuk mengganti</span>
+                              <span className="text-xs font-black text-emerald-700 block">Foto Terpilih</span>
+                              <span className="text-xs text-slate-600 block truncate">Klik untuk mengganti</span>
                             </div>
                           </>
                         ) : (
                           <div className="text-center">
-                            <Upload size={18} className="mx-auto text-slate-400 mb-0.5" />
-                            <span className="text-[10px] font-bold text-slate-600 block">Pilih Pas Foto Baru</span>
-                            <span className="text-xs text-slate-400 block">Klik di sini</span>
+                            <Upload size={18} className="mx-auto text-slate-600 mb-0.5" />
+                            <span className="text-xs font-bold text-slate-600 block">Pilih Pas Foto Baru</span>
+                            <span className="text-xs text-slate-600 block">Klik di sini</span>
                           </div>
                         )}
                       </div>
@@ -826,12 +826,12 @@ const KartuPelajarSiswa = () => {
                 <div className="space-y-2 p-3.5 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-200/80">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-black text-slate-700">Tempat &amp; Tanggal Lahir (TTL)</label>
-                    <span className="text-[10px] text-slate-400 font-semibold">Saat ini: {studentTtl}</span>
+                    <span className="text-xs text-slate-600 font-semibold">Saat ini: {studentTtl}</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <span className="text-[10px] text-slate-500 font-bold block mb-1">Tempat Lahir</span>
+                      <span className="text-xs text-slate-500 font-bold block mb-1">Tempat Lahir</span>
                       <input
                         type="text"
                         value={tempatLahir}
@@ -842,7 +842,7 @@ const KartuPelajarSiswa = () => {
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 font-bold block mb-1">Tanggal Lahir</span>
+                      <span className="text-xs text-slate-500 font-bold block mb-1">Tanggal Lahir</span>
                       <input
                         type="date"
                         value={tanggalLahir}
@@ -854,7 +854,7 @@ const KartuPelajarSiswa = () => {
                   </div>
 
                   {computedFormattedTtl() && (
-                    <div className="p-2 rounded-[var(--ui-radius-small,10px)] bg-emerald-50/70 border border-emerald-200 text-emerald-800 text-[11px] font-semibold flex items-center gap-1.5 mt-1">
+                    <div className="p-2 rounded-[var(--ui-radius-small,10px)] bg-emerald-50/70 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 mt-1">
                       <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
                       <span>Hasil Format: <strong>{computedFormattedTtl()}</strong></span>
                     </div>
@@ -894,7 +894,7 @@ const KartuPelajarSiswa = () => {
                 </div>
               )}
 
-              <div className="p-3.5 rounded-[var(--ui-radius-control,16px)] bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold space-y-1">
+              <div className="p-3.5 rounded-[var(--ui-radius-control,16px)] bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold space-y-1">
                 <p className="font-bold flex items-center gap-1.5">
                   <Info size={14} /> Catatan Approval Otomatis
                 </p>

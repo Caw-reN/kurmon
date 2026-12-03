@@ -375,7 +375,7 @@ const StudentAbsensi = () => {
           >
             <Fingerprint size={20} className="transition-transform group-hover:scale-110" />
             <span>{isPklActive ? 'Presensi Sekarang' : 'Penempatan PKL belum aktif'}</span>
-            <ArrowRight size={16} className="ml-auto text-slate-400 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight size={16} className="ml-auto text-slate-600 group-hover:translate-x-1 transition-transform" />
           </button> : null}
         </section>
       </div>
@@ -391,42 +391,42 @@ const StudentAbsensi = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tepat Waktu</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Tepat Waktu</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
               <CheckCircle2 size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-bold tabular-nums text-emerald-700 leading-none">{totalHadir} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-emerald-700 leading-none">{totalHadir} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
         </div>
 
         <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Terlambat</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Terlambat</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
               <Clock size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-bold tabular-nums text-amber-700 leading-none">{totalTerlambat} <span className="text-xs font-bold text-slate-400">Kali</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-amber-700 leading-none">{totalTerlambat} <span className="text-xs font-bold text-slate-600">Kali</span></h4>
         </div>
 
         <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Izin / Sakit</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Izin / Sakit</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
               <Calendar size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-bold tabular-nums text-sky-700 leading-none">{totalIzinSakit} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-sky-700 leading-none">{totalIzinSakit} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
         </div>
 
         <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Alpa</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Alpa</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
               <AlertCircle size={16} />
             </div>
           </div>
-          <h4 className="text-xl font-bold tabular-nums text-rose-700 leading-none">{totalAlpa} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
+          <h4 className="text-xl font-bold tabular-nums text-rose-700 leading-none">{totalAlpa} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
         </div>
       </div>
 
@@ -438,7 +438,7 @@ const StudentAbsensi = () => {
             <h3 className="text-base font-semibold leading-snug text-slate-900">
               Kalender Absensi Bulan {months.find(m => m.value === filter.month)?.label || ''} {filter.year}
             </h3>
-            <p className="text-xs text-slate-400 font-medium">Rekapitulasi riwayat presensi harian siswa</p>
+            <p className="text-xs text-slate-600 font-medium">Rekapitulasi riwayat presensi harian siswa</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -460,7 +460,7 @@ const StudentAbsensi = () => {
         </div>
 
         {/* Legend Badges */}
-        <div className="flex items-center gap-2 sm:gap-3 flex-wrap text-[11px] font-bold text-slate-600 pb-2">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap text-xs font-bold text-slate-600 pb-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-700 border border-emerald-100">
             <span className="w-2 h-2 rounded-full bg-emerald-500" /> Tepat Waktu
           </span>
@@ -482,7 +482,7 @@ const StudentAbsensi = () => {
         </div>
 
         {/* Weekday Columns Header */}
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center border-b border-slate-100 pb-2.5">
+        <div className="hidden grid-cols-7 gap-2 border-b border-slate-100 pb-2.5 text-center lg:grid">
           {['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'].map((dayName, idx) => (
             <div 
               key={dayName} 
@@ -497,7 +497,41 @@ const StudentAbsensi = () => {
         </div>
 
         {/* 7-Column Real Calendar Grid with Weekday Offsets */}
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+        <div className="lg:hidden">
+          <h4 className="mb-2 text-sm font-semibold text-slate-900">Rincian per tanggal</h4>
+          {!loading && !loadError && !Object.keys(records).length && (
+            <p className="text-sm text-slate-600">Belum ada catatan absensi pada bulan ini.</p>
+          )}
+          <ul className="divide-y divide-slate-200">
+            {Object.entries(records).sort(([a], [b]) => b.localeCompare(a)).map(([date, record]) => {
+              const statusStyle = record.isLate ? 'bg-amber-100 text-amber-900'
+                : record.isHadir ? 'bg-emerald-100 text-emerald-950'
+                : record.isIzin ? 'bg-sky-100 text-sky-900'
+                : record.isAlpa ? 'bg-rose-100 text-rose-900'
+                : 'bg-slate-100 text-slate-800';
+              return (
+                <li key={date} className="space-y-2 py-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <time dateTime={date} className="text-sm font-semibold text-slate-900">
+                      {new Date(`${date}T00:00:00Z`).toLocaleDateString('id-ID', { dateStyle: 'full', timeZone: 'UTC' })}
+                    </time>
+                    <span className={`max-w-full break-words rounded-[var(--ui-radius-small)] px-2 py-1 text-xs font-semibold ${statusStyle}`}>{record.status}</span>
+                  </div>
+                  {!record.isLibur && (record.timeIn || record.timeOut) && (
+                    <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
+                      <div><dt className="text-slate-600">Masuk</dt><dd className="font-semibold">{record.timeIn || 'Belum tercatat'}</dd></div>
+                      <div><dt className="text-slate-600">Pulang</dt><dd className="font-semibold">{record.timeOut || 'Belum tercatat'}</dd></div>
+                    </dl>
+                  )}
+                  {(record.source || record.keterangan) && (
+                    <p className="break-words text-xs text-slate-600">{record.source || record.keterangan}</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="hidden grid-cols-7 gap-2.5 lg:grid">
           {/* Empty Slots before the 1st of the month */}
           {Array.from({ length: firstDayIndex }).map((_, idx) => (
             <div 
@@ -626,7 +660,7 @@ const StudentAbsensi = () => {
                 <div className="text-xs text-slate-700 font-mono bg-white p-2.5 rounded-[var(--ui-radius-small)] border border-slate-200 flex items-center justify-between">
                   <span>{userCoords.lat.toFixed(5)}, {userCoords.lng.toFixed(5)}</span>
                   {distanceMeters !== null && (
-                    <span className={`font-bold px-2 py-0.5 rounded text-[11px] ${withinRadius ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                    <span className={`font-bold px-2 py-0.5 rounded text-xs ${withinRadius ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                       {distanceMeters}m ({withinRadius ? 'Di Radius' : 'Di Luar Radius'})
                     </span>
                   )}
@@ -652,7 +686,7 @@ const StudentAbsensi = () => {
                   </div>
                 ) : (
                   <label className="flex flex-col items-center justify-center h-28 rounded-[var(--ui-radius-small)] border-2 border-dashed border-slate-200 bg-slate-50/50 cursor-pointer hover:bg-slate-100/50 transition-colors">
-                    <Camera size={24} className="text-slate-400 mb-1" />
+                    <Camera size={24} className="text-slate-600 mb-1" />
                     <span className="text-xs font-bold text-slate-600">Ambil / Upload Foto Selfie</span>
                     <input type="file" accept="image/*" capture="user" onChange={handlePhotoUpload} className="hidden" />
                   </label>

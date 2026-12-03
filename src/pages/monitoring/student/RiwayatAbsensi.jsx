@@ -112,7 +112,7 @@ const RiwayatAbsensi = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <div className="ui-card p-4 sm:p-5 space-y-2 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Hadir Tepat</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Hadir Tepat</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shrink-0">
               <CheckCircle2 size={16} />
             </div>
@@ -122,7 +122,7 @@ const RiwayatAbsensi = () => {
 
         <div className="ui-card p-4 sm:p-5 space-y-2 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Terlambat</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Terlambat</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
               <Clock size={16} />
             </div>
@@ -132,7 +132,7 @@ const RiwayatAbsensi = () => {
 
         <div className="ui-card p-4 sm:p-5 space-y-2 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Izin / Sakit</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Izin / Sakit</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100 shrink-0">
               <Calendar size={16} />
             </div>
@@ -142,7 +142,7 @@ const RiwayatAbsensi = () => {
 
         <div className="ui-card p-4 sm:p-5 space-y-2 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Alpa / Absen</span>
+            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Alpa / Absen</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100 shrink-0">
               <XCircle size={16} />
             </div>
@@ -167,7 +167,7 @@ const RiwayatAbsensi = () => {
 
           {/* Search Box */}
           <div className="relative w-full sm:w-56">
-            <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
+            <Search size={14} className="absolute left-3 top-2.5 text-slate-600" />
             <input
               type="text"
               placeholder="Cari tanggal atau status..."
@@ -179,15 +179,15 @@ const RiwayatAbsensi = () => {
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-slate-400 space-y-2">
+          <div className="p-10 text-center text-slate-600 space-y-2">
             <Loader2 size={24} className="animate-spin mx-auto text-emerald-600" />
             <p className="text-xs font-semibold">Memuat catatan riwayat absensi...</p>
           </div>
         ) : filteredAttendance.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-[var(--ui-radius-card)] space-y-2">
+          <div className="p-8 text-center text-slate-600 bg-slate-50 border border-dashed border-slate-200 rounded-[var(--ui-radius-card)] space-y-2">
             <CalendarDays size={32} className="mx-auto text-slate-300" />
             <p className="font-extrabold text-xs text-slate-700">Belum ada catatan riwayat absensi.</p>
-            <p className="text-[11px] text-slate-400">Absensi harian via Sharelok GPS atau Mesin Tap akan otomatis dicatat di sini.</p>
+            <p className="text-xs text-slate-600">Absensi harian via Sharelok GPS atau Mesin Tap akan otomatis dicatat di sini.</p>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -215,14 +215,14 @@ const RiwayatAbsensi = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{dateDisplay}</p>
-                      <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                      <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
                         Masuk: {item.jam_masuk || item.timeIn || '-'} • Pulang: {item.jam_keluar || item.timeOut || '-'}
                       </p>
-                      {item.source && <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Sumber: {item.source}</p>}
+                      {item.source && <p className="text-xs text-slate-600 font-semibold mt-0.5">Sumber: {item.source}</p>}
                     </div>
                   </div>
 
-                  <span className={`px-2.5 py-1 rounded-[var(--ui-radius-pill)] text-[10px] font-black uppercase tracking-wider shrink-0 border ${cfg.badge}`}>
+                  <span className={`px-2.5 py-1 rounded-[var(--ui-radius-pill)] text-xs font-black uppercase tracking-wider shrink-0 border ${cfg.badge}`}>
                     {cfg.label}
                   </span>
                 </div>

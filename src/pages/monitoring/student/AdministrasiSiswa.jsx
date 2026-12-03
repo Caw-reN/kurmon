@@ -195,14 +195,14 @@ const AdministrasiSiswa = () => {
       case 'disetujui':
       case 'acc':
       case 'acc_hubin':
-        return <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">DISETUJUI &amp; DITEMPEL</span>;
+        return <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">DISETUJUI &amp; DITEMPEL</span>;
       case 'acc_pembimbing':
-        return <span className="bg-sky-100 text-sky-800 border border-sky-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">ACC PEMBIMBING</span>;
+        return <span className="bg-sky-100 text-sky-800 border border-sky-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">ACC PEMBIMBING</span>;
       case 'ditolak':
       case 'rejected':
-        return <span className="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">DITOLAK</span>;
+        return <span className="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">DITOLAK</span>;
       default:
-        return <span className="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black">MENUNGGU VERIFIKASI</span>;
+        return <span className="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">MENUNGGU VERIFIKASI</span>;
     }
   };
 
@@ -255,7 +255,7 @@ const AdministrasiSiswa = () => {
             <div className="p-8 rounded-[var(--ui-radius-card,24px)] bg-white border border-dashed border-slate-200 text-center space-y-2 shadow-[var(--ui-shadow-card)]">
               <FileText size={32} className="mx-auto text-slate-300" />
               <p className="text-xs font-bold text-slate-600">Belum Ada Pengajuan Surat Pengantar</p>
-              <p className="text-[11px] text-slate-400">Klik tombol "Buat Surat Pengantar" di atas untuk mengajukan ke perusahaan tempat PKL.</p>
+              <p className="text-xs text-slate-600">Klik tombol "Buat Surat Pengantar" di atas untuk mengajukan ke perusahaan tempat PKL.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -270,17 +270,17 @@ const AdministrasiSiswa = () => {
                   </div>
 
                   <div className="space-y-1.5 text-xs">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">ANGGOTA TIM / SISWA:</p>
+                    <p className="text-xs font-black text-slate-600 uppercase tracking-wider">ANGGOTA TIM / SISWA:</p>
                     {Array.isArray(item.students) && item.students.map((st, idx) => (
                       <div key={idx} className="flex items-center justify-between bg-slate-50 px-3 py-1.5 rounded-[var(--ui-radius-small,12px)] border border-slate-100">
                         <span className="font-extrabold text-slate-800">{st.nama}</span>
-                        <span className="text-[10px] font-semibold text-slate-400">{st.kelas} &bull; NIS: {st.nis}</span>
+                        <span className="text-xs font-semibold text-slate-600">{st.kelas} &bull; NIS: {st.nis}</span>
                       </div>
                     ))}
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-[10px] text-slate-400 font-bold">
+                    <span className="text-xs text-slate-600 font-bold">
                       TGL: {item.created_at
                         ? new Date(item.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
                         : 'Belum tersedia'}
@@ -309,13 +309,13 @@ const AdministrasiSiswa = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-100 space-y-2">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">PERUSAHAAN TERDAFTAR</span>
+              <span className="text-xs font-black text-slate-600 uppercase tracking-wider">PERUSAHAAN TERDAFTAR</span>
               <p className="font-black text-sm text-slate-900">{pklRecord?.company_name || 'Belum ada perusahaan yang ditetapkan'}</p>
               <p className="text-xs text-slate-500 font-semibold">{pklRecord?.teacher_code ? `Kode pembimbing: ${pklRecord.teacher_code}` : 'Pembimbing belum ditetapkan'}</p>
             </div>
 
             <div className="p-4 rounded-[var(--ui-radius-control,16px)] bg-emerald-50 border border-emerald-100 space-y-2">
-              <span className="text-[10px] font-black text-emerald-600 uppercase tracking-wider">STATUS VENUE PKL</span>
+              <span className="text-xs font-black text-emerald-600 uppercase tracking-wider">STATUS VENUE PKL</span>
               <p className="font-black text-sm text-emerald-900">{pklRecord?.status ? String(pklRecord.status).toUpperCase() : 'BELUM DIKONFIRMASI'}</p>
               <p className="text-xs text-emerald-700 font-semibold">
                 {pklRecord?.start_date || pklRecord?.end_date
@@ -349,14 +349,14 @@ const AdministrasiSiswa = () => {
             <div className="p-8 rounded-[var(--ui-radius-card,24px)] bg-white border border-dashed border-slate-200 text-center space-y-2 shadow-[var(--ui-shadow-card)]">
               <ArrowLeftRight size={32} className="mx-auto text-slate-300" />
               <p className="text-xs font-bold text-slate-600">Belum Ada Pengajuan Mutasi PKL</p>
-              <p className="text-[11px] text-slate-400">Gunakan fitur ini hanya jika Anda mendapat persetujuan pindah lokasi PKL dari sekolah.</p>
+              <p className="text-xs text-slate-600">Gunakan fitur ini hanya jika Anda mendapat persetujuan pindah lokasi PKL dari sekolah.</p>
             </div>
           ) : (
             <div className="space-y-3">
               {mutasiList.map((item) => (
                 <div key={item.id} className="ui-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <span className="text-[10px] font-black text-amber-600 uppercase tracking-wider">PERUSAHAAN TUJUAN BARU</span>
+                    <span className="text-xs font-black text-amber-600 uppercase tracking-wider">PERUSAHAAN TUJUAN BARU</span>
                     <h3 className="text-sm font-semibold text-slate-900">{item.new_pt_name}</h3>
                     <p className="text-xs text-slate-500 font-semibold mt-1">Alasan: {item.alasan}</p>
                   </div>
@@ -379,7 +379,7 @@ const AdministrasiSiswa = () => {
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <FileText size={18} className="text-emerald-600" /> Form Surat Pengantar PKL
               </h3>
-              <button type="button" onClick={() => setShowSuratModal(false)} className="text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer">
+              <button type="button" onClick={() => setShowSuratModal(false)} className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer">
                 <X size={18} />
               </button>
             </div>
@@ -418,7 +418,7 @@ const AdministrasiSiswa = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black text-slate-700">Anggota Tim Siswa</label>
-                  <button type="button" onClick={handleAddStudent} className="text-[11px] font-bold text-emerald-600 hover:underline cursor-pointer border-none bg-transparent">
+                  <button type="button" onClick={handleAddStudent} className="text-xs font-bold text-emerald-600 hover:underline cursor-pointer border-none bg-transparent">
                     + Tambah Anggota
                   </button>
                 </div>
@@ -482,7 +482,7 @@ const AdministrasiSiswa = () => {
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <ArrowLeftRight size={18} className="text-amber-600" /> Form Permohonan Mutasi PKL
               </h3>
-              <button type="button" onClick={() => setShowMutasiModal(false)} className="text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer">
+              <button type="button" onClick={() => setShowMutasiModal(false)} className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer">
                 <X size={18} />
               </button>
             </div>

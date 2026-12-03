@@ -153,7 +153,7 @@ const ProfilSiswa = () => {
                   <Icon size={16} className={color} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider mb-0.5">{label}</p>
+                  <p className="text-xs text-slate-600 font-black uppercase tracking-wider mb-0.5">{label}</p>
                   <p className="text-sm font-bold text-slate-800 leading-snug truncate">{value}</p>
                 </div>
                 {editable && (
@@ -165,7 +165,7 @@ const ProfilSiswa = () => {
                       setTtlForm(previous => ({ ...previous, tempat_lahir: hasTtl ? String(ttl).split(',')[0].trim() : '' }));
                       setShowTtlModal(true);
                     }}
-                    className="shrink-0 px-3 h-8 rounded-[var(--ui-radius-small)] border border-[color-mix(in_srgb,var(--ui-primary,#064e3b)_25%,transparent)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_8%,white)] text-[var(--ui-primary,#064e3b)] text-[10px] font-black flex items-center gap-1.5 cursor-pointer"
+                    className="shrink-0 px-3 h-8 rounded-[var(--ui-radius-small)] border border-[color-mix(in_srgb,var(--ui-primary,#064e3b)_25%,transparent)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_8%,white)] text-[var(--ui-primary,#064e3b)] text-xs font-black flex items-center gap-1.5 cursor-pointer"
                   >
                     <Pencil size={12} /> {hasTtl ? 'Ajukan Perubahan' : 'Isi Data'}
                   </button>
@@ -183,7 +183,7 @@ const ProfilSiswa = () => {
           </div>
           <div className="p-5 space-y-4">
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-400">
+              <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-600">
                 <Loader2 size={24} className="animate-spin" />
                 <span className="text-xs font-semibold">Memuat data PKL...</span>
               </div>
@@ -195,7 +195,7 @@ const ProfilSiswa = () => {
                       <Building2 size={18} className="text-white" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider">Perusahaan PKL</p>
+                      <p className="text-xs text-slate-600 font-black uppercase tracking-wider">Perusahaan PKL</p>
                       <p className="text-sm font-black text-slate-800 truncate">{perusahaan.nama_perusahaan || '-'}</p>
                       {perusahaan.bidang && <p className="text-xs text-slate-500 font-medium mt-0.5">{perusahaan.bidang}</p>}
                     </div>
@@ -211,7 +211,7 @@ const ProfilSiswa = () => {
                       <Icon size={15} className="text-slate-500" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider">{label}</p>
+                      <p className="text-xs text-slate-600 font-black uppercase tracking-wider">{label}</p>
                       <p className="text-xs font-bold text-slate-700 leading-snug">{value}</p>
                     </div>
                   </div>
@@ -224,7 +224,7 @@ const ProfilSiswa = () => {
                 </div>
                 <div>
                   <p className="text-sm font-black text-slate-700">Belum Ada Penempatan PKL</p>
-                  <p className="text-xs text-slate-400 font-medium mt-1">Data penempatan PKL belum diatur oleh pihak sekolah.</p>
+                  <p className="text-xs text-slate-600 font-medium mt-1">Data penempatan PKL belum diatur oleh pihak sekolah.</p>
                 </div>
               </div>
             )}
@@ -241,7 +241,7 @@ const ProfilSiswa = () => {
         <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-sm font-bold text-slate-800">Ganti Kata Sandi</p>
-            <p className="text-xs text-slate-400 font-medium mt-0.5">Perbarui kata sandi Anda secara berkala demi keamanan akun.</p>
+            <p className="text-xs text-slate-600 font-medium mt-0.5">Perbarui kata sandi Anda secara berkala demi keamanan akun.</p>
           </div>
           <button
             type="button"
@@ -261,7 +261,7 @@ const ProfilSiswa = () => {
                 <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,white)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><CalendarDays size={16} /></div>
                 <div>
                   <h3 className="text-base font-semibold leading-snug text-slate-800">Tempat &amp; Tanggal Lahir</h3>
-                  <p className="text-[10px] text-slate-400 font-semibold">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>
+                  <p className="text-xs text-slate-600 font-semibold">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>
                 </div>
               </div>
               <button type="button" onClick={() => setShowTtlModal(false)} className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 flex items-center justify-center border-none cursor-pointer"><X size={14} /></button>

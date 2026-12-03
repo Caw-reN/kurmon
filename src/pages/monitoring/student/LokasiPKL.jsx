@@ -276,7 +276,7 @@ const LokasiPKL = () => {
       </section>
 
       {loading ? (
-        <div className="ui-card p-8 text-center text-slate-400">
+        <div className="ui-card p-8 text-center text-slate-600">
           <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-600" />
           <p className="text-xs font-semibold">Memuat lokasi tempat PKL...</p>
         </div>
@@ -312,7 +312,7 @@ const LokasiPKL = () => {
                     <span className="text-xs font-black uppercase">Jarak Dari Perusahaan:</span>
                     <span className="font-black text-base">{liveDistanceMeters} Meter</span>
                   </div>
-                  <p className="text-[11px] font-semibold flex items-center gap-1.5">
+                  <p className="text-xs font-semibold flex items-center gap-1.5">
                     {isWithinRadius ? (
                       <>
                         <CheckCircle2 size={13} className="text-emerald-700 shrink-0" />
@@ -358,7 +358,7 @@ const LokasiPKL = () => {
               <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <MapPin size={16} className="text-emerald-600" /> Peta Interaktif Tempat PKL
               </h2>
-              <span className="text-[10px] font-extrabold text-slate-400">Peta Satelit / OpenStreetMap</span>
+              <span className="text-xs font-extrabold text-slate-600">Peta Satelit / OpenStreetMap</span>
             </div>
 
             {/* Map Canvas */}
@@ -404,7 +404,7 @@ const LokasiPKL = () => {
                   <div>
                     <MapPin size={28} className="mx-auto text-slate-300 mb-2" />
                     <p className="text-xs font-bold text-slate-600">Koordinat lokasi PKL belum tersedia</p>
-                    <p className="text-[11px] text-slate-400 mt-1">Hubungi pembimbing atau ajukan pembaruan lokasi.</p>
+                    <p className="text-xs text-slate-600 mt-1">Hubungi pembimbing atau ajukan pembaruan lokasi.</p>
                   </div>
                 </div>
               )}
@@ -422,7 +422,7 @@ const LokasiPKL = () => {
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <RefreshCw size={18} className="text-emerald-600" /> Permohonan Perubahan Lokasi PKL
               </h3>
-              <button type="button" onClick={() => setShowUpdateModal(false)} className="text-slate-400 hover:text-slate-600 border-none bg-transparent cursor-pointer">
+              <button type="button" onClick={() => setShowUpdateModal(false)} className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer">
                 <X size={18} />
               </button>
             </div>
@@ -459,7 +459,7 @@ const LokasiPKL = () => {
                     type="button"
                     onClick={handleGetFormGPS}
                     disabled={gettingGPS}
-                    className="text-[11px] font-bold text-emerald-600 hover:underline cursor-pointer border-none bg-transparent flex items-center gap-1"
+                    className="text-xs font-bold text-emerald-600 hover:underline cursor-pointer border-none bg-transparent flex items-center gap-1"
                   >
                     <Navigation size={12} />
                     <span>{gettingGPS ? 'Membaca GPS...' : 'Ambil GPS Sekarang'}</span>
