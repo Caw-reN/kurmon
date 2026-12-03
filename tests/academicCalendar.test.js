@@ -39,6 +39,15 @@ test('legacy exam titles are recognized without changing attendance rules', () =
   assert.equal(status.exemptAttendance, false);
 });
 
+test('journal-only exemption preserves attendance and respects class and date', () => {
+  const events = [{ title: 'Kegiatan sekolah', dateStart: '2026-12-03', dateEnd: '2026-12-03', exemptJournal: true, applicableClasses: 'X TKJ 3' }];
+  const status = getAcademicDayStatus('2026-12-03', events, [], 'X TKJ 3');
+  assert.equal(status.exemptJournal, true);
+  assert.equal(status.exemptAttendance, false);
+  assert.equal(getAcademicDayStatus('2026-12-03', events, [], 'X TKJ 2'), null);
+  assert.equal(getAcademicDayStatus('2026-12-04', events, [], 'X TKJ 3'), null);
+});
+
 test('daily class rotation only exempts selected classes', () => {
   const events = [{
     title: 'Ujian Praktik',

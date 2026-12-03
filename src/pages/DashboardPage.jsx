@@ -43,6 +43,7 @@ import { getAttendanceStatusTone } from "../utils/adminHelpers.js";
 import KepsekExecutiveDashboard from "../components/admin/KepsekExecutiveDashboard.jsx";
 import LiveUserActivityLog from "../components/admin/LiveUserActivityLog.jsx";
 import InteractiveMascot from "../components/InteractiveMascot.jsx";
+import { getAcademicDayStatus } from '../utils/academicCalendar.js';
 
 const DashboardCharts = lazy(() => import("./DashboardCharts.jsx"));
 const ACTIVITY_PAGE_SIZE = 6;
@@ -237,6 +238,11 @@ function TeachingScheduleCard({
   }
 
   const [showAllTabs, setShowAllTabs] = React.useState(false);
+  const academicStatus = selectedClass?.academicStatus;
+  if (academicStatus?.exemptJournal) {
+    stLabel = academicStatus.isHoliday ? 'Libur' : 'Bebas jurnal';
+    isOngoing = false;
+  }
   const visibleClasses = (!showAllTabs && todayClasses.length > 2) ? todayClasses.slice(0, 2) : todayClasses;
 
   return (
@@ -313,7 +319,7 @@ function TeachingScheduleCard({
                 let itemOngoing = false;
                 if (cItem.timeLabel && cItem.timeLabel.includes('-')) {
                   const [st, en] = cItem.timeLabel.split('-').map(t => t.trim().replace('.', ':'));
-                  if (curHhMm >= st && curHhMm <= en) itemOngoing = true;
+                  if (!cItem.academicStatus?.exemptJournal && curHhMm >= st && curHhMm <= en) itemOngoing = true;
                 }
 
                 return (
@@ -394,6 +400,13 @@ function TeachingScheduleCard({
           </div>
 
           {/* Action Button: Direct to Jurnal Harian */}
+          {academicStatus?.exemptJournal ? (
+            <div className="rounded-[var(--ui-radius-small)] border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950" role="status">
+              <p className="font-semibold">{academicStatus.label}</p>
+              <p className="mt-1">Tidak wajib mengisi jurnal untuk kelas ini hari ini.</p>
+              <p className="mt-1 text-xs">{academicStatus.exemptAttendance ? 'Absensi juga dikecualikan.' : 'Absensi tetap berlaku sesuai pengaturan sekolah.'}</p>
+            </div>
+          ) : (
           <button
             type="button"
             onClick={() => setActiveTab('jurnal_harian')}
@@ -406,6 +419,7 @@ function TeachingScheduleCard({
             </div>
             <ChevronRight size={15} strokeWidth={2.5} className="text-white/80 group-hover:translate-x-0.5 transition-transform shrink-0" />
           </button>
+          )}
         </div>
       )}
     </div>
@@ -769,6 +783,10 @@ export default function DashboardPage({
         ...s,
         subject: s.subject || s.subjectName || "Mata Pelajaran",
         className: s.className || s.targetGrade || "-",
+        academicStatus: getAcademicDayStatus(
+          new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }),
+          academicCalendar, calendarCategories, s.className || s.targetGrade || ''
+        ),
         jamStart: jamNum,
         jamEnd: jamNum,
         room: s.roomName || s.roomId || "R. Kelas",
@@ -811,7 +829,7 @@ export default function DashboardPage({
     });
 
     return result.sort((a, b) => a.jamStart - b.jamStart);
-  }, [schedule, teacherCode, timeSlots]);
+  }, [schedule, teacherCode, timeSlots, academicCalendar, calendarCategories]);
 
   // Cari index kelas yang sedang berlangsung atau yang terdekat berikutnya
   const activeClassIdx = useMemo(() => {
@@ -1576,9 +1594,10 @@ export default function DashboardPage({
                     type="button"
                     onClick={() => setActiveTab('jurnal_harian')}
                     className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[9px] font-bold rounded-md shrink-0 transition-colors cursor-pointer"
-                    title="Buka Jurnal KBM"
+                    disabled={selectedClass.academicStatus?.exemptJournal}
+                    title={selectedClass.academicStatus?.label || 'Buka Jurnal KBM'}
                   >
-                    Jurnal
+                    {selectedClass.academicStatus?.exemptJournal ? 'Bebas jurnal' : 'Jurnal'}
                   </button>
                 </div>
               ) : (
