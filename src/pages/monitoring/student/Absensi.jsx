@@ -46,6 +46,16 @@ const StudentAbsensi = () => {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
   const [daysInMonth, setDaysInMonth] = useState(31);
+  const [attendanceView, setAttendanceView] = useState(() => {
+    try {
+      const saved = localStorage.getItem('student_attendance_view');
+      if (saved === 'calendar' || saved === 'list') return saved;
+    } catch {
+      // The view still works when storage is unavailable.
+    }
+    return 'calendar';
+  });
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(null);
   const [filter, setFilter] = useState({
     month: new Date().getMonth() + 1,
     year: new Date().getFullYear(),
@@ -302,6 +312,9 @@ const StudentAbsensi = () => {
   }, [fetchAbsensiData]);
 
   const records = data?.records || {};
+  const period = `${filter.year}-${String(filter.month).padStart(2, '0')}`;
+  const selectedDate = selectedCalendarDate?.startsWith(`${period}-`) ? selectedCalendarDate : null;
+  const selectedRecord = selectedDate ? records[selectedDate] : null;
   const totalHadir = data?.summary?.hadir || 0;
   const totalTerlambat = data?.summary?.terlambat || 0;
   const totalIzinSakit = data?.summary?.izinSakit || 0;
@@ -436,12 +449,12 @@ const StudentAbsensi = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h3 className="text-base font-semibold leading-snug text-slate-900">
-              Kalender Absensi Bulan {months.find(m => m.value === filter.month)?.label || ''} {filter.year}
+              Absensi {months.find(m => m.value === filter.month)?.label || ''} {filter.year}
             </h3>
             <p className="text-xs text-slate-600 font-medium">Rekapitulasi riwayat presensi harian siswa</p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CustomSelect
               options={months}
               value={filter.month}
@@ -457,6 +470,18 @@ const StudentAbsensi = () => {
               className="w-28"
             />
           </div>
+        </div>
+        <div role="group" aria-label="Tampilan absensi" className="inline-flex gap-1 rounded-[var(--ui-radius-control)] bg-slate-100 p-1">
+          {[['calendar', 'Kalender'], ['list', 'Daftar']].map(([view, label]) => (
+            <button key={view} type="button" aria-pressed={attendanceView === view}
+              className={`rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold ${attendanceView === view ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+              onClick={() => {
+                setAttendanceView(view);
+                try { localStorage.setItem('student_attendance_view', view); } catch { /* Storage is optional. */ }
+              }}>
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Legend Badges */}
@@ -482,11 +507,11 @@ const StudentAbsensi = () => {
         </div>
 
         {/* Weekday Columns Header */}
-        <div className="hidden grid-cols-7 gap-2 border-b border-slate-100 pb-2.5 text-center lg:grid">
+        <div className={`${attendanceView === 'calendar' ? 'grid' : 'hidden'} grid-cols-7 gap-1 border-b border-slate-100 pb-2.5 text-center`}>
           {['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'].map((dayName, idx) => (
             <div 
               key={dayName} 
-              className={`text-[10px] sm:text-xs font-black uppercase tracking-wider py-1 ${
+              className={`text-xs font-semibold py-1 ${
                 idx === 0 || idx === 6 ? 'text-rose-500 font-extrabold' : 'text-slate-600'
               }`}
             >
@@ -497,7 +522,7 @@ const StudentAbsensi = () => {
         </div>
 
         {/* 7-Column Real Calendar Grid with Weekday Offsets */}
-        <div className="lg:hidden">
+        <div className={attendanceView === 'list' ? 'block' : 'hidden'}>
           <h4 className="mb-2 text-sm font-semibold text-slate-900">Rincian per tanggal</h4>
           {!loading && !loadError && !Object.keys(records).length && (
             <p className="text-sm text-slate-600">Belum ada catatan absensi pada bulan ini.</p>
@@ -531,12 +556,12 @@ const StudentAbsensi = () => {
             })}
           </ul>
         </div>
-        <div className="hidden grid-cols-7 gap-2.5 lg:grid">
+        <div className={`${attendanceView === 'calendar' ? 'grid' : 'hidden'} grid-cols-7 gap-1 lg:gap-2.5`}>
           {/* Empty Slots before the 1st of the month */}
           {Array.from({ length: firstDayIndex }).map((_, idx) => (
             <div 
               key={`empty-${idx}`} 
-              className="p-2 sm:p-3 rounded-[var(--ui-radius-small)] border border-dashed border-slate-100 bg-slate-50/40 min-h-[72px] sm:min-h-[88px] opacity-30" 
+              className="min-h-10 rounded-[var(--ui-radius-small)] bg-slate-50 lg:min-h-[88px]"
             />
           ))}
 
@@ -564,24 +589,26 @@ const StudentAbsensi = () => {
             }
 
             return (
-              <div 
-                key={day}
-                className={`p-2 sm:p-3 rounded-[var(--ui-radius-small)] border transition-all flex flex-col justify-between min-h-[72px] sm:min-h-[88px] ${tileStyle}`}
+              <button
+                key={day} type="button" aria-pressed={selectedDate === dateStr}
+                aria-label={`${day} ${months.find(m => m.value === filter.month)?.label}, ${record?.status || 'belum tercatat'}`}
+                onClick={() => setSelectedCalendarDate(dateStr)}
+                className={`flex min-h-10 min-w-0 flex-col justify-between rounded-[var(--ui-radius-small)] border p-1 text-left lg:min-h-[88px] lg:p-2 ${tileStyle} ${selectedDate === dateStr ? 'outline-2 outline-[var(--ui-primary)]' : ''}`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex w-full items-center justify-center lg:justify-between">
                   <span className={`font-black text-xs sm:text-sm ${isToday ? 'text-emerald-700 font-extrabold' : 'text-slate-800'}`}>
                     {day}
                   </span>
                   {isToday && (
-                    <span className="text-[8px] sm:text-[9px] font-black uppercase px-1.5 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-600 text-white tracking-tight">
+                    <span className="hidden text-[10px] font-semibold text-emerald-800 lg:inline">
                       Hari Ini
                     </span>
                   )}
-                  {!isToday && record?.isHadir && <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />}
-                  {!isToday && record?.isLate && <Clock size={14} className="text-amber-600 shrink-0" />}
+                  {!isToday && record?.isHadir && <CheckCircle2 size={14} className="hidden shrink-0 text-emerald-600 lg:block" />}
+                  {!isToday && record?.isLate && <Clock size={14} className="hidden shrink-0 text-amber-600 lg:block" />}
                 </div>
 
-                <div className="mt-1">
+                <div className="mt-1 hidden max-w-full lg:block">
                   {record?.isHadir && (
                     <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 sm:px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-emerald-200/60 truncate max-w-full">
                       Hadir
@@ -625,10 +652,29 @@ const StudentAbsensi = () => {
                     </span>
                   )}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
+        {attendanceView === 'calendar' && selectedDate && (
+          <section aria-live="polite" className="space-y-2 rounded-[var(--ui-radius-small)] border border-slate-200 p-3">
+            <h4 className="text-sm font-semibold">
+              {new Date(`${selectedDate}T00:00:00Z`).toLocaleDateString('id-ID', { dateStyle: 'full', timeZone: 'UTC' })}
+            </h4>
+            <p className="break-words text-sm text-slate-700">
+              {loading ? 'Memuat catatan…' : loadError ? 'Catatan tidak tersedia' : selectedRecord?.status || 'Belum ada catatan'}
+            </p>
+            {selectedRecord && !selectedRecord.isLibur && (selectedRecord.timeIn || selectedRecord.timeOut) && (
+              <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
+                <div><dt className="text-slate-600">Masuk</dt><dd className="font-semibold">{selectedRecord.timeIn || 'Belum tercatat'}</dd></div>
+                <div><dt className="text-slate-600">Pulang</dt><dd className="font-semibold">{selectedRecord.timeOut || 'Belum tercatat'}</dd></div>
+              </dl>
+            )}
+            {(selectedRecord?.source || selectedRecord?.keterangan) && (
+              <p className="break-words text-xs text-slate-600">{selectedRecord.source || selectedRecord.keterangan}</p>
+            )}
+          </section>
+        )}
       </div>
 
       {/* ── SHARELOK ABSEN MODAL ── */}
