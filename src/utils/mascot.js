@@ -26,8 +26,9 @@ export const getMascotMood = (source = '') => {
 
 export const getMascotAsset = (character, mood) => {
   if (mood === 'announcement' || mood === 'appreciation') {
-    const pose = mood === 'announcement' ? 'pengumuman' : 'apresiasi';
-    return `/maskot/11-Pose-sosial/${character}-${pose}.svg`;
+    return mood === 'announcement'
+      ? `/maskot/05-Ekspresi/${character}-antusias.svg`
+      : CHARACTER_ASSETS[character].success;
   }
   if (mood === 'success' || mood === 'surprised') return CHARACTER_ASSETS[character][mood];
   return `/maskot/05-Ekspresi/${character}-${mood}.svg`;

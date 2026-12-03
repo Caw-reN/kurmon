@@ -1230,7 +1230,7 @@ export default function DashboardPage({
                 let mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
                 let headline = 'Jangan Lupa Absen!';
                 if (dashboardMessages && dashboardMessages.length > 0) {
-                  mascotSrc = '/maskot/11-Pose-sosial/kara-pengumuman.svg';
+                  mascotSrc = '/maskot/05-Ekspresi/kara-antusias.svg';
                   headline = dashboardMessages[0].title;
                 } else if (myAttendanceInfo?.isAttended) {
                   if (st.includes('terlambat') || st.includes('telat')) {
@@ -1243,7 +1243,7 @@ export default function DashboardPage({
                     mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
                     headline = 'Waktunya Istirahat!';
                   } else if (hr >= 17 || hr < 5) {
-                    mascotSrc = '/maskot/11-Pose-sosial/kara-apresiasi.svg';
+                    mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
                     headline = 'Terima Kasih Hari Ini!';
                   } else if (hr < 10) {
                     mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
@@ -1417,7 +1417,7 @@ export default function DashboardPage({
             const hr = new Date().getHours();
             let mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
             if (dashboardMessages && dashboardMessages.length > 0) {
-              mascotSrc = '/maskot/11-Pose-sosial/kara-pengumuman.svg';
+              mascotSrc = '/maskot/05-Ekspresi/kara-antusias.svg';
             } else if (myAttendanceInfo?.isAttended) {
               if (st.includes('terlambat') || st.includes('telat')) {
                 mascotSrc = '/maskot/05-Ekspresi/kara-kaget.svg';
@@ -1426,7 +1426,7 @@ export default function DashboardPage({
               } else if (hr >= 12 && hr < 13) {
                 mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
               } else if (hr >= 17 || hr < 5) {
-                mascotSrc = '/maskot/11-Pose-sosial/kara-apresiasi.svg';
+                mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
               } else {
                 mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
               }
@@ -1442,7 +1442,7 @@ export default function DashboardPage({
                     src={mascotSrc}
                     alt="Kara Menyapa"
                     className="w-full h-full object-contain hover:scale-110 transition-transform"
-                    onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
+                    onError={(e) => { e.currentTarget.src = "/maskot/05-Ekspresi/kara-senyum.svg"; }}
                   />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -2287,7 +2287,7 @@ export default function DashboardPage({
               </span>
             </div>
             <InteractiveMascot
-              source={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/11-Pose-sosial/kara-pengumuman.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
+              source={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/05-Ekspresi/kara-antusias.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
               className="w-24 h-24 -my-3 -mr-1"
               label="Pendamping dashboard"
             />
@@ -2545,10 +2545,10 @@ export default function DashboardPage({
         <div className="relative z-10 flex items-center gap-4 min-w-0 flex-1">
           <div className="w-16 h-16 -my-2 shrink-0 flex items-center justify-center select-none">
             <img
-              src={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/11-Pose-sosial/kara-pengumuman.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
+              src={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/05-Ekspresi/kara-antusias.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}
               alt="Kara Menyapa"
               className="w-full h-full object-contain hover:scale-110 transition-transform"
-              onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-bust.svg"; }}
+              onError={(e) => { e.currentTarget.src = "/maskot/05-Ekspresi/kara-senyum.svg"; }}
             />
           </div>
           <div className="min-w-0 flex-1">

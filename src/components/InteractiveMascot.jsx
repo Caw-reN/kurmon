@@ -55,7 +55,10 @@ export default function InteractiveMascot({ source, className = '', label = 'Mas
           src={asset}
           alt={`${label} ${character === 'kara' ? 'Kara' : 'Gana'}`}
           className="w-full h-full object-contain select-none pointer-events-none drop-shadow-sm animate-in zoom-in-95 duration-200 group-active:scale-90"
-          onError={(event) => { event.currentTarget.src = `/maskot/07-Adaptasi/${character}-bust.svg`; }}
+          onError={(event) => {
+            const fallback = `/maskot/05-Ekspresi/${character}-senyum.svg`;
+            if (!event.currentTarget.src.endsWith(fallback)) event.currentTarget.src = fallback;
+          }}
         />
       </button>
     </div>
