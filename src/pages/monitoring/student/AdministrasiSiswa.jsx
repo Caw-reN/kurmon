@@ -216,7 +216,7 @@ const AdministrasiSiswa = () => {
   };
 
   return (
-    <div className="w-full min-w-0 space-y-4 font-sans text-slate-800">
+    <div className="student-page w-full min-w-0 space-y-5 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -230,14 +230,14 @@ const AdministrasiSiswa = () => {
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
       <StudentPageHeader title="Administrasi PKL" />
-      <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Pilih layanan PKL">
+      <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Pilih layanan PKL">
         {[
           ['surat', 'Surat pengantar', 'Minta surat sekolah untuk melamar ke perusahaan.'],
           ['konfirmasi', 'Status penempatan', 'Cek perusahaan, pembimbing, dan periode yang dicatat sekolah.'],
           ['mutasi', 'Pindah tempat PKL', 'Ajukan perusahaan pengganti beserta alasannya.'],
         ].map(([id, label, description]) => (
           <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}
-            className={`ui-card flex min-w-0 flex-col gap-1 p-3 text-left ${activeTab === id ? 'ring-2 ring-inset ring-[var(--ui-primary)]' : 'hover:bg-slate-50'}`}>
+            className={`ui-card student-service flex min-w-0 flex-col gap-1 p-3 text-left ${activeTab === id ? 'ring-2 ring-inset ring-[var(--ui-primary)]' : 'hover:bg-slate-50'}`}>
             <span className="text-sm font-semibold text-slate-900">{label}</span>
             <span className="text-xs leading-relaxed text-slate-700">{description}</span>
           </button>

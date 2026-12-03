@@ -117,9 +117,9 @@ const ProfilSiswa = () => {
   const statusPKL = pklData?.status || 'Belum ada penempatan PKL';
 
   return (
-    <div className="w-full min-w-0 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="student-page w-full min-w-0 space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
       <StudentPageHeader title="Profil" />
-      <section className="ui-card flex min-w-0 items-center gap-4 p-4 sm:p-5" aria-label="Identitas akun">
+      <section className="ui-card student-surface-primary flex min-w-0 items-center gap-4 p-4 sm:p-5" aria-label="Identitas akun">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-control)] bg-slate-100 text-lg font-semibold text-[var(--ui-primary)] sm:h-16 sm:w-16">
           {loading ? <Loader2 size={22} className="animate-spin" aria-label="Memuat foto" />
             : photoUrl ? <img src={photoUrl} alt="Foto siswa" className="h-full w-full object-cover" /> : initials}
@@ -134,7 +134,7 @@ const ProfilSiswa = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Identitas Akun */}
         <div className="ui-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+          <div className="student-section-heading px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
             <User size={16} className="text-slate-500" />
             <h3 className="text-base font-semibold leading-snug text-slate-800">Identitas Siswa Terverifikasi</h3>
           </div>
@@ -177,7 +177,7 @@ const ProfilSiswa = () => {
 
         {/* Status PKL & Perusahaan */}
         <div className="ui-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+          <div className="student-section-heading px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
             <Building size={16} className="text-slate-500" />
             <h3 className="text-base font-semibold leading-snug text-slate-800">Status PKL & Penempatan</h3>
           </div>
@@ -234,7 +234,7 @@ const ProfilSiswa = () => {
 
       {/* ── KEAMANAN AKUN ─────────────────────────────────────── */}
       <div className="ui-card overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+        <div className="student-section-heading px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
           <Lock size={16} className="text-slate-500" />
           <h3 className="text-base font-semibold leading-snug text-slate-800">Keamanan Akun</h3>
         </div>

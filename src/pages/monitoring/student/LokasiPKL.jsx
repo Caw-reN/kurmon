@@ -239,7 +239,7 @@ const LokasiPKL = () => {
       : lokasiAktif?.isPlotted ? 'Belum aktif' : 'Belum ada penempatan';
 
   return (
-    <div className="w-full min-w-0 space-y-4 font-sans text-slate-800">
+    <div className="student-page w-full min-w-0 space-y-5 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -253,7 +253,7 @@ const LokasiPKL = () => {
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
       <StudentPageHeader title="Lokasi PKL" />
-      <section className="ui-card space-y-3 p-4 sm:p-5" aria-label="Penempatan PKL">
+      <section className="ui-card student-surface-primary space-y-3 p-4 sm:p-5" aria-label="Penempatan PKL">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-base font-semibold leading-snug break-words">{lokasiAktif?.namaLokasi || 'Belum ada penempatan'}</h2>
@@ -338,7 +338,7 @@ const LokasiPKL = () => {
             </div>
 
             {/* Information Card */}
-            <div className="ui-card p-4 sm:p-5 space-y-3">
+            <div className="ui-card student-surface-accent p-4 sm:p-5 space-y-3">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <Info size={16} className="text-emerald-600" /> Informasi Penting Presensi
               </h3>
@@ -353,7 +353,7 @@ const LokasiPKL = () => {
           </div>
 
           {/* Right Column: Interactive Leaflet Map (7 cols) */}
-          <div className="lg:col-span-7 ui-card p-4 sm:p-5 space-y-3 flex flex-col justify-between">
+          <div className="lg:col-span-7 ui-card student-surface-accent p-4 sm:p-5 space-y-3 flex flex-col justify-between">
             <div className="flex items-center justify-between px-1 pt-1">
               <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <MapPin size={16} className="text-emerald-600" /> Peta Interaktif Tempat PKL

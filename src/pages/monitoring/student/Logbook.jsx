@@ -130,11 +130,11 @@ const Logbook = () => {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="student-page min-w-0 space-y-5">
       
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
       <StudentPageHeader title="Jurnal PKL" />
-      <div className="ui-card flex flex-wrap gap-1 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
+      <div className="ui-card student-surface-primary flex flex-wrap gap-1 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
         {[
           ['write', 'Tulis jurnal'],
           ['history', 'Riwayat jurnal'],

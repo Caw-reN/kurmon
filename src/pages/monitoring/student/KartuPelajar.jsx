@@ -379,7 +379,7 @@ const KartuPelajarSiswa = () => {
   const hasApprovedRequest = cardRequests.some(r => r.status === 'disetujui' || r.status === 'selesai');
 
   return (
-    <div className="w-full min-w-0 space-y-4 font-sans text-slate-800">
+    <div className="student-page w-full min-w-0 space-y-5 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -528,7 +528,7 @@ const KartuPelajarSiswa = () => {
         <div className="lg:col-span-5 space-y-4">
           
           {/* Identitas Ringkas Card */}
-          <div className="ui-card p-4 sm:p-5 space-y-3">
+          <div className="ui-card student-surface-accent p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <UserCheck size={16} style={{ color: themeColorCSS }} /> Data Identitas Terverifikasi
@@ -575,7 +575,7 @@ const KartuPelajarSiswa = () => {
           </div>
 
           {/* History / Status Pengajuan Cetak Card */}
-          <div className="ui-card p-4 sm:p-5 space-y-3">
+          <div className="ui-card student-surface-accent p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <Clock size={16} style={{ color: themeColorCSS }} /> Riwayat Pengajuan ({cardRequests.length})
