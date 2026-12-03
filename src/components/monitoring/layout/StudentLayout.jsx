@@ -262,7 +262,7 @@ const StudentLayout = () => {
 
         {/* Page Content Viewport with Comfortable Mobile Top & Side Margins */}
         <main className="flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
-          <div className={`mx-auto w-full min-h-full max-w-[88rem] px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 ${tabbarMode === 'floating' ? 'pb-28' : 'pb-24'} md:pb-10`}>
+          <div className="mx-auto min-h-full w-full max-w-[88rem] p-4 pb-24 md:p-6">
             {isCurrentRouteAllowed ? <Outlet /> : <Navigate to="/student" replace />}
           </div>
         </main>
@@ -272,7 +272,7 @@ const StudentLayout = () => {
           className={`md:hidden z-50 transition-all duration-200 ${
             tabbarMode === 'floating'
               ? 'fixed bottom-3 left-4 right-4 rounded-[var(--ui-radius-card)] bg-white/95 backdrop-blur-md border border-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.08)] px-2 py-2'
-              : 'fixed bottom-0 left-0 right-0 bg-white rounded-t-[26px] border-t border-slate-100/90 shadow-[0_-4px_25px_rgba(0,0,0,0.06)] pt-2.5 pb-[max(0.65rem,calc(env(safe-area-inset-bottom,0px)+0.4rem))] px-2'
+              : 'fixed bottom-0 left-0 right-0 bg-white rounded-t-[var(--ui-radius-card)] border-t border-slate-100/90 shadow-[0_-4px_25px_rgba(0,0,0,0.06)] pt-2.5 pb-[max(0.65rem,calc(env(safe-area-inset-bottom,0px)+0.4rem))] px-2'
           }`}
         >
           <div className="flex items-center justify-around">

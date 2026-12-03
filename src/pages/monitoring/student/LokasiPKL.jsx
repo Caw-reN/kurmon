@@ -239,7 +239,7 @@ const LokasiPKL = () => {
       : lokasiAktif?.isPlotted ? 'Belum aktif' : 'Belum ada penempatan';
 
   return (
-    <div className="space-y-6 w-full pb-20 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -276,18 +276,18 @@ const LokasiPKL = () => {
       </section>
 
       {loading ? (
-        <div className="bg-white p-8 rounded-[var(--ui-radius-card,24px)] border border-slate-100 text-center text-slate-400 shadow-[var(--ui-shadow-card)]">
+        <div className="ui-card p-8 text-center text-slate-400">
           <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-600" />
           <p className="text-xs font-semibold">Memuat lokasi tempat PKL...</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
 
           {/* Left Column: GPS Distance Meter (5 cols) */}
           <div className="lg:col-span-5 space-y-4">
             
             {/* GPS Distance Tester Card */}
-            <div className="bg-white p-6 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] space-y-4">
+            <div className="ui-card p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <Crosshair size={16} className="text-emerald-600" /> Meteran Jarak GPS Real-time
@@ -338,7 +338,7 @@ const LokasiPKL = () => {
             </div>
 
             {/* Information Card */}
-            <div className="bg-white p-6 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] space-y-3">
+            <div className="ui-card p-4 sm:p-5 space-y-3">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <Info size={16} className="text-emerald-600" /> Informasi Penting Presensi
               </h3>
@@ -353,7 +353,7 @@ const LokasiPKL = () => {
           </div>
 
           {/* Right Column: Interactive Leaflet Map (7 cols) */}
-          <div className="lg:col-span-7 bg-white p-5 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] space-y-3 flex flex-col justify-between">
+          <div className="lg:col-span-7 ui-card p-4 sm:p-5 space-y-3 flex flex-col justify-between">
             <div className="flex items-center justify-between px-1 pt-1">
               <h2 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <MapPin size={16} className="text-emerald-600" /> Peta Interaktif Tempat PKL

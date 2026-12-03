@@ -1,8 +1,12 @@
+import PageHeader from './PageHeader.jsx';
+
 export default function StudentPageHeader({ title, children }) {
   return (
-    <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h1 className="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">{title}</h1>
-      {children && <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-600">{children}</div>}
-    </header>
+    <div className="pb-2">
+      <PageHeader title={title} variant="plain"
+        className="ui-card min-w-0 flex-row flex-wrap items-center gap-2 p-3.5 sm:p-4 [&>div:first-child]:w-auto">
+        {children && <div className="flex items-center gap-2 text-xs text-[var(--ui-text-muted,#64748b)]">{children}</div>}
+      </PageHeader>
+    </div>
   );
 }

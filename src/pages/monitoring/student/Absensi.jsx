@@ -320,7 +320,7 @@ const StudentAbsensi = () => {
   const attendanceMode = data?.attendanceMode;
 
   return (
-    <div className="space-y-6 w-full pb-20 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toastMsg && (
@@ -389,7 +389,7 @@ const StudentAbsensi = () => {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <div className="bg-white p-4 sm:p-5 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs flex flex-col justify-between h-24">
+        <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Tepat Waktu</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
@@ -399,7 +399,7 @@ const StudentAbsensi = () => {
           <h4 className="text-xl font-black text-emerald-700 leading-none">{totalHadir} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs flex flex-col justify-between h-24">
+        <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Terlambat</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
@@ -409,7 +409,7 @@ const StudentAbsensi = () => {
           <h4 className="text-xl font-black text-amber-700 leading-none">{totalTerlambat} <span className="text-xs font-bold text-slate-400">Kali</span></h4>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs flex flex-col justify-between h-24">
+        <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Izin / Sakit</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
@@ -419,7 +419,7 @@ const StudentAbsensi = () => {
           <h4 className="text-xl font-black text-sky-700 leading-none">{totalIzinSakit} <span className="text-xs font-bold text-slate-400">Hari</span></h4>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs flex flex-col justify-between h-24">
+        <div className="ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Alpa</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
@@ -431,7 +431,7 @@ const StudentAbsensi = () => {
       </div>
 
       {/* ── 3. CALENDAR & HISTORY GRID CONTAINER ── */}
-      <div className="bg-white p-5 sm:p-6 rounded-[var(--ui-radius-card)] border border-slate-100 shadow-xs space-y-4">
+      <div className="ui-card p-4 sm:p-5 space-y-4">
         {/* Header & Filter Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>

@@ -379,7 +379,7 @@ const KartuPelajarSiswa = () => {
   const hasApprovedRequest = cardRequests.some(r => r.status === 'disetujui' || r.status === 'selesai');
 
   return (
-    <div className="space-y-6 w-full pb-20 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -427,7 +427,7 @@ const KartuPelajarSiswa = () => {
       )}
 
       {/* ── 2. MAIN GRID: CARD PREVIEW & REQUEST HISTORY ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
 
         {/* Left Column: Interactive Digital Student Card Preview (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
@@ -528,7 +528,7 @@ const KartuPelajarSiswa = () => {
         <div className="lg:col-span-5 space-y-4">
           
           {/* Identitas Ringkas Card */}
-          <div className="bg-white p-6 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] space-y-3">
+          <div className="ui-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <UserCheck size={16} style={{ color: themeColorCSS }} /> Data Identitas Terverifikasi
@@ -575,7 +575,7 @@ const KartuPelajarSiswa = () => {
           </div>
 
           {/* History / Status Pengajuan Cetak Card */}
-          <div className="bg-white p-6 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] space-y-3">
+          <div className="ui-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <Clock size={16} style={{ color: themeColorCSS }} /> Riwayat Pengajuan ({cardRequests.length})

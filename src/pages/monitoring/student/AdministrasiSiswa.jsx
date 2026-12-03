@@ -207,7 +207,7 @@ const AdministrasiSiswa = () => {
   };
 
   return (
-    <div className="space-y-6 w-full pb-20 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -260,7 +260,7 @@ const AdministrasiSiswa = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {suratList.map((item) => (
-                <div key={item.id} className="bg-white p-6 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] space-y-3.5 hover:shadow-xs transition-all">
+                <div key={item.id} className="ui-card p-4 sm:p-5 space-y-3.5 hover:shadow-xs transition-all">
                   <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                     <div>
                       <h3 className="font-black text-sm text-slate-900 uppercase">{item.pt_name}</h3>
@@ -296,7 +296,7 @@ const AdministrasiSiswa = () => {
 
       {/* TAB 2: KONFIRMASI TEMPAT PKL */}
       {activeTab === 'konfirmasi' && (
-        <div className="bg-white p-6 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] space-y-5">
+        <div className="ui-card p-4 sm:p-5 space-y-5">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="w-10 h-10 rounded-[var(--ui-radius-control,16px)] bg-emerald-50 text-emerald-700 flex items-center justify-center p-2.5">
               <CheckCircle2 size={20} />
@@ -354,7 +354,7 @@ const AdministrasiSiswa = () => {
           ) : (
             <div className="space-y-3">
               {mutasiList.map((item) => (
-                <div key={item.id} className="bg-white p-5 rounded-[var(--ui-radius-card,24px)] border border-slate-100 shadow-[var(--ui-shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div key={item.id} className="ui-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <span className="text-[10px] font-black text-amber-600 uppercase tracking-wider">PERUSAHAAN TUJUAN BARU</span>
                     <h3 className="font-black text-sm text-slate-900 uppercase">{item.new_pt_name}</h3>
