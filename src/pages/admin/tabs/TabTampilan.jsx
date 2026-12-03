@@ -2317,7 +2317,7 @@ export default function TabTampilan(props) {
                             <UISelect value={appSettings.sidebarStyle ||"putih"} onChange={(e) => setAppSettings({ ...appSettings, sidebarStyle: e.target.value })} className="w-full">
                               <option value="putih">Putih Bersih (Clean White)</option>
                               <option value="abu-abu">Abu-abu Lembut (Slate Soft)</option>
-                              <option value="tema-utama">Berwarna (Primary Gradient)</option>
+                              <option value="tema-utama">Berwarna Utama (Solid)</option>
                             </UISelect>
                           </div>
                           <div>
@@ -2358,7 +2358,7 @@ export default function TabTampilan(props) {
                             <UISelect value={appSettings.bgGridType ||"grid"} onChange={(e) => setAppSettings({ ...appSettings, bgGridType: e.target.value })} className="w-full">
                               <option value="grid">Garis Grid Modern (Modern Grid)</option>
                               <option value="dots">Titik Polkadot Lembut (Soft Polka Dots)</option>
-                              <option value="gradient">Warna Radial Kalem (Radial Gradients)</option>
+                              <option value="gradient">Warna Tema Kalem (Solid)</option>
                               <option value="plain">Polos Tanpa Pola (Plain Backdrop)</option>
                             </UISelect>
                           </div>

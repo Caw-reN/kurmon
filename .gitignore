@@ -58,3 +58,6 @@ scratch/*.mjs
 scratch/*.js
 scratch/*.json
 /Maskot/
+
+# Runtime authentication state must never be committed.
+data/sessions.json

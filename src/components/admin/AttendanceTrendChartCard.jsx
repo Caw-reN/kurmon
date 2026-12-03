@@ -228,16 +228,6 @@ export default function AttendanceTrendChartCard({ dashLogs, siswaStats, guruSta
           {chartMode === 'hourly' ? (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={hourlyData} margin={{ top: 5, right: 8, left: -24, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="siswaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                  </linearGradient>
-                  <linearGradient id="guruGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
                 <XAxis 
                   dataKey="label" 
@@ -260,8 +250,8 @@ export default function AttendanceTrendChartCard({ dashLogs, siswaStats, guruSta
                   dataKey="siswa" 
                   stroke="#10b981" 
                   strokeWidth={2.5} 
-                  fillOpacity={1} 
-                  fill="url(#siswaGrad)" 
+                  fillOpacity={0.14}
+                  fill="#10b981"
                   name="siswa" 
                 />
                 <Area 
@@ -269,8 +259,8 @@ export default function AttendanceTrendChartCard({ dashLogs, siswaStats, guruSta
                   dataKey="guru" 
                   stroke="#6366f1" 
                   strokeWidth={2} 
-                  fillOpacity={1} 
-                  fill="url(#guruGrad)" 
+                  fillOpacity={0.12}
+                  fill="#6366f1"
                   name="guru" 
                 />
               </AreaChart>

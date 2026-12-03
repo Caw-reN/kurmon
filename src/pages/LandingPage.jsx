@@ -1099,24 +1099,24 @@ export default function LandingPage() {
           }}
         />
 
-        {/* Scrim Gradasi Transparan Dinamis - Menjaga Background Ilustrasi Sekolah Tetap Terlihat Nyata & Jelas */}
+        {/* Scrim warna solid dinamis agar ilustrasi tetap terbaca tanpa gradient. */}
         <div 
           className="absolute inset-0 pointer-events-none transition-all duration-700"
           style={{
-            background: 
+            backgroundColor:
               weatherCondition === 'malam'
-                ? 'linear-gradient(180deg, rgba(10, 22, 38, 0.58) 0%, rgba(15, 23, 42, 0.38) 45%, rgba(255, 255, 255, 0.85) 82%, rgba(255, 255, 255, 1) 100%)'
+                ? 'rgba(10, 22, 38, 0.58)'
                 : weatherCondition === 'badai'
-                ? 'linear-gradient(180deg, rgba(11, 15, 25, 0.68) 0%, rgba(30, 41, 59, 0.45) 45%, rgba(255, 255, 255, 0.85) 82%, rgba(255, 255, 255, 1) 100%)'
+                ? 'rgba(11, 15, 25, 0.68)'
                 : weatherCondition === 'hujan_lebat'
-                ? 'linear-gradient(180deg, rgba(15, 23, 42, 0.58) 0%, rgba(30, 41, 59, 0.38) 45%, rgba(255, 255, 255, 0.85) 82%, rgba(255, 255, 255, 1) 100%)'
+                ? 'rgba(15, 23, 42, 0.58)'
                 : weatherCondition === 'hujan_ringan'
-                ? 'linear-gradient(180deg, rgba(30, 41, 59, 0.38) 0%, rgba(51, 65, 85, 0.22) 45%, rgba(255, 255, 255, 0.85) 82%, rgba(255, 255, 255, 1) 100%)'
+                ? 'rgba(30, 41, 59, 0.38)'
                 : weatherCondition === 'berawan'
-                ? 'linear-gradient(180deg, rgba(51, 65, 85, 0.32) 0%, rgba(71, 85, 105, 0.18) 45%, rgba(255, 255, 255, 0.85) 82%, rgba(255, 255, 255, 1) 100%)'
+                ? 'rgba(51, 65, 85, 0.32)'
                 : weatherCondition === 'terik'
-                ? 'linear-gradient(180deg, rgba(234, 88, 12, 0.25) 0%, rgba(245, 158, 11, 0.15) 45%, rgba(255, 255, 255, 0.85) 82%, rgba(255, 255, 255, 1) 100%)'
-                : 'linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.15) 45%, rgba(255, 255, 255, 0.85) 82%, rgba(255, 255, 255, 1) 100%)'
+                ? 'rgba(234, 88, 12, 0.25)'
+                : 'rgba(0, 0, 0, 0.35)'
           }}
         />
 
@@ -1126,11 +1126,11 @@ export default function LandingPage() {
         {weatherCondition === 'malam' && (
           <div className="absolute inset-0 z-5 pointer-events-none overflow-hidden select-none">
             {/* Bulan Sabit Halus & Halo Pendaran */}
-            <div className="absolute top-6 right-24 w-32 h-32 rounded-full bg-radial from-amber-100/35 via-amber-200/10 to-transparent blur-2xl" />
+            <div className="absolute top-6 right-24 w-32 h-32 rounded-full bg-amber-100/20 blur-2xl" />
             <div className="absolute top-9 right-28 w-10 h-10 rounded-full border-r-[2.5px] border-b-[2.5px] border-amber-100/90 shadow-[0_0_14px_rgba(254,240,138,0.7)] rotate-[-20deg]" />
 
             {/* Bintang Jatuh Meluncur Anggun */}
-            <div className="absolute top-10 right-52 w-32 h-[1.5px] bg-gradient-to-r from-transparent via-white/80 to-transparent animate-shooting-star" />
+            <div className="absolute top-10 right-52 w-32 h-[1.5px] bg-white/70 animate-shooting-star" />
 
             {/* Taburan Bintang Kerlap-Kerlip */}
             {[
@@ -1165,7 +1165,7 @@ export default function LandingPage() {
             {[...Array(20)].map((_, i) => (
               <div
                 key={i}
-                className="absolute w-[1.2px] h-7 bg-gradient-to-b from-transparent via-sky-200/40 to-white/60 rotate-[8deg] animate-rain-light"
+                className="absolute w-[1.2px] h-7 bg-sky-100/50 rotate-[8deg] animate-rain-light"
                 style={{
                   left: `${(i * 5) + (i % 3)}%`,
                   top: '-35px',
@@ -1174,7 +1174,7 @@ export default function LandingPage() {
                 }}
               />
             ))}
-            <div className="absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-white/15 via-sky-100/5 to-transparent blur-sm" />
+            <div className="absolute bottom-0 inset-x-0 h-10 bg-white/10 blur-sm" />
           </div>
         )}
 
@@ -1184,7 +1184,7 @@ export default function LandingPage() {
             {[...Array(38)].map((_, i) => (
               <div
                 key={i}
-                className="absolute w-[1.8px] h-12 bg-gradient-to-b from-transparent via-sky-200/50 to-white/75 rotate-[15deg] animate-rain-heavy"
+                className="absolute w-[1.8px] h-12 bg-sky-100/65 rotate-[15deg] animate-rain-heavy"
                 style={{
                   left: `${(i * 2.7) + (i % 3)}%`,
                   top: '-50px',
@@ -1193,7 +1193,7 @@ export default function LandingPage() {
                 }}
               />
             ))}
-            <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-white/25 via-sky-200/10 to-transparent blur-md animate-splash-mist" />
+            <div className="absolute bottom-0 inset-x-0 h-20 bg-white/15 blur-md animate-splash-mist" />
           </div>
         )}
 
@@ -1214,7 +1214,7 @@ export default function LandingPage() {
             {[...Array(46)].map((_, i) => (
               <div
                 key={i}
-                className="absolute w-[2.2px] h-16 bg-gradient-to-b from-transparent via-sky-100/60 to-white/85 rotate-[22deg] animate-rain-storm"
+                className="absolute w-[2.2px] h-16 bg-sky-50/75 rotate-[22deg] animate-rain-storm"
                 style={{
                   left: `${(i * 2.3) + (i % 4)}%`,
                   top: '-60px',
@@ -1223,20 +1223,20 @@ export default function LandingPage() {
                 }}
               />
             ))}
-            <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-white/30 via-sky-200/15 to-transparent blur-lg animate-splash-mist" />
+            <div className="absolute bottom-0 inset-x-0 h-24 bg-white/20 blur-lg animate-splash-mist" />
           </div>
         )}
 
         {/* 5. Panas Terik: Aureole Surya, Sunbeams & Gelombang Haze */}
         {weatherCondition === 'terik' && (
           <div className="absolute inset-0 z-5 pointer-events-none overflow-hidden select-none">
-            <div className="absolute -top-16 -left-16 w-64 h-64 rounded-full bg-radial from-amber-300/35 via-yellow-200/15 to-transparent blur-3xl animate-pulse" style={{ animationDuration: '5s' }} />
+            <div className="absolute -top-16 -left-16 w-64 h-64 rounded-full bg-amber-300/25 blur-3xl animate-pulse" style={{ animationDuration: '5s' }} />
             <div className="absolute -top-20 -left-20 w-[600px] h-[600px] origin-top-left animate-sunbeam opacity-30">
-              <div className="w-full h-full bg-[conic-gradient(from_0deg_at_0%_0%,transparent_0deg,rgba(251,191,36,0.35)_15deg,transparent_30deg,rgba(251,191,36,0.22)_45deg,transparent_60deg,rgba(251,191,36,0.28)_75deg,transparent_90deg)] blur-xl" />
+              <div className="w-full h-full bg-amber-300/20 blur-xl" />
             </div>
             {/* Gelombang Fatamorgana Panas di Permukaan */}
             <div className="absolute bottom-8 inset-x-0 h-16 pointer-events-none overflow-hidden animate-heat-haze">
-              <div className="w-full h-full bg-gradient-to-t from-amber-300/15 via-orange-200/5 to-transparent blur-sm" />
+              <div className="w-full h-full bg-amber-300/10 blur-sm" />
             </div>
           </div>
         )}
@@ -1253,7 +1253,7 @@ export default function LandingPage() {
         <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden select-none opacity-25">
           {/* Ambient High-Altitude Haze */}
           <div className="absolute inset-0 animate-aerial-haze">
-            <div className="absolute -top-1/4 -left-1/4 w-[150%] h-[150%] bg-gradient-to-br from-white/10 via-white/5 to-transparent blur-3xl" />
+            <div className="absolute -top-1/4 -left-1/4 w-[150%] h-[150%] bg-white/5 blur-3xl" />
           </div>
 
           {/* Gugusan Awan Desktop 1 (Lebar, Sangat Tipis & Halus) */}
@@ -1417,7 +1417,7 @@ export default function LandingPage() {
           {/* 3. PESAWAT TERBANG MEMBAWA BENDERA MERAH PUTIH (Melintas Gagah di Area Tengah-Atas) */}
           <div className="absolute top-32 left-0 animate-single-plane flex items-center">
             {/* Jejak Asap Tipis */}
-            <div className="w-20 sm:w-28 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-white/60 blur-[0.5px] -mr-1" />
+            <div className="w-20 sm:w-28 h-[1.5px] bg-white/40 blur-[0.5px] -mr-1" />
             
             {/* Bendera Merah Putih Berkibar di Belakang Pesawat */}
             <div className="relative flex items-center -mr-0.5 animate-flag-wave">
@@ -1455,7 +1455,7 @@ export default function LandingPage() {
                 <circle cx="39" cy="14" r="1.3" fill="#22c55e" />
               </svg>
             </div>
-            <div className="w-10 sm:w-12 h-12 -mt-1 bg-gradient-to-b from-sky-400/35 via-emerald-300/15 to-transparent blur-[1px] [clip-path:polygon(30%_0%,70%_0%,100%_100%,0%_100%)] animate-pulse" />
+            <div className="w-10 sm:w-12 h-12 -mt-1 bg-sky-400/20 blur-[1px] [clip-path:polygon(30%_0%,70%_0%,100%_100%,0%_100%)] animate-pulse" />
           </div>
         </div>
       </div>
@@ -1507,25 +1507,24 @@ export default function LandingPage() {
             }}
           />
 
-          {/* Scrim Overlay Lembut Dinamis sesuai Cuaca */}
-          {/* Scrim Gradasi Transparan Dinamis Mobile */}
+          {/* Scrim warna solid dinamis sesuai cuaca pada mobile. */}
           <div 
             className="absolute inset-0 z-0 pointer-events-none transition-all duration-700"
             style={{
-              background: 
+              backgroundColor:
                 weatherCondition === 'malam'
-                  ? 'linear-gradient(180deg, rgba(7, 14, 30, 0.90) 0%, rgba(15, 23, 42, 0.74) 35%, rgba(13, 37, 30, 0.65) 70%, rgba(4, 25, 14, 0.88) 100%)'
+                  ? 'rgba(7, 14, 30, 0.82)'
                   : weatherCondition === 'badai'
-                  ? 'linear-gradient(180deg, rgba(11, 15, 25, 0.92) 0%, rgba(30, 41, 59, 0.78) 35%, rgba(15, 30, 25, 0.65) 70%, rgba(4, 25, 14, 0.88) 100%)'
+                  ? 'rgba(11, 15, 25, 0.86)'
                   : weatherCondition === 'hujan_lebat'
-                  ? 'linear-gradient(180deg, rgba(15, 23, 42, 0.86) 0%, rgba(30, 41, 59, 0.70) 35%, rgba(20, 60, 45, 0.60) 70%, rgba(6, 40, 20, 0.84) 100%)'
+                  ? 'rgba(15, 23, 42, 0.78)'
                   : weatherCondition === 'hujan_ringan'
-                  ? 'linear-gradient(180deg, rgba(30, 41, 59, 0.70) 0%, rgba(51, 65, 85, 0.50) 35%, rgba(20, 60, 45, 0.50) 70%, rgba(6, 40, 20, 0.82) 100%)'
+                  ? 'rgba(30, 41, 59, 0.66)'
                   : weatherCondition === 'berawan'
-                  ? 'linear-gradient(180deg, rgba(51, 65, 85, 0.62) 0%, rgba(71, 85, 105, 0.40) 35%, rgba(40, 90, 60, 0.40) 70%, rgba(6, 40, 20, 0.80) 100%)'
+                  ? 'rgba(51, 65, 85, 0.58)'
                   : weatherCondition === 'terik'
-                  ? 'linear-gradient(180deg, rgba(234, 88, 12, 0.32) 0%, rgba(245, 158, 11, 0.16) 35%, rgba(61, 170, 55, 0.28) 70%, rgba(6, 50, 20, 0.78) 100%)'
-                  : 'linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.20) 35%, rgba(61, 170, 55, 0.30) 70%, rgba(6, 50, 20, 0.78) 100%)'
+                  ? 'rgba(234, 88, 12, 0.36)'
+                  : 'rgba(6, 50, 20, 0.68)'
             }}
           />
 
@@ -1534,9 +1533,9 @@ export default function LandingPage() {
           {/* 1. Malam Hari Mobile: Bulan Sabit, Bintang Berkelip & Bintang Jatuh */}
           {weatherCondition === 'malam' && (
             <div className="absolute inset-0 z-5 pointer-events-none overflow-hidden select-none">
-              <div className="absolute top-4 right-10 w-24 h-24 rounded-full bg-radial from-amber-100/30 via-amber-200/10 to-transparent blur-xl" />
+              <div className="absolute top-4 right-10 w-24 h-24 rounded-full bg-amber-100/20 blur-xl" />
               <div className="absolute top-6 right-14 w-7 h-7 rounded-full border-r-2 border-b-2 border-amber-100/90 shadow-[0_0_10px_rgba(254,240,138,0.7)] rotate-[-20deg]" />
-              <div className="absolute top-8 right-32 w-20 h-[1px] bg-gradient-to-r from-transparent via-white/80 to-transparent animate-shooting-star" />
+              <div className="absolute top-8 right-32 w-20 h-[1px] bg-white/70 animate-shooting-star" />
               {[
                 { t: '12%', l: '15%', s: 2, d: '0s' },
                 { t: '22%', l: '35%', s: 2.5, d: '1.2s' },
@@ -1570,7 +1569,7 @@ export default function LandingPage() {
               {[...Array(15)].map((_, i) => (
                 <div
                   key={i}
-                  className="absolute w-[1.2px] h-6 bg-gradient-to-b from-transparent via-sky-200/40 to-white/60 rotate-[8deg] animate-rain-light"
+                  className="absolute w-[1.2px] h-6 bg-sky-100/50 rotate-[8deg] animate-rain-light"
                   style={{
                     left: `${(i * 6.5) + (i % 3)}%`,
                     top: '-30px',
@@ -1579,7 +1578,7 @@ export default function LandingPage() {
                   }}
                 />
               ))}
-              <div className="absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-white/15 via-sky-100/5 to-transparent blur-sm" />
+              <div className="absolute bottom-0 inset-x-0 h-10 bg-white/10 blur-sm" />
             </div>
           )}
 
@@ -1589,7 +1588,7 @@ export default function LandingPage() {
               {[...Array(24)].map((_, i) => (
                 <div
                   key={i}
-                  className="absolute w-[1.8px] h-10 bg-gradient-to-b from-transparent via-sky-200/50 to-white/75 rotate-[15deg] animate-rain-heavy"
+                  className="absolute w-[1.8px] h-10 bg-sky-100/65 rotate-[15deg] animate-rain-heavy"
                   style={{
                     left: `${(i * 4) + (i % 3)}%`,
                     top: '-40px',
@@ -1598,7 +1597,7 @@ export default function LandingPage() {
                   }}
                 />
               ))}
-              <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-white/20 via-sky-100/10 to-transparent blur-md animate-splash-mist" />
+              <div className="absolute bottom-0 inset-x-0 h-16 bg-white/15 blur-md animate-splash-mist" />
             </div>
           )}
 
@@ -1614,7 +1613,7 @@ export default function LandingPage() {
               {[...Array(30)].map((_, i) => (
                 <div
                   key={i}
-                  className="absolute w-[2px] h-12 bg-gradient-to-b from-transparent via-sky-100/60 to-white/85 rotate-[22deg] animate-rain-storm"
+                  className="absolute w-[2px] h-12 bg-sky-50/75 rotate-[22deg] animate-rain-storm"
                   style={{
                     left: `${(i * 3.3) + (i % 3)}%`,
                     top: '-50px',
@@ -1623,19 +1622,19 @@ export default function LandingPage() {
                   }}
                 />
               ))}
-              <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-white/25 via-sky-200/15 to-transparent blur-md animate-splash-mist" />
+              <div className="absolute bottom-0 inset-x-0 h-20 bg-white/20 blur-md animate-splash-mist" />
             </div>
           )}
 
           {/* 5. Panas Terik Mobile */}
           {weatherCondition === 'terik' && (
             <div className="absolute inset-0 z-5 pointer-events-none overflow-hidden select-none">
-              <div className="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-radial from-amber-300/45 via-yellow-200/20 to-transparent blur-2xl animate-pulse" style={{ animationDuration: '4s' }} />
+              <div className="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-amber-300/30 blur-2xl animate-pulse" style={{ animationDuration: '4s' }} />
               <div className="absolute -top-20 -left-20 w-[500px] h-[500px] origin-top-left animate-sunbeam opacity-30">
-                <div className="w-full h-full bg-[conic-gradient(from_0deg_at_0%_0%,transparent_0deg,rgba(251,191,36,0.35)_15deg,transparent_30deg,rgba(251,191,36,0.25)_45deg,transparent_60deg,rgba(251,191,36,0.3)_75deg,transparent_90deg)] blur-lg" />
+                <div className="w-full h-full bg-amber-300/20 blur-lg" />
               </div>
               <div className="absolute bottom-6 inset-x-0 h-12 pointer-events-none overflow-hidden animate-heat-haze">
-                <div className="w-full h-full bg-gradient-to-t from-amber-300/15 via-orange-200/5 to-transparent blur-xs" />
+                <div className="w-full h-full bg-amber-300/10 blur-xs" />
               </div>
             </div>
           )}
@@ -1651,7 +1650,7 @@ export default function LandingPage() {
           <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden select-none opacity-50">
             {/* Ambient High-Altitude Haze / Kabut Tipis Atmosferik */}
             <div className="absolute inset-0 animate-aerial-haze">
-              <div className="absolute -top-1/4 -left-1/4 w-[150%] h-[150%] bg-gradient-to-br from-white/12 via-white/5 to-transparent blur-3xl" />
+              <div className="absolute -top-1/4 -left-1/4 w-[150%] h-[150%] bg-white/5 blur-3xl" />
             </div>
 
             {/* Gugusan Awan 1: Awan Tipis & Bayangan Halus */}
@@ -1813,7 +1812,7 @@ export default function LandingPage() {
 
             {/* 3. PESAWAT TERBANG MEMBAWA BENDERA MERAH PUTIH (Melintas di Area Tengah-Atas di Belakang Logo) */}
             <div className="absolute top-[38%] left-0 animate-single-plane flex items-center">
-              <div className="w-18 sm:w-24 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-white/60 blur-[0.5px] -mr-1" />
+              <div className="w-18 sm:w-24 h-[1.5px] bg-white/40 blur-[0.5px] -mr-1" />
               
               {/* Bendera Merah Putih Berkibar */}
               <div className="relative flex items-center -mr-0.5 animate-flag-wave">
@@ -1851,7 +1850,7 @@ export default function LandingPage() {
                   <circle cx="39" cy="14" r="1.3" fill="#22c55e" />
                 </svg>
               </div>
-              <div className="w-9 sm:w-11 h-10 -mt-1 bg-gradient-to-b from-sky-400/35 via-emerald-300/15 to-transparent blur-[1px] [clip-path:polygon(30%_0%,70%_0%,100%_100%,0%_100%)] animate-pulse" />
+              <div className="w-9 sm:w-11 h-10 -mt-1 bg-sky-400/20 blur-[1px] [clip-path:polygon(30%_0%,70%_0%,100%_100%,0%_100%)] animate-pulse" />
             </div>
           </div>
 
@@ -2443,8 +2442,8 @@ export default function LandingPage() {
               </span>
               <div className="h-4 w-px bg-slate-200 shrink-0" />
               <div className="relative flex-1 overflow-hidden flex py-0.5">
-                <div className="absolute left-0 top-0 w-12 h-full bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"></div>
-                <div className="absolute right-0 top-0 w-12 h-full bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
+                <div className="absolute left-0 top-0 w-3 h-full bg-white z-10 pointer-events-none"></div>
+                <div className="absolute right-0 top-0 w-3 h-full bg-white z-10 pointer-events-none"></div>
 
                 <div className="flex w-max animate-marquee gap-8 lg:gap-12 items-center px-4 hover:[animation-play-state:paused]">
                   {[...appSettings.mitraKerjasama, ...appSettings.mitraKerjasama, ...appSettings.mitraKerjasama, ...appSettings.mitraKerjasama].map((mitra, idx) => (
@@ -2935,7 +2934,7 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
           <div 
             className="rounded-3xl p-5 sm:p-6 text-center relative overflow-hidden flex flex-col items-center transition-all duration-300 shadow-xs border"
             style={{
-              background: `linear-gradient(180deg, ${hexToRgba(current.color, 0.07)} 0%, #ffffff 100%)`,
+              backgroundColor: hexToRgba(current.color, 0.07),
               borderColor: hexToRgba(current.color, 0.18)
             }}
           >

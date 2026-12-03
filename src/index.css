@@ -293,16 +293,15 @@
 .bg-grid-dots,
 .bg-grid-dots body,
 .bg-grid-dots .app-shell {
-  background-image: radial-gradient(color-mix(in srgb, var(--ui-primary, #064e3b) 12%, transparent) 1px, transparent 1px) !important;
-  background-size: 24px 24px !important;
+  background-image: none !important;
+  background-color: color-mix(in srgb, var(--ui-primary, #064e3b) 3%, #ffffff) !important;
 }
 
 .bg-grid-lines,
 .bg-grid-lines body,
 .bg-grid-lines .app-shell {
-  background-image: linear-gradient(to right, color-mix(in srgb, var(--ui-primary, #064e3b) 5%, transparent) 1px, transparent 1px),
-                    linear-gradient(to bottom, color-mix(in srgb, var(--ui-primary, #064e3b) 5%, transparent) 1px, transparent 1px) !important;
-  background-size: 32px 32px !important;
+  background-image: none !important;
+  background-color: color-mix(in srgb, var(--ui-primary, #064e3b) 2%, #ffffff) !important;
 }
 
 .bg-grid-gradient,
@@ -1427,15 +1426,13 @@ a[class*="active:scale"]:active {
   }
   .bg-grid-dots body,
   .bg-grid-dots .public-layout-bg {
-    background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px) !important;
-    background-size: 16px 16px !important;
+    background-image: none !important;
+    background-color: color-mix(in srgb, var(--ui-primary, #3b82f6) 3%, #ffffff) !important;
   }
   .bg-grid-lines body,
   .bg-grid-lines .public-layout-bg {
-    background-image: 
-      linear-gradient(to right, rgba(0, 0, 0, 0.015) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.015) 1px, transparent 1px) !important;
-    background-size: 24px 24px !important;
+    background-image: none !important;
+    background-color: color-mix(in srgb, var(--ui-primary, #3b82f6) 2%, #ffffff) !important;
   }
   .bg-grid-gradient body,
   .bg-grid-gradient .public-layout-bg {

@@ -1,5 +1,5 @@
 import pg from 'pg';
-const pool = new pg.Pool({ connectionString: 'postgres://postgres:***REMOVED_DATABASE_PASSWORD***@localhost:5432/school_system_db' });
+import { loadEnvFile } from 'node:process';
 
 export const DEFAULT_MASTER_RULES = [
   { nama_tindakan: 'Terlambat Datang Ke Sekolah', jenis: 'Pelanggaran', nilai_poin: 5 },
@@ -40,9 +40,29 @@ export async function seedMasterRules(pool) {
 }
 
 if (process.argv[1]?.endsWith('seed_rules.mjs')) {
-  seedMasterRules(pool).then(async () => {
-    const all = await pool.query('SELECT * FROM kedisiplinan_master_poin ORDER BY jenis DESC, nilai_poin ASC');
-    console.log('SUCCESSFULLY SEEDED MASTER RULES. TOTAL RULES:', all.rows.length);
-    await pool.end();
+  try {
+    loadEnvFile();
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+
+  const pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    host: process.env.PG_HOST || '127.0.0.1',
+    port: Number(process.env.PG_PORT || 5432),
+    database: process.env.PG_DATABASE || 'school_system_db',
+    user: process.env.PG_USER || 'postgres',
+    password: process.env.PG_PASSWORD || ''
   });
+
+  seedMasterRules(pool)
+    .then(async () => {
+      const all = await pool.query('SELECT id FROM kedisiplinan_master_poin');
+      console.log('SUCCESSFULLY SEEDED MASTER RULES. TOTAL RULES:', all.rows.length);
+    })
+    .catch((error) => {
+      console.error('FAILED TO SEED MASTER RULES:', error.message);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
 }
