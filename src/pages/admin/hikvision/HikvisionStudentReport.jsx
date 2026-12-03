@@ -17,6 +17,7 @@ import { fetchAttendancePresets, DEFAULT_STUDENT_ATTENDANCE_NOTES } from '../../
 import ManageAttendanceNotesModal from '../../../components/admin/attendance/ManageAttendanceNotesModal.jsx';
 import { logWalasAttendanceCheck } from '../../../utils/auditLogger.js';
 import SuperAdminAttendanceOverrideModal from '../../../components/admin/SuperAdminAttendanceOverrideModal.jsx';
+import StudentAttendanceReconciliation from '../../../components/admin/hikvision/StudentAttendanceReconciliation.jsx';
 
 const KeteranganMasalAbsensi = React.lazy(() => import('../../KeteranganMasalAbsensi.jsx'));
 const SiswaTerajinPanel = React.lazy(() => import('../../../components/admin/hikvision/SiswaTerajinPanel.jsx'));
@@ -36,6 +37,8 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
 
   const [data, setData] = useState([]);
+  const [loadedReport, setLoadedReport] = useState(null);
+  const reportRequest = useRef(0);
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'success') => {
@@ -655,6 +658,8 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
   };
 
   const fetchData = useCallback(async (isManualRefresh = false) => {
+    const request = ++reportRequest.current;
+    setLoadedReport(null);
     setLoading(true);
     try {
       const targetClass = (!filter.class_name || filter.class_name === 'none') ? (user?.walasClass || 'all') : filter.class_name;
@@ -668,9 +673,11 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         body: JSON.stringify({ ...filter, class_name: targetClass, type: 'siswa', force: Boolean(isManualRefresh) })
       });
       const json = await res.json();
-      if (json.ok) {
+      if (request !== reportRequest.current) return;
+      if (res.ok && json.ok) {
         setData(json.data || []);
         setDaysInMonth(json.daysInMonth || 31);
+        setLoadedReport({ filter, time: Date.now() });
         if (isManualRefresh) {
           showToast("Data matriks kehadiran siswa berhasil diperbarui!", "success");
         }
@@ -678,11 +685,12 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         showToast(json.error || "Gagal memuat laporan matrix", "error");
       }
     } catch (err) {
+      if (request !== reportRequest.current) return;
       console.error(err);
       showToast("Terjadi kesalahan jaringan.", "error");
     }
     setLoading(false);
-  }, [authToken, filter]);
+  }, [authToken, filter, user?.walasClass]);
 
   useEffect(() => {
     if (user?.isWalas && !user.walasClass) {
@@ -2631,6 +2639,18 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
               </div>
             )}
           </div>
+
+          <StudentAttendanceReconciliation
+            students={filteredData}
+            days={daysToRender}
+            period={`${filter.year}-${String(filter.month).padStart(2, '0')}`}
+            loadedAt={loadedReport?.filter === filter ? loadedReport.time : null}
+            loading={loading}
+            onReview={(student, day) => {
+              openStudentDetail(student);
+              setSelectedDayInModal(day);
+            }}
+          />
 
           {/* Mobile Sticky Matriks Header Bar */}
           <div className="md:hidden px-3 py-2 rounded-xl border border-slate-200/80 bg-white flex items-center justify-between gap-2">
