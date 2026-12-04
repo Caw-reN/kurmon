@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import useAuthStore from './authStore.js';
 import useAbsensiStore from './absensiStore.js';
+import { useAppStore } from '../useAppStore.js';
 
 /**
  * fiturStore.js
@@ -79,14 +80,24 @@ export const FITUR_CONFIG = [
   },
 ];
 
+const defaultFitur = () => Object.fromEntries(FITUR_CONFIG.map(({ key }) => [key, true]));
+const applyServerFitur = (settings) => {
+  const fitur = { ...defaultFitur() };
+  for (const { key } of FITUR_CONFIG) {
+    if (typeof settings[key] === 'boolean') fitur[key] = settings[key];
+  }
+  useFiturStore.setState({ fitur });
+  useAppStore.setState((state) => ({
+    featureSettings: { ...state.featureSettings, ...settings },
+  }));
+};
+
 const useFiturStore = create(
   persist(
     (set, get) => ({
       // Semua fitur aktif by default
-      fitur: FITUR_CONFIG.reduce((acc, f) => {
-        acc[f.key] = true;
-        return acc;
-      }, {}),
+      fitur: defaultFitur(),
+      syncStatus: 'loading',
 
       /** Cek apakah fitur tertentu aktif */
       isFiturAktif: (key) => {
@@ -101,65 +112,62 @@ const useFiturStore = create(
 
       /** Toggle fitur on/off */
       toggleFitur: async (key) => {
-        set((state) => ({
-          fitur: { ...state.fitur, [key]: !state.fitur[key] },
-        }));
-        await get().saveFiturToServer();
+        return get().setFitur(key, get().fitur[key] === false);
       },
 
       /** Set fitur ke nilai spesifik */
       setFitur: async (key, value) => {
-        set((state) => ({
-          fitur: { ...state.fitur, [key]: value },
-        }));
-        await get().saveFiturToServer();
+        if (!FITUR_CONFIG.some((feature) => feature.key === key)) return;
+        const saved = await get().saveFiturToServer({ [key]: Boolean(value) });
+        applyServerFitur(saved);
       },
 
       /** Reset semua ke default (semua aktif) */
       resetFitur: async () => {
-        set({
-          fitur: FITUR_CONFIG.reduce((acc, f) => {
-            acc[f.key] = true;
-            return acc;
-          }, {}),
-        });
-        await get().saveFiturToServer();
+        const saved = await get().saveFiturToServer(defaultFitur());
+        applyServerFitur(saved);
       },
 
       fetchFiturFromServer: async () => {
+        set({ syncStatus: 'loading' });
         try {
           const authUser = useAuthStore.getState().user;
           const token = authUser?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
           const headers = token ? { Authorization: `Bearer ${token}` } : {};
           const res = await fetch("/api/settings/feature", { headers });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
-          if (data.ok && data.data && typeof data.data === 'object' && Object.keys(data.data).length > 0) {
-            set((state) => ({ fitur: { ...state.fitur, ...data.data } }));
+          if (data.ok && data.data && typeof data.data === 'object') {
+            applyServerFitur(data.data);
             if (data.data.absensiMetode || data.data.absensiGpsConfig || data.data.metode || data.data.gpsConfig) {
               useAbsensiStore.getState().hydrateFromServer({
                 metode: data.data.absensiMetode || data.data.metode,
                 gpsConfig: data.data.absensiGpsConfig || data.data.gpsConfig,
               });
             }
+            set({ syncStatus: 'ready' });
+          } else {
+            throw new Error('Respons pengaturan fitur tidak valid.');
           }
         } catch (e) {
           console.error("Failed to fetch features", e);
+          set({ syncStatus: 'error' });
         }
       },
       
-      saveFiturToServer: async () => {
-        try {
+      saveFiturToServer: async (patch) => {
           const authUser = useAuthStore.getState().user;
           const token = authUser?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
-          if (!token) return;
-          await fetch("/api/settings/feature", {
+          if (!token) throw new Error('Sesi admin tidak tersedia. Masuk kembali sebelum menyimpan.');
+          const res = await fetch("/api/settings/feature", {
             method: "PUT",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify(get().fitur)
+            body: JSON.stringify(patch)
           });
-        } catch (e) {
-          console.error("Failed to save features", e);
-        }
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || `Gagal menyimpan fitur (HTTP ${res.status}).`);
+          set({ syncStatus: 'ready' });
+          return data.data;
       },
     }),
     {

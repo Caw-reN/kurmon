@@ -174,13 +174,21 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
 
     try {
       await readMainPayload();
-      await dbPool.query(`
+      const result = await dbPool.query(`
         INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
         ON CONFLICT (store_key) DO UPDATE SET
-          data = (COALESCE(app_data.data::jsonb, '{}'::jsonb) || EXCLUDED.data::jsonb)::text,
+          data = jsonb_set(
+            COALESCE(app_data.data::jsonb, '{}'::jsonb),
+            '{featureSettings}',
+            COALESCE(app_data.data::jsonb -> 'featureSettings', '{}'::jsonb) || $2::jsonb,
+            true
+          )::text,
           updated_at = CURRENT_TIMESTAMP
-      `, [JSON.stringify({ featureSettings: safeFeatureSettings })]);
-      send(req, res, 200, { ok: true, data: safeFeatureSettings });
+        RETURNING data
+      `, [JSON.stringify({ featureSettings: safeFeatureSettings }), JSON.stringify(safeFeatureSettings)]);
+      const saved = result.rows[0]?.data;
+      const payload = typeof saved === 'string' ? JSON.parse(saved) : saved;
+      send(req, res, 200, { ok: true, data: payload?.featureSettings || safeFeatureSettings });
     } catch (error) {
       sendDatabaseError(req, res, error);
     }

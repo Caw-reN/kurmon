@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { 
-  CheckCircle2, BookOpen, MapPin, FileBarChart2, BadgeCheck, UserCog, LayoutDashboard,
+  CheckCircle2, BookOpen, MapPin, FileBarChart2, BadgeCheck, UserCog, LayoutDashboard, FolderOpen, CreditCard,
   Users, GraduationCap, Settings, MessageSquare, KeyRound, Palette, 
-  DatabaseBackup, Info, AlertTriangle, RotateCcw, ShieldCheck, ToggleRight, Sparkles, Layers
+  DatabaseBackup, AlertTriangle, RotateCcw, ShieldCheck, Layers
 } from 'lucide-react';
 import useFiturStore, { FITUR_CONFIG } from '../../../store/monitoring/fiturStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
@@ -15,7 +15,7 @@ import { Button } from '../../../components/ui.jsx';
  */
 
 const ICON_MAP = {
-  CheckCircle2, BookOpen, MapPin, FileBarChart2, BadgeCheck, UserCog, LayoutDashboard,
+  CheckCircle2, BookOpen, MapPin, FileBarChart2, BadgeCheck, UserCog, LayoutDashboard, FolderOpen, CreditCard,
 };
 
 const ROLE_BADGE = {
@@ -25,37 +25,54 @@ const ROLE_BADGE = {
 };
 
 const FiturManagement = ({ hideHeader = false, activeTab, setActiveTab }) => {
-  const { fitur, toggleFitur, resetFitur } = useFiturStore();
+  const { fitur, syncStatus, fetchFiturFromServer, toggleFitur, resetFitur } = useFiturStore();
   const [confirmReset, setConfirmReset] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [confirmKey, setConfirmKey] = useState(null); // fitur key yang perlu konfirmasi disable
 
+  useEffect(() => {
+    fetchFiturFromServer();
+  }, [fetchFiturFromServer]);
+
   const totalFitur = FITUR_CONFIG.length;
-  const activeCount = Object.values(fitur).filter(Boolean).length;
+  const activeCount = FITUR_CONFIG.filter(({ key }) => fitur[key] !== false).length;
   const inactiveCount = totalFitur - activeCount;
 
+  const runChange = async (change) => {
+    setPending(true);
+    setSaveError('');
+    setSavedMsg(false);
+    try {
+      await change();
+      setSavedMsg(true);
+      setTimeout(() => setSavedMsg(false), 2500);
+    } catch (error) {
+      setSaveError(error?.message || 'Perubahan gagal disimpan. Coba lagi.');
+    } finally {
+      setPending(false);
+    }
+  };
+
   const handleToggle = (key, critical) => {
+    if (pending || syncStatus !== 'ready') return;
     if (critical && fitur[key]) {
       setConfirmKey(key);
       return;
     }
-    toggleFitur(key);
-    setSavedMsg(true);
-    setTimeout(() => setSavedMsg(false), 2500);
+    runChange(() => toggleFitur(key));
   };
 
   const handleConfirmDisable = () => {
-    toggleFitur(confirmKey);
+    const key = confirmKey;
     setConfirmKey(null);
-    setSavedMsg(true);
-    setTimeout(() => setSavedMsg(false), 2500);
+    runChange(() => toggleFitur(key));
   };
 
   const handleReset = () => {
-    resetFitur();
     setConfirmReset(false);
-    setSavedMsg(true);
-    setTimeout(() => setSavedMsg(false), 2500);
+    runChange(resetFitur);
   };
 
   return (
@@ -79,8 +96,8 @@ const FiturManagement = ({ hideHeader = false, activeTab, setActiveTab }) => {
       ) : (
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h2 className="text-lg font-black text-slate-900 tracking-tight">Bidang Hubin &amp; Fitur PKL</h2>
-            <p className="text-xs font-semibold text-slate-500">Kontrol fitur aktif untuk Guru, Siswa, dan Admin</p>
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Kontrol Fitur</h2>
+            <p className="text-xs text-slate-500">Atur akses modul untuk siswa, guru, dan admin.</p>
           </div>
           {savedMsg && (
             <span className="text-xs text-emerald-600 font-extrabold animate-fade-in-up flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-md border border-emerald-200">
@@ -91,65 +108,19 @@ const FiturManagement = ({ hideHeader = false, activeTab, setActiveTab }) => {
         </div>
       )}
 
-      {/* KPI Overview Summary Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-            <Layers size={20} />
-          </div>
-          <div>
-            <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">Total Fitur Modul</p>
-            <p className="text-xl font-black text-slate-900 leading-tight">{totalFitur} <span className="text-xs font-bold text-slate-400">Modul</span></p>
-          </div>
-        </div>
+      {saveError && <div role="alert" className="rounded-[var(--ui-radius-small)] border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">{saveError}</div>}
+      {syncStatus === 'error' && <div role="alert" className="rounded-[var(--ui-radius-small)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 flex flex-wrap items-center justify-between gap-2"><span>Status fitur dari server belum dapat dimuat. Periksa koneksi, lalu coba lagi.</span><Button variant="outline" onClick={fetchFiturFromServer}>Coba Lagi</Button></div>}
+      {pending && <p role="status" className="text-xs font-semibold text-slate-600">Menyimpan perubahan fitur...</p>}
 
-        <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
-            <ToggleRight size={20} />
-          </div>
+      <div className="ui-card rounded-[var(--ui-radius-card)] border border-slate-200 bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-700"><Layers size={18} /></span>
           <div>
-            <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-600">Status Fitur Aktif</p>
-            <p className="text-xl font-black text-slate-900 leading-tight">{activeCount} <span className="text-xs font-bold text-slate-400">/ {totalFitur}</span></p>
+            <p className="text-sm font-bold text-slate-900">{activeCount} aktif <span className="font-normal text-slate-400">/ {totalFitur} fitur</span></p>
+            <p className="text-xs text-slate-500">{inactiveCount} nonaktif · Berlaku untuk panel siswa dan guru setelah tersimpan.</p>
           </div>
         </div>
-
-        <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100">
-            <AlertTriangle size={20} />
-          </div>
-          <div>
-            <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-600">Fitur Nonaktif</p>
-            <p className="text-xl font-black text-slate-900 leading-tight">{inactiveCount} <span className="text-xs font-bold text-slate-400">Modul</span></p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 border border-sky-100">
-            <Sparkles size={20} />
-          </div>
-          <div>
-            <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-600">Sinkronisasi Realtime</p>
-            <p className="text-xs font-extrabold text-slate-700 leading-snug">Langsung Aktif Tanpa Reload</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Info Tip Banner */}
-      <div className="bg-[var(--ui-primary,#0f172a)] rounded-[var(--ui-radius-card)] p-4 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-black/10">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-white/10 text-emerald-400 flex items-center justify-center shrink-0 border border-white/10">
-            <Info size={18} />
-          </div>
-          <p className="text-xs font-semibold text-slate-200 leading-relaxed">
-            Sakelar fitur berlaku secara terpusat. Ketika opsi dimatikan, ikon dan akses navigasi di Panel Siswa maupun Guru akan otomatis disembunyikan.
-          </p>
-        </div>
-        {savedMsg && (
-          <span className="text-xs text-emerald-400 font-extrabold animate-fade-in-up flex items-center gap-1.5 shrink-0 bg-white/10 px-3 py-1.5 rounded-md">
-            <CheckCircle2 size={14} />
-            Sistem Diperbarui
-          </span>
-        )}
+        <span className="text-xs font-semibold text-slate-600">{pending ? 'Menyimpan ke server...' : savedMsg ? 'Perubahan tersimpan' : syncStatus === 'ready' ? 'Status dari server' : 'Memuat status...'}</span>
       </div>
 
       {/* Feature Cards Responsive Grid */}
@@ -196,6 +167,8 @@ const FiturManagement = ({ hideHeader = false, activeTab, setActiveTab }) => {
                     type="button"
                     role="switch"
                     aria-checked={isActive}
+                    aria-label={`${isActive ? 'Nonaktifkan' : 'Aktifkan'} ${cfg.label}`}
+                    disabled={pending || syncStatus !== 'ready'}
                     onClick={() => handleToggle(cfg.key, cfg.critical)}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                       isActive ? 'bg-[var(--ui-primary,#064e3b)]' : 'bg-slate-300'
@@ -283,6 +256,7 @@ const FiturManagement = ({ hideHeader = false, activeTab, setActiveTab }) => {
           <Button 
             variant="outline" 
             onClick={() => setConfirmReset(true)}
+            disabled={pending || syncStatus !== 'ready'}
             className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50 transition-colors shadow-xs"
           >
             <RotateCcw size={14} />

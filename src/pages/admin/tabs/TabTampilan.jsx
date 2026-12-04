@@ -68,12 +68,22 @@ export default function TabTampilan(props) {
     setInternalTampilanTab(tabId);
   };
 
-  const [appSettings, setAppSettings] = React.useState(() => ({
-    ...globalAppSettings,
-    heroTitleColor: globalAppSettings.heroTitleColor ||"#1e293b",
-    heroSubtitleColor: globalAppSettings.heroSubtitleColor ||"#64748b",
-    heroHighlightColor: globalAppSettings.heroHighlightColor || globalAppSettings.primaryColor ||"#00bfa5",
-  }));
+  const normalizeSettings = (settings) => ({
+    ...settings,
+    heroTitleColor: settings.heroTitleColor || "#1e293b",
+    heroSubtitleColor: settings.heroSubtitleColor || "#64748b",
+    heroHighlightColor: settings.heroHighlightColor || settings.primaryColor || "#00bfa5",
+  });
+  const [appSettings, setAppSettings] = React.useState(() => normalizeSettings(globalAppSettings));
+  const savedSettingsRef = React.useRef(normalizeSettings(globalAppSettings));
+  const [saving, setSaving] = React.useState(false);
+  const hasUnsavedChanges = JSON.stringify(appSettings) !== JSON.stringify(savedSettingsRef.current);
+
+  React.useEffect(() => {
+    const incoming = normalizeSettings(globalAppSettings);
+    setAppSettings((current) => JSON.stringify(current) === JSON.stringify(savedSettingsRef.current) ? incoming : current);
+    savedSettingsRef.current = incoming;
+  }, [globalAppSettings]);
 
 
 
@@ -83,7 +93,7 @@ export default function TabTampilan(props) {
     return () => {
       window.__THEME_PREVIEW_ACTIVE__ = false;
       window.__THEME_PREVIEW_SETTINGS__ = null;
-      applyDocumentBranding(globalAppSettings);
+      applyDocumentBranding(savedSettingsRef.current);
     };
   }, []);
 
@@ -106,7 +116,7 @@ export default function TabTampilan(props) {
       surfaceColor: preset.surfaceColor,
       textColor: preset.textColor
     }));
-    showNotification(`Tema"${preset.name}" diterapkan secara lokal. Klik"Simpan Perubahan" untuk menyimpan.`,"success");
+    showNotification(`Tema "${preset.name}" diterapkan pada pratinjau. Klik "Simpan Perubahan" untuk menyimpan.`,"info");
   };
 
   const applyAutoRecommendedTheme = () => {
@@ -127,7 +137,7 @@ export default function TabTampilan(props) {
       ...prev,
       textColor: nextText
     }));
-    showNotification(`Auto-fix kontras diterapkan (${nextText}). Klik"Simpan Perubahan" untuk menyimpan.`,"success");
+    showNotification(`Kontras disesuaikan (${nextText}) pada pratinjau. Klik "Simpan Perubahan" untuk menyimpan.`,"info");
   };
 
   const applySafeColors = () => {
@@ -142,7 +152,7 @@ export default function TabTampilan(props) {
       textColor: "#0f172a",
       cardTextColor: "#0f172a",
     }));
-    showNotification("Warna berhasil dikembalikan ke Setelan Aman & Standar (Clean Enterprise).", "success");
+    showNotification("Warna standar diterapkan pada pratinjau. Klik 'Simpan Perubahan' untuk menyimpan.", "info");
   };
 
   const resetThemeDefaults = () => {
@@ -181,7 +191,7 @@ export default function TabTampilan(props) {
     const next = [...customThemePresets.filter(p => p.name !== name), preset];
     setCustomThemePresets(next);
     setNewPresetName("");
-    showNotification(`Preset"${name}" disimpan secara lokal.`,"success");
+    showNotification(`Preset "${name}" ditambahkan. Simpan Perubahan untuk menyimpannya ke server.`,"info");
   };
 
   const exportThemeJson = () => {
@@ -448,20 +458,27 @@ export default function TabTampilan(props) {
                   </div>
                   <Button variant="outline"
                     type="button"
-                    disabled={isSavingModal}
+                    disabled={isSavingModal || saving || !hasUnsavedChanges}
                     onClick={async () =>{
+                      setSaving(true);
                       try {
-                        globalSetAppSettings(appSettings);
                         await saveDatabaseNow({ appSettings },"menyimpan tampilan web");
+                        globalSetAppSettings(appSettings);
+                        savedSettingsRef.current = appSettings;
                         showNotification("Tampilan web berhasil diperbarui!","success");
                       } catch (error) {
                         showNotification(error?.message ||"Gagal menyimpan perubahan.","error");
+                      } finally {
+                        setSaving(false);
                       }
                     }}
                     className="flex items-center gap-2 sm:self-center"
                   >
-                    <Save size={16} /> Simpan Perubahan</Button>
+                    <Save size={16} /> {saving ? 'Menyimpan...' : 'Simpan Perubahan'}</Button>
                 </div>
+                <p role="status" className={`-mt-4 text-xs ${hasUnsavedChanges ? 'text-amber-700' : 'text-slate-500'}`}>
+                  {hasUnsavedChanges ? 'Perubahan sedang dipratinjau dan belum tersimpan.' : 'Tampilan sesuai dengan pengaturan yang tersimpan.'}
+                </p>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   {/* MAIN CONTENT AREA */}
