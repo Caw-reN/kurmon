@@ -6,6 +6,8 @@ import zlib from "zlib";
 import cron from "node-cron";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
+import { sendTelegramBackupFile } from "./utils/telegramBackup.mjs";
+export { sendTelegramBackupFile };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -279,66 +281,6 @@ export async function getTelegramCredentials(pool = _dbPool) {
 }
 
 /**
- * Mengirimkan berkas cadangan database ke Telegram melalui endpoint sendDocument (multipart/form-data)
- */
-export async function sendTelegramBackupFile({
-  filePath,
-  fileName,
-  size,
-  checksum,
-  botToken,
-  chatId,
-  captionTitle = "Backup Database Kurmon"
-}) {
-  if (!botToken || !chatId) {
-    throw new Error("Telegram Bot Token dan Chat ID belum dikonfigurasi.");
-  }
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`Berkas cadangan ${filePath} tidak ditemukan.`);
-  }
-
-  const fileBuffer = fs.readFileSync(filePath);
-  const boundary = "----KurmonBackupBoundary" + Date.now().toString(16);
-  const nowStr = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
-  const captionText =
-    `📦 <b>${captionTitle}</b>\n\n` +
-    `📅 <b>Waktu:</b> ${nowStr} WIB\n` +
-    `🗂 <b>Nama File:</b> <code>${fileName}</code>\n` +
-    `💾 <b>Ukuran:</b> <b>${size}</b> (Terkompresi GZIP)\n` +
-    `🔑 <b>SHA-256:</b> <code>${checksum ? checksum.slice(0, 16) + '...' : '-'}</code>\n\n` +
-    `<i>Cadangan database terkompresi GZIP (.json.gz) berhasil dibuat & disimpan dengan retensi rolling 3 cadangan di server.</i>`;
-
-  const multipartHeader = Buffer.from(
-    `--${boundary}\r\n` +
-    `Content-Disposition: form-data; name="chat_id"\r\n\r\n${chatId}\r\n` +
-    `--${boundary}\r\n` +
-    `Content-Disposition: form-data; name="caption"\r\n\r\n${captionText}\r\n` +
-    `--${boundary}\r\n` +
-    `Content-Disposition: form-data; name="parse_mode"\r\n\r\nHTML\r\n` +
-    `--${boundary}\r\n` +
-    `Content-Disposition: form-data; name="document"; filename="${fileName}"\r\n` +
-    `Content-Type: application/gzip\r\n\r\n`,
-    "utf-8"
-  );
-  const multipartFooter = Buffer.from(`\r\n--${boundary}--\r\n`, "utf-8");
-  const finalBody = Buffer.concat([multipartHeader, fileBuffer, multipartFooter]);
-
-  const response = await fetch(`https://api.telegram.org/bot${botToken}/sendDocument`, {
-    method: "POST",
-    headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` },
-    body: finalBody,
-    signal: AbortSignal.timeout(120_000)
-  });
-
-  const resJson = await response.json();
-  if (!resJson.ok) {
-    throw new Error(resJson.description || "Gagal mengirim berkas dokumen ke Telegram");
-  }
-
-  return resJson;
-}
-
-/**
  * Baca jadwal dari database (opsional, fallback ke jam 2 pagi)
  */
 async function getScheduleConfig() {
@@ -361,47 +303,54 @@ async function getScheduleConfig() {
  */
 export async function runAutoBackup() {
   const config = await getScheduleConfig();
-  if (!config.enabled) {
-    console.log("[AutoBackup] ⏸  Backup otomatis dinonaktifkan dari pengaturan.");
+  if (!config.enabled) return;
+
+  const audit = async (action, detail) => {
+    if (!_dbPool) return;
+    try {
+      await _dbPool.query(
+        'INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)',
+        ['system', 'Sistem Cron', 'system', action, 'database', detail]
+      );
+    } catch (error) {
+      console.warn('[AutoBackup] Gagal menulis audit:', error.message);
+    }
+  };
+
+  let result;
+  try {
+    result = await runBackupJson();
+    await audit('LOCAL_BACKUP', `Backup lokal berhasil: ${result.fileName} (${result.size}).`);
+  } catch (error) {
+    console.error('[AutoBackup] Backup lokal gagal:', error.message);
+    await audit('LOCAL_BACKUP_ERROR', `Backup lokal gagal: ${error.message}`);
     return;
   }
 
-  let result = null;
-  let error = null;
-
-  try {
-    result = await runBackupJson();
-    pruneOldBackups(3);
-  } catch (err) {
-    error = err;
-    console.error("[AutoBackup] ❌ Auto-backup gagal:", err.message);
-  }
-
-  // Kirim berkas cadangan ke Telegram jika dikonfigurasi
-  if (result) {
+  if (config.sendToTelegram) {
     try {
       const creds = await getTelegramCredentials(_dbPool);
-      if (creds && creds.botToken && creds.chatId) {
-        await sendTelegramBackupFile({
-          filePath: result.filePath,
-          fileName: result.fileName,
-          size: result.size,
-          checksum: result.checksum,
-          botToken: creds.botToken,
-          chatId: creds.chatId,
-          captionTitle: "Backup Otomatis Terjadwal Kurmon"
-        });
-        console.log(`[AutoBackup] 📤 Berkas backup berhasil diunggah ke Telegram (${creds.chatId}).`);
-      }
-    } catch (teleErr) {
-      console.warn("[AutoBackup] Gagal kirim berkas ke Telegram:", teleErr.message);
+      if (!creds?.botToken || !creds?.chatId) throw new Error('Bot Telegram backup belum dikonfigurasi.');
+      const sent = await sendTelegramBackupFile({
+        filePath: result.filePath,
+        fileName: result.fileName,
+        size: result.size,
+        checksum: result.checksum,
+        botToken: creds.botToken,
+        chatId: creds.chatId,
+        captionTitle: 'Backup Otomatis Terjadwal Kurmon'
+      });
+      await audit('TELEGRAM_BACKUP', `Backup harian terkirim dalam ${sent.parts} bagian: ${result.fileName} (${result.size}).`);
+      console.log(`[AutoBackup] Backup Telegram terkirim dalam ${sent.parts} bagian.`);
+    } catch (error) {
+      console.warn('[AutoBackup] Gagal kirim backup Telegram:', error.message);
+      await audit('TELEGRAM_BACKUP_ERROR', `Backup harian gagal dikirim: ${error.message}`);
     }
   }
+  return result;
 }
 
-// ── Cron Scheduler ────────────────────────────────────────
-// Dicek setiap jam; akan jalankan backup pada jam yang dikonfigurasi
-let _currentCronHour = 2;
+// Jadwal backup mengikuti pengaturan admin dan hanya dijalankan satu kali per hari.
 let _cronJob = null;
 
 function startCron() {
@@ -409,7 +358,9 @@ function startCron() {
   _cronJob = cron.schedule("0 * * * *", async () => {
     try {
       const config = await getScheduleConfig();
-      const nowHour = new Date().getHours();
+      const nowHour = Number(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Jakarta', hour: 'numeric', hourCycle: 'h23'
+      }).format(new Date()));
       if (config.enabled && nowHour === config.hour) {
         console.log(`[AutoBackup] ⏰ Cron triggered jam ${nowHour}:00.`);
         await runAutoBackup();

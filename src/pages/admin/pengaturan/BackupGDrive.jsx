@@ -18,6 +18,7 @@ export default function BackupGDrive(props) {
   const [isTelegramConfigured, setIsTelegramConfigured] = useState(false);
   const [isR2Configured, setIsR2Configured] = useState(false);
   const [isGDriveConfigured, setIsGDriveConfigured] = useState(false);
+  const [gdriveStatus, setGdriveStatus] = useState(null);
   const [isCheckingConfig, setIsCheckingConfig] = useState(true);
   
   const [localBackups, setLocalBackups] = useState([]);
@@ -48,11 +49,12 @@ export default function BackupGDrive(props) {
   const loadData = async () => {
     if (!authToken) return;
     try {
-      const [resKeys, bkRes, schRes, botRes] = await Promise.all([
+      const [resKeys, bkRes, schRes, botRes, gdriveRes] = await Promise.all([
         fetch('/api/api-keys', { headers: { Authorization: `Bearer ${authToken}` } }),
         fetch('/api/backup/list', { headers: { Authorization: `Bearer ${authToken}` } }),
         fetch('/api/backup/schedule', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/telegram-bot/status', { headers: { Authorization: `Bearer ${authToken}` } })
+        fetch('/api/telegram-bot/status', { headers: { Authorization: `Bearer ${authToken}` } }),
+        fetch('/api/backup-gdrive/status', { headers: { Authorization: `Bearer ${authToken}` } })
       ]);
       
       if (resKeys.ok) {
@@ -74,6 +76,10 @@ export default function BackupGDrive(props) {
         const b = await botRes.json(); 
         setBotStatus(b.data); 
         if (b.data?.chatId) setTelegramChatId(b.data.chatId);
+      }
+      if (gdriveRes.ok) {
+        const status = await gdriveRes.json();
+        if (status.ok) setGdriveStatus(status.data);
       }
     } catch (e) { 
       console.error(e); 
@@ -409,7 +415,7 @@ export default function BackupGDrive(props) {
 
   const TAB_ITEMS = [
     { id: 'local', icon: HardDrive, label: 'Backup Lokal & SQL', isConfigured: true },
-    { id: 'gdrive', icon: HardDrive, label: 'Google Drive', isConfigured: isGDriveConfigured },
+    { id: 'gdrive', icon: HardDrive, label: 'Google Drive', isConfigured: Boolean(gdriveStatus?.ready) },
     { id: 'r2', icon: Cloud, label: 'Cloudflare R2', isConfigured: isR2Configured },
     { id: 'telegram', icon: Send, label: 'Telegram Bot', isConfigured: isTelegramConfigured },
     { id: 'restore', icon: UploadCloud, label: 'Pulihkan Data', isConfigured: true },
@@ -727,21 +733,25 @@ export default function BackupGDrive(props) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-extrabold text-lg text-slate-800">Google Drive Cloud Storage</h3>
                     <span className={`px-2.5 py-0.5 rounded-[var(--ui-radius-pill)] text-[10px] font-black uppercase tracking-wider border ${
-                      isGDriveConfigured 
+                      gdriveStatus?.ready
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                        : isGDriveConfigured ? 'bg-amber-50 text-amber-800 border-amber-200'
                         : 'bg-slate-100 text-slate-500 border-slate-200'
                     }`}>
-                      {isGDriveConfigured ? 'Terkoneksi (Aktif)' : 'Belum Dikonfigurasi'}
+                      {gdriveStatus?.ready ? 'Siap Backup' : isGDriveConfigured ? 'Perlu Perbaikan Folder' : 'Belum Dikonfigurasi'}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-medium mt-1 max-w-xl leading-relaxed">
-                    Unggah cadangan database sekolah terenkripsi langsung ke folder Google Drive institusi menggunakan Google Cloud Service Account.
+                    Unggah cadangan database terkompresi ke folder Shared Drive institusi menggunakan Google Cloud Service Account.
                   </p>
+                  {isGDriveConfigured && !gdriveStatus?.ready && (
+                    <p className="mt-2 text-xs font-semibold text-amber-800">{gdriveStatus?.reason || 'Status folder belum dapat diverifikasi. Periksa konfigurasi Google Drive.'}</p>
+                  )}
                 </div>
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0 w-full md:w-auto">
-                {isGDriveConfigured ? (
+                {gdriveStatus?.ready ? (
                   <button
                     type="button"
                     onClick={() => handleManualBackup('gdrive')}
@@ -757,7 +767,7 @@ export default function BackupGDrive(props) {
                     onClick={() => setSystemTab?.('api_keys')}
                     className="w-full md:w-auto py-2.5 px-5 rounded-[var(--ui-radius-small)] font-black text-xs bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                   >
-                    <span>Konfigurasi di Tab API Key</span>
+                    <span>{isGDriveConfigured ? 'Perbaiki Folder Shared Drive' : 'Konfigurasi di Tab API Key'}</span>
                     <ArrowRight size={14} />
                   </button>
                 )}
@@ -777,7 +787,8 @@ export default function BackupGDrive(props) {
               </li>
               <li>Aktifkan <b>Google Drive API</b> pada menu Library/API & Services.</li>
               <li>Buat <b>Service Account</b> baru, lalu buat dan unduh file <b>Key (JSON)</b>.</li>
-              <li>Buka Google Drive Anda, buat folder khusus (misal: <code>Backup-Kurmon</code>), lalu bagikan akses folder sebagai <b>Editor</b> ke email Service Account tersebut.</li>
+              <li>Buat folder khusus di <b>Shared Drive Google Workspace</b> (misal: <code>Backup-Kurmon</code>). Folder di My Drive tidak dapat dipakai oleh Service Account karena tidak memiliki kuota penyimpanan.</li>
+              <li>Tambahkan email Service Account sebagai anggota Shared Drive dengan izin yang dapat mengunggah file.</li>
               <li>Salin isi berkas JSON Service Account dan <b>Folder ID</b> dari URL Google Drive.</li>
               <li>
                 Masuk ke tab <button type="button" onClick={() => setSystemTab?.('api_keys')} className="text-teal-700 font-bold hover:underline bg-transparent border-none cursor-pointer p-0">API Key</button>, pilih kartu <b>Google Drive</b>, lalu tempelkan kredensial tersebut.

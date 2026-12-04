@@ -2591,10 +2591,10 @@ export default function DashboardPage({
               <div>
                 <h3 className="font-black text-rose-800 text-sm leading-tight">Peringatan: Proses Backup Gagal</h3>
                 <p className="text-[11.5px] text-rose-600 font-semibold mt-0.5 group-open:hidden">
-                  Terdapat {dashLogs.backupErrors.length} kegagalan backup ke Cloud. Klik untuk melihat detail.
+                  Terdapat {dashLogs.backupErrors.length} masalah backup yang belum terselesaikan. Klik untuk melihat detail.
                 </p>
                 <p className="text-[11px] text-rose-600 font-medium mt-0.5 hidden group-open:block">
-                  Mohon periksa ketersediaan Storage Cloud atau kredensial API.
+                  Periksa pesan terbaru untuk setiap tujuan backup.
                 </p>
               </div>
             </div>

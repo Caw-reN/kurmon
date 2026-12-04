@@ -33,6 +33,7 @@ pg.types.setTypeParser(1114, str => str);
 import ExcelJS from "exceljs";
 import cron from "node-cron";
 import { google } from "googleapis";
+import { getSharedDriveBackupTarget, uploadBackupToSharedDrive } from './utils/gdriveBackup.mjs';
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { buildAllowedOrigins, resolveCorsOrigin } from "./cors.mjs";
 import { normalizeAdminUser, normalizeTeachers, verifyPassword } from "../src/utils/auth.js";
@@ -3534,10 +3535,21 @@ const server = createServer(async (req, res) => {
             auditLogs = auditRes.rows;
             
             const backupErrRes = await dbPool.query(`
-              SELECT action, detail, created_at as time
-              FROM audit_logs
-              WHERE action LIKE '%BACKUP_ERROR%' AND created_at >= NOW() - INTERVAL '7 days'
-              ORDER BY created_at DESC
+              SELECT action, detail, time FROM (
+                SELECT DISTINCT ON (e.action) e.action, e.detail, e.created_at AS time
+                FROM audit_logs e
+                WHERE e.action LIKE '%BACKUP_ERROR%'
+                  AND e.created_at >= NOW() - INTERVAL '7 days'
+                  AND e.created_at > COALESCE((
+                    SELECT MAX(s.created_at) FROM audit_logs s
+                    WHERE s.action IN (
+                      REPLACE(e.action, '_ERROR', ''),
+                      REPLACE(e.action, '_ERROR', '') || '_MANUAL'
+                    )
+                  ), '-infinity'::timestamp)
+                ORDER BY e.action, e.created_at DESC
+              ) unresolved
+              ORDER BY time DESC
             `);
             backupErrors = backupErrRes.rows;
           } catch (e) {
@@ -4483,6 +4495,24 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/api/backup-gdrive/status' && req.method === 'GET') {
+      if (!requireAdmin(req, res)) return;
+      const { rows } = await dbPool.query("SELECT api_key, extra_config FROM api_keys WHERE service_name = 'google_drive' AND is_active = true LIMIT 1");
+      if (!rows[0]?.api_key) {
+        return send(req, res, 200, { ok: true, data: { configured: false, ready: false } });
+      }
+      try {
+        const credentials = JSON.parse(rows[0].api_key);
+        await getSharedDriveBackupTarget(credentials, rows[0].extra_config?.folder_id);
+        return send(req, res, 200, { ok: true, data: { configured: true, ready: true } });
+      } catch (error) {
+        const reason = error.code === 404
+          ? 'Folder tidak ditemukan atau service account belum diberi akses.'
+          : error.message;
+        return send(req, res, 200, { ok: true, data: { configured: true, ready: false, reason } });
+      }
+    }
+
     // === API: GDRIVE MANUAL BACKUP ===
     if (url.pathname === "/api/backup-gdrive" && req.method === "POST") {
       if (!requireAdmin(req, res)) return;
@@ -4500,45 +4530,20 @@ const server = createServer(async (req, res) => {
           return;
         }
 
-        const backupData = {};
-        const tblResult = await dbPool.query("SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public'");
-        const tables = tblResult.rows.map(r => r.tablename);
-        for (const table of tables) {
-          try {
-            const result = await dbPool.query(`SELECT * FROM ${table}`);
-            backupData[table] = result.rows;
-          } catch (err) {}
-        }
-
-        const backupJsonStr = JSON.stringify(backupData, null, 2);
-        const fileName = `Backup_Kurmon_Manual_${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-        
-        const auth = new google.auth.GoogleAuth({
-          credentials,
-          scopes: ['https://www.googleapis.com/auth/drive.file']
-        });
-        const drive = google.drive({ version: 'v3', auth });
-        
-        const fileMetadata = { name: fileName };
-        if (rows[0].extra_config && rows[0].extra_config.folder_id) {
-          fileMetadata.parents = [rows[0].extra_config.folder_id];
-        }
-
-        const response = await drive.files.create({
-          requestBody: fileMetadata,
-          media: { mimeType: 'application/json', body: backupJsonStr },
-          fields: 'id, size',
-          supportsAllDrives: true
-        });
+        const folderId = rows[0].extra_config?.folder_id;
+        const target = await getSharedDriveBackupTarget(credentials, folderId);
+        const { runBackupJson } = await import('./auto-backup.mjs');
+        const backupResult = await runBackupJson();
+        const uploaded = await uploadBackupToSharedDrive({ ...target, filePath: backupResult.filePath, fileName: backupResult.fileName });
 
         const session = getSession(req);
         await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
-          [session?.id || 'system', session?.name || 'Admin', session?.role || 'admin', 'GDRIVE_BACKUP_MANUAL', 'database', `Backup manual sukses. ID: ${response.data.id}`]);
+          [session?.id || 'system', session?.name || 'Admin', session?.role || 'admin', 'GDRIVE_BACKUP_MANUAL', 'database', `Backup manual sukses. ID: ${uploaded.id}`]);
         
-        send(req, res, 200, { ok: true, data: { id: response.data.id, filename: fileName, size: (backupJsonStr.length / 1024 / 1024).toFixed(2) + ' MB' } });
+        send(req, res, 200, { ok: true, data: { id: uploaded.id, filename: backupResult.fileName, size: backupResult.size } });
       } catch (err) { 
         console.error("Manual Backup Error:", err);
-        send(req, res, 500, { ok: false, error: err.message }); 
+        send(req, res, /Shared Drive|Service account/.test(err.message) ? 400 : 500, { ok: false, error: err.message });
       }
       return;
     }
@@ -4565,7 +4570,7 @@ const server = createServer(async (req, res) => {
         pruneOldBackups(3);
 
         // 2. Unggah berkas dokumen terkompresi (.json.gz) ke Telegram
-        await sendTelegramBackupFile({
+        const telegramResult = await sendTelegramBackupFile({
           filePath: backupResult.filePath,
           fileName: backupResult.fileName,
           size: backupResult.size,
@@ -4576,12 +4581,12 @@ const server = createServer(async (req, res) => {
         });
 
         await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
-          [session.id, session.name, session.role, 'TELEGRAM_BACKUP_MANUAL', 'database', `Backup manual terkompresi sukses dikirim ke Telegram: ${backupResult.fileName} (${backupResult.size}). Retensi 3 backup aktif.`]);
+          [session.id, session.name, session.role, 'TELEGRAM_BACKUP_MANUAL', 'database', `Backup manual terkompresi sukses dikirim ke Telegram dalam ${telegramResult.parts} bagian: ${backupResult.fileName} (${backupResult.size}). Retensi 3 backup aktif.`]);
 
         send(req, res, 200, {
           ok: true,
-          message: `Backup database (${backupResult.size}) berhasil dibuat dan dikirim ke Telegram! File cadangan lokal di server disimpan dengan retensi 3 backup terbaru.`,
-          data: { filename: backupResult.fileName, size: backupResult.size, checksum: backupResult.checksum }
+          message: `Backup database (${backupResult.size}) berhasil dikirim ke Telegram dalam ${telegramResult.parts} bagian. File lokal disimpan dengan retensi 3 backup terbaru.`,
+          data: { filename: backupResult.fileName, size: backupResult.size, checksum: backupResult.checksum, parts: telegramResult.parts }
         });
       } catch (err) {
         console.error("Manual Telegram Backup Error:", err);
@@ -6434,83 +6439,19 @@ cron.schedule('0 2 * * *', async () => {
       return;
     }
 
-    const backupData = {};
-    const tblResult = await dbPool.query("SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public'");
-        const tables = tblResult.rows.map(r => r.tablename);
+    const target = await getSharedDriveBackupTarget(credentials, rows[0].extra_config?.folder_id);
+    const { runBackupJson } = await import('./auto-backup.mjs');
+    const backupResult = await runBackupJson();
+    const uploaded = await uploadBackupToSharedDrive({ ...target, filePath: backupResult.filePath, fileName: backupResult.fileName });
     
-    for (const table of tables) {
-      try {
-        const result = await dbPool.query(`SELECT * FROM ${table}`);
-        backupData[table] = result.rows;
-      } catch (err) {}
-    }
-
-    const backupJsonStr = JSON.stringify(backupData, null, 2);
-    const fileName = `Backup_Kurmon_${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-    
-    const auth = new google.auth.GoogleAuth({
-      credentials,
-      scopes: ['https://www.googleapis.com/auth/drive.file']
-    });
-    const drive = google.drive({ version: 'v3', auth });
-    
-    const fileMetadata = { name: fileName };
-    if (rows[0].extra_config && rows[0].extra_config.folder_id) {
-      fileMetadata.parents = [rows[0].extra_config.folder_id];
-    }
-    
-    const response = await drive.files.create({
-      requestBody: fileMetadata,
-      media: { mimeType: 'application/json', body: backupJsonStr },
-      fields: 'id'
-    });
-    
-    console.log(`[CRON] Backup berhasil. File ID: ${response.data.id}`);
+    console.log(`[CRON] Backup berhasil. File ID: ${uploaded.id}`);
     await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
-      ['system', 'Sistem Cron', 'system', 'GDRIVE_BACKUP', 'database', `Backup harian otomatis sukses. ID: ${response.data.id}`]);
+      ['system', 'Sistem Cron', 'system', 'GDRIVE_BACKUP', 'database', `Backup harian otomatis sukses. ID: ${uploaded.id}`]);
 
   } catch (error) {
     console.error("[CRON] Google Drive Backup Error:", error);
     await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
       ['system', 'Sistem Cron', 'system', 'GDRIVE_BACKUP_ERROR', 'database', `Backup harian gagal: ${error.message}`]);
-  }
-}, { timezone: "Asia/Jakarta" });
-
-// ==================== TELEGRAM BACKUP CRON ====================
-cron.schedule('15 2 * * *', async () => {
-  console.log("[CRON] Memulai otomatisasi Backup Harian (GZIP Streaming & Telegram)...");
-  try {
-    const { runBackupJson, pruneOldBackups, getTelegramCredentials, sendTelegramBackupFile } = await import('./auto-backup.mjs');
-
-    // 1. Buat backup GZIP terkompresi & batasi retensi 3 backup lokal
-    const backupResult = await runBackupJson();
-    pruneOldBackups(3);
-    console.log(`[CRON] Backup lokal tersimpan: ${backupResult.fileName} (${backupResult.size})`);
-
-    // 2. Kirim ke Telegram jika dikonfigurasi
-    const creds = await getTelegramCredentials(dbPool);
-    if (creds && creds.botToken && creds.chatId) {
-      await sendTelegramBackupFile({
-        filePath: backupResult.filePath,
-        fileName: backupResult.fileName,
-        size: backupResult.size,
-        checksum: backupResult.checksum,
-        botToken: creds.botToken,
-        chatId: creds.chatId,
-        captionTitle: "Backup Otomatis Harian Database Kurmon"
-      });
-      console.log(`[CRON] Backup Telegram berhasil dikirim ke chat ${creds.chatId}.`);
-    } else {
-      console.log("[CRON] Telegram backup dilewati (belum dikonfigurasi). Backup lokal di server tetap sukses dibuat & tersimpan (retensi max 3 file).");
-    }
-
-    await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
-      ['system', 'Sistem Cron', 'system', 'TELEGRAM_BACKUP', 'database', `Backup harian otomatis sukses: ${backupResult.fileName} (${backupResult.size}). Retensi 3 backup aktif.`]);
-
-  } catch (error) {
-    console.error("[CRON] Telegram Backup Error:", error);
-    await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
-      ['system', 'Sistem Cron', 'system', 'TELEGRAM_BACKUP_ERROR', 'database', `Backup harian gagal dikirim: ${error.message}`]);
   }
 }, { timezone: "Asia/Jakarta" });
 
