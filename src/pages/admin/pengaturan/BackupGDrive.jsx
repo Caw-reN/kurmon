@@ -445,21 +445,30 @@ export default function BackupGDrive(props) {
       )}
       {singlePage && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-semibold text-slate-500">Backup database</p>
-            <p className="mt-1 text-sm font-bold text-slate-800">{schedule.enabled ? `Setiap hari · ${String(schedule.hour).padStart(2, '0')}.00 WIB` : 'Jadwal dijeda'}</p>
+          <div className="flex items-center gap-3 rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50/60 p-4 shadow-xs">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-sky-100 text-sky-700"><Calendar size={20} /></span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-sky-800">Backup database</p>
+              <p className="mt-0.5 text-sm font-bold text-slate-800">{schedule.enabled ? `Setiap hari · ${String(schedule.hour).padStart(2, '0')}.00 WIB` : 'Jadwal dijeda'}</p>
+            </div>
           </div>
-          <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-semibold text-slate-500">Google Drive</p>
-            <p className="mt-1 text-sm font-bold text-slate-800">{gdriveStatus?.ready ? 'Siap backup' : gdriveStatus?.paused ? 'Dijeda' : 'Perlu konfigurasi'}</p>
+          <div className={`flex items-center gap-3 rounded-[var(--ui-radius-card)] border p-4 shadow-xs ${gdriveStatus?.ready ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'}`}>
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] ${gdriveStatus?.ready ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}><Cloud size={20} /></span>
+            <div className="min-w-0">
+              <p className={`text-[11px] font-semibold ${gdriveStatus?.ready ? 'text-emerald-800' : 'text-amber-800'}`}>Google Drive</p>
+              <p className="mt-0.5 text-sm font-bold text-slate-800">{gdriveStatus?.ready ? 'Siap backup' : gdriveStatus?.paused ? 'Dijeda' : 'Perlu konfigurasi'}</p>
+            </div>
           </div>
-          <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-[11px] font-semibold text-slate-500">Telegram</p>
-            <p className="mt-1 text-sm font-bold text-slate-800">{schedule.sendToTelegram && isTelegramConfigured ? 'Pengiriman aktif' : 'Pengiriman nonaktif'}</p>
+          <div className={`flex items-center gap-3 rounded-[var(--ui-radius-card)] border p-4 shadow-xs ${schedule.sendToTelegram && isTelegramConfigured ? 'border-cyan-200 bg-cyan-50/60' : 'border-slate-200 bg-slate-50'}`}>
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] ${schedule.sendToTelegram && isTelegramConfigured ? 'bg-cyan-100 text-cyan-700' : 'bg-slate-100 text-slate-600'}`}><Send size={20} /></span>
+            <div className="min-w-0">
+              <p className={`text-[11px] font-semibold ${schedule.sendToTelegram && isTelegramConfigured ? 'text-cyan-800' : 'text-slate-600'}`}>Telegram</p>
+              <p className="mt-0.5 text-sm font-bold text-slate-800">{schedule.sendToTelegram && isTelegramConfigured ? 'Pengiriman aktif' : 'Pengiriman nonaktif'}</p>
+            </div>
           </div>
           <button type="button" onClick={() => handleManualBackup('local')} disabled={isBackingUp}
-            className="flex items-center justify-center gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-slate-800 px-4 py-3 text-xs font-bold text-white hover:bg-slate-900 disabled:opacity-50">
-            {isBackingUp ? <RefreshCw size={15} className="animate-spin" /> : <DatabaseBackup size={15} />}
+            className="flex items-center justify-center gap-2 rounded-[var(--ui-radius-card)] border border-sky-700 bg-sky-700 px-4 py-3 text-xs font-bold text-white shadow-xs hover:bg-sky-800 disabled:opacity-50">
+            {isBackingUp ? <RefreshCw size={18} className="animate-spin" /> : <DatabaseBackup size={18} />}
             {isBackingUp ? 'Membuat backup...' : 'Backup lokal sekarang'}
           </button>
         </div>
@@ -498,7 +507,7 @@ export default function BackupGDrive(props) {
 
       {/* ── 1. TAB: BACKUP LOKAL & SQL ── */}
       {(singlePage || activeTab === 'local') && (
-        <ConfigDisclosure title="Backup lokal & unduh data" description="Buat, unduh, dan kelola cadangan di server." icon={HardDrive}>
+        <ConfigDisclosure title="Backup lokal & unduh data" description="Buat, unduh, dan kelola cadangan di server." icon={HardDrive} tone="sky">
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Quick Action Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -745,7 +754,7 @@ export default function BackupGDrive(props) {
 
       {/* ── 2. TAB: GOOGLE DRIVE ── */}
       {(singlePage || activeTab === 'gdrive') && (
-        <ConfigDisclosure title="Google Drive" description="Backup otomatis ke Shared Drive sekolah." icon={Cloud} status={gdriveStatus?.ready ? 'Siap' : 'Perlu konfigurasi'}>
+        <ConfigDisclosure title="Google Drive" description="Backup otomatis ke Shared Drive sekolah." icon={Cloud} tone={gdriveStatus?.ready ? 'emerald' : 'amber'} status={gdriveStatus?.ready ? 'Siap' : 'Perlu konfigurasi'}>
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-6 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white shadow-xs">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -829,7 +838,7 @@ export default function BackupGDrive(props) {
 
       {/* ── 3. TAB: CLOUDFLARE R2 ── */}
       {(singlePage || activeTab === 'r2') && (
-        <ConfigDisclosure title="Cloudflare R2" description="Penyimpanan cloud tambahan untuk cadangan." icon={Cloud} status={isR2Configured ? 'Aktif' : 'Belum diatur'}>
+        <ConfigDisclosure title="Cloudflare R2" description="Penyimpanan cloud tambahan untuk cadangan." icon={Cloud} tone="amber" status={isR2Configured ? 'Aktif' : 'Belum diatur'}>
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-6 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white shadow-xs">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -905,7 +914,7 @@ export default function BackupGDrive(props) {
 
       {/* ── 4. TAB: TELEGRAM BOT ── */}
       {(singlePage || activeTab === 'telegram') && (
-        <ConfigDisclosure title="Telegram" description="Kirim cadangan database terjadwal ke bot sekolah." icon={Send} status={isTelegramConfigured ? 'Aktif' : 'Belum diatur'}>
+        <ConfigDisclosure title="Telegram" description="Kirim cadangan database terjadwal ke bot sekolah." icon={Send} tone="cyan" status={isTelegramConfigured ? 'Aktif' : 'Belum diatur'}>
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-6 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white shadow-xs">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -1141,7 +1150,7 @@ export default function BackupGDrive(props) {
 
       {/* ── 5. TAB: PULIHKAN DATA (RESTORE) ── */}
       {(singlePage || activeTab === 'restore') && (
-        <ConfigDisclosure title="Pulihkan data" description="Unggah cadangan JSON atau GZIP untuk memulihkan database." icon={UploadCloud} tone="danger">
+        <ConfigDisclosure title="Pulihkan data" description="Unggah cadangan JSON atau GZIP untuk memulihkan database." icon={UploadCloud} tone="violet">
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-8 sm:p-10 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs text-center max-w-2xl mx-auto space-y-6">
             <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-purple-100 text-purple-700 flex items-center justify-center mx-auto border border-purple-200 shadow-xs">

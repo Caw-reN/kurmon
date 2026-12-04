@@ -443,6 +443,7 @@ export default function DashboardKonfigurasiSistem(props) {
                     title="Kredensial layanan"
                     description="Kelola WhatsApp, Telegram, Google Drive, R2, Hikvision, dan API lainnya di sini."
                     icon={KeyRound}
+                    tone="violet"
                     defaultOpen={rawActiveTab === 'api_keys'}
                   >
                     <ManajemenAPIKey {...props} hideHeader compact />

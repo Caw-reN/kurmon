@@ -368,7 +368,7 @@ export default function IntegrasiWhatsApp(props) {
 
       {/* Pengaturan Tab */}
       {(singlePage || activeTab === 'pengaturan') && (
-        <ConfigDisclosure title="Otomatisasi WhatsApp" description="Atur notifikasi yang dikirim otomatis." icon={Settings}>
+        <ConfigDisclosure title="Otomatisasi WhatsApp" description="Atur notifikasi yang dikirim otomatis." icon={Settings} tone="emerald">
         <div className="bg-white rounded-[var(--ui-radius-card)] border-none shadow-sm p-6 space-y-6">
           <div>
             <h2 className="font-bold text-slate-700 flex items-center gap-2 mb-1"><Settings size={16} /> Pengaturan Otomatisasi WhatsApp</h2>
@@ -437,7 +437,7 @@ export default function IntegrasiWhatsApp(props) {
 
       {/* Send Tab */}
       {(singlePage || activeTab === 'kirim') && (
-        <ConfigDisclosure title="Kirim pesan" description="Pesan tunggal dan pesan ke beberapa penerima." icon={Send}>
+        <ConfigDisclosure title="Kirim pesan" description="Pesan tunggal dan pesan ke beberapa penerima." icon={Send} tone="sky">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Single Send */}
           <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-4">
@@ -550,7 +550,7 @@ export default function IntegrasiWhatsApp(props) {
 
       {/* Rekap Tab */}
       {(singlePage || activeTab === 'rekap') && (
-        <ConfigDisclosure title="Rekap kehadiran" description="Kirim rekap harian atau bulanan saat diperlukan." icon={Calendar}>
+        <ConfigDisclosure title="Rekap kehadiran" description="Kirim rekap harian atau bulanan saat diperlukan." icon={Calendar} tone="violet">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-4 text-center hover:border-[var(--ui-primary)] transition-all group">
             <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
@@ -585,7 +585,7 @@ export default function IntegrasiWhatsApp(props) {
 
       {/* Log Tab */}
       {(singlePage || activeTab === 'log') && (
-        <ConfigDisclosure title="Riwayat pesan" description="Lihat status kirim dan pesan yang gagal." icon={History}>
+        <ConfigDisclosure title="Riwayat pesan" description="Lihat status kirim dan pesan yang gagal." icon={History} tone="amber">
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <Button variant="outline" onClick={fetchLogs} className="flex items-center gap-2">
@@ -665,7 +665,7 @@ export default function IntegrasiWhatsApp(props) {
       )}
       {/* Walikelas Tab */}
       {(singlePage || activeTab === 'walikelas') && (
-        <ConfigDisclosure title="Data wali kelas" description="Penerima rekap yang tersambung dengan data guru dan kelas." icon={UserCog}>
+        <ConfigDisclosure title="Data wali kelas" description="Penerima rekap yang tersambung dengan data guru dan kelas." icon={UserCog} tone="cyan">
         <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-6">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center pb-4 border-b border-slate-100 gap-3">
             <div>
