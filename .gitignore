@@ -61,3 +61,4 @@ scratch/*.json
 
 # Runtime authentication state must never be committed.
 data/sessions.json
+data/attendance-relay-state.json*

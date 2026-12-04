@@ -71,7 +71,8 @@ test('sender advances its cursor only after the server acknowledges a batch', as
     else process.env.ATTENDANCE_RELAY_URL = priorUrl;
   });
   const seenCursors = [];
-  const dbPool = { query: async (_sql, [cursor]) => {
+  const dbPool = { query: async (sql, [cursor]) => {
+    assert.match(sql, /l\.person_type IN \('siswa', 'guru', 'karyawan'\)/);
     seenCursors.push(cursor);
     return { rows: cursor === 0 ? [{ id: 42, ...sampleLog }] : [] };
   } };
