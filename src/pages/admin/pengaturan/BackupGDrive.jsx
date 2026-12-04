@@ -10,9 +10,11 @@ import {
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Button } from '../../../components/ui.jsx';
+import ConfigDisclosure from '../../../components/admin/ConfigDisclosure.jsx';
 
 export default function BackupGDrive(props) {
   const { activeTab: activeSystemTab, setActiveTab: setSystemTab, hideHeader } = props || {};
+  const singlePage = props?.singlePage === true;
   const [activeTab, setActiveTab] = useState('local'); // 'local' | 'gdrive' | 'r2' | 'telegram' | 'restore' | 'archive'
   
   const [isTelegramConfigured, setIsTelegramConfigured] = useState(false);
@@ -441,8 +443,30 @@ export default function BackupGDrive(props) {
           onTabChange={setSystemTab}
         />
       )}
+      {singlePage && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 shadow-xs">
+            <p className="text-[11px] font-semibold text-slate-500">Backup database</p>
+            <p className="mt-1 text-sm font-bold text-slate-800">{schedule.enabled ? `Setiap hari · ${String(schedule.hour).padStart(2, '0')}.00 WIB` : 'Jadwal dijeda'}</p>
+          </div>
+          <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 shadow-xs">
+            <p className="text-[11px] font-semibold text-slate-500">Google Drive</p>
+            <p className="mt-1 text-sm font-bold text-slate-800">{gdriveStatus?.ready ? 'Siap backup' : gdriveStatus?.paused ? 'Dijeda' : 'Perlu konfigurasi'}</p>
+          </div>
+          <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 shadow-xs">
+            <p className="text-[11px] font-semibold text-slate-500">Telegram</p>
+            <p className="mt-1 text-sm font-bold text-slate-800">{schedule.sendToTelegram && isTelegramConfigured ? 'Pengiriman aktif' : 'Pengiriman nonaktif'}</p>
+          </div>
+          <button type="button" onClick={() => handleManualBackup('local')} disabled={isBackingUp}
+            className="flex items-center justify-center gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-slate-800 px-4 py-3 text-xs font-bold text-white hover:bg-slate-900 disabled:opacity-50">
+            {isBackingUp ? <RefreshCw size={15} className="animate-spin" /> : <DatabaseBackup size={15} />}
+            {isBackingUp ? 'Membuat backup...' : 'Backup lokal sekarang'}
+          </button>
+        </div>
+      )}
       
       {/* SEGMENTED TAB BAR */}
+      {!singlePage && (
       <div className="bg-white p-1.5 rounded-xl border border-slate-200/80 shadow-xs">
         <div className="flex gap-1.5 p-1 bg-slate-100/90 backdrop-blur-md rounded-[var(--ui-radius-control)] w-full max-w-full overflow-x-auto border border-slate-200/70 shadow-2xs">
           {TAB_ITEMS.map((tab) => {
@@ -470,9 +494,11 @@ export default function BackupGDrive(props) {
           })}
         </div>
       </div>
+      )}
 
       {/* ── 1. TAB: BACKUP LOKAL & SQL ── */}
-      {activeTab === 'local' && (
+      {(singlePage || activeTab === 'local') && (
+        <ConfigDisclosure title="Backup lokal & unduh data" description="Buat, unduh, dan kelola cadangan di server." icon={HardDrive}>
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Quick Action Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -714,10 +740,12 @@ export default function BackupGDrive(props) {
             </div>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* ── 2. TAB: GOOGLE DRIVE ── */}
-      {activeTab === 'gdrive' && (
+      {(singlePage || activeTab === 'gdrive') && (
+        <ConfigDisclosure title="Google Drive" description="Backup otomatis ke Shared Drive sekolah." icon={Cloud} status={gdriveStatus?.ready ? 'Siap' : 'Perlu konfigurasi'}>
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-6 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white shadow-xs">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -767,7 +795,7 @@ export default function BackupGDrive(props) {
                     onClick={() => setSystemTab?.('api_keys')}
                     className="w-full md:w-auto py-2.5 px-5 rounded-[var(--ui-radius-small)] font-black text-xs bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                   >
-                    <span>{isGDriveConfigured ? 'Perbaiki Folder Shared Drive' : 'Konfigurasi di Tab API Key'}</span>
+                    <span>{isGDriveConfigured ? 'Perbaiki Folder Shared Drive' : 'Atur kredensial Google Drive'}</span>
                     <ArrowRight size={14} />
                   </button>
                 )}
@@ -791,15 +819,17 @@ export default function BackupGDrive(props) {
               <li>Tambahkan email Service Account sebagai anggota Shared Drive dengan izin yang dapat mengunggah file.</li>
               <li>Salin isi berkas JSON Service Account dan <b>Folder ID</b> dari URL Google Drive.</li>
               <li>
-                Masuk ke tab <button type="button" onClick={() => setSystemTab?.('api_keys')} className="text-teal-700 font-bold hover:underline bg-transparent border-none cursor-pointer p-0">API Key</button>, pilih kartu <b>Google Drive</b>, lalu tempelkan kredensial tersebut.
+                Buka <button type="button" onClick={() => setSystemTab?.('api_keys')} className="text-teal-700 font-bold hover:underline bg-transparent border-none cursor-pointer p-0">Kredensial layanan</button>, lalu pilih <b>Google Drive</b> untuk memasukkan kredensial.
               </li>
             </ol>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* ── 3. TAB: CLOUDFLARE R2 ── */}
-      {activeTab === 'r2' && (
+      {(singlePage || activeTab === 'r2') && (
+        <ConfigDisclosure title="Cloudflare R2" description="Penyimpanan cloud tambahan untuk cadangan." icon={Cloud} status={isR2Configured ? 'Aktif' : 'Belum diatur'}>
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-6 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white shadow-xs">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -845,7 +875,7 @@ export default function BackupGDrive(props) {
                     onClick={() => setSystemTab?.('api_keys')}
                     className="w-full md:w-auto py-2.5 px-5 rounded-[var(--ui-radius-small)] font-black text-xs bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                   >
-                    <span>Konfigurasi di Tab API Key</span>
+                    <span>Atur kredensial Cloudflare R2</span>
                     <ArrowRight size={14} />
                   </button>
                 )}
@@ -865,15 +895,17 @@ export default function BackupGDrive(props) {
               <li>Masuk ke menu <b>Manage R2 API Tokens</b> dan klik <b>Create API Token</b> dengan hak akses Object Read & Write.</li>
               <li>Salin <b>Access Key ID</b>, <b>Secret Access Key</b>, dan <b>Endpoint URL</b>.</li>
               <li>
-                Buka tab <button type="button" onClick={() => setSystemTab?.('api_keys')} className="text-amber-700 font-bold hover:underline bg-transparent border-none cursor-pointer p-0">API Key</button>, pilih kartu <b>Cloudflare R2 Backup</b>, lalu masukkan kredensial tersebut.
+                Buka <button type="button" onClick={() => setSystemTab?.('api_keys')} className="text-amber-700 font-bold hover:underline bg-transparent border-none cursor-pointer p-0">Kredensial layanan</button>, lalu pilih <b>Cloudflare R2</b> untuk memasukkan kredensial.
               </li>
             </ol>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* ── 4. TAB: TELEGRAM BOT ── */}
-      {activeTab === 'telegram' && (
+      {(singlePage || activeTab === 'telegram') && (
+        <ConfigDisclosure title="Telegram" description="Kirim cadangan database terjadwal ke bot sekolah." icon={Send} status={isTelegramConfigured ? 'Aktif' : 'Belum diatur'}>
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-6 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white shadow-xs">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -1096,7 +1128,7 @@ export default function BackupGDrive(props) {
                   <div>
                     <h5 className="font-extrabold text-slate-800 text-[13px] mb-1">Masukkan ke Sistem & Mulai</h5>
                     <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                      Pindah ke tab <button type="button" onClick={() => setSystemTab?.('api_keys')} className="text-purple-600 font-bold hover:underline bg-transparent border-none cursor-pointer p-0">API Key</button>, pilih kartu <b>Telegram Auto-Backup</b>, lalu masukkan Token dan Chat ID. Buka Bot Anda di Telegram dan tekan <b>Start</b>. Terakhir, kembali ke halaman ini dan tekan <b>Reload Bot</b>.
+                      Buka <button type="button" onClick={() => setSystemTab?.('api_keys')} className="text-purple-600 font-bold hover:underline bg-transparent border-none cursor-pointer p-0">Kredensial layanan</button>, pilih <b>Telegram Auto-Backup</b>, lalu masukkan Token dan Chat ID. Buka Bot Anda di Telegram dan tekan <b>Start</b>. Kembali ke bagian ini dan tekan <b>Reload Bot</b>.
                     </p>
                   </div>
                 </div>
@@ -1104,10 +1136,12 @@ export default function BackupGDrive(props) {
             </div>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* ── 5. TAB: PULIHKAN DATA (RESTORE) ── */}
-      {activeTab === 'restore' && (
+      {(singlePage || activeTab === 'restore') && (
+        <ConfigDisclosure title="Pulihkan data" description="Unggah cadangan JSON atau GZIP untuk memulihkan database." icon={UploadCloud} tone="danger">
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-8 sm:p-10 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs text-center max-w-2xl mx-auto space-y-6">
             <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-purple-100 text-purple-700 flex items-center justify-center mx-auto border border-purple-200 shadow-xs">
@@ -1152,10 +1186,12 @@ export default function BackupGDrive(props) {
             </div>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* ── 6. TAB: ARSIP & PEMBERSIHAN DATA ── */}
-      {activeTab === 'archive' && (
+      {(singlePage || activeTab === 'archive') && (
+        <ConfigDisclosure title="Arsip & pembersihan" description="Kelola data lampau setelah meninjau cakupannya." icon={Trash2} tone="danger">
         <div className="space-y-6 animate-in fade-in duration-300">
           <div className="p-8 sm:p-10 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs text-center max-w-2xl mx-auto space-y-6">
             <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-rose-100 text-rose-700 flex items-center justify-center mx-auto border border-rose-200 shadow-xs">
@@ -1206,6 +1242,7 @@ export default function BackupGDrive(props) {
             </button>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* TOAST NOTIFIKASI */}

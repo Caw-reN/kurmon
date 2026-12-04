@@ -123,6 +123,7 @@ const COLOR_MAP = {
 
 export default function ManajemenAPIKey(props) {
   const { activeTab: activeSystemTab, setActiveTab: setSystemTab, hideHeader } = props || {};
+  const compact = props?.compact === true;
   const [keys, setKeys] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -309,6 +310,7 @@ export default function ManajemenAPIKey(props) {
       )}
 
       {/* KPI METRIC CARDS */}
+      {!compact && <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="p-4 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs flex items-center gap-3.5 hover:shadow-sm transition-all">
           <div className="w-11 h-11 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
@@ -427,6 +429,7 @@ export default function ManajemenAPIKey(props) {
           })}
         </div>
       </div>
+      </>}
 
       {/* CONFIGURED KEYS SECTION */}
       <div className="bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-xs overflow-hidden">
@@ -447,6 +450,22 @@ export default function ManajemenAPIKey(props) {
           </div>
           
           <div className="flex items-center gap-2 flex-wrap">
+            {compact && (
+              <select
+                aria-label="Tambah layanan"
+                value=""
+                onChange={event => {
+                  const preset = SERVICE_PRESETS.find(item => item.service_name_prefix === event.target.value);
+                  if (preset) openAdd(preset);
+                }}
+                className="rounded-[var(--ui-radius-small)] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <option value="">Tambah layanan</option>
+                {SERVICE_PRESETS.filter(item => item.service_name_prefix !== 'custom').map(item => (
+                  <option key={item.service_name_prefix} value={item.service_name_prefix}>{item.service_label}</option>
+                ))}
+              </select>
+            )}
             {/* Search Input */}
             <div className="relative flex-1 sm:w-56">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -495,7 +514,7 @@ export default function ManajemenAPIKey(props) {
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
               {searchQuery || statusFilter !== 'all' 
                 ? 'Tidak ada hasil yang sesuai dengan filter pencarian Anda.' 
-                : 'Belum ada API Key yang tersimpan. Klik salah satu integrasi populer di atas untuk memulai.'}
+                : compact ? 'Belum ada kredensial. Gunakan pilihan Tambah layanan untuk memulai.' : 'Belum ada API Key yang tersimpan. Klik salah satu integrasi populer di atas untuk memulai.'}
             </p>
           </div>
         ) : (

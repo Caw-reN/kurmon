@@ -7,6 +7,7 @@ import useFiturStore from'../../../store/monitoring/fiturStore';
 import { INITIAL_CLASSES } from'../../../data.js';
 import { Send, Calendar, History, UserCog, Phone, Users, FileText, RefreshCw } from'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
+import ConfigDisclosure from '../../../components/admin/ConfigDisclosure.jsx';
 ;
 import { UISelect } from'../../../components/ui.jsx';
 
@@ -21,6 +22,7 @@ const TRIGGER_TEMPLATES = [
 
 export default function IntegrasiWhatsApp(props) {
   const { activeTab: activeSystemTab, setActiveTab: setSystemTab, hideHeader } = props || {};
+  const singlePage = props?.singlePage === true;
   const [logs, setLogs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
@@ -326,6 +328,7 @@ export default function IntegrasiWhatsApp(props) {
       </div>
 
       {/* Stats */}
+      {!singlePage && (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label:'Total Pesan', value: stats.total, icon: MessageSquare, color:'blue' },
@@ -344,8 +347,10 @@ export default function IntegrasiWhatsApp(props) {
           </div>
         ))}
       </div>
+      )}
 
       {/* Tabs */}
+      {!singlePage && (
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 w-full mb-6 border-b border-slate-100 pb-2">
         {[
           { key:'pengaturan', label:'Otomatisasi', icon: <Settings size={16} /> },
@@ -359,9 +364,11 @@ export default function IntegrasiWhatsApp(props) {
             {tab.icon} {tab.label}</Button>
         ))}
       </div>
+      )}
 
       {/* Pengaturan Tab */}
-      {activeTab === 'pengaturan' && (
+      {(singlePage || activeTab === 'pengaturan') && (
+        <ConfigDisclosure title="Otomatisasi WhatsApp" description="Atur notifikasi yang dikirim otomatis." icon={Settings}>
         <div className="bg-white rounded-[var(--ui-radius-card)] border-none shadow-sm p-6 space-y-6">
           <div>
             <h2 className="font-bold text-slate-700 flex items-center gap-2 mb-1"><Settings size={16} /> Pengaturan Otomatisasi WhatsApp</h2>
@@ -425,10 +432,12 @@ export default function IntegrasiWhatsApp(props) {
             </div>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* Send Tab */}
-      {activeTab ==='kirim' && (
+      {(singlePage || activeTab === 'kirim') && (
+        <ConfigDisclosure title="Kirim pesan" description="Pesan tunggal dan pesan ke beberapa penerima." icon={Send}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Single Send */}
           <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-4">
@@ -536,10 +545,12 @@ export default function IntegrasiWhatsApp(props) {
             </Button>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* Rekap Tab */}
-      {activeTab ==='rekap' && (
+      {(singlePage || activeTab === 'rekap') && (
+        <ConfigDisclosure title="Rekap kehadiran" description="Kirim rekap harian atau bulanan saat diperlukan." icon={Calendar}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-4 text-center hover:border-[var(--ui-primary)] transition-all group">
             <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
@@ -569,10 +580,12 @@ export default function IntegrasiWhatsApp(props) {
             </div>
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {/* Log Tab */}
-      {activeTab ==='log' && (
+      {(singlePage || activeTab === 'log') && (
+        <ConfigDisclosure title="Riwayat pesan" description="Lihat status kirim dan pesan yang gagal." icon={History}>
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <Button variant="outline" onClick={fetchLogs} className="flex items-center gap-2">
@@ -648,9 +661,11 @@ export default function IntegrasiWhatsApp(props) {
             />
           </div>
         </div>
+        </ConfigDisclosure>
       )}
       {/* Walikelas Tab */}
-      {activeTab ==='walikelas' && (
+      {(singlePage || activeTab === 'walikelas') && (
+        <ConfigDisclosure title="Data wali kelas" description="Penerima rekap yang tersambung dengan data guru dan kelas." icon={UserCog}>
         <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-6">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center pb-4 border-b border-slate-100 gap-3">
             <div>
@@ -692,6 +707,7 @@ export default function IntegrasiWhatsApp(props) {
             })}
           </div>
         </div>
+        </ConfigDisclosure>
       )}
 
       {toast && (

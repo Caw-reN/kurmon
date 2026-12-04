@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import useFiturStore, { FITUR_CONFIG } from '../../../store/monitoring/fiturStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
+import ConfigDisclosure from '../../../components/admin/ConfigDisclosure.jsx';
 
 // Lazy load sub-modul konfigurasi untuk performa optimal
 const TabHakAkses = lazy(() => import('../tabs/TabHakAkses.jsx'));
@@ -56,13 +57,12 @@ export const CONFIG_SECTIONS = {
   integrasi_cloud: {
     id: 'integrasi_cloud',
     title: 'Integrasi & Cloud',
-    description: 'Konfigurasi gateway WhatsApp, jadwal cadangan otomatis Google Drive, dan manajemen kunci API.',
+    description: 'Atur layanan terhubung dan backup sekolah dari dua halaman yang ringkas.',
     icon: CloudUpload,
     defaultSub: 'whatsapp',
     tabs: [
-      { id: 'whatsapp', label: 'WhatsApp Gateway', icon: MessageSquare },
-      { id: 'gdrive_backup', label: 'Backup Cloud', icon: DatabaseBackup },
-      { id: 'api_keys', label: 'Kunci API', icon: KeyRound }
+      { id: 'whatsapp', label: 'Layanan Terhubung', icon: MessageSquare },
+      { id: 'gdrive_backup', label: 'Backup & Pemulihan', icon: DatabaseBackup }
     ]
   },
   keamanan_audit: {
@@ -99,7 +99,8 @@ const resolveSectionAndSub = (rawId) => {
   if (raw === 'fitur' || raw === 'tampilan') {
     return { sectionKey: 'modul_tampilan', subTabId: raw };
   }
-  if (raw === 'whatsapp' || raw === 'gdrive_backup' || raw === 'api_keys') {
+  if (raw === 'api_keys') return { sectionKey: 'integrasi_cloud', subTabId: 'whatsapp' };
+  if (raw === 'whatsapp' || raw === 'gdrive_backup') {
     return { sectionKey: 'integrasi_cloud', subTabId: raw };
   }
   if (raw === 'keamanan') {
@@ -435,13 +436,21 @@ export default function DashboardKonfigurasiSistem(props) {
           {resolved.sectionKey === 'integrasi_cloud' && (
             <>
               {subTabId === 'whatsapp' && (
-                <IntegrasiWhatsApp {...props} hideHeader={true} />
+                <div className="space-y-4">
+                  <IntegrasiWhatsApp {...props} hideHeader singlePage />
+                  <ConfigDisclosure
+                    key={rawActiveTab === 'api_keys' ? 'api-keys-link' : 'services-page'}
+                    title="Kredensial layanan"
+                    description="Kelola WhatsApp, Telegram, Google Drive, R2, Hikvision, dan API lainnya di sini."
+                    icon={KeyRound}
+                    defaultOpen={rawActiveTab === 'api_keys'}
+                  >
+                    <ManajemenAPIKey {...props} hideHeader compact />
+                  </ConfigDisclosure>
+                </div>
               )}
               {subTabId === 'gdrive_backup' && (
-                <BackupGDrive {...props} hideHeader={true} />
-              )}
-              {subTabId === 'api_keys' && (
-                <ManajemenAPIKey {...props} hideHeader={true} />
+                <BackupGDrive {...props} hideHeader singlePage />
               )}
             </>
           )}
