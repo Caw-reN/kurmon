@@ -59,7 +59,7 @@ test('failed relational saves roll back and return an error instead of success',
   t.mock.method(console, 'log', () => {});
   for (const [key, record] of Object.entries({
     majors: { name: 'RPL' }, classes: { name: 'X RPL' }, rooms: { id: 'R1' },
-    subjects: { id: 'S1' }, teachers: { code: 'G1' }, staffs: { code: 'K1' }, students: { nis: '123456789' },
+    subjects: { name: 'Matematika' }, teachers: { code: 'G1' }, staffs: { code: 'K1' }, students: { nis: '123456789' },
   })) {
     let rolledBack = false;
     let released = false;
@@ -92,6 +92,35 @@ test('failed relational saves roll back and return an error instead of success',
     assert.equal(rolledBack, true, key);
     assert.equal(released, true, key);
   }
+});
+
+test('subject catalog saves by name, matching the client data model', async () => {
+  const subjects = [{ name: 'Matematika', grade: 'Semua', major: 'Umum' }];
+  let inserted;
+  let status;
+  await handleDataRoutes({ method: 'POST' }, {}, new URL('http://localhost/api/data/save'), {
+    requireAuthenticated: () => ({ role: 'admin' }),
+    getSession: () => ({ role: 'admin' }),
+    normalizeServerRole: value => value,
+    readMainPayload: async () => ({}),
+    readJsonBody: async () => ({ payload: { subjects } }),
+    send: (_req, _res, code) => { status = code; },
+    sendDatabaseError: (_req, _res, error) => { throw error; },
+    syncAllUsersToModules: async () => {},
+    logAudit: async () => {},
+    dbPool: {
+      query: async () => ({ rows: [] }),
+      connect: async () => ({
+        query: async (sql, params) => {
+          if (sql.includes('INSERT INTO mst_subjects')) inserted = params;
+          return { rows: [] };
+        },
+        release() {},
+      }),
+    },
+  });
+  assert.equal(status, 200);
+  assert.deepEqual(inserted, ['Matematika', JSON.stringify(subjects[0])]);
 });
 
 test('non-admin global save cannot overwrite administrator or role permissions', async () => {
@@ -132,7 +161,7 @@ test('a later table failure rolls back earlier inserts on the same connection', 
   await handleDataRoutes({ method: 'POST' }, {}, new URL('http://localhost/api/data/save'), {
     requireAuthenticated: () => ({ role: 'admin' }), getSession: () => ({ role: 'admin' }),
     readMainPayload: async () => ({}),
-    readJsonBody: async () => ({ payload: { rooms: [{ id: 'R1' }], subjects: [{ id: 'S1' }] } }),
+    readJsonBody: async () => ({ payload: { rooms: [{ id: 'R1' }], subjects: [{ name: 'Matematika' }] } }),
     dbPool: { query: async () => ({ rows: [] }), connect: async () => client },
     sendDatabaseError: (_req, _res, err) => { failure = err; },
   });

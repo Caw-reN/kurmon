@@ -250,7 +250,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
       const payload = { ...body.payload };
       // Reject malformed snapshots before any upsert/delete can discard valid rows.
       const masterKeys = {
-        majors: ['name'], classes: ['name'], rooms: ['id'], subjects: ['id'],
+        majors: ['name'], classes: ['name'], rooms: ['id'], subjects: ['name'],
         teachers: ['code', 'nip', 'id'], staffs: ['code', 'staff_code', 'nip', 'id'],
         students: ['nis', 'code', 'id'],
       };
@@ -540,7 +540,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
         if (majors !== undefined) await saveToTable('mst_majors', majors, 'name');
         if (classes !== undefined) await saveToTable('mst_classes', classes, 'name');
         if (rooms !== undefined) await saveToTable('mst_rooms', rooms, 'id');
-        if (subjects !== undefined) await saveToTable('mst_subjects', subjects, 'id');
+        if (subjects !== undefined) await saveToTable('mst_subjects', subjects, 'name');
         if (teachers !== undefined) await saveTeachers(teachers);
         if (staffs !== undefined) await saveStaffs(staffs);
         if (students !== undefined) await saveStudents(students);

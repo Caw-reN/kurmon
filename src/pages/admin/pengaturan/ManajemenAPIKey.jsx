@@ -854,7 +854,12 @@ export default function ManajemenAPIKey(props) {
                 placeholder="Contoh: 1A2b3C4d5E6f7G8h9I0j"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-small)] text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-semibold" 
               />
-              <p className="text-[10px] text-slate-400 mt-1 font-medium">Buat folder di GDrive, bagikan akses Editor ke email Service Account Anda, lalu tempelkan ID folder di sini.</p>
+              <p className="text-[10px] text-slate-400 mt-1 font-medium">Gunakan folder di Shared Drive Google Workspace dan beri akses unggah kepada Service Account. Folder My Drive tidak menyediakan kuota bagi Service Account.</p>
+              <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input type="checkbox" checked={form.extra_config?.backup_enabled !== false}
+                  onChange={e => setForm(p => ({ ...p, extra_config: { ...p.extra_config, backup_enabled: e.target.checked } }))} />
+                Aktifkan backup otomatis Google Drive
+              </label>
             </div>
           )}
 

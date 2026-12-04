@@ -3540,6 +3540,11 @@ const server = createServer(async (req, res) => {
                 FROM audit_logs e
                 WHERE e.action LIKE '%BACKUP_ERROR%'
                   AND e.created_at >= NOW() - INTERVAL '7 days'
+                  AND (e.action <> 'GDRIVE_BACKUP_ERROR' OR EXISTS (
+                    SELECT 1 FROM api_keys k
+                    WHERE k.service_name = 'google_drive' AND k.is_active = true
+                      AND COALESCE(k.extra_config->>'backup_enabled', 'true') <> 'false'
+                  ))
                   AND e.created_at > COALESCE((
                     SELECT MAX(s.created_at) FROM audit_logs s
                     WHERE s.action IN (
@@ -4500,6 +4505,12 @@ const server = createServer(async (req, res) => {
       const { rows } = await dbPool.query("SELECT api_key, extra_config FROM api_keys WHERE service_name = 'google_drive' AND is_active = true LIMIT 1");
       if (!rows[0]?.api_key) {
         return send(req, res, 200, { ok: true, data: { configured: false, ready: false } });
+      }
+      if (rows[0].extra_config?.backup_enabled === false) {
+        return send(req, res, 200, { ok: true, data: {
+          configured: true, ready: false, paused: true,
+          reason: 'Backup Google Drive dijeda sampai folder Shared Drive yang dapat ditulis tersedia.'
+        } });
       }
       try {
         const credentials = JSON.parse(rows[0].api_key);
@@ -6428,6 +6439,10 @@ cron.schedule('0 2 * * *', async () => {
     const { rows } = await dbPool.query("SELECT api_key, extra_config FROM api_keys WHERE service_name = 'google_drive' AND is_active = true LIMIT 1");
     if (rows.length === 0 || !rows[0].api_key) {
       console.log("[CRON] Batal backup: Service Account Google Drive belum disetel/tidak aktif.");
+      return;
+    }
+    if (rows[0].extra_config?.backup_enabled === false) {
+      console.log('[CRON] Backup Google Drive dijeda dari konfigurasi.');
       return;
     }
     

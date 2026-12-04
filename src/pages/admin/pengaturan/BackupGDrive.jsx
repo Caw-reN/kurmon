@@ -738,7 +738,7 @@ export default function BackupGDrive(props) {
                         : isGDriveConfigured ? 'bg-amber-50 text-amber-800 border-amber-200'
                         : 'bg-slate-100 text-slate-500 border-slate-200'
                     }`}>
-                      {gdriveStatus?.ready ? 'Siap Backup' : isGDriveConfigured ? 'Perlu Perbaikan Folder' : 'Belum Dikonfigurasi'}
+                      {gdriveStatus?.ready ? 'Siap Backup' : gdriveStatus?.paused ? 'Backup Dijeda' : isGDriveConfigured ? 'Perlu Perbaikan Folder' : 'Belum Dikonfigurasi'}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-medium mt-1 max-w-xl leading-relaxed">
