@@ -1,15 +1,16 @@
 FROM node:20-alpine
 
-ARG DEPLOY_COMMIT
-ARG DEPLOY_COMMIT_DATE
-ENV DEPLOY_COMMIT=$DEPLOY_COMMIT
-ENV DEPLOY_COMMIT_DATE=$DEPLOY_COMMIT_DATE
-
 WORKDIR /app
 
 # Install dependencies
 COPY package.json package-lock.json* ./
 RUN npm ci || npm install
+
+# Metadata commit berubah setiap deploy; letakkan setelah dependensi agar layer npm tetap terpakai.
+ARG DEPLOY_COMMIT
+ARG DEPLOY_COMMIT_DATE
+ENV DEPLOY_COMMIT=$DEPLOY_COMMIT
+ENV DEPLOY_COMMIT_DATE=$DEPLOY_COMMIT_DATE
 
 # Copy backend code
 COPY . .
