@@ -15,7 +15,7 @@ import ConfigDisclosure from '../../../components/admin/ConfigDisclosure.jsx';
 export default function BackupGDrive(props) {
   const { activeTab: activeSystemTab, setActiveTab: setSystemTab, hideHeader } = props || {};
   const singlePage = props?.singlePage === true;
-  const [activeTab, setActiveTab] = useState('local'); // 'local' | 'gdrive' | 'r2' | 'telegram' | 'restore' | 'archive'
+  const [activeTab, setActiveTab] = useState('local'); // 'local' | 'gdrive' | 'r2' | 'telegram' | 'restore'
   
   const [isTelegramConfigured, setIsTelegramConfigured] = useState(false);
   const [isR2Configured, setIsR2Configured] = useState(false);
@@ -420,8 +420,7 @@ export default function BackupGDrive(props) {
     { id: 'gdrive', icon: HardDrive, label: 'Google Drive', isConfigured: Boolean(gdriveStatus?.ready) },
     { id: 'r2', icon: Cloud, label: 'Cloudflare R2', isConfigured: isR2Configured },
     { id: 'telegram', icon: Send, label: 'Telegram Bot', isConfigured: isTelegramConfigured },
-    { id: 'restore', icon: UploadCloud, label: 'Pulihkan Data', isConfigured: true },
-    { id: 'archive', icon: Trash2, label: 'Arsip & Bersihkan', isConfigured: true },
+    { id: 'restore', icon: UploadCloud, label: 'Pemulihan & Arsip', isConfigured: true },
   ];
 
   return (
@@ -492,7 +491,7 @@ export default function BackupGDrive(props) {
               >
                 <tab.icon size={15} className={isActive ? 'text-emerald-600' : 'opacity-70'} />
                 <span>{tab.label}</span>
-                {tab.id !== 'local' && tab.id !== 'restore' && tab.id !== 'archive' && (
+                {tab.id !== 'local' && tab.id !== 'restore' && (
                   <span 
                     className={`w-1.5 h-1.5 rounded-full ${tab.isConfigured ? 'bg-emerald-500' : 'bg-slate-300'}`} 
                     title={tab.isConfigured ? "Terkonfigurasi" : "Belum Dikonfigurasi"} 
@@ -1150,9 +1149,9 @@ export default function BackupGDrive(props) {
 
       {/* ── 5. TAB: PULIHKAN DATA (RESTORE) ── */}
       {(singlePage || activeTab === 'restore') && (
-        <ConfigDisclosure title="Pulihkan data" description="Unggah cadangan JSON atau GZIP untuk memulihkan database." icon={UploadCloud} tone="violet">
-        <div className="space-y-6 animate-in fade-in duration-300">
-          <div className="p-8 sm:p-10 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs text-center max-w-2xl mx-auto space-y-6">
+        <ConfigDisclosure title="Pemulihan & arsip data" description="Pulihkan cadangan atau bersihkan data lampau dari satu tempat." icon={ShieldAlert} tone="violet">
+        <div className="grid gap-4 lg:grid-cols-2 animate-in fade-in duration-300">
+          <div className="p-5 sm:p-6 rounded-[var(--ui-radius-card)] bg-white border border-violet-200 shadow-xs text-center space-y-5">
             <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-purple-100 text-purple-700 flex items-center justify-center mx-auto border border-purple-200 shadow-xs">
               <UploadCloud size={32} />
             </div>
@@ -1194,15 +1193,7 @@ export default function BackupGDrive(props) {
               </button>
             </div>
           </div>
-        </div>
-        </ConfigDisclosure>
-      )}
-
-      {/* ── 6. TAB: ARSIP & PEMBERSIHAN DATA ── */}
-      {(singlePage || activeTab === 'archive') && (
-        <ConfigDisclosure title="Arsip & pembersihan" description="Kelola data lampau setelah meninjau cakupannya." icon={Trash2} tone="danger">
-        <div className="space-y-6 animate-in fade-in duration-300">
-          <div className="p-8 sm:p-10 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs text-center max-w-2xl mx-auto space-y-6">
+          <div className="p-5 sm:p-6 rounded-[var(--ui-radius-card)] bg-white border border-rose-200 shadow-xs text-center space-y-5">
             <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-rose-100 text-rose-700 flex items-center justify-center mx-auto border border-rose-200 shadow-xs">
               <Trash2 size={32} />
             </div>
