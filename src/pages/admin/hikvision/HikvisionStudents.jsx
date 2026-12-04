@@ -91,7 +91,7 @@ function TabSiswa({ classes, authToken, showToast }) {
       });
       const data = await res.json();
       if (data.ok) {
-        showToast(data.message || 'Sinkronisasi dari mesin absensi berhasil!', 'success');
+        showToast(data.message || 'Sinkronisasi dari mesin absensi berhasil!', data.partial ? 'error' : 'success');
         await fetchStudents();
       } else {
         showToast(data.error || 'Sinkronisasi dari mesin gagal.', 'error');
@@ -900,7 +900,7 @@ function TabStaff({ authToken, showToast, type = 'guru' }) {
       });
       const data = await res.json();
       if (data.ok) {
-        showToast(data.message || 'Sinkronisasi berhasil!', 'success');
+        showToast(data.message || 'Sinkronisasi berhasil!', data.partial ? 'error' : 'success');
         await fetchStaff();
       } else {
         showToast(data.error || 'Sinkronisasi gagal.', 'error');

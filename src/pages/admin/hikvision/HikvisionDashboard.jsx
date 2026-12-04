@@ -189,17 +189,17 @@ export default function HikvisionDashboard({
       }
       if (data.ok) {
         setSyncMessage({ 
-          type: 'success', 
+          type: data.partial ? 'warning' : 'success',
           text: data.message, 
           stats: data.stats,
           unmatched: data.unmatched,
           unmatchedCount: data.unmatchedCount,
           results: data.syncResults 
         });
-        showToast(data.message || 'Sinkronisasi berhasil diselesaikan!', 'success');
+        showToast(data.message || 'Sinkronisasi berhasil diselesaikan!', data.partial ? 'error' : 'success');
         fetchData();
       } else {
-        setSyncMessage({ type: 'error', text: data.error || 'Gagal sinkronisasi data mesin.' });
+        setSyncMessage({ type: 'error', text: data.error || 'Gagal sinkronisasi data mesin.', results: data.syncResults, stats: data.stats });
         showToast(data.error || 'Gagal sinkronisasi.', 'error');
       }
     } catch (err) {
@@ -438,7 +438,7 @@ export default function HikvisionDashboard({
 
       {/* Sync Message Alert Banner (Only when active) */}
       {syncMessage && (
-        <div className={`p-3 rounded-xl border shadow-2xs text-xs backdrop-blur-sm ${syncMessage.type === 'success' ? 'bg-emerald-50/80 border-emerald-200/80 text-emerald-900' : 'bg-rose-50/80 border-rose-200/80 text-rose-900'}`}>
+        <div className={`p-3 rounded-xl border shadow-2xs text-xs backdrop-blur-sm ${syncMessage.type === 'success' ? 'bg-emerald-50/80 border-emerald-200/80 text-emerald-900' : syncMessage.type === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-rose-50/80 border-rose-200/80 text-rose-900'}`}>
           <div className="flex justify-between items-center">
             <p className="font-extrabold">{syncMessage.text}</p>
             <button onClick={() => setSyncMessage(null)} className="p-1 hover:bg-black/5 rounded-full transition-colors border-none cursor-pointer">
@@ -447,11 +447,21 @@ export default function HikvisionDashboard({
           </div>
           
           {syncMessage.stats && (
-            <div className="flex flex-wrap gap-3 mt-2 text-[11px] font-bold text-emerald-800 bg-white/80 p-2 rounded-lg border border-emerald-200/70">
-              <span className="flex items-center gap-1"><Users size={12} className="text-emerald-600" /> User Baru: {syncMessage.stats.usersSynced}</span>
-              <span className="flex items-center gap-1"><Activity size={12} className="text-emerald-600" /> Log Masuk: {syncMessage.stats.logsPulled}</span>
-              <span className="flex items-center gap-1"><CheckCircle2 size={12} className="text-emerald-600" /> Absensi Terproses: {syncMessage.stats.attendanceProcessed}</span>
+            <div className="flex flex-wrap gap-3 mt-2 text-[11px] font-bold bg-white/80 p-2 rounded-lg border border-current/15">
+              <span className="flex items-center gap-1"><Users size={12} /> Pengguna disinkronkan: {syncMessage.stats.usersSynced}</span>
+              <span className="flex items-center gap-1"><Activity size={12} /> Log baru tersimpan: {syncMessage.stats.logsPulled}</span>
+              <span className="flex items-center gap-1"><CheckCircle2 size={12} /> Absensi terproses: {syncMessage.stats.attendanceProcessed}</span>
             </div>
+          )}
+
+          {syncMessage.results?.length > 0 && (
+            <ul className="mt-2 space-y-1 text-[11px]">
+              {syncMessage.results.map((result, index) => (
+                <li key={`${result.ip}-${index}`} className="rounded-lg bg-white/80 px-2 py-1.5 break-words">
+                  <strong>{result.ip}</strong> — {result.status}
+                </li>
+              ))}
+            </ul>
           )}
 
           {syncMessage.unmatchedCount > 0 && (
@@ -576,7 +586,7 @@ export default function HikvisionDashboard({
               ) : (
                 devices.map(device => {
                   const devSyncRes = syncMessage?.results?.find(r => r.ip === device.ip_address);
-                  const isSyncFailed = devSyncRes && (String(devSyncRes.status).toLowerCase().includes('error') || String(devSyncRes.status).toLowerCase().includes('gagal') || String(devSyncRes.status).toLowerCase().includes('fetch failed'));
+                  const isSyncFailed = devSyncRes?.is_online === false;
                   const isOnline = !isSyncFailed && device.is_online === true;
                   const downtime = !isOnline ? formatDowntime(device.offline_since || device.last_seen || (isSyncFailed ? new Date().toISOString() : null)) : null;
 

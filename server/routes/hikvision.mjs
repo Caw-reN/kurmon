@@ -719,8 +719,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
               });
             } catch { /* abaikan error waktu agar sync log tetap lanjut */ }
             
-            // Sync Wajah
-            const users = await api.getUsers();
+            // Kegagalan daftar pengguna tidak boleh menghentikan penarikan log absensi.
+            let users = [];
+            let userSyncError = null;
+            try {
+              users = await api.getUsers();
             if (users && users.length > 0) {
               for (const u of users) {
                 const empNo = String(u.employeeNo || "").trim();
@@ -758,6 +761,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 allPulledNis.add(resolveNis(empNo) || empNo);
                 usersSynced++;
               }
+            }
+            } catch (error) {
+              allDevicesSuccessful = false;
+              userSyncError = error.message || 'Gagal mengambil pengguna';
+              console.error(`Gagal mengambil pengguna ${device.ip_address}:`, userSyncError);
             }
 
             // Sync Log
@@ -817,14 +825,23 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 }
 
                 const tsStr = (l.time || '').replace('T', ' ').substring(0, 19);
-                await dbPool.query(query, [device.id, empRaw, tsStr, `${l.major}-${l.minor}`, personType]);
-                logsSynced++;
+                const inserted = await dbPool.query(query, [device.id, empRaw, tsStr, `${l.major}-${l.minor}`, personType]);
+                logsSynced += inserted.rowCount || 0;
               }
             }
             global._deviceOnlineStatus = global._deviceOnlineStatus || {};
             global._deviceOnlineStatus[device.ip_address] = true;
             if (global._deviceOfflineSince) delete global._deviceOfflineSince[device.ip_address];
-            syncResults.push({ ip: device.ip_address, type: dtype, status: `Sukses (${users?.length || 0} pengguna, ${logs?.length || 0} log ditarik)`, is_online: true });
+            syncResults.push({
+              ip: device.ip_address,
+              type: dtype,
+              status: userSyncError
+                ? `Log ditarik (${logs?.length || 0}); pengguna gagal: ${userSyncError}`
+                : `Sukses (${users?.length || 0} pengguna, ${logs?.length || 0} log ditarik)`,
+              is_online: true,
+              user_sync_error: userSyncError,
+              logs_pulled: logs?.length || 0
+            });
           } catch (deviceError) {
             allDevicesSuccessful = false;
             console.error(`Gagal sinkronisasi ${device.ip_address}:`, deviceError.message);
@@ -1026,15 +1043,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         global._matrixCache = {};
         global._deviceOnlineStatus = global._deviceOnlineStatus || {};
         for (const r of syncResults) {
-          const isFail = String(r.status).toLowerCase().includes('error') || String(r.status).toLowerCase().includes('gagal');
-          global._deviceOnlineStatus[r.ip] = !isFail;
+          global._deviceOnlineStatus[r.ip] = r.is_online;
         }
 
         // Update central device health tracker in telegram-bot.mjs (reported at 05:00 & 20:00)
         import('../telegram-bot.mjs').then(({ updateDeviceHealthStatus }) => {
           for (const r of syncResults) {
-            const isFail = String(r.status).toLowerCase().includes('error') || String(r.status).toLowerCase().includes('gagal');
-            const matchedDev = devices.find(d => d.ip === r.ip || d.id === r.deviceId);
+            const isFail = !r.is_online;
+            const matchedDev = devices.find(d => d.ip_address === r.ip || d.id === r.deviceId);
             updateDeviceHealthStatus(
               matchedDev?.id || r.deviceId || r.ip,
               r.ip,
@@ -1046,9 +1062,21 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           }
         }).catch(() => {});
 
+        const failedDevices = syncResults.filter(r => !r.is_online);
+        const partialDevices = syncResults.filter(r => r.user_sync_error);
+        const allFailed = devices.length === 0 || failedDevices.length === devices.length;
+        const message = devices.length === 0
+          ? 'Belum ada mesin absensi terdaftar.'
+          : allFailed
+            ? 'Semua mesin gagal dihubungi. Data absensi belum berhasil ditarik.'
+            : failedDevices.length || partialDevices.length
+              ? `Penarikan selesai sebagian: ${failedDevices.length} mesin gagal, ${partialDevices.length} daftar pengguna gagal.`
+              : 'Penarikan data absensi selesai.';
         send(req, res, 200, {
-          ok: true,
-          message: `Sinkronisasi Selesai!`,
+          ok: !allFailed,
+          message,
+          error: allFailed ? message : undefined,
+          partial: failedDevices.length > 0 || partialDevices.length > 0,
           stats: { usersSynced, logsPulled: logsSynced, attendanceProcessed },
           unmatched: unmatchedIds.slice(0, 20),
           unmatchedCount: unmatchedIds.length,
