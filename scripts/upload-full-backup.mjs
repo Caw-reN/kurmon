@@ -24,7 +24,7 @@ const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 async function listMatchingFiles(target) {
   const response = await target.drive.files.list({
     q: `'${target.folderId}' in parents and trashed = false`,
-    fields: 'nextPageToken,files(id,name,size,driveId,parents)',
+    fields: 'nextPageToken,files(id,name,size,md5Checksum,driveId,parents)',
     orderBy: 'createdTime desc',
     pageSize: 100,
     corpora: 'drive',
@@ -39,8 +39,13 @@ try {
   const stat = fs.statSync(filePath);
   if (!stat.isFile() || stat.size < 1) throw new Error('Arsip backup kosong atau bukan file.');
   const hash = crypto.createHash('sha256');
-  for await (const chunk of fs.createReadStream(filePath)) hash.update(chunk);
+  const md5 = crypto.createHash('md5');
+  for await (const chunk of fs.createReadStream(filePath)) {
+    hash.update(chunk);
+    md5.update(chunk);
+  }
   const checksum = hash.digest('hex');
+  const md5Checksum = md5.digest('hex');
 
   const { rows } = await pool.query(
     "SELECT api_key, extra_config FROM api_keys WHERE service_name = 'google_drive' AND is_active = true LIMIT 1"
@@ -50,7 +55,9 @@ try {
     throw new Error('Backup Google Drive belum aktif.');
   }
   const target = await getSharedDriveBackupTarget(JSON.parse(config.api_key), config.extra_config?.folder_id);
-  let remote = (await listMatchingFiles(target)).find(file => file.name === fileName && Number(file.size) === stat.size);
+  let remote = (await listMatchingFiles(target)).find(file =>
+    file.name === fileName && Number(file.size) === stat.size && file.md5Checksum === md5Checksum
+  );
   if (!remote) {
     const created = await uploadBackupToSharedDrive({
       ...target,
@@ -61,13 +68,15 @@ try {
       uploadType: 'resumable'
     });
     for (let attempt = 0; attempt < 15; attempt++) {
-      remote = (await listMatchingFiles(target)).find(file => file.id === created.id && Number(file.size) === stat.size);
+      remote = (await listMatchingFiles(target)).find(file =>
+        file.id === created.id && Number(file.size) === stat.size && file.md5Checksum === md5Checksum
+      );
       if (remote) break;
       await wait(3000);
     }
   }
   if (!remote || remote.driveId !== target.driveId || !remote.parents?.includes(target.folderId)) {
-    throw new Error('Ukuran atau lokasi arsip di Shared Drive belum terverifikasi.');
+    throw new Error('Ukuran, checksum, atau lokasi arsip di Shared Drive belum terverifikasi.');
   }
   await pool.query(
     'INSERT INTO audit_logs (user_id,user_name,user_role,action,target_type,detail) VALUES ($1,$2,$3,$4,$5,$6)',
