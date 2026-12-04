@@ -180,7 +180,7 @@ function getStaffForRoleKey(teachers, staffs, roleKey, classes = []) {
 
 // ─── CARD BAGAN ORGANOGRAM ───────────────────────────────────────────────────
 function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPerson, onResetPerson }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(Boolean(node.hideHead));
   const IconComponent = node.icon || Building2;
   const headStaff = node.hideHead ? [] : getStaffForRoleKey(teachers, staffs, node.key, classes);
   
@@ -193,29 +193,29 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
   const totalAll = headStaff.length + totalSubStaff;
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] shadow-xs overflow-hidden flex flex-col hover:shadow-md transition-all w-full">
-      {/* Header Banner - Elegant Gradient Top Bar */}
-      <div className="bg-[var(--ui-primary,#0f172a)] p-4 text-white flex items-start justify-between gap-3 relative">
+    <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] shadow-xs overflow-hidden flex flex-col w-full">
+      <div className={`p-4 border-b flex items-start justify-between gap-3 ${node.badgeTone}`}>
         <div className="min-w-0 flex-1 pr-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-white/15 backdrop-blur-xs flex items-center justify-center font-bold text-white shrink-0 shadow-2xs border border-white/20">
-              <IconComponent size={16} />
+            <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-white/80 flex items-center justify-center shrink-0 border border-white">
+              <IconComponent size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="font-extrabold text-sm tracking-wide leading-tight truncate text-white">{node.title}</h4>
-              <p className="text-[11px] text-white/80 font-medium mt-0.5 leading-snug line-clamp-2">{node.description}</p>
+              <h4 className="font-bold text-sm leading-tight text-slate-800">{node.title}</h4>
+              <p className="text-[11px] text-slate-600 mt-0.5 leading-snug line-clamp-2">{node.description}</p>
             </div>
           </div>
+          <p className="mt-2.5 text-[11px] font-semibold">{totalAll} personel · {totalSubStaff} anggota tim</p>
         </div>
 
         <button
           type="button"
           onClick={() => onQuickAssign(node.defaultAssignValue)}
-          className="shrink-0 bg-white/20 hover:bg-white/30 text-white text-[11px] font-black px-3 py-1.5 rounded-[var(--ui-radius-small)] border border-white/30 backdrop-blur-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+          className="shrink-0 bg-white/85 hover:bg-white text-slate-800 text-[11px] font-bold px-2.5 py-1.5 rounded-[var(--ui-radius-small)] border border-white transition-colors flex items-center gap-1.5 cursor-pointer"
           title={`Tugaskan Staf di ${node.title}`}
         >
           <UserPlus size={12} />
-          <span>+ Tugaskan</span>
+          <span>Tugaskan</span>
         </button>
       </div>
 
@@ -354,13 +354,6 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
         )}
       </div>
 
-      {/* Footer Summary */}
-      <div className="bg-slate-50/90 px-4 py-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
-        <span>Total Personel Divisi</span>
-        <span className="px-2.5 py-0.5 bg-white border border-slate-200/80 rounded-[var(--ui-radius-pill)] font-black text-slate-800 shadow-2xs text-[10.5px]">
-          {totalAll} Orang
-        </span>
-      </div>
     </div>
   );
 }
@@ -503,6 +496,11 @@ export default function ManajemenRole(props) {
     const s = (staffs || []).map(p => ({ ...p, _source: 'staff' }));
     return [...t, ...s];
   }, [teachers, staffs]);
+
+  const assignedCount = useMemo(() => allPeople.filter(person => {
+    const position = getCurrentPositionValue(person, classes);
+    return position !== 'guru' && position !== 'karyawan';
+  }).length, [allPeople, classes]);
 
   const filteredPeople = useMemo(() => {
     return allPeople.filter(p => {
@@ -714,55 +712,49 @@ export default function ManajemenRole(props) {
 
       {/* Sub-view Switcher Toggle */}
       <div className="bg-white p-1.5 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 flex-wrap">
-        <div className="inline-flex p-1 bg-slate-100/90 rounded-[var(--ui-radius-control)] border border-slate-200/70 shadow-2xs">
+        <div className="flex w-full p-1 bg-slate-100/90 rounded-[var(--ui-radius-control)] border border-slate-200/70 shadow-2xs sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveView('organogram')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-bold transition-all cursor-pointer ${
+            className={`flex min-w-0 flex-1 items-center justify-center gap-2 px-2.5 py-2 rounded-[var(--ui-radius-small)] text-[11px] font-bold transition-all cursor-pointer sm:flex-none sm:px-3.5 sm:text-xs ${
               activeView === 'organogram'
                 ? 'bg-white text-slate-800 shadow-xs border border-slate-200/70'
                 : 'text-slate-500 hover:text-slate-800 hover:bg-white/60'
             }`}
           >
             <Building2 size={14} />
-            <span>Bagan Struktur Sekolah</span>
+            <span className="truncate">Struktur Sekolah</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveView('assignment')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-bold transition-all cursor-pointer ${
+            className={`flex min-w-0 flex-1 items-center justify-center gap-2 px-2.5 py-2 rounded-[var(--ui-radius-small)] text-[11px] font-bold transition-all cursor-pointer sm:flex-none sm:px-3.5 sm:text-xs ${
               activeView === 'assignment'
                 ? 'bg-white text-slate-800 shadow-xs border border-slate-200/70'
                 : 'text-slate-500 hover:text-slate-800 hover:bg-white/60'
             }`}
           >
             <UserCog size={14} />
-            <span>Daftar Penugasan Jabatan</span>
+            <span className="truncate">Daftar Personel</span>
           </button>
         </div>
       </div>
 
-      {/* Guide Banner */}
-      <div className="p-4 rounded-[var(--ui-radius-card)] bg-slate-50 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-            <Info size={18} />
-          </div>
-          <div>
-            <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">Panduan Cepat Struktur Jabatan</h4>
-            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed font-medium">
-              Tunjuk guru atau karyawan ke dalam struktur sekolah (Kepsek, Waka, Bendahara, Pembina OSIS). 
-              <strong> Hak akses menu aplikasi akan otomatis terbuka</strong> sesuai dengan jabatan yang Anda berikan.
-            </p>
-          </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="flex items-center gap-3 rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 p-3.5">
+          <Users size={19} className="shrink-0 text-sky-700" />
+          <div><p className="text-[11px] text-sky-800">Guru & staf</p><p className="text-lg font-bold text-slate-800">{allPeople.length}</p></div>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="text-[11px] font-bold text-slate-600 bg-white px-3 py-1.5 rounded-[var(--ui-radius-pill)] border border-slate-200/80 shadow-2xs">
-            Total Personel: <b className="text-slate-900">{allPeople.length} Orang</b>
-          </div>
+        <div className="flex items-center gap-3 rounded-[var(--ui-radius-card)] border border-violet-200 bg-violet-50 p-3.5">
+          <ShieldCheck size={19} className="shrink-0 text-violet-700" />
+          <div><p className="text-[11px] text-violet-800">Memegang jabatan</p><p className="text-lg font-bold text-slate-800">{assignedCount}</p></div>
+        </div>
+        <div className="col-span-2 flex items-center gap-3 rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 p-3.5 sm:col-span-1">
+          <Building2 size={19} className="shrink-0 text-amber-700" />
+          <div><p className="text-[11px] text-amber-800">Unit organisasi</p><p className="text-lg font-bold text-slate-800">{ORGANOGRAM.length + (customRoleKeys.length ? 1 : 0)}</p></div>
         </div>
       </div>
+      <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-600"><Info size={15} className="mt-0.5 shrink-0 text-sky-700" />Penugasan jabatan dapat membuka akses modul sesuai izin role yang berlaku.</p>
 
       {/* VIEW 1: ORGANOGRAM BAGAN */}
       {activeView === 'organogram' && (
@@ -865,7 +857,31 @@ export default function ManajemenRole(props) {
           </div>
 
           {/* Table of Personnel */}
-          <div className="overflow-x-auto rounded-[var(--ui-radius-small)] border border-slate-200/80">
+          <div className="space-y-2 md:hidden">
+            {paginatedPeople.length === 0 ? (
+              <p className="rounded-[var(--ui-radius-small)] border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">Tidak ada personel yang sesuai dengan pencarian.</p>
+            ) : paginatedPeople.map(person => {
+              const position = getCurrentPositionValue(person, classes);
+              const positionLabel = flatPositionOptions.find(option => option.value === position)?.label || position;
+              const hasSpecialPosition = position !== 'guru' && position !== 'karyawan';
+              return (
+                <div key={getCompositePersonKey(person)} className="rounded-[var(--ui-radius-small)] border border-slate-200 bg-white p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-800">{person.name || person.nama}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{person._source === 'staff' ? 'Staf' : 'Guru'} · {getPersonId(person)}</p>
+                    </div>
+                    <span className="max-w-[45%] truncate rounded-[var(--ui-radius-pill)] bg-violet-50 px-2 py-1 text-[10px] font-semibold text-violet-800">{positionLabel}</span>
+                  </div>
+                  <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+                    <Button size="sm" variant="outline" onClick={() => handleOpenEditRole(person)} className="flex-1 justify-center text-xs"><Edit2 size={13} /> Ubah</Button>
+                    {hasSpecialPosition && <Button size="sm" variant="ghost" onClick={() => setResetConfirmPerson(person)} className="flex-1 justify-center text-xs text-rose-700"><RotateCcw size={13} /> Lepas</Button>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="hidden overflow-x-auto rounded-[var(--ui-radius-small)] border border-slate-200/80 md:block">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200/80">
                 <tr>

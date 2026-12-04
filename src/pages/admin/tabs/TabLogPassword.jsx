@@ -599,6 +599,11 @@ export default function TabLogPassword(props) {
 
                       {/* Action */}
                       <td className="px-4 py-2.5 text-right">
+                        {user.category === 'Admin' ? (
+                          <Button size="sm" variant="outline" onClick={() => setActiveTab?.('keamanan')} className="h-7 px-2.5 text-[11px] font-bold text-sky-700">
+                            <ShieldCheck size={11} /> Keamanan Akun
+                          </Button>
+                        ) : (
                         <Button
                           size="sm"
                           variant="outline"
@@ -612,6 +617,7 @@ export default function TabLogPassword(props) {
                           <Lock size={11} />
                           <span>Reset</span>
                         </Button>
+                        )}
                       </td>
                     </tr>
                   );

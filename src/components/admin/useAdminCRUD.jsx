@@ -3,7 +3,6 @@ import { splitBulkColumns } from'../../utils/bulkImport.js';
 import { useAppStore } from'../../store/useAppStore.js';
 import { sameText, normalizeText, isAllLike, getLoadKey, renameClassReferences, renameMajorReferences, renameRoomReferences, parsePositiveInt, serializeCsvList, parseCsvList, createClientId } from'../../utils/adminHelpers.js';
 import { WAKA_DIVISION_OPTIONS } from'../../utils/constants.js';
-import { verifyPassword } from '../../utils/auth.js';
 
 export function useAdminCRUD(props) {
   const { syllabuses, attendanceRecords, addSyllabus, updateSyllabus, removeSyllabus, addSyllabusCategory, updateSyllabusCategory, removeSyllabusCategory, addCalendarEvent, updateCalendarEvent, removeCalendarEvent, addCalendarCategory, updateCalendarCategory, removeCalendarCategory, removeAttendanceRecord, updateDashboardMessage, removeDashboardMessage, undoLastDelete, setSwapWarning } = useAppStore();
@@ -466,28 +465,9 @@ export function useAdminCRUD(props) {
           return;
         }
         
-        if (formData.password) {
-          if (formData.password.length < 6 || formData.password.length > 128) {
-            showNotification("Kata sandi baru harus berukuran minimal 6 hingga 128 karakter!","warning");
-            setIsSavingModal(false);
-            return;
-          }
-          try {
-            const isSame = await verifyPassword(formData.password, adminUser.password);
-            if (isSame) {
-              showNotification("Tidak bisa menggunakan password yang sama dengan sebelumnya!","warning");
-              setIsSavingModal(false);
-              return;
-            }
-          } catch (err) {
-            console.error(err);
-          }
-        }
-
-        const nextPassword = formData.password ? await hashPassword(formData.password) : adminUser.password;
         const updatedAdmin = {
           username: nextUsername,
-          password: nextPassword,
+          password: adminUser.password,
           name: nextName
         };
         await syncAuthSnapshotNow(updatedAdmin, teachers, staffs, "menyimpan profil admin");

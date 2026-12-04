@@ -26,7 +26,7 @@ const requestJson = async (path, options = {}, retries = 2) => {
         }
       }
       if (!response.ok) {
-        const error = new Error(data?.error || "Autentikasi server gagal.");
+        const error = new Error(data?.error || data?.message || "Autentikasi server gagal.");
         error.status = response.status;
         error.data = data;
         throw error;
@@ -52,11 +52,11 @@ export const loginViaServer = async ({ username, password }) => requestJson("/lo
   body: JSON.stringify({ username, password }),
 }, 2);
 
-export const changePasswordViaServer = async ({ newPassword, authToken }) => {
+export const changePasswordViaServer = async ({ oldPassword, newPassword, authToken }) => {
   const result = await requestJson('/change-password', {
     method: 'POST',
     headers: authHeaders(authToken),
-    body: JSON.stringify({ newPassword }),
+    body: JSON.stringify({ oldPassword, newPassword }),
   }, 0);
   if (!result.ok) throw new Error(result.message || result.error || 'Gagal mengubah kata sandi.');
   return result;

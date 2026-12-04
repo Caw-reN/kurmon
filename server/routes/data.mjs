@@ -278,9 +278,11 @@ export async function handleDataRoutes(req, res, url, ctx) {
             payload.adminUser = existingPayload.adminUser;
             payload.rolePermissions = existingPayload.rolePermissions;
           }
-          // Restore admin password if not updated
+          // Sandi dan status sandi admin dikelola hanya oleh endpoint perubahan sandi.
           if (payload.adminUser) {
-            payload.adminUser.password = payload.adminUser.password || existingPayload.adminUser?.password;
+            payload.adminUser.password = existingPayload.adminUser?.password;
+            payload.adminUser.hasChangedPassword = existingPayload.adminUser?.hasChangedPassword;
+            payload.adminUser.passwordChangedAt = existingPayload.adminUser?.passwordChangedAt;
           } else if (existingPayload.adminUser) {
             payload.adminUser = existingPayload.adminUser;
           }

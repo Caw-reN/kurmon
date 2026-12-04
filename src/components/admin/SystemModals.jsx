@@ -37,9 +37,11 @@ export default function SystemModals({
 
   useEffect(() => {
     const checkPasswordPolicy = async () => {
-      const pw = (modalConfig.type ==="admin" || currentUser?.role ==="admin") 
-        ? (formData.password ||"") 
-        : nonAdminPassword;
+      if (modalConfig.type === 'admin') {
+        setPwError('');
+        return;
+      }
+      const pw = nonAdminPassword;
 
       if (!pw) {
         setPwError("");
@@ -305,8 +307,7 @@ export default function SystemModals({
         onClose={closeModal}
         title={currentUser?.role === "admin" ? "Edit Profil Akun" : null}
       >
-        {/* Password Policy Banner */}
-        <div className="bg-slate-50 border border-slate-100 rounded-[var(--ui-radius-small)] p-4 mb-5 text-xs text-slate-650 space-y-1.5">
+        {currentUser?.role !== 'admin' && <div className="bg-slate-50 border border-slate-100 rounded-[var(--ui-radius-small)] p-4 mb-5 text-xs text-slate-650 space-y-1.5">
           <p className="font-black uppercase tracking-widest text-[9px] text-slate-550 mb-2 flex items-center gap-1.5">
             <Lock size={12} className="text-[var(--ui-primary)]" /> Kebijakan Keamanan Password:
           </p>
@@ -318,7 +319,7 @@ export default function SystemModals({
             <div className="w-1.5 h-1.5 rounded-full bg-[var(--ui-primary)]" />
             <span className="font-semibold text-slate-700">Keunikan:</span> Tidak bisa menggunakan password yang sama dengan sebelumnya.
           </div>
-        </div>
+        </div>}
 
         {currentUser?.role ==="admin" ? (
           <form onSubmit={handleSave} noValidate className="space-y-4">
@@ -350,20 +351,7 @@ export default function SystemModals({
                 className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)] transition-colors"
               />
             </div>
-            <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">
-                Password Baru
-              </label>
-              <input
-                type="password"
-                value={formData.password ||""}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)] transition-colors"
-                placeholder="Kosongkan jika tidak diubah"
-              />
-            </div>
+            <p className="rounded-[var(--ui-radius-small)] border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800">Untuk mengganti sandi admin, buka <strong>Pengguna & Keamanan → Keamanan Akun</strong> dan verifikasi sandi saat ini.</p>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pt-6 border-t border-slate-100 mt-4">
               <div className="text-rose-500 font-bold text-xs text-left max-w-[280px]">
                 {pwError && (

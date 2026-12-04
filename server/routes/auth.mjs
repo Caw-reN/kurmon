@@ -3,6 +3,7 @@ import { hashPassword } from "../../src/utils/auth.js";
 const activeCaptchas = new Map();
 const loginAttempts = new Map();     // keyed by username
 const loginAttemptsByIp = new Map(); // keyed by IP — prevents enumeration attacks
+const passwordChangeFailures = new Map(); // keyed by session token for admin re-verification
 
 // S3 FIX: Hanya percaya X-Forwarded-For jika TRUST_PROXY=true (di balik Nginx/Caddy)
 // Jika tidak, gunakan IP TCP langsung yang tidak bisa di-spoof.
@@ -29,6 +30,9 @@ setInterval(() => {
   }
   for (const [key, val] of loginAttemptsByIp.entries()) {
     if (val.lockUntil > 0 && val.lockUntil < now) loginAttemptsByIp.delete(key);
+  }
+  for (const [key, val] of passwordChangeFailures.entries()) {
+    if (now - val.updatedAt > 15 * 60 * 1000) passwordChangeFailures.delete(key);
   }
 }, 3600000).unref(); // 1 jam; tidak menahan proses saat server ditutup
 
@@ -132,7 +136,10 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         mergedPayload.adminUser = {
           ...existingPayload.adminUser,
           ...nextAdmin,
-          password: nextAdmin.password || existingPayload.adminUser?.password,
+          // Sandi admin hanya boleh berubah melalui /change-password setelah verifikasi sandi lama.
+          password: existingPayload.adminUser?.password,
+          hasChangedPassword: existingPayload.adminUser?.hasChangedPassword,
+          passwordChangedAt: existingPayload.adminUser?.passwordChangedAt,
         };
       }
       if (nextTeachers) {
@@ -1194,24 +1201,41 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       if (!session) return true;
 
       const body = await readJsonBody(req);
-      const oldPassword = String(body.oldPassword || "").trim();
-      const newPassword = String(body.newPassword || "").trim();
+      const oldPassword = String(body.oldPassword || "");
+      const newPassword = String(body.newPassword || "");
+      const role = String(session.role || "").trim().toLowerCase();
+      const isAdminAccount = role === "admin" || role === "superadmin";
+      const verificationKey = isAdminAccount ? (getBearerToken?.(req) || `${session.username}:${getClientIp(req)}`) : null;
+      const verificationState = verificationKey ? passwordChangeFailures.get(verificationKey) : null;
+      if (verificationState?.lockUntil > Date.now()) {
+        send(req, res, 429, { ok: false, message: 'Terlalu banyak percobaan sandi saat ini. Coba lagi dalam 15 menit.' });
+        return true;
+      }
+      if (verificationKey && verificationState && (verificationState.lockUntil || Date.now() - verificationState.updatedAt > 15 * 60 * 1000)) {
+        passwordChangeFailures.delete(verificationKey);
+      }
       
-      if (!newPassword) {
+      if (!newPassword.trim()) {
         send(req, res, 200, { ok: false, message: "Kata sandi baru tidak boleh kosong!" });
+        return true;
+      }
+
+      if (isAdminAccount && !oldPassword) {
+        send(req, res, 200, { ok: false, message: "Masukkan kata sandi saat ini untuk mengubah sandi admin." });
         return true;
       }
 
       // SEC-G FIX: Batas 12 karakter terlalu pendek (antipattern NIST SP 800-63B).
       // Password panjang (passphrase) jauh lebih aman. Ubah max ke 128 karakter.
-      if (newPassword.length < 6 || newPassword.length > 128) {
-        send(req, res, 200, { ok: false, message: "Kata sandi baru harus minimal 6 karakter (maksimal 128 karakter)." });
+      if (newPassword.length < (isAdminAccount ? 15 : 6) || newPassword.length > 128) {
+        send(req, res, 200, { ok: false, message: isAdminAccount
+          ? "Kata sandi admin harus minimal 15 karakter (maksimal 128 karakter)."
+          : "Kata sandi baru harus minimal 6 karakter (maksimal 128 karakter)." });
         return true;
       }
 
       if (!dbPool) throw createDatabaseUnavailableError();
 
-      const role = String(session.role || "").trim().toLowerCase();
       const username = String(session.username || "").trim().toLowerCase();
 
       // 1. Weak password / Default password check
@@ -1232,6 +1256,10 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       if (role === "admin" || role === "superadmin") {
         const payload = await readMainPayload() || {};
         currentPasswordHash = payload.adminUser?.password;
+        if (!currentPasswordHash) {
+          send(req, res, 409, { ok: false, message: 'Sandi admin tidak ditemukan. Hubungi pengelola server untuk pemulihan akun.' });
+          return true;
+        }
       }
 
       if (!currentPasswordHash) {
@@ -1283,9 +1311,16 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       }
 
       if (!isOldValid) {
+        if (verificationKey) {
+          const previous = passwordChangeFailures.get(verificationKey);
+          const count = (previous?.count || 0) + 1;
+          passwordChangeFailures.set(verificationKey, { count, updatedAt: Date.now(), lockUntil: count >= 5 ? Date.now() + 15 * 60 * 1000 : 0 });
+        }
         send(req, res, 200, { ok: false, message: "Kata sandi lama salah!" });
         return true;
       }
+
+      if (verificationKey) passwordChangeFailures.delete(verificationKey);
 
       if (isSameAsPrevious) {
         send(req, res, 200, { ok: false, message: "Kata sandi baru tidak boleh sama dengan kata sandi sebelumnya!" });
@@ -1646,6 +1681,11 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       const cat = String(category).toLowerCase();
       let targetName = '';
 
+      if (cat === 'admin') {
+        send(req, res, 403, { ok: false, error: 'Sandi admin hanya dapat diubah dari Keamanan Akun dengan sandi saat ini.' });
+        return true;
+      }
+
       if (cat === 'guru') {
         const tRes = await dbPool.query("SELECT id, payload FROM mst_teachers WHERE id = $1 OR payload->>'code' = $1", [String(userId)]);
         if (tRes.rows.length === 0) {
@@ -1724,27 +1764,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           WHERE id = $4
         `, [hash, JSON.stringify(hasChanged), nowIso, row.id]);
         await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'student', `Admin mereset kata sandi Siswa ${targetName} (NIS: ${p.nis})`);
-      } else if (cat === 'admin') {
-        const storeRes = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store' LIMIT 1");
-        const payload = storeRes.rows[0]?.data ? (typeof storeRes.rows[0].data === 'string' ? JSON.parse(storeRes.rows[0].data) : storeRes.rows[0].data) : {};
-        if (!payload.adminUser) {
-          send(req, res, 404, { ok: false, error: "Data admin tidak ditemukan." });
-          return true;
-        }
-        targetName = payload.adminUser.name || 'Administrator';
-        if (resetToDefault) {
-          passwordToSet = 'admin123';
-          hasChanged = false;
-        }
-        const hash = await hashPassword(passwordToSet);
-        payload.adminUser.password = hash;
-        payload.adminUser.hasChangedPassword = hasChanged;
-        payload.adminUser.passwordChangedAt = nowIso;
-        await dbPool.query(`
-          INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
-          ON CONFLICT (store_key) DO UPDATE SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
-        `, [JSON.stringify(payload)]);
-        await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'admin', `Admin mereset kata sandi SuperAdmin`);
       }
 
       send(req, res, 200, {

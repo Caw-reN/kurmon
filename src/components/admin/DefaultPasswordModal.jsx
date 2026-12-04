@@ -3,6 +3,9 @@ import { ShieldAlert, KeyRound, Eye, EyeOff, Lock, Clock, X } from 'lucide-react
 import { writeSessionUser } from '../../utils/adminHelpers.js';
 
 export default function DefaultPasswordModal({ currentUser, setCurrentUser, showNotification }) {
+  const isAdminAccount = ['admin', 'superadmin'].includes(String(currentUser?.role || '').toLowerCase());
+  const minimumLength = isAdminAccount ? 15 : 6;
+  const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -46,10 +49,10 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
     currentUser &&
     currentUser.isDefaultPassword === true &&
     currentUser.hasChangedPassword !== true &&
-    !isChangedInStorage
+    (isAdminAccount || !isChangedInStorage)
   );
 
-  if (!isDefaultPassword || isDismissed) return null;
+  if (!isDefaultPassword || (isDismissed && !isAdminAccount)) return null;
 
   const handleDismiss = () => {
     setIsDismissed(true);
@@ -64,16 +67,21 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
     e.preventDefault();
     setErrorMessage('');
 
-    const pw = newPassword.trim();
-    const confirmPw = confirmPassword.trim();
+    const pw = newPassword;
+    const confirmPw = confirmPassword;
 
-    if (!pw) {
+    if (isAdminAccount && !oldPassword) {
+      setErrorMessage('Masukkan kata sandi saat ini untuk memverifikasi akun admin.');
+      return;
+    }
+
+    if (!pw.trim()) {
       setErrorMessage('Kata sandi baru tidak boleh kosong!');
       return;
     }
 
-    if (pw.length < 6 || pw.length > 128) {
-      setErrorMessage('Panjang kata sandi harus antara 6 hingga 128 karakter!');
+    if (pw.length < minimumLength || pw.length > 128) {
+      setErrorMessage(`Panjang kata sandi harus antara ${minimumLength} hingga 128 karakter!`);
       return;
     }
 
@@ -96,7 +104,7 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${currentUser?.authToken || ''}`
         },
-        body: JSON.stringify({ newPassword: pw })
+        body: JSON.stringify({ oldPassword: isAdminAccount ? oldPassword : undefined, newPassword: pw })
       });
 
       const data = await response.json();
@@ -124,6 +132,7 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
         }
         setNewPassword('');
         setConfirmPassword('');
+        setOldPassword('');
       } else {
         setErrorMessage(data.message || 'Gagal mengubah kata sandi. Silakan coba lagi.');
       }
@@ -141,14 +150,14 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
         
         {/* Dynamic Theme Banner Header */}
         <div className="bg-white px-5 py-6 sm:px-8 sm:py-8 text-slate-800 text-center relative shrink-0 border-b border-slate-100/60">
-          <button
+          {!isAdminAccount && <button
             type="button"
             onClick={handleDismiss}
             title="Nanti Saja"
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition-all cursor-pointer"
           >
             <X size={16} />
-          </button>
+          </button>}
           
           <div className="flex flex-col items-center justify-center relative z-10">
             <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-50 mb-4 shadow-sm border border-slate-100">
@@ -173,6 +182,12 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isAdminAccount && (
+              <div>
+                <label htmlFor="default-admin-current-password" className="text-[11px] font-black uppercase tracking-wider text-slate-700 block mb-1.5">Kata Sandi Saat Ini <span className="text-rose-500">*</span></label>
+                <input id="default-admin-current-password" type="password" value={oldPassword} onChange={event => setOldPassword(event.target.value)} autoComplete="current-password" required className="w-full bg-slate-50/80 border border-slate-200 rounded-[var(--ui-radius-small)] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/20 outline-none transition-all" />
+              </div>
+            )}
             <div>
               <label className="text-[11px] font-black uppercase tracking-wider text-slate-700 block mb-1.5">
                 Kata Sandi Baru <span className="text-rose-500">*</span>
@@ -182,7 +197,10 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
                   type={showPw ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi baru (6-128 karakter)"
+                  placeholder={`Masukkan kata sandi baru (${minimumLength}–128 karakter)`}
+                  minLength={minimumLength}
+                  maxLength={128}
+                  autoComplete="new-password"
                   required
                   className="w-full bg-slate-50/80 border border-slate-200 rounded-[var(--ui-radius-small)] px-3.5 py-2.5 pr-10 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/20 outline-none transition-all"
                 />
@@ -206,6 +224,7 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi kata sandi baru"
+                  autoComplete="new-password"
                   required
                   className="w-full bg-slate-50/80 border border-slate-200 rounded-[var(--ui-radius-small)] px-3.5 py-2.5 pr-10 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/20 outline-none transition-all"
                 />
@@ -220,13 +239,13 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
             </div>
 
             <div className="pt-4 flex flex-col sm:flex-row gap-3">
-              <button
+              {!isAdminAccount && <button
                 type="button"
                 onClick={handleDismiss}
                 className="w-full sm:w-auto px-5 py-3 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 font-bold rounded-2xl transition-all text-sm flex items-center justify-center gap-2 cursor-pointer border border-slate-200"
               >
                 <span>Nanti Saja</span>
-              </button>
+              </button>}
               <button
                 type="submit"
                 disabled={isLoading}

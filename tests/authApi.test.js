@@ -16,10 +16,10 @@ test('password changes send credentials to the dedicated endpoint', async (t) =>
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, '/api/auth/change-password');
     assert.equal(options.headers.Authorization, 'Bearer test-token');
-    assert.deepEqual(JSON.parse(options.body), { newPassword: 'test-passphrase' });
+    assert.deepEqual(JSON.parse(options.body), { oldPassword: 'current-passphrase', newPassword: 'test-passphrase' });
     return new Response(JSON.stringify({ ok: true, hasChangedPassword: true }));
   });
-  assert.equal((await changePasswordViaServer({ newPassword: 'test-passphrase', authToken: 'test-token' })).ok, true);
+  assert.equal((await changePasswordViaServer({ oldPassword: 'current-passphrase', newPassword: 'test-passphrase', authToken: 'test-token' })).ok, true);
 });
 
 test('HTTP 200 password rejection must not be reported as success', async (t) => {
