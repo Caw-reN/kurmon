@@ -51,7 +51,6 @@ const IntegrasiWhatsApp = lazy(() => import("../../pages/admin/pengaturan/Integr
 const KartuPelajar = lazy(() => import("../../pages/admin/pengaturan/KartuPelajar.jsx"));
 const ESurat = lazy(() => import("../../pages/admin/pengaturan/ESurat.jsx"));
 const KenaikanKelas = lazy(() => import("../../pages/admin/pengaturan/KenaikanKelas.jsx"));
-const AuditLog = lazy(() => import("../../pages/admin/pengaturan/AuditLog.jsx"));
 const BackupGDrive = lazy(() => import("../../pages/admin/pengaturan/BackupGDrive.jsx"));
 const TatibSkorKredit = lazy(() => import("../../pages/admin/pengaturan/TatibSkorKredit.jsx"));
 const SiswaKeluar = lazy(() => import("../../pages/admin/pengaturan/SiswaKeluar.jsx"));
@@ -551,6 +550,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
       case "pengaturanuser":
       case "status_password":
       case "log_password":
+      case "audit_log":
       case "tampilan":
       case "whatsapp":
       case "api_keys":
@@ -973,13 +973,6 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         </div>}>
           <KenaikanKelas appSettings={appSettings} />
         </Suspense>;
-      case"audit_log":
-        return <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">
-          Memuat Audit Log...
-        </div>}>
-          <AuditLog activeTab={activeTab} setActiveTab={setActiveTab} />
-        </Suspense>;
-
       case"siswa_keluar":
         return <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">
           Memuat Pendataan Siswa Keluar...

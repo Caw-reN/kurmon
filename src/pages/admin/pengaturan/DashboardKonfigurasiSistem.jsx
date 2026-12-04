@@ -20,8 +20,18 @@ const BackupGDrive = lazy(() => import('./BackupGDrive.jsx'));
 const ManajemenAPIKey = lazy(() => import('./ManajemenAPIKey.jsx'));
 const TabLogPassword = lazy(() => import('../tabs/TabLogPassword.jsx'));
 const TabKeamanan = lazy(() => import('../tabs/TabKeamanan.jsx'));
+const AuditLog = lazy(() => import('./AuditLog.jsx'));
 
-// ── DEFINISI 5 KATEGORI KONFIGURASI (TERHUBUNG LANGSUNG KE SIDEBAR UTAMA) ──
+const ACCESS_TONES = {
+  sky: 'border-sky-200 bg-sky-50 text-sky-700',
+  violet: 'border-violet-200 bg-violet-50 text-violet-700',
+  emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  amber: 'border-amber-200 bg-amber-50 text-amber-700',
+  cyan: 'border-cyan-200 bg-cyan-50 text-cyan-700',
+  rose: 'border-rose-200 bg-rose-50 text-rose-700'
+};
+
+// Kategori konfigurasi yang terhubung ke sidebar utama
 export const CONFIG_SECTIONS = {
   ringkasan: {
     id: 'konfigurasi_sistem',
@@ -33,14 +43,17 @@ export const CONFIG_SECTIONS = {
   },
   pengguna_akses: {
     id: 'pengguna_akses',
-    title: 'Pengguna & Hak Akses',
-    description: 'Kelola akun pengguna (admin, guru, staf), struktur jabatan role, dan matriks izin akses modul.',
-    icon: Users,
+    title: 'Pengguna & Keamanan',
+    description: 'Kelola akun, peran, izin akses, keamanan sandi, dan riwayat aktivitas dalam satu tempat.',
+    icon: ShieldCheck,
     defaultSub: 'pengaturanuser',
     tabs: [
-      { id: 'pengaturanuser', label: 'Akun Pengguna', icon: Users },
-      { id: 'manajemen_role', label: 'Jabatan & Role', icon: Shield },
-      { id: 'hak_akses', label: 'Matriks Hak Akses', icon: ShieldCheck }
+      { id: 'pengaturanuser', label: 'Akun Pengguna', description: 'Kelola akun admin, guru, dan staf.', icon: Users, tone: 'sky' },
+      { id: 'manajemen_role', label: 'Jabatan & Role', description: 'Atur jabatan dan peran pengguna.', icon: Shield, tone: 'violet' },
+      { id: 'hak_akses', label: 'Hak Akses', description: 'Tentukan izin setiap modul.', icon: ShieldCheck, tone: 'emerald' },
+      { id: 'keamanan', label: 'Keamanan Akun', description: 'Perbarui sandi akun Anda.', icon: Lock, tone: 'amber' },
+      { id: 'log_password', label: 'Status Sandi', description: 'Pantau perubahan sandi pengguna.', icon: KeyRound, tone: 'cyan' },
+      { id: 'audit_log', label: 'Log Aktivitas', description: 'Telusuri perubahan dan tindakan.', icon: History, tone: 'rose' }
     ]
   },
   modul_tampilan: {
@@ -64,17 +77,6 @@ export const CONFIG_SECTIONS = {
       { id: 'whatsapp', label: 'Layanan Terhubung', icon: MessageSquare },
       { id: 'gdrive_backup', label: 'Backup & Pemulihan', icon: DatabaseBackup }
     ]
-  },
-  keamanan_audit: {
-    id: 'keamanan_audit',
-    title: 'Keamanan & Audit',
-    description: 'Pengaturan keamanan kata sandi admin serta pemantauan riwayat perubahan sandi pengguna.',
-    icon: Shield,
-    defaultSub: 'keamanan',
-    tabs: [
-      { id: 'keamanan', label: 'Keamanan Akun', icon: Lock },
-      { id: 'log_password', label: 'Log Sandi & Audit', icon: History }
-    ]
   }
 };
 
@@ -91,9 +93,9 @@ const resolveSectionAndSub = (rawId) => {
   if (raw === 'pengguna_akses') return { sectionKey: 'pengguna_akses', subTabId: 'pengaturanuser' };
   if (raw === 'modul_tampilan' || raw === 'fitur_tampilan') return { sectionKey: 'modul_tampilan', subTabId: 'fitur' };
   if (raw === 'integrasi_cloud') return { sectionKey: 'integrasi_cloud', subTabId: 'whatsapp' };
-  if (raw === 'keamanan_audit') return { sectionKey: 'keamanan_audit', subTabId: 'keamanan' };
+  if (raw === 'keamanan_audit') return { sectionKey: 'pengguna_akses', subTabId: 'keamanan' };
 
-  if (raw === 'pengaturanuser' || raw === 'manajemen_role' || raw === 'hak_akses') {
+  if (raw === 'pengaturanuser' || raw === 'manajemen_role' || raw === 'hak_akses' || raw === 'keamanan' || raw === 'log_password' || raw === 'audit_log') {
     return { sectionKey: 'pengguna_akses', subTabId: raw };
   }
   if (raw === 'fitur' || raw === 'tampilan') {
@@ -103,12 +105,7 @@ const resolveSectionAndSub = (rawId) => {
   if (raw === 'whatsapp' || raw === 'gdrive_backup') {
     return { sectionKey: 'integrasi_cloud', subTabId: raw };
   }
-  if (raw === 'keamanan') {
-    return { sectionKey: 'keamanan_audit', subTabId: 'keamanan' };
-  }
-  if (raw === 'log_password' || raw === 'status_password' || raw === 'audit_log') {
-    return { sectionKey: 'keamanan_audit', subTabId: 'log_password' };
-  }
+  if (raw === 'status_password') return { sectionKey: 'pengguna_akses', subTabId: 'log_password' };
 
   return { sectionKey: 'ringkasan', subTabId: 'ringkasan' };
 };
@@ -210,10 +207,32 @@ export default function DashboardKonfigurasiSistem(props) {
         title={currentSection.title}
         description={currentSection.description}
         icon={currentSection.icon || Settings}
-        tabs={currentSection.tabs}
+        tabs={resolved.sectionKey === 'pengguna_akses' ? [] : currentSection.tabs}
         activeTab={subTabId}
         onTabChange={handleSubTabChange}
       />
+
+      {resolved.sectionKey === 'pengguna_akses' && (
+        <nav aria-label="Pengguna dan keamanan" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+          {currentSection.tabs.map(tab => {
+            const active = subTabId === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleSubTabChange(tab.id)}
+                className={`min-w-0 rounded-[var(--ui-radius-card)] border p-3 text-left shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ui-primary)] ${active ? ACCESS_TONES[tab.tone] : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+              >
+                <span className={`mb-2 flex h-9 w-9 items-center justify-center rounded-[var(--ui-radius-small)] ${active ? 'bg-white/75' : ACCESS_TONES[tab.tone]}`}><Icon size={18} /></span>
+                <span className="block text-xs font-bold leading-snug">{tab.label}</span>
+                <span className={`mt-1 block text-[11px] leading-snug ${active ? 'text-slate-600' : 'text-slate-500'}`}>{tab.description}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       {/* ── KONTEN LEBAR PENUH ── */}
       <div className="w-full">
@@ -417,6 +436,15 @@ export default function DashboardKonfigurasiSistem(props) {
               {subTabId === 'hak_akses' && (
                 <TabHakAkses {...props} hideHeader={true} />
               )}
+              {subTabId === 'keamanan' && (
+                <TabKeamanan {...props} hideHeader={true} />
+              )}
+              {subTabId === 'log_password' && (
+                <TabLogPassword {...props} hideHeader={true} />
+              )}
+              {subTabId === 'audit_log' && (
+                <AuditLog {...props} hideHeader={true} />
+              )}
             </>
           )}
 
@@ -456,17 +484,6 @@ export default function DashboardKonfigurasiSistem(props) {
             </>
           )}
 
-          {/* 5. KEAMANAN & AUDIT */}
-          {resolved.sectionKey === 'keamanan_audit' && (
-            <>
-              {subTabId === 'keamanan' && (
-                <TabKeamanan {...props} hideHeader={true} />
-              )}
-              {subTabId === 'log_password' && (
-                <TabLogPassword {...props} hideHeader={true} />
-              )}
-            </>
-          )}
         </Suspense>
       </div>
 

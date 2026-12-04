@@ -128,7 +128,7 @@ function AuditDetailModal({ log, onClose }) {
   );
 }
 
-export default function AuditLog({ activeTab, setActiveTab }) {
+export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }) {
   const [logs, setLogs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [total, setTotal] = useState(0);
@@ -201,9 +201,11 @@ export default function AuditLog({ activeTab, setActiveTab }) {
 
   return (
     <div className="space-y-6 relative animate-in fade-in duration-300 z-10">
-      <PageHeader title="Log Aktivitas (Audit Trail)" description="Rekam jejak semua perubahan data penting beserta IP address dan perangkat yang digunakan." icon={Activity}
-        tabs={auditTabs}
-        activeTab={activeTab} onTabChange={setActiveTab} />
+      {!hideHeader && (
+        <PageHeader title="Log Aktivitas (Audit Trail)" description="Rekam jejak semua perubahan data penting beserta IP address dan perangkat yang digunakan." icon={Activity}
+          tabs={auditTabs}
+          activeTab={activeTab} onTabChange={setActiveTab} />
+      )}
 
       <div className="flex items-center gap-3 px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-[var(--ui-radius-small)] text-sm text-indigo-700">
         <Info size={16} className="shrink-0" />
