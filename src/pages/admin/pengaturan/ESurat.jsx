@@ -11,6 +11,7 @@ import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore';
 import { useDataStore } from '../../../store/useDataStore';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
+import AdminSummaryStrip from '../../../components/admin/AdminSummaryStrip.jsx';
 import { Button, Modal } from '../../../components/ui.jsx';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
@@ -586,27 +587,19 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
 
   const handleSaveTemplate = async (e) => {
     if (e) e.preventDefault();
-    if (!form.nama || !form.isi_template) {
+    if (!form.nama.trim() || !form.isi_template.trim()) {
       showToast('Nama dan isi template wajib diisi', 'error');
       return;
     }
 
     try {
-      if (editingTemplate) {
-        await fetch(`/api/esurat/templates/${editingTemplate.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-          body: JSON.stringify(form)
-        });
-        showToast('Template berhasil diperbarui!');
-      } else {
-        await fetch('/api/esurat/templates', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-          body: JSON.stringify(form)
-        });
-        showToast('Template baru berhasil ditambahkan!');
-      }
+      const response = await fetch(editingTemplate ? `/api/esurat/templates/${editingTemplate.id}` : '/api/esurat/templates', {
+        method: editingTemplate ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ ...form, nama: form.nama.trim(), isi_template: form.isi_template.trim() })
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      showToast(editingTemplate ? 'Template berhasil diperbarui.' : 'Template baru berhasil ditambahkan.');
       setShowModal(false);
       loadData();
     } catch (err) {
@@ -619,11 +612,12 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       if (!window.confirm('Apakah Anda yakin ingin menghapus template ini?')) return;
     }
     try {
-      await fetch(`/api/esurat/templates/${id}`, {
+      const response = await fetch(`/api/esurat/templates/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${authToken}` }
       });
-      showToast('Template berhasil dihapus!');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      showToast('Template berhasil dihapus.');
       loadData();
     } catch (e) {
       showToast('Gagal menghapus template', 'error');
@@ -635,116 +629,41 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       {/* Clean Page Header */}
       <PageHeader
         icon={FileSignature}
-        title="Administrasi E-Surat & Template Sekolah"
-        description="Generator surat otomatis sekolah, penomoran agenda, template kustom, dan cetak dokumen A4 siap edar."
+        title="Administrasi E-Surat"
+        description="Pilih penerima dan format surat, lalu periksa hasilnya sebelum mencetak."
+        tabs={[
+          { id: 'cetak', label: 'Buat Surat', icon: Printer },
+          { id: 'template', label: `Template (${templates.length})`, icon: FileText },
+        ]}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        actions={activeTab === 'template' && !readOnly ? <Button size="sm" onClick={() => { setEditingTemplate(null); setForm({ jenis: 'sp1', nama: '', isi_template: '' }); setShowModal(true); }}><Plus size={14} /> Tambah Template</Button> : null}
       />
 
-      {/* Unified Tab Switcher Bar */}
-      <div className="bg-white p-1.5 rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-[var(--ui-shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 overflow-x-auto no-scrollbar">
-          <Button
-            variant={activeTab === 'cetak' ? 'primary' : 'ghost'}
-            onClick={() => setActiveTab('cetak')}
-            className={`flex-1 sm:flex-none ${activeTab !== 'cetak' ? 'text-slate-500' : ''}`}
-          >
-            <Printer size={15} />
-            <span>Cetak & Studio E-Surat</span>
-          </Button>
-
-          <Button
-            variant={activeTab === 'template' ? 'primary' : 'ghost'}
-            onClick={() => setActiveTab('template')}
-            className={`flex-1 sm:flex-none ${activeTab !== 'template' ? 'text-slate-500' : ''}`}
-          >
-            <FileText size={15} />
-            <span>Kelola Template Surat ({templates.length})</span>
-          </Button>
-        </div>
-
-        {activeTab === 'template' && !readOnly && (
-          <Button 
-            variant="primary" 
-            size="sm"
-            onClick={() => { setEditingTemplate(null); setForm({ jenis: 'sp1', nama: '', isi_template: '' }); setShowModal(true); }} 
-            className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)] w-full sm:w-auto justify-center"
-          >
-            <Plus size={14} strokeWidth={2.5} />
-            <span>+ Buat Template Baru</span>
-          </Button>
-        )}
-      </div>
-
-      {/* 4 Responsive Summary KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <FileText size={20} strokeWidth={2.2} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-tight">{templates.length} Format</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Template Aktif</p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 border border-teal-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <User size={20} strokeWidth={2.2} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-tight truncate">
-              {selectedStudent ? (selectedStudent.namaSiswa || selectedStudent.name || selectedStudent.nama) : 'Pilih Siswa'}
-            </p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1 truncate">
-              {selectedStudent ? `${selectedStudent.nis} • ${selectedStudent.class_name || selectedStudent.kelas}` : 'Penerima Surat'}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 border border-purple-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <Bookmark size={20} strokeWidth={2.2} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-tight truncate">
-              {selectedTemplate ? selectedTemplate.nama : 'Pilih Format'}
-            </p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Format Surat Aktif</p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <Building2 size={20} strokeWidth={2.2} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-tight truncate">
-              {appSettings?.useKopSuratGambar ? 'Gambar Banner Kop' : 'Header Resmi Teks'}
-            </p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">
-              Margin: Samping {liveMargins.kopMarginSide}mm
-            </p>
-          </div>
-        </div>
-      </div>
+      {activeTab === 'cetak' && <AdminSummaryStrip items={[
+        { label: 'Template tersedia', value: `${templates.length} format`, icon: FileText },
+        { label: 'Penerima', value: selectedStudent ? (selectedStudent.namaSiswa || selectedStudent.name || selectedStudent.nama) : 'Belum dipilih', icon: User, tone: 'bg-indigo-50 text-indigo-700' },
+        { label: 'Format surat', value: selectedTemplate?.nama || 'Belum dipilih', icon: Bookmark, tone: 'bg-amber-50 text-amber-700' },
+      ]} />}
 
       {/* ─── TAB 1: CETAK & STUDIO E-SURAT ───────────────────────────────────── */}
       {activeTab === 'cetak' && (
         <div className="space-y-4">
           {/* Mobile Switcher between Form & Preview */}
-          <div className="xl:hidden flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+          <div className="xl:hidden grid grid-cols-2 gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-1.5">
             <Button
               variant={mobileStudioTab === 'form' ? 'primary' : 'ghost'}
               onClick={() => setMobileStudioTab('form')}
               className={`flex-1 ${mobileStudioTab !== 'form' ? 'text-slate-500' : ''}`}
             >
-              <span className="flex items-center justify-center gap-1.5"><FileText size={14} /> Form &amp; Pengaturan</span>
+              <span className="flex items-center justify-center gap-1.5"><FileText size={14} /> Form Surat</span>
             </Button>
             <Button
               variant={mobileStudioTab === 'preview' ? 'primary' : 'ghost'}
               onClick={() => setMobileStudioTab('preview')}
               className={`flex-1 ${mobileStudioTab !== 'preview' ? 'text-slate-500' : ''}`}
             >
-              <span className="flex items-center justify-center gap-1.5"><Eye size={14} /> Pratinjau Dokumen A4</span>
+              <span className="flex items-center justify-center gap-1.5"><Eye size={14} /> Pratinjau</span>
             </Button>
           </div>
 
@@ -754,20 +673,21 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
             <div className={`xl:col-span-5 space-y-4 ${mobileStudioTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
               
               {/* LIVE MARGIN & KOP CONTROLS ACCORDION */}
-              <div className="bg-white border-2 border-[var(--ui-primary)]/40 rounded-[var(--ui-radius-card)] p-4 shadow-[var(--ui-shadow-card)] space-y-3">
-                <div 
-                  className="flex items-center justify-between cursor-pointer select-none"
+              <div className="bg-white border border-slate-200 rounded-[var(--ui-radius-card)] p-4 shadow-xs space-y-3">
+                <button type="button"
+                  className="flex w-full items-center justify-between gap-2 text-left cursor-pointer select-none"
+                  aria-expanded={showMarginSettings}
                   onClick={() => setShowMarginSettings(!showMarginSettings)}
                 >
-                  <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-800 flex items-center gap-2">
                     <SlidersHorizontal size={15} className="text-[var(--ui-primary)]" />
-                    Atur Margin & Penempatan Kop Langsung
+                    Margin &amp; posisi kop
                   </span>
                   <div className="flex items-center gap-1.5 text-slate-400">
-                    <span className="text-[10px] font-bold">Realtime</span>
+                    <span className="text-[11px]">Pratinjau langsung</span>
                     {showMarginSettings ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                   </div>
-                </div>
+                </button>
 
                 {showMarginSettings && (
                   <div className="space-y-3 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
@@ -1096,6 +1016,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       {activeTab === 'template' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {templates.length === 0 && <div className="md:col-span-3 rounded-[var(--ui-radius-card)] border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><FileText size={26} className="mx-auto text-slate-400" /><p className="mt-2 text-sm font-semibold text-slate-800">Belum ada template surat</p><p className="mt-1 text-xs text-slate-500">Tambahkan template agar format surat dapat dipilih saat membuat dokumen.</p></div>}
             {templates.map(t => {
               const jenisObj = JENIS_SURAT.find(j => j.key === t.jenis);
               return (
@@ -1128,6 +1049,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                       <button
                         type="button"
                         onClick={() => handleDeleteTemplate(t.id)}
+                        aria-label={`Hapus template ${t.nama}`}
                         className="p-1 text-slate-400 hover:text-rose-600 rounded bg-slate-100 hover:bg-rose-50 border border-slate-200 cursor-pointer"
                       >
                         <Trash2 size={14} />

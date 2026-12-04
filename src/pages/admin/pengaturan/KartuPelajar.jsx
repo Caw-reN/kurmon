@@ -38,6 +38,7 @@ import { useAppStore } from '../../../store/useAppStore.js';
 import { useDataStore } from '../../../store/useDataStore.js';
 import { compressImage } from '../../../utils/imageUtils.js';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
+import AdminSummaryStrip from '../../../components/admin/AdminSummaryStrip.jsx';
 import { Button, UISelect, Modal } from '../../../components/ui.jsx';
 
 const DEFAULT_CARD_CONFIG = {
@@ -1324,66 +1325,27 @@ export default function KartuPelajar({ students: propStudents = [] }) {
   }, [requests]);
 
   const TABS = [
-    { id: 'cetak', label: 'Pilih & Cetak Kartu', icon: Printer },
-    { id: 'desain', label: 'Studio Desain Kartu', icon: Palette },
-    { id: 'pengajuan', label: `Pengajuan Cetak (${pendingRequestsCount})`, icon: Clock },
+    { id: 'cetak', label: 'Pilih & Cetak', icon: Printer },
+    { id: 'desain', label: 'Desain Kartu', icon: Palette },
+    { id: 'pengajuan', label: `Pengajuan (${pendingRequestsCount})`, icon: Clock },
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 w-full font-inherit">
+    <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-300 w-full font-inherit pb-10">
       <PageHeader 
-        title="Generator Kartu Tanda Pelajar"
-        description="Studio desain dan cetak Kartu Pelajar elektrik modern lengkap dengan foto, barcode QR, mass upload Excel/CSV, update TTL & jurusan terintegrasi."
+        title="Kartu Pelajar"
+        description="Pilih siswa, siapkan desain, dan tinjau pengajuan kartu."
         icon={CreditCard}
         tabs={TABS}
         activeTab={activeTab}
         onTabChange={setActiveTab}
       />
 
-      {/* Summary KPI Cards Header */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <User size={20} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-none">{students.length} Siswa</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Total Siswa Terdaftar</p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 border border-teal-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <CheckCircle2 size={20} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-none">{selectedStudents.length} Terpilih</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Siap Dicetak</p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <Clock size={20} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-none">{pendingRequestsCount} Pengajuan</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Menunggu Persetujuan</p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-            <Palette size={20} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-800 leading-none truncate">
-              {config.front_template ? 'Template Kustom' : 'Default Studio'}
-            </p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Desain Kartu Aktif</p>
-          </div>
-        </div>
-      </div>
+      <AdminSummaryStrip items={[
+        { label: 'Siswa terdaftar', value: students.length, icon: User },
+        { label: 'Dipilih untuk cetak', value: selectedStudents.length, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-700' },
+        { label: 'Pengajuan menunggu', value: pendingRequestsCount, icon: Clock, tone: 'bg-amber-50 text-amber-700' },
+      ]} />
 
       {/* ─── TAB 1: PILIH & CETAK ───────────────────────────────────────────── */}
       {activeTab === 'cetak' && (
@@ -1408,7 +1370,10 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+                    <details className="w-full sm:w-auto rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+                      <summary className="cursor-pointer text-xs font-semibold text-slate-700">Impor &amp; pembaruan data</summary>
+                      <div className="flex flex-wrap gap-2 pt-2">
                     <label
                       className={`bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200/80 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all ${
                         isUploadingBatchPhotos ? 'opacity-70 pointer-events-none' : ''
@@ -1446,14 +1411,16 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                       <Calendar size={14} className="text-amber-600" />
                       <span>Mass Update TTL</span>
                     </button>
+                      </div>
+                    </details>
 
                     <button 
                       type="button"
                       onClick={() => setEditForm({ isNew: true, data: { name: '', nis: '', ttl: '', major: '', class_name: '' } })} 
-                      className="bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                      className="bg-[var(--ui-primary)] hover:opacity-90 text-white font-semibold text-xs px-3.5 py-2 rounded-[var(--ui-radius-control)] flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                     >
                       <Plus size={14} strokeWidth={2.5} />
-                      <span>Buat Manual</span>
+                      <span>Tambah Siswa</span>
                     </button>
                   </div>
                 </div>
@@ -1528,7 +1495,28 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                     <p className="text-[10px] text-slate-400 mt-1">Sesuaikan kata kunci pencarian atau filter kelas.</p>
                   </div>
                 ) : (
-                  <table className="w-full text-left border-collapse">
+                  <>
+                  <div className="divide-y divide-slate-100 md:hidden">
+                    {filteredStudents.map(student => {
+                      const selected = selectedStudents.includes(student.nis);
+                      return <div key={student.nis} className="space-y-2.5 p-3">
+                        <label className="flex items-start gap-3 cursor-pointer">
+                          <input type="checkbox" checked={selected} onChange={event => setSelectedStudents(previous => event.target.checked ? [...previous, student.nis] : previous.filter(nis => nis !== student.nis))} className="mt-1 h-4 w-4 shrink-0 accent-[var(--ui-primary)]" />
+                          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{student.namaSiswa || student.name}</span><span className="block text-xs text-slate-500">{student.nis} · {student.class_name || 'Kelas belum diisi'}</span></span>
+                        </label>
+                        <div className="flex flex-wrap items-center gap-2 pl-7">
+                          <button type="button" onClick={() => setPreviewStudent(student)} className="rounded-[var(--ui-radius-control)] border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700">Pratinjau</button>
+                          <button type="button" onClick={() => setEditForm({ isNew: false, data: student })} className="rounded-[var(--ui-radius-control)] border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700">Edit data</button>
+                          <details className="text-xs text-slate-600"><summary className="cursor-pointer rounded-[var(--ui-radius-control)] border border-slate-200 px-2.5 py-1.5 font-semibold">Lainnya</summary><div className="mt-2 flex flex-wrap gap-2">
+                            <label className="cursor-pointer rounded-[var(--ui-radius-control)] border border-slate-200 px-2.5 py-1.5">Unggah foto<input type="file" accept="image/*" className="sr-only" onChange={event => { const file = event.target.files?.[0]; if (file) handleUploadSinglePhoto(student, file); event.target.value = ''; }} /></label>
+                            <button type="button" onClick={() => handleDownloadPDF(student)} disabled={isPrinting} className="rounded-[var(--ui-radius-control)] border border-slate-200 px-2.5 py-1.5">Unduh PDF</button>
+                            <button type="button" onClick={() => setShowRequestModal(student)} className="rounded-[var(--ui-radius-control)] border border-slate-200 px-2.5 py-1.5">Cetak ulang</button>
+                          </div></details>
+                        </div>
+                      </div>;
+                    })}
+                  </div>
+                  <table className="hidden w-full text-left border-collapse md:table">
                     <thead className="sticky top-0 bg-slate-100 border-b border-slate-200/80 text-[10px] font-black uppercase text-slate-500 tracking-wider">
                       <tr>
                         <th className="p-3 w-10 text-center">
@@ -1679,6 +1667,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                       })}
                     </tbody>
                   </table>
+                  </>
                 )}
               </div>
 

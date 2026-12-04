@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { compressImage } from '../../../utils/imageUtils.js';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
+import AdminSummaryStrip from '../../../components/admin/AdminSummaryStrip.jsx';
 import { Button, Modal } from '../../../components/ui.jsx';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
@@ -66,9 +67,9 @@ const TeacherCombobox = ({ teachers = [], onSelect }) => {
                 const name = t.name || t.nama;
                 const code = t.code || t.id;
                 return (
-                  <div 
+                  <button type="button"
                     key={code}
-                    className="px-3 py-2 hover:bg-emerald-50/60 rounded-lg cursor-pointer transition-colors flex items-center gap-2.5"
+                    className="w-full px-3 py-2 hover:bg-slate-50 rounded-[var(--ui-radius-small)] cursor-pointer transition-colors flex items-center gap-2.5 text-left"
                     onClick={() => {
                       onSelect(t);
                       setSearch('');
@@ -80,7 +81,7 @@ const TeacherCombobox = ({ teachers = [], onSelect }) => {
                       <div className="text-xs font-bold text-slate-800 truncate">{name}</div>
                       <div className="text-[10px] font-medium text-slate-400 mt-0.5">Kode: {code} • {t.mapel || t.type || 'Guru'}</div>
                     </div>
-                  </div>
+                  </button>
                 );
               })
             ) : (
@@ -145,7 +146,7 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
         order: prev.length,
       }
     ]);
-    notify(`Berhasil menambahkan ${teacher.name || teacher.nama} ke struktur.`);
+    notify(`${teacher.name || teacher.nama} ditambahkan ke draf. Simpan struktur untuk menerapkan.`);
   };
 
   const handleUpdate = (index, field, value) => {
@@ -175,7 +176,7 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
       if (!window.confirm(`Hapus "${item.name || 'Pengurus'}" dari struktur organisasi?`)) return;
     }
     setStruktur(prev => prev.filter((_, i) => i !== index));
-    notify("Pengurus berhasil dihapus.");
+    notify("Pengurus dihapus dari draf. Simpan struktur untuk menerapkan.");
   };
 
   const handleImageUpload = (index, file) => {
@@ -187,7 +188,7 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
     
     compressImage(file, { maxWidth: 300, maxHeight: 300, quality: 0.8 }).then(compressedBase64 => {
       handleUpdate(index, 'photoUrl', compressedBase64);
-      notify("Foto profil pengurus berhasil diperbarui.");
+      notify("Foto diperbarui di draf. Simpan struktur untuk menerapkan.");
     });
   };
 
@@ -195,17 +196,12 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
     setIsSaving(true);
     const validStruktur = struktur.filter(s => s.name && s.name.trim() !== '');
     
-    if (setAppSettings) {
-      setAppSettings({
-        ...appSettings,
-        strukturOrganisasi: validStruktur
-      });
-    }
-    
     try {
       if (onSave) {
         await onSave({ appSettings: { ...appSettings, strukturOrganisasi: validStruktur } }, "menyimpan struktur organisasi");
       }
+      setStruktur(validStruktur);
+      setAppSettings?.({ ...appSettings, strukturOrganisasi: validStruktur });
       notify('Struktur organisasi berhasil disimpan dan diperbarui!');
     } catch (e) {
       notify('Gagal menyimpan struktur organisasi.', 'error');
@@ -258,61 +254,39 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
     return rootNodes;
   }, [struktur]);
 
+  const hasUnsavedChanges = JSON.stringify(struktur.filter(item => item.name?.trim())) !== JSON.stringify(appSettings?.strukturOrganisasi || []);
+
   return (
     <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-300 pb-10">
       {/* Clean Page Header */}
       <PageHeader 
         icon={Users}
-        title="Struktur Organisasi Sekolah"
-        description="Kelola susunan pengurus, bagan kepemimpinan, dan hierarki organisasi sekolah."
-        rightContent={
+        title="Struktur Organisasi"
+        description="Susun pengurus dan periksa hierarki sebelum menyimpan."
+        tabs={[
+          { id: 'kelola', label: 'Kelola Pengurus', icon: ListOrdered },
+          { id: 'preview', label: 'Pratinjau Bagan', icon: Network },
+        ]}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        actions={
           <Button 
-            variant="primary" 
             size="sm"
             onClick={handleSave} 
             disabled={isSaving}
             className="flex items-center gap-1.5 font-bold"
           >
             {isSaving ? <RefreshCw size={13} className="animate-spin" /> : <Save size={13} strokeWidth={2.5} />}
-            <span>Simpan Struktur</span>
+            <span>{isSaving ? 'Menyimpan...' : 'Simpan Struktur'}</span>
           </Button>
         }
       />
 
-      {/* Unified Tab Switcher Bar */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center p-1 bg-slate-100/80 rounded-xl border border-slate-200/60 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('kelola')}
-            className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 ${
-              activeTab === 'kelola'
-                ? 'bg-white text-slate-800 shadow-xs font-black'
-                : 'bg-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <ListOrdered size={14} className={activeTab === 'kelola' ? 'text-emerald-600' : ''} />
-            <span>Kelola &amp; Susun Pengurus ({struktur.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('preview')}
-            className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 ${
-              activeTab === 'preview'
-                ? 'bg-white text-slate-800 shadow-xs font-black'
-                : 'bg-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <Network size={14} className={activeTab === 'preview' ? 'text-emerald-600' : ''} />
-            <span>Pratinjau Diagram Pohon (Org Chart)</span>
-          </button>
-        </div>
-
-        <span className="text-[11px] font-bold text-slate-500 pr-3 hidden sm:inline">
-          <span className="font-extrabold text-slate-700">{struktur.length}</span> Anggota Terdaftar
-        </span>
-      </div>
+      <AdminSummaryStrip items={[
+        { label: 'Pengurus', value: struktur.length, icon: Users },
+        { label: 'Pucuk hierarki', value: struktur.filter(item => !item.parentId).length, icon: Network, tone: 'bg-indigo-50 text-indigo-700' },
+        { label: 'Status', value: hasUnsavedChanges ? 'Belum disimpan' : 'Tersimpan', icon: Save, tone: hasUnsavedChanges ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' },
+      ]} />
 
       {/* ── TAB 1: KELOLA PENGURUS ── */}
       {activeTab === "kelola" && (
@@ -404,7 +378,7 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
                         )}
                       </div>
                       <label 
-                        className="absolute inset-0 bg-slate-900/70 rounded-xl text-white opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center cursor-pointer transition-opacity text-[8.5px] font-bold p-1 text-center backdrop-blur-2xs"
+                        className="absolute inset-0 bg-slate-900/70 rounded-xl text-white opacity-100 md:opacity-0 md:group-hover/avatar:opacity-100 flex flex-col items-center justify-center cursor-pointer transition-opacity text-[8.5px] font-bold p-1 text-center backdrop-blur-2xs"
                         title="Upload Foto Profil"
                       >
                         <ImageIcon size={13} className="mb-0.5 text-emerald-400" />
@@ -510,14 +484,25 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
 
       {/* ── TAB 2: PRATINJAU DIAGRAM POHON (ORG CHART) ── */}
       {activeTab === "preview" && (
-        <div className="bg-white rounded-xl p-6 border border-slate-200/80 overflow-x-auto min-h-[450px]">
+        <div className="bg-white rounded-[var(--ui-radius-card)] p-4 sm:p-6 border border-slate-200 overflow-x-auto">
           <div className="text-center mb-6">
-            <h3 className="font-black text-slate-900 text-base">Bagan Struktur Kepengurusan Organisasi</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Hierarki organisasi sekolah berdasarkan atasan langsung.</p>
+            <h3 className="font-semibold text-slate-900 text-base">Pratinjau Struktur</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Urutan mengikuti atasan langsung yang dipilih pada daftar pengurus.</p>
+          </div>
+
+          <div className="space-y-2 md:hidden">
+            {struktur.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">Belum ada pengurus untuk ditampilkan.</p> : struktur.map(item => {
+              const parent = struktur.find(candidate => candidate.id === item.parentId);
+              return <div key={item.id} className="rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 px-3 py-2.5">
+                <p className="text-sm font-semibold text-slate-900">{item.name || 'Nama belum diisi'}</p>
+                <p className="mt-0.5 text-xs text-slate-600">{item.position || 'Jabatan belum diisi'}</p>
+                <p className="mt-1 text-[11px] text-slate-500">Atasan: {parent?.name || 'Pucuk organisasi'}</p>
+              </div>;
+            })}
           </div>
 
           {/* Recursive Tree Viewer */}
-          <div className="flex justify-center min-w-[700px] py-4">
+          <div className="hidden md:flex justify-center min-w-[700px] py-4">
             <div className="flex flex-col items-center gap-6 w-full">
               {treeData.map(node => (
                 <TreeNode key={node.id} node={node} />
