@@ -21,6 +21,7 @@ import { initTelegramBot, handleTelegramBotRoutes, sendTelegramAlert, reloadTele
 import { generateStudentCardToken, verifyStudentCardToken } from "./utils/studentCardSecurity.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
+import { pushAttendanceRelay } from "./attendance-relay.mjs";
 import { readFileSync } from "node:fs";
 import zlib from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -237,6 +238,7 @@ export async function pullHikvisionLogs(force = false) {
     const { rows: devices } = await dbPool.query("SELECT * FROM hikvision_devices");
     const failedDevices = [];
     for (const device of devices) {
+      if (device.relay_only) continue;
       const dtype = device.device_type || 'siswa';
       try {
         const plainPassword = decryptPassword(device.encrypted_password, device.iv_vector);
@@ -912,6 +914,7 @@ const initDb = async () => {
     `);
     // Tipe mesin: siswa, guru, karyawan
     await dbPool.query(`ALTER TABLE hikvision_devices ADD COLUMN IF NOT EXISTS device_type VARCHAR(50) DEFAULT 'siswa'`);
+    await dbPool.query(`ALTER TABLE hikvision_devices ADD COLUMN IF NOT EXISTS relay_only BOOLEAN NOT NULL DEFAULT false`);
 
     // CREATE TABLE dulu sebelum ALTER
     await dbPool.query(`
@@ -2140,7 +2143,6 @@ const server = createServer(async (req, res) => {
       if (req.method === "GET" && url.pathname === "/api/version") {
         try {
           const { execSync } = await import("node:child_process");
-          const { readFileSync } = await import("node:fs");
           
           let version = "v2.1.0";
           try {
@@ -2148,20 +2150,28 @@ const server = createServer(async (req, res) => {
             if (pkg.version) version = `v${pkg.version}`;
           } catch {}
 
-          let commitHash = "dev";
+          const session = getSession(req);
+          if (!isAdminRole(session?.role) && !session?.isSuperAdmin && !session?.isAdmin) {
+            return send(req, res, 200, { ok: true, version });
+          }
+
+          let commitHash = /^[0-9a-f]{7,40}$/i.test(process.env.DEPLOY_COMMIT || '')
+            ? process.env.DEPLOY_COMMIT.slice(0, 12)
+            : '';
           let dateStr = "";
           let timeStr = "";
 
           try {
-            commitHash = execSync('git rev-parse --short HEAD', { cwd: rootDir, encoding: 'utf8' }).trim();
-            const commitDate = execSync('git log -1 --format=%cd --date=iso', { cwd: rootDir, encoding: 'utf8' }).trim();
-            const d = new Date(commitDate || Date.now());
+            if (!commitHash) commitHash = execSync('git rev-parse --short HEAD', { cwd: rootDir, encoding: 'utf8' }).trim();
+          } catch {}
+          let commitDate = process.env.DEPLOY_COMMIT_DATE || '';
+          if (!commitDate) {
+            try { commitDate = execSync('git log -1 --format=%cd --date=iso', { cwd: rootDir, encoding: 'utf8' }).trim(); } catch {}
+          }
+          const d = new Date(commitDate);
+          if (commitHash && !Number.isNaN(d.getTime())) {
             dateStr = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
             timeStr = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB';
-          } catch {
-            const now = new Date();
-            dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
-            timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB';
           }
 
           return send(req, res, 200, {
@@ -2170,13 +2180,10 @@ const server = createServer(async (req, res) => {
             commit: commitHash,
             date: dateStr,
             time: timeStr,
-            detail: `Update ${dateStr}, ${timeStr} (${commitHash})`
+            detail: commitHash ? `Update ${dateStr || 'tanggal tidak tersedia'}${timeStr ? `, ${timeStr}` : ''} (${commitHash})` : 'Commit tidak tersedia'
           });
-        } catch (err) {
-          const now = new Date();
-          const dStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
-          const tStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB';
-          return send(req, res, 200, { ok: true, version: 'v2.1.0', detail: `Update ${dStr}, ${tStr}` });
+        } catch {
+          return send(req, res, 200, { ok: true, version: 'v2.1.0' });
         }
       }
 
@@ -6285,6 +6292,7 @@ cron.schedule('* * * * *', async () => {
 cron.schedule('*/5 * * * *', async () => {
   try {
     await pullHikvisionLogs();
+    try { await pushAttendanceRelay(dbPool); } catch (error) { console.error('[Attendance Relay]', error.message); }
     await autoSyncGuruAttendanceToAppData();
     await autoSyncStudentAttendanceToAppData();
   } catch (e) {

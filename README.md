@@ -99,3 +99,15 @@ npm test
 # Menjalankan build produksi Vite (wajib 0 error)
 npm run build
 ```
+
+## Deploy VPS dan relay absensi
+
+Database lokal dan database Docker di VPS terpisah. Mesin Hikvision memakai alamat LAN, sehingga VPS tidak dapat menariknya langsung. Jalankan backend lokal sebagai pengumpul log, lalu kirim ke VPS melalui relay HTTPS.
+
+1. Buat token acak minimal 32 karakter. Isi `ATTENDANCE_RELAY_TOKEN` dengan nilai yang sama pada `.env` lokal dan `.env` VPS. Jangan commit token.
+2. Pada `.env` lokal, isi `ATTENDANCE_RELAY_URL=https://school.smkkg2.sch.id/api/hikvision/relay/logs`. Jangan isi URL ini pada VPS.
+3. Di VPS, jalankan `bash scripts/server-pull.sh` dari direktori repo. Skrip akan mengambil commit, membangun image dengan metadata commit, dan me-restart layanan Docker Compose atau PM2.
+4. Restart backend lokal. Setiap lima menit, log biometrik baru dikirim otomatis. Posisi pengiriman tersimpan di `data/attendance-relay-state.json`; pengiriman ulang tidak membuat log ganda.
+5. Cek `/api/version` menggunakan sesi admin untuk melihat commit terpasang. Cek laporan absensi dan jumlah log di dashboard. Jika data master siswa di VPS kosong, impor data master terlebih dahulu agar laporan dapat mengaitkan NIS dengan siswa.
+
+Endpoint relay menerima maksimum 500 log per permintaan, memerlukan token khusus, dan menolak presensi kartu RFID siswa.

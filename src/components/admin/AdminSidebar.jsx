@@ -9,6 +9,7 @@ import {
   UserCog, SlidersHorizontal
 } from 'lucide-react';
 import { MENU_REGISTRY } from '@/utils/menuRegistry';
+import { getAuthTokenSync } from '@/hooks/useAuthToken';
 
 const SECTION_METADATA = {
   'Jadwal & Agenda': { key: 'jadwal_agenda', icon: Calendar, label: 'Jadwal & Agenda' },
@@ -246,7 +247,8 @@ export default function AdminSidebar({
   });
 
   useEffect(() => {
-    fetch('/api/version')
+    const token = getAuthTokenSync();
+    fetch('/api/version', { cache: 'no-store', headers: token ? { Authorization: `Bearer ${token}` } : {} })
       .then(r => r.json())
       .then(data => {
         if (data.ok) {
@@ -255,7 +257,7 @@ export default function AdminSidebar({
             commit: data.commit && data.commit !== 'dev' ? data.commit : previous.commit,
             date: data.commit && data.commit !== 'dev' ? (data.date || previous.date) : previous.date,
             time: data.commit && data.commit !== 'dev' ? (data.time || previous.time) : previous.time,
-            detail: data.detail || previous.detail
+            detail: data.commit && data.commit !== 'dev' ? (data.detail || previous.detail) : previous.detail
           }));
         }
       })

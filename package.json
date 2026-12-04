@@ -12,7 +12,8 @@
     "dev:server": "node --watch server/auth-server.mjs",
     "dev:all": "npx -y concurrently \"npm run dev:server\" \"npm run dev\"",
     "preview": "vite preview",
-    "push": "powershell -ExecutionPolicy Bypass -File scripts/auto-push.ps1"
+    "push": "powershell -ExecutionPolicy Bypass -File scripts/auto-push.ps1",
+    "attendance:relay": "node scripts/sync-attendance-relay.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1078.0",

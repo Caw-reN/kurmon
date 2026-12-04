@@ -1,5 +1,6 @@
 import { createNisResolver } from '../utils/studentNis.mjs';
 import { encryptPassword, decryptPassword, HikvisionAPI } from '../hikvision-api.mjs';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 export async function autoLinkHikvisionStudents(dbPool) {
   if (!dbPool) return;
@@ -277,6 +278,64 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
     return { masuk_open, masuk_late, masuk_close, pulang_open, pulang_close, dayKey, campusKey };
   };
+    if (req.method === 'POST' && url.pathname === '/api/hikvision/relay/logs') {
+      const secret = process.env.ATTENDANCE_RELAY_TOKEN || '';
+      const supplied = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      const expectedHash = createHash('sha256').update(secret).digest();
+      const suppliedHash = createHash('sha256').update(supplied).digest();
+      if (secret.length < 32 || !timingSafeEqual(expectedHash, suppliedHash)) {
+        return send(req, res, 403, { ok: false, error: 'Relay absensi tidak diizinkan.' });
+      }
+      let logs;
+      try {
+        const body = await readJsonBody(req, 256 * 1024);
+        logs = body?.logs;
+      } catch {
+        return send(req, res, 400, { ok: false, error: 'Payload relay tidak valid atau terlalu besar.' });
+      }
+      if (!Array.isArray(logs) || logs.length === 0 || logs.length > 500 || logs.some(l =>
+        !l || typeof l.ip_address !== 'string' || !/^[a-zA-Z0-9.:-]{1,100}$/.test(l.ip_address) ||
+        typeof l.employee_id !== 'string' || !/^[a-zA-Z0-9._-]{1,50}$/.test(l.employee_id) ||
+        typeof l.timestamp !== 'string' || !/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(l.timestamp) ||
+        !['siswa', 'guru', 'karyawan'].includes(l.person_type) ||
+        !['siswa', 'guru', 'karyawan', 'staff'].includes(l.device_type) ||
+        typeof l.event_type !== 'string' || !/^\d+-(38|75|104|1)$/.test(l.event_type) ||
+        (l.person_type === 'siswa' && l.event_type.endsWith('-1')) ||
+        (l.location != null && (typeof l.location !== 'string' || l.location.length > 255))
+      )) {
+        return send(req, res, 400, { ok: false, error: 'Format log relay tidak valid.' });
+      }
+      try {
+        if (logs.some(l => l.person_type === 'siswa')) {
+          const master = await dbPool.query('SELECT EXISTS (SELECT 1 FROM mst_students LIMIT 1) AS has_students');
+          if (!master.rows[0]?.has_students) {
+            return send(req, res, 409, { ok: false, error: 'Data master siswa di server kosong; sinkronkan data master sebelum mengirim absensi.' });
+          }
+        }
+        for (const [ip, device] of new Map(logs.map(l => [l.ip_address, l])).entries()) {
+          const existing = await dbPool.query('SELECT id FROM hikvision_devices WHERE ip_address = $1 ORDER BY id LIMIT 1', [ip]);
+          if (existing.rows.length) {
+            await dbPool.query('UPDATE hikvision_devices SET relay_only = true WHERE id = $1', [existing.rows[0].id]);
+          } else {
+            await dbPool.query(`INSERT INTO hikvision_devices (ip_address, location, username, encrypted_password, iv_vector, device_type, relay_only)
+              VALUES ($1, $2, 'relay', '', '', $3, true)`, [ip, device.location || ip, device.device_type]);
+          }
+        }
+        const inserted = await dbPool.query(`
+          INSERT INTO hikvision_logs (device_id, employee_id, timestamp, event_type, person_type, created_at)
+          SELECT d.id, x.employee_id, x."timestamp"::timestamp, x.event_type, x.person_type, CURRENT_TIMESTAMP
+          FROM jsonb_to_recordset($1::jsonb) AS x(ip_address text, employee_id text, "timestamp" text, event_type text, person_type text)
+          JOIN LATERAL (SELECT id FROM hikvision_devices WHERE ip_address = x.ip_address ORDER BY id LIMIT 1) d ON true
+          ON CONFLICT (device_id, employee_id, timestamp) DO NOTHING
+        `, [JSON.stringify(logs)]);
+        global._hikvDashCache = null;
+        global._matrixCache = {};
+        return send(req, res, 200, { ok: true, received: logs.length, inserted: inserted.rowCount || 0 });
+      } catch (error) {
+        return sendDatabaseError(req, res, error);
+      }
+    }
+
     if (req.method === "GET" && url.pathname === "/api/hikvision/dashboard") {
       if (!requireAuthenticated(req, res)) return;
       try {
@@ -383,10 +442,13 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         // Check device online status IN PARALLEL with reasonable timeout
         await Promise.all(devicesRows.map(async (dev) => {
           dev.is_online = false;
+          const devLastSeen = lastSeenMap[String(dev.id)] || null;
           if (global._deviceOnlineStatus && global._deviceOnlineStatus[dev.ip_address] !== undefined) {
             dev.is_online = global._deviceOnlineStatus[dev.ip_address];
           }
-          try {
+          if (dev.relay_only) {
+            dev.is_online = Boolean(devLastSeen && Date.now() - new Date(devLastSeen).getTime() < 15 * 60 * 1000);
+          } else try {
             const r = await fetch(`http://${dev.ip_address}`, { signal: AbortSignal.timeout(1000) });
             dev.is_online = r.status < 500 || r.status === 401 || r.status === 403;
           } catch (e) {
@@ -396,7 +458,6 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           global._deviceOnlineStatus = global._deviceOnlineStatus || {};
           global._deviceOnlineStatus[dev.ip_address] = Boolean(dev.is_online);
 
-          const devLastSeen = lastSeenMap[String(dev.id)] || null;
           dev.last_seen = devLastSeen;
 
           if (dev.is_online) {
@@ -699,6 +760,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         // 2. Loop Semua Perangkat (Sync Wajah & Sync Log Mentah)
         for (const device of devices) {
           const dtype = device.device_type || 'siswa';
+          if (device.relay_only) {
+            allDevicesSuccessful = false;
+            syncResults.push({ ip: device.ip_address, type: dtype, status: 'Data masuk melalui relay lokal; tarik mesin dari server dilewati.', is_online: true, skipped: true });
+            continue;
+          }
           try {
             const plainPassword = decryptPassword(device.encrypted_password, device.iv_vector);
             if (!plainPassword && device.encrypted_password) {
@@ -1064,11 +1130,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         const failedDevices = syncResults.filter(r => !r.is_online);
         const partialDevices = syncResults.filter(r => r.user_sync_error);
-        const allFailed = devices.length === 0 || failedDevices.length === devices.length;
+        const attemptedDevices = syncResults.filter(r => !r.skipped);
+        const allFailed = devices.length === 0 || (attemptedDevices.length > 0 && failedDevices.length === attemptedDevices.length);
         const message = devices.length === 0
           ? 'Belum ada mesin absensi terdaftar.'
           : allFailed
             ? 'Semua mesin gagal dihubungi. Data absensi belum berhasil ditarik.'
+            : attemptedDevices.length === 0
+              ? 'Mesin dikelola relay lokal. Data masuk otomatis dari komputer sekolah.'
             : failedDevices.length || partialDevices.length
               ? `Penarikan selesai sebagian: ${failedDevices.length} mesin gagal, ${partialDevices.length} daftar pengguna gagal.`
               : 'Penarikan data absensi selesai.';

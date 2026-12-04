@@ -18,6 +18,9 @@ services:
     build: 
       context: .
       dockerfile: Dockerfile.backend
+      args:
+        DEPLOY_COMMIT: ${DEPLOY_COMMIT:-}
+        DEPLOY_COMMIT_DATE: ${DEPLOY_COMMIT_DATE:-}
     container_name: kurmon_backend
     restart: unless-stopped
     depends_on:
@@ -46,6 +49,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.frontend
+      args:
+        DEPLOY_COMMIT: ${DEPLOY_COMMIT:-}
+        DEPLOY_COMMIT_DATE: ${DEPLOY_COMMIT_DATE:-}
     container_name: kurmon_frontend
     restart: unless-stopped
     depends_on:

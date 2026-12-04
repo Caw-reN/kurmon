@@ -16,15 +16,22 @@ let gitTimeStr = '';
 try {
   const pkg = JSON.parse(readFileSync('./package.json', 'utf8'));
   appVersion = `v${pkg.version || '2.1.0'}`;
-  gitCommit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
-  const commitDate = execSync('git log -1 --format=%cd --date=iso', { encoding: 'utf8' }).trim();
+  gitCommit = /^[0-9a-f]{7,40}$/i.test(env.DEPLOY_COMMIT || '')
+    ? env.DEPLOY_COMMIT.slice(0, 12)
+    : execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+  const commitDate = env.DEPLOY_COMMIT_DATE || execSync('git log -1 --format=%cd --date=iso', { encoding: 'utf8' }).trim();
   const d = new Date(commitDate || Date.now());
   gitDateStr = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
   gitTimeStr = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB';
 } catch {
-  const now = new Date();
-  gitDateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
-  gitTimeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB';
+  if (/^[0-9a-f]{7,40}$/i.test(env.DEPLOY_COMMIT || '')) {
+    gitCommit = env.DEPLOY_COMMIT.slice(0, 12);
+    const d = new Date(env.DEPLOY_COMMIT_DATE || '');
+    if (!Number.isNaN(d.getTime())) {
+      gitDateStr = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+      gitTimeStr = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB';
+    }
+  }
 }
 
 // https://vite.dev/config/
@@ -35,7 +42,7 @@ export default defineConfig({
     __GIT_DATE__: JSON.stringify(gitDateStr),
     __GIT_TIME__: JSON.stringify(gitTimeStr),
     __GIT_DATETIME__: JSON.stringify(`${gitDateStr}, ${gitTimeStr}`),
-    __GIT_FULL_DETAIL__: JSON.stringify(`Update ${gitDateStr}, ${gitTimeStr} (${gitCommit})`),
+    __GIT_FULL_DETAIL__: JSON.stringify(gitCommit === 'dev' ? 'Commit tidak tersedia' : `Update ${gitDateStr || 'tanggal tidak tersedia'}${gitTimeStr ? `, ${gitTimeStr}` : ''} (${gitCommit})`),
   },
   plugins: [
     tailwindcss(),

@@ -1,5 +1,10 @@
 FROM node:20-alpine AS build
 
+ARG DEPLOY_COMMIT
+ARG DEPLOY_COMMIT_DATE
+ENV DEPLOY_COMMIT=$DEPLOY_COMMIT
+ENV DEPLOY_COMMIT_DATE=$DEPLOY_COMMIT_DATE
+
 WORKDIR /app
 
 # Install dependencies first (for better caching)
