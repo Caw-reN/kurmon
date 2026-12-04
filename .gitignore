@@ -50,6 +50,7 @@ Login_main.jsx
 server/backups/backup_*
 server/backups/*.gz
 server/backups/*.sql
+server/full-backups/
 # BUG-14 FIX: File artefak besar di root yang tidak perlu di-commit
 useAdminImportExport.serve.jsx
 promosi.html

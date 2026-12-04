@@ -1,0 +1,12 @@
+[Unit]
+Description=Kurmon full application and database backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/kurmon
+ExecStart=/bin/bash /opt/kurmon/scripts/full-backup.sh
+TimeoutStartSec=2h
+Nice=10
+

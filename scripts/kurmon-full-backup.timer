@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Kurmon full backup at 03:00 WIB
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Jakarta
+Persistent=true
+Unit=kurmon-full-backup.service
+
+[Install]
+WantedBy=timers.target

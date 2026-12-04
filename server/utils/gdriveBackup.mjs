@@ -23,15 +23,16 @@ export async function getSharedDriveBackupTarget(credentials, folderId) {
     supportsAllDrives: true
   });
   assertSharedDriveFolder(metadata.data);
-  return { drive, folderId };
+  return { drive, folderId, driveId: metadata.data.driveId };
 }
 
-export async function uploadBackupToSharedDrive({ drive, folderId, filePath, fileName }) {
+export async function uploadBackupToSharedDrive({ drive, folderId, filePath, fileName, mimeType = 'application/gzip', description, uploadType }) {
   const response = await drive.files.create({
-    requestBody: { name: fileName, parents: [folderId] },
-    media: { mimeType: 'application/gzip', body: fs.createReadStream(filePath) },
+    requestBody: { name: fileName, parents: [folderId], ...(description ? { description } : {}) },
+    media: { mimeType, body: fs.createReadStream(filePath) },
     fields: 'id,size',
-    supportsAllDrives: true
+    supportsAllDrives: true,
+    ...(uploadType ? { uploadType } : {})
   });
   return response.data;
 }

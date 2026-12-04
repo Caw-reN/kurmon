@@ -4,4 +4,6 @@ dist
 .gitignore
 .env
 data/
+server/backups/
+server/full-backups/
 *.md
