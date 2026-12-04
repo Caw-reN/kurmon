@@ -32,7 +32,7 @@ export default function WeatherModal({ onClose, appSettings, condition, details,
 
   const weather = conditions.find(item => item.key === condition) || conditions[1];
   const WeatherIcon = weather.icon;
-  const hasData = Boolean(details.lastUpdated);
+  const hasData = Boolean(details.lastUpdated) && Number.isFinite(details.readingAt) && Math.abs(Date.now() - details.readingAt) <= 60 * 60 * 1000;
   const temp = details.temp ?? temperature;
   const displayValue = (value, suffix = '') => hasData && value != null ? `${value}${suffix}` : '—';
   const handleKeys = event => {
@@ -56,7 +56,7 @@ export default function WeatherModal({ onClose, appSettings, condition, details,
         </div>
         <div className="weather-content">
           <div className={`weather-overview ${condition === 'malam' || condition === 'badai' ? 'weather-overview-night' : ''}`}>
-            <div className="weather-overview-top"><span><MapPin size={14} />{location}</span><span className="weather-mode">{manualWeather ? 'Simulasi animasi' : hasData ? 'Cuaca terkini' : 'Menunggu data'}</span></div>
+            <div className="weather-overview-top"><span><MapPin size={14} />{location}</span><span className="weather-mode">{manualWeather ? 'Simulasi animasi' : hasData ? 'Prakiraan terkini' : 'Menunggu data'}</span></div>
             <div className="weather-main">
               <div><p className="weather-temperature">{hasData && temp != null ? temp : '—'}<span>°C</span></p>
                 <p className="weather-condition">{manualWeather ? weather.label : hasData ? (details.intensityLabel || weather.label) : 'Data belum tersedia'}</p>
@@ -67,7 +67,7 @@ export default function WeatherModal({ onClose, appSettings, condition, details,
           </div>
 
           <dl className="weather-metrics">
-            {[{ icon: CloudRain, label: 'Curah hujan', value: displayValue(details.precipitation), unit: 'mm' },
+            {[{ icon: CloudRain, label: 'Hujan 15 menit', value: displayValue(details.precipitation), unit: 'mm' },
               { icon: Wind, label: 'Angin', value: displayValue(details.windSpeed), unit: 'km/jam' },
               { icon: Droplets, label: 'Kelembapan', value: displayValue(details.humidity), unit: '%' }].map(({ icon: Icon, label, value, unit }) => (
               <div key={label}><dt><Icon size={18} /><span>{label}</span></dt><dd>{value}<span>{unit}</span></dd></div>
@@ -79,7 +79,7 @@ export default function WeatherModal({ onClose, appSettings, condition, details,
             <span>{Math.abs(lat).toFixed(4)}° {lat < 0 ? 'LS' : 'LU'} · {Math.abs(lng).toFixed(4)}° {lng < 0 ? 'BB' : 'BT'}</span>
           </div></div>
 
-          <div className="weather-notification"><Bell size={20} /><div><h3>Pengingat hujan</h3><p>{permission === 'denied' ? 'Izinkan notifikasi melalui pengaturan browser.' : permission === 'unsupported' ? 'Browser ini belum mendukung notifikasi.' : 'Notifikasi saat hujan terdeteksi di sekolah.'}</p></div>
+          <div className="weather-notification"><Bell size={20} /><div><h3>Pengingat hujan lebat</h3><p>{permission === 'denied' ? 'Izinkan notifikasi melalui pengaturan browser.' : permission === 'unsupported' ? 'Browser ini belum mendukung notifikasi.' : 'Notifikasi saat model memperkirakan hujan lebat atau petir. Simulasi tidak memicu notifikasi.'}</p></div>
             {permission === 'granted' ? <span className="weather-active">Aktif</span> : permission === 'denied' ? <span className="weather-muted">Diblokir</span> : permission !== 'unsupported' && <button type="button" onClick={onRequestPermission} className="weather-enable">Aktifkan</button>}
           </div>
 
@@ -88,7 +88,7 @@ export default function WeatherModal({ onClose, appSettings, condition, details,
             <div className="weather-options">{conditions.map(({ key, label, icon: Icon }) => <button key={String(key)} type="button" aria-pressed={manualWeather === key} onClick={() => onSelectWeather(key)}><Icon size={17} /><span>{label}</span></button>)}</div>
           </details>
         </div>
-        <footer className="weather-footer"><p aria-live="polite">{refreshing ? 'Memperbarui cuaca…' : hasData ? `Diperbarui ${details.lastUpdated} WIB` : 'Belum ada pembaruan'}<span>Sumber: Open-Meteo</span></p>
+        <footer className="weather-footer"><p aria-live="polite">{refreshing ? 'Memperbarui cuaca…' : hasData ? `Data model ${details.lastUpdated} WIB` : 'Data cuaca belum mutakhir'}<span>Prakiraan Open-Meteo, bukan pengukuran di sekolah</span></p>
           <button type="button" onClick={onRefresh} disabled={refreshing}><RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /><span>Perbarui</span></button>
         </footer>
       </section>

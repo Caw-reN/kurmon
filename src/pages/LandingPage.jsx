@@ -8,6 +8,7 @@ import HeaderNavbar from '../components/layout/HeaderNavbar.jsx';
 import PublicFooter from '../components/layout/PublicFooter.jsx';
 import { getMajorAbbreviation } from '../utils/constants.js';
 import { sanitizeHtml } from '../utils/sanitizeHtml.js'; // FE-SEC-B FIX
+import { classifySchoolWeather } from '../utils/schoolWeather.js';
 
 
 
@@ -35,6 +36,23 @@ const ICON_MAP = {
   book: BookOpen, chat: MessageSquare, monitor: MonitorSmartphone, wifi: Wifi,
   palette: Palette, map: MapPin, users: Users, sparkles: Sparkles,
   user: User, booktext: BookOpenText, shield: ShieldCheck
+};
+
+const WeatherNotice = ({ condition, details, location, onOpen, onDismiss }) => {
+  const Icon = condition === 'badai' ? CloudLightning : condition === 'hujan_lebat' ? CloudRain : CloudDrizzle;
+  const title = condition === 'badai' ? 'Prakiraan hujan petir' : `Prakiraan ${details.intensityLabel?.toLowerCase() || 'hujan'}`;
+  return (
+    <div role="status" className="flex w-full items-start gap-3 rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 p-3.5 text-slate-800 shadow-sm">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-sky-100 text-sky-700"><Icon size={19} /></span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold leading-tight">{title}</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">Model cuaca memperkirakan hujan di sekitar {location}. Periksa kondisi di lokasi sebelum beraktivitas.</p>
+        <p className="mt-1 text-[11px] text-slate-500">Open-Meteo · {details.precipitation} mm/15 menit · {details.lastUpdated} WIB</p>
+        <button type="button" onClick={onOpen} className="mt-2 text-xs font-bold text-sky-800 underline underline-offset-2">Lihat detail cuaca</button>
+      </div>
+      <button type="button" onClick={onDismiss} className="shrink-0 rounded-[var(--ui-radius-small)] p-1.5 text-slate-500 hover:bg-sky-100" aria-label="Tutup informasi cuaca"><X size={16} /></button>
+    </div>
+  );
 };
 
 const PROGRAM_SOLID_PALETTES = [
@@ -653,23 +671,9 @@ export default function LandingPage() {
   const targetSchoolLng = Number(appSettings?.schoolLng || appSettings?.schoolProfile?.lng || SCHOOL_DEFAULT_LNG);
   const validLat = (!isNaN(targetSchoolLat) && targetSchoolLat !== 0 && targetSchoolLat !== -6.2) ? targetSchoolLat : SCHOOL_DEFAULT_LAT;
   const validLng = (!isNaN(targetSchoolLng) && targetSchoolLng !== 0 && targetSchoolLng !== 106.816666) ? targetSchoolLng : SCHOOL_DEFAULT_LNG;
-  const rawCityName = appSettings?.weatherCity || appSettings?.schoolProfile?.kota || 'Bekasi';
-  const locationDisplayName = rawCityName.toLowerCase().includes('timur') ? rawCityName : `${rawCityName} Timur`;
+  const locationDisplayName = appSettings?.weatherCity || appSettings?.schoolProfile?.kota || 'Bekasi Timur';
 
-  const [liveWeather, setLiveWeather] = useState(() => {
-    try {
-      const now = new Date();
-      const jktHour = parseInt(
-        new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: 'numeric', hour12: false }).format(now),
-        10
-      );
-      if (jktHour >= 18 || jktHour < 6) return 'malam';
-      if (jktHour >= 11 && jktHour <= 14) return 'terik';
-      return 'cerah';
-    } catch {
-      return 'cerah';
-    }
-  });
+  const [liveWeather, setLiveWeather] = useState('berawan');
   const [manualWeather, setManualWeather] = useState(null); // null = Mode Otomatis (Cuaca Asli Sekolah)
   const [weatherTemp, setWeatherTemp] = useState(null);
   const [weatherDetails, setWeatherDetails] = useState({
@@ -683,6 +687,8 @@ export default function LandingPage() {
     weatherCode: 0,
     intensityLabel: 'Cerah Berawan',
     isActualRain: false,
+    notify: false,
+    readingAt: null,
     lastUpdated: null,
   });
   const [isWeatherModalOpen, setIsWeatherModalOpen] = useState(false);
@@ -701,11 +707,18 @@ export default function LandingPage() {
     if (rawWeather === 'cloudy') return 'cerah';
     return rawWeather || 'cerah';
   }, [rawWeather]);
+  const isWeatherFresh = Number.isFinite(weatherDetails.readingAt) && Math.abs(Date.now() - weatherDetails.readingAt) <= 60 * 60 * 1000;
+  const weatherDisplayLabel = manualWeather
+    ? ({ cerah: 'Cerah', berawan: 'Berawan', terik: 'Panas terik', hujan_ringan: 'Hujan ringan', hujan_lebat: 'Hujan lebat', badai: 'Badai petir', malam: 'Malam' })[manualWeather]
+    : isWeatherFresh ? weatherDetails.intensityLabel : 'Cuaca belum tersedia';
+  const isRainyWeather = !manualWeather && weatherDetails.isActualRain && isWeatherFresh;
 
-  const isRainyWeather = ['rain', 'hujan_ringan', 'hujan_lebat', 'badai'].includes(weatherCondition) || weatherDetails.isActualRain;
+  useEffect(() => {
+    if (!isRainyWeather) setIsRainAlertDismissed(false);
+  }, [isRainyWeather]);
 
   // Notifikasi Browser Hujan (Aman Cooldown & Anti-Spam)
-  const triggerRainNotification = (intensity, precip) => {
+  const triggerRainNotification = (intensity) => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
 
@@ -718,7 +731,7 @@ export default function LandingPage() {
 
     try {
       new Notification("Peringatan Cuaca Hujan - KG2 School", {
-        body: `Terpantau ${intensity || 'Hujan'} di sekitar titik SMK Karya Guna 2 Bekasi (${precip || 0} mm/jam). Sedia payung/jas hujan dan utamakan keselamatan berkendara.`,
+        body: `Model cuaca memperkirakan ${intensity || 'hujan'} di sekitar ${locationDisplayName}. Periksa kondisi di lokasi sebelum beraktivitas.`,
         icon: '/mobile_header_logo.png',
         badge: '/mobile_header_logo.png',
         tag: 'rain-alert-kg2'
@@ -734,8 +747,8 @@ export default function LandingPage() {
     try {
       const res = await Notification.requestPermission();
       setNotifPermission(res);
-      if (res === 'granted' && isRainyWeather) {
-        triggerRainNotification(weatherDetails.intensityLabel, weatherDetails.precipitation);
+      if (res === 'granted' && isRainyWeather && weatherDetails.notify) {
+        triggerRainNotification(weatherDetails.intensityLabel);
       }
     } catch (e) {
       console.debug(e);
@@ -743,7 +756,7 @@ export default function LandingPage() {
   };
 
   const fetchWeatherData = async (force = false) => {
-    const WEATHER_CACHE_KEY = 'kurmon_weather_bekasi_v3';
+    const WEATHER_CACHE_KEY = `kurmon_weather_v4_${validLat}_${validLng}`;
     const WEATHER_CACHE_TTL = 5 * 60 * 1000; // 5 menit
 
     if (!force) {
@@ -751,7 +764,7 @@ export default function LandingPage() {
         const cached = sessionStorage.getItem(WEATHER_CACHE_KEY);
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (Date.now() - parsed.ts < WEATHER_CACHE_TTL) {
+          if (Date.now() - parsed.ts < WEATHER_CACHE_TTL && Date.now() - parsed.ts >= 0) {
             setLiveWeather(parsed.condition);
             if (parsed.temp !== undefined) setWeatherTemp(parsed.temp);
             if (parsed.details) setWeatherDetails(parsed.details);
@@ -765,8 +778,9 @@ export default function LandingPage() {
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${validLat}&longitude=${validLng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,weather_code,cloud_cover,wind_speed_10m&timezone=Asia%2FJakarta`;
       const res = await fetch(url);
+      if (!res.ok) throw new Error(`Cuaca HTTP ${res.status}`);
       const data = await res.json();
-      if (!data?.current) return;
+      if (!data?.current) throw new Error('Data cuaca kosong');
 
       const {
         rain = 0,
@@ -779,48 +793,10 @@ export default function LandingPage() {
         cloud_cover = 50
       } = data.current;
 
-      const now = new Date();
-      const jktHour = parseInt(
-        new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: 'numeric', hour12: false }).format(now),
-        10
-      );
-      const isDaytimeHour = (jktHour >= 6 && jktHour < 18);
-      const isMiddayPeak = (jktHour >= 11 && jktHour <= 14);
-
-      // Kriteria deteksi cuaca satelit presisi tinggi:
-      const isThunderstorm = [95, 96, 99].includes(weather_code) && precipitation >= 0.2;
-      const isHeavyRain = ([65, 82].includes(weather_code) && (precipitation >= 0.5 || rain >= 0.4 || showers >= 0.5)) || precipitation >= 3.0 || rain >= 2.5;
-      const isModerateRain = [63, 81].includes(weather_code) && (precipitation >= 0.8 || rain >= 0.5 || showers >= 0.8);
-      const isLightRain = ([61, 80].includes(weather_code) && (precipitation >= 0.8 || rain >= 0.5 || showers >= 0.6)) || (precipitation >= 0.6 || rain >= 0.4);
-      const isRawHeavyPrecipitation = (precipitation >= 1.5 || rain >= 1.0);
-
-      const isActualRain = isThunderstorm || isHeavyRain || isModerateRain || isLightRain || isRawHeavyPrecipitation;
-
-      let detected = 'cerah';
-      let intensity = 'Cerah Berawan';
-
-      if (isThunderstorm) {
-        detected = 'badai';
-        intensity = 'Hujan Badai Petir';
-      } else if (isHeavyRain || isRawHeavyPrecipitation || precipitation >= 3.0) {
-        detected = 'hujan_lebat';
-        intensity = 'Hujan Lebat';
-      } else if (isActualRain) {
-        detected = 'hujan_ringan';
-        intensity = precipitation >= 1.2 ? 'Hujan Sedang' : 'Hujan Ringan';
-      } else if (!isDaytimeHour) {
-        detected = 'malam';
-        intensity = cloud_cover > 75 ? 'Malam Berawan' : 'Malam Cerah';
-      } else if (isMiddayPeak && (temperature_2m >= 32 || ([0, 1].includes(weather_code) && cloud_cover < 25))) {
-        detected = 'terik';
-        intensity = 'Panas Terik';
-      } else if (cloud_cover >= 65) {
-        detected = 'berawan';
-        intensity = cloud_cover > 80 ? 'Mendung Tebal' : 'Teduh Berawan';
-      } else {
-        detected = 'cerah';
-        intensity = cloud_cover > 30 ? 'Cerah Berawan' : 'Cerah';
-      }
+      const classification = classifySchoolWeather(data.current);
+      const detected = classification.condition;
+      const intensity = classification.label;
+      const isActualRain = classification.isRain;
 
       const details = {
         temp: Math.round(temperature_2m),
@@ -834,7 +810,9 @@ export default function LandingPage() {
         weatherCode: weather_code,
         intensityLabel: intensity,
         isActualRain,
-        lastUpdated: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
+        notify: classification.notify,
+        readingAt: Date.parse(`${data.current.time || ''}+07:00`),
+        lastUpdated: data.current.time?.slice(11, 16) || null
       };
 
       setLiveWeather(detected);
@@ -850,8 +828,8 @@ export default function LandingPage() {
         }));
       } catch { /* abaikan */ }
 
-      if (isActualRain) {
-        triggerRainNotification(intensity, Number(precipitation.toFixed(1)));
+      if (classification.notify && !manualWeather) {
+        triggerRainNotification(intensity);
       }
     } catch (err) {
       console.debug('Weather fetch error:', err);
@@ -861,9 +839,9 @@ export default function LandingPage() {
   };
 
   useEffect(() => {
-    let isMounted = true;
     fetchWeatherData(false);
-    return () => { isMounted = false; };
+    const timer = window.setInterval(() => fetchWeatherData(true), 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
   }, [validLat, validLng]);
 
   // Pause semua CSS animations saat browser tab tidak aktif (hemat CPU)
@@ -886,13 +864,6 @@ export default function LandingPage() {
     const nextIdx = (currentIdx + 1) % options.length;
     const next = options[nextIdx];
     setManualWeather(next);
-    if (['hujan_ringan', 'hujan_lebat', 'badai'].includes(next)) {
-      setIsRainAlertDismissed(false);
-      triggerRainNotification(
-        next === 'badai' ? 'Peringatan Hujan Badai Petir' : next === 'hujan_lebat' ? 'Peringatan Hujan Lebat' : 'Peringatan Hujan Ringan',
-        next === 'badai' ? 12.0 : next === 'hujan_lebat' ? 4.5 : 1.2
-      );
-    }
   };
 
   const handleExtraFeatureClick = (label) => {
@@ -1474,15 +1445,7 @@ export default function LandingPage() {
           onPanduanClick={() => setShowPublicGuide(true)}
           weatherWidget={{
             condition: weatherCondition,
-            title: `${locationDisplayName}${weatherTemp ? ` ${weatherTemp}°C` : ''} — ${
-              weatherCondition === 'malam' ? (weatherDetails.intensityLabel || 'Malam') :
-              weatherCondition === 'badai' ? 'Badai' :
-              weatherCondition === 'hujan_lebat' ? 'Hujan Lebat' :
-              weatherCondition === 'hujan_ringan' ? 'Hujan Ringan' :
-              weatherCondition === 'terik' ? 'Panas Terik' :
-              weatherCondition === 'berawan' ? (weatherDetails.intensityLabel || 'Teduh') :
-              (weatherDetails.intensityLabel || 'Cerah')
-            } (Klik untuk detail cuaca)`,
+            title: `${locationDisplayName}${isWeatherFresh && weatherTemp != null ? ` ${weatherTemp}°C` : ''} — ${weatherDisplayLabel} (prakiraan model, klik untuk detail)`,
             onOpenModal: () => setIsWeatherModalOpen(true),
           }}
         />
@@ -1864,12 +1827,12 @@ export default function LandingPage() {
               <span>{locationDisplayName}</span>
             </div>
 
-            {/* 2. WEATHER PILL (POJOK KANAN ATAS - OTOMATIS LIVE SEKOLAH / BISA KLIK LIHAT TELEMETRI SATELIT) */}
+            {/* 2. WEATHER PILL */}
             <button
               type="button"
               onClick={() => setIsWeatherModalOpen(true)}
               className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 hover:bg-black/65 active:scale-95 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-black tracking-wide shadow-sm cursor-pointer transition-all duration-300"
-              title="Lihat Telemetri Satelit Cuaca Presisi Sekolah"
+              title="Lihat prakiraan cuaca sekitar sekolah"
             >
               {weatherCondition === 'malam' && <Moon size={11} className="text-amber-200" />}
               {weatherCondition === 'badai' && <CloudLightning size={11} className="text-amber-300 animate-pulse" />}
@@ -1879,15 +1842,7 @@ export default function LandingPage() {
               {weatherCondition === 'berawan' && <CloudSun size={11} className="text-slate-300" />}
               {weatherCondition === 'cerah' && <SunMedium size={11} className="text-amber-300" />}
               <span>
-                {weatherTemp ? `${weatherTemp}°C ` : ''}{
-                  weatherCondition === 'malam' ? (weatherDetails.intensityLabel || 'Malam') :
-                  weatherCondition === 'badai' ? 'Badai' :
-                  weatherCondition === 'hujan_lebat' ? 'Hujan Lebat' :
-                  weatherCondition === 'hujan_ringan' ? 'Hujan Ringan' :
-                  weatherCondition === 'terik' ? 'Panas Terik' :
-                  weatherCondition === 'berawan' ? (weatherDetails.intensityLabel || 'Teduh') :
-                  (weatherDetails.intensityLabel || 'Cerah')
-                }
+                {isWeatherFresh && weatherTemp != null ? `${weatherTemp}°C ` : ''}{weatherDisplayLabel}
               </span>
               <span 
                 onClick={(e) => {
@@ -1930,53 +1885,6 @@ export default function LandingPage() {
           
           <div className="w-full max-w-md mx-auto flex flex-col items-center">
             
-            {/* MOBILE RAIN ALERT BANNER */}
-            {isRainyWeather && !isRainAlertDismissed && (
-              <div className="w-full mb-3 px-3 py-2.5 rounded-2xl bg-slate-900/95 text-white shadow-md border border-slate-700/80 backdrop-blur-md flex items-center justify-between gap-2.5 animate-fadeIn">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center shrink-0 text-sky-300">
-                    {weatherCondition === 'badai' ? (
-                      <CloudLightning size={16} className="text-amber-300 animate-pulse" />
-                    ) : weatherCondition === 'hujan_lebat' ? (
-                      <CloudRain size={16} className="text-sky-300 animate-bounce" />
-                    ) : (
-                      <CloudDrizzle size={16} className="text-sky-200" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-black text-sky-200 tracking-wide uppercase">
-                        {weatherCondition === 'badai' ? 'Peringatan Badai' : 'Peringatan Hujan'}
-                      </span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-sky-500/30 border border-sky-400/30 text-sky-100 font-bold">
-                        {weatherDetails.intensityLabel || (weatherCondition === 'badai' ? 'Badai Petir' : weatherCondition === 'hujan_lebat' ? 'Hujan Lebat' : 'Hujan')}
-                      </span>
-                    </div>
-                    <p className="text-[10.5px] text-slate-200 truncate">
-                      Terpantau {weatherDetails.precipitation > 0 ? `${weatherDetails.precipitation} mm/j` : 'hujan'} di area {locationDisplayName}. Sedia payung!
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsWeatherModalOpen(true)}
-                    className="px-2 py-1 rounded-lg bg-sky-600/90 hover:bg-sky-500 text-[10px] font-bold text-white transition-all cursor-pointer"
-                  >
-                    Detail
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsRainAlertDismissed(true)}
-                    className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                    title="Tutup Peringatan"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              </div>
-            )}
-            
             {/* Judul: Layanan Publik */}
             <div className="flex items-center justify-center gap-1.5 pt-2 pb-1 mb-3.5">
               <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
@@ -1993,6 +1901,9 @@ export default function LandingPage() {
             </div>
 
             {/* 8 Items Layanan: 2 Baris x 4 Kolom dengan Flex justify-between Sejajar Tombol Aksi */}
+            {isRainyWeather && !isRainAlertDismissed && (
+              <div className="w-full mb-4"><WeatherNotice condition={liveWeather} details={weatherDetails} location={locationDisplayName} onOpen={() => setIsWeatherModalOpen(true)} onDismiss={() => setIsRainAlertDismissed(true)} /></div>
+            )}
             {(() => {
               const gridServices = [
                 ...publicServices,
@@ -2150,69 +2061,6 @@ export default function LandingPage() {
       {/* DESKTOP VIEW RESPONSIVE NATURAL WRAPPER */}
       <div className="hidden md:flex flex-col w-full max-w-[1600px] mx-auto px-5 md:px-10 relative z-10 select-none pt-[88px] lg:pt-[94px] pb-6 lg:pb-8 desktop-layout-wrapper">
 
-        {/* DESKTOP RAIN ALERT BANNER */}
-        {isRainyWeather && !isRainAlertDismissed && (
-          <div className="w-full mb-5 px-4 py-3 rounded-2xl bg-slate-900/95 text-white shadow-lg border border-slate-700/80 backdrop-blur-md flex items-center justify-between gap-4 animate-fadeIn">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center shrink-0 text-sky-300">
-                {weatherCondition === 'badai' ? (
-                  <CloudLightning size={20} className="text-amber-300 animate-pulse" />
-                ) : weatherCondition === 'hujan_lebat' ? (
-                  <CloudRain size={20} className="text-sky-300 animate-bounce" />
-                ) : (
-                  <CloudDrizzle size={20} className="text-sky-300" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black text-sky-200 tracking-wider uppercase">
-                    {weatherCondition === 'badai' ? 'Peringatan Cuaca Badai' : 'Peringatan Cuaca Hujan'}
-                  </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/30 border border-sky-400/30 text-sky-100 font-extrabold">
-                    {weatherDetails.intensityLabel || (weatherCondition === 'badai' ? 'Badai Petir' : weatherCondition === 'hujan_lebat' ? 'Hujan Lebat' : 'Hujan')} ({weatherDetails.precipitation || 0} mm/jam)
-                  </span>
-                  <span className="text-[11px] text-slate-300 hidden lg:inline">
-                    Titik Pantau: SMK Karya Guna 2 ({locationDisplayName})
-                  </span>
-                </div>
-                <p className="text-xs text-slate-200 mt-0.5 truncate">
-                  {weatherCondition === 'badai'
-                    ? 'Terpantau hujan lebat disertai kilat petir di sekitar lingkungan sekolah. Harap berlindung di dalam gedung dan utamakan keselamatan.'
-                    : 'Saat ini terdeteksi hujan di sekitar lingkungan sekolah. Bagi siswa, guru, dan tamu yang menuju atau hendak pulang, harap sedia payung/jas hujan dan berhati-hati berkendara.'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {notifPermission === 'default' && (
-                <button
-                  type="button"
-                  onClick={handleRequestNotifPermission}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-bold text-sky-200 transition-all cursor-pointer"
-                >
-                  <Bell size={13} />
-                  <span>Nyalakan Notif</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsWeatherModalOpen(true)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
-              >
-                <Info size={13} />
-                <span>Detail Telemetri</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsRainAlertDismissed(true)}
-                className="p-1.5 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                title="Tutup Notifikasi"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* TOP ROW: HERO AKADEMIK */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10 lg:gap-14 pt-8 md:pt-14 lg:pt-20 pb-20 md:pb-28 lg:pb-36 min-h-0 relative z-10">
 
@@ -2271,6 +2119,10 @@ export default function LandingPage() {
                 ? cleanText(appSettings.heroSubtitle)
                 : t("Akses jadwal pelajaran, materi ajar, kalender akademik, dan informasi PKL dalam satu portal. Masuk ke akun untuk melanjutkan aktivitas sekolahmu.", "Access class schedules, teaching materials, academic calendar, and internship info in one unified portal. Sign in to your account to continue your school activities.")}
             </p>
+
+            {isRainyWeather && !isRainAlertDismissed && (
+              <div className="max-w-[540px] mb-6"><WeatherNotice condition={liveWeather} details={weatherDetails} location={locationDisplayName} onOpen={() => setIsWeatherModalOpen(true)} onDismiss={() => setIsRainAlertDismissed(true)} /></div>
+            )}
 
             {/* Two Action Buttons */}
             <div className="flex flex-wrap items-center gap-3.5">
@@ -2561,13 +2413,6 @@ export default function LandingPage() {
           refreshing={isRefreshingWeather}
           onSelectWeather={key => {
             setManualWeather(key);
-            if (['hujan_ringan', 'hujan_lebat', 'badai'].includes(key)) {
-              setIsRainAlertDismissed(false);
-              triggerRainNotification(
-                key === 'badai' ? 'Peringatan Hujan Badai Petir' : key === 'hujan_lebat' ? 'Peringatan Hujan Lebat' : 'Peringatan Hujan Ringan',
-                key === 'badai' ? 12.0 : key === 'hujan_lebat' ? 4.5 : 1.2
-              );
-            }
           }}
         />
       )}
