@@ -194,7 +194,7 @@ export default function PublicLayout() {
 
       {/* MAIN CONTENT AREA */}
       <main className={`flex-1 w-full flex flex-col z-30 ${location.pathname === '/' ? 'px-0 pt-0 pb-0' : 'w-full max-w-[1400px] mx-auto px-4 sm:px-6 md:px-8 pt-[calc(5.5rem+env(safe-area-inset-top,0px))] md:pt-36 pb-28 md:pb-16'}`}>
-        <Outlet context={{ appSettings, setIsLoginModalOpen, setModalViewMode }} />
+        <Outlet context={{ appSettings, featureSettings, setIsLoginModalOpen, setModalViewMode }} />
       </main>
 
       {/* MOBILE BOTTOM ACTION BAR */}

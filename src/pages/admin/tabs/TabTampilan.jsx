@@ -6,6 +6,7 @@ import { applyDocumentBranding } from '../../../utils/branding.js';
 import { Save, RotateCcw, ImageIcon, Send, Trash2, CheckCircle2, ShieldCheck, AlertTriangle } from'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { getMajorAbbreviation } from '../../../utils/constants.js';
+import './tampilan.css';
 
 
 const Instagram = ({ size = 16, className ="", style = {} }) => (
@@ -58,8 +59,17 @@ const Youtube = ({ size = 16, className ="", style = {} }) => (
   </svg>
 );
 
+const TAMPILAN_SECTIONS = [
+  { id: 'umum', label: 'Identitas', description: 'Nama, logo, teks, dan gambar utama.', icon: LayoutTemplate, tone: 'bg-sky-50 text-sky-700' },
+  { id: 'navbar', label: 'Navigasi', description: 'Menu dan tautan di bagian atas.', icon: Navigation, tone: 'bg-indigo-50 text-indigo-700' },
+  { id: 'layanan', label: 'Layanan', description: 'Kartu layanan di halaman depan.', icon: Grid, tone: 'bg-amber-50 text-amber-700' },
+  { id: 'footer', label: 'Jurusan', description: 'Informasi program keahlian.', icon: GraduationCap, tone: 'bg-emerald-50 text-emerald-700' },
+  { id: 'mitra', label: 'Mitra', description: 'Logo dan informasi kerja sama.', icon: Building2, tone: 'bg-rose-50 text-rose-700' },
+  { id: 'tema', label: 'Tema', description: 'Warna, tipografi, dan bentuk UI.', icon: Palette, tone: 'bg-violet-50 text-violet-700' },
+];
+
 export default function TabTampilan(props) {
-  const { activeTab, setActiveTab, tampilanTab, setTampilanTab, uiTheme, setUiTheme, resetToDefaultTheme, saveDatabaseNow, isSavingModal, setIsSavingModal, showNotification, appSettings: globalAppSettings, setAppSettings: globalSetAppSettings, MAJOR_ICON_OPTIONS, THEME_PRESETS, applyThemePreset: parentApplyThemePreset, applyAutoRecommendedTheme: parentApplyAutoRecommendedTheme, contrastRatio, autoFixContrast: parentAutoFixContrast, newPresetName, setNewPresetName, saveCurrentAsPreset: parentSaveCurrentAsPreset, customThemePresets, setCustomThemePresets, resetThemeDefaults: parentResetThemeDefaults, exportThemeJson: parentExportThemeJson, importThemeJson: parentImportThemeJson } = props;
+  const { activeTab, setActiveTab, tampilanTab, setTampilanTab, uiTheme, setUiTheme, resetToDefaultTheme, saveDatabaseNow, isSavingModal, setIsSavingModal, showNotification, appSettings: globalAppSettings, setAppSettings: globalSetAppSettings, MAJOR_ICON_OPTIONS, THEME_PRESETS, applyThemePreset: parentApplyThemePreset, applyAutoRecommendedTheme: parentApplyAutoRecommendedTheme, contrastRatio, autoFixContrast: parentAutoFixContrast, newPresetName, setNewPresetName, saveCurrentAsPreset: parentSaveCurrentAsPreset, customThemePresets: globalCustomThemePresets, setCustomThemePresets: globalSetCustomThemePresets, resetThemeDefaults: parentResetThemeDefaults, exportThemeJson: parentExportThemeJson, importThemeJson: parentImportThemeJson } = props;
 
   const [internalTampilanTab, setInternalTampilanTab] = React.useState("umum");
   const effectiveTampilanTab = tampilanTab || internalTampilanTab;
@@ -76,14 +86,23 @@ export default function TabTampilan(props) {
   });
   const [appSettings, setAppSettings] = React.useState(() => normalizeSettings(globalAppSettings));
   const savedSettingsRef = React.useRef(normalizeSettings(globalAppSettings));
+  const [customThemePresets, setCustomThemePresets] = React.useState(() => globalCustomThemePresets || []);
+  const savedPresetsRef = React.useRef(globalCustomThemePresets || []);
   const [saving, setSaving] = React.useState(false);
-  const hasUnsavedChanges = JSON.stringify(appSettings) !== JSON.stringify(savedSettingsRef.current);
+  const hasUnsavedChanges = JSON.stringify(appSettings) !== JSON.stringify(savedSettingsRef.current)
+    || JSON.stringify(customThemePresets) !== JSON.stringify(savedPresetsRef.current);
 
   React.useEffect(() => {
     const incoming = normalizeSettings(globalAppSettings);
     setAppSettings((current) => JSON.stringify(current) === JSON.stringify(savedSettingsRef.current) ? incoming : current);
     savedSettingsRef.current = incoming;
   }, [globalAppSettings]);
+
+  React.useEffect(() => {
+    const incoming = globalCustomThemePresets || [];
+    setCustomThemePresets((current) => JSON.stringify(current) === JSON.stringify(savedPresetsRef.current) ? incoming : current);
+    savedPresetsRef.current = incoming;
+  }, [globalCustomThemePresets]);
 
 
 
@@ -430,41 +449,38 @@ export default function TabTampilan(props) {
                 onTabChange={setActiveTab}
               />
             )}
-            <div className="ui-card rounded-[var(--ui-radius-card)] bg-white border border-[var(--ui-card-border-color,transparent)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))] p-6 flex flex-col">
+            <div className="ui-card rounded-[var(--ui-radius-card)] bg-white border border-slate-200 shadow-xs p-4 sm:p-6 flex flex-col">
               <div className="space-y-6">
-                {/* Horizontal Tabs & Action Button - Modernized */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-2 border-b border-slate-100">
-                  <div className="flex flex-wrap gap-2 p-1.5 bg-slate-50 border-none rounded-[var(--ui-radius-small)] w-fit">
-                    {[
-                      { id:"umum", label:"Identitas Utama", icon: LayoutTemplate },
-                      { id:"navbar", label:"Menu Navbar", icon: Navigation },
-                      { id:"layanan", label:"Menu Layanan", icon: Grid },
-                      { id:"footer", label:"Informasi Jurusan", icon: GraduationCap },
-                      { id:"mitra", label:"Mitra Kerjasama", icon: Building2 },
-                      { id:"tema", label:"Warna & Tema", icon: Palette },
-                    ].map(tab => {
-                      const Icon = tab.icon;
-                      const isActive = effectiveTampilanTab === tab.id;
-                      return (
-                      <Button variant="outline"
-                        key={tab.id}
-                        type="button"
-                        onClick={() => handleSetTampilanTab(tab.id)}
-                        className={`flex items-center gap-2 ${isActive ?"bg-white text-[var(--ui-primary)] shadow-sm ring-1 ring-slate-200/50" :"text-slate-500 hover:text-slate-700 hover:bg-slate-100/50"}`}
-                      >
-                        <Icon size={15} className={isActive ?"text-[var(--ui-primary)]" :"text-slate-400"} />
-                        {tab.label}</Button>
-                    )})}
-                  </div>
-                  <Button variant="outline"
+                <div className="space-y-4 border-b border-slate-100 pb-5">
+                  <div><h2 className="text-base font-bold text-slate-900">Tampilan Web</h2><p className="text-xs text-slate-500">Pilih bagian yang ingin disesuaikan. Perubahan terlihat sebagai pratinjau sebelum disimpan.</p></div>
+                  <nav aria-label="Bagian tampilan web" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+                    {TAMPILAN_SECTIONS.map(section => {
+                      const Icon = section.icon;
+                      const selected = effectiveTampilanTab === section.id;
+                      return <button key={section.id} type="button" aria-current={selected ? 'page' : undefined} onClick={() => handleSetTampilanTab(section.id)} className={`min-w-0 rounded-[var(--ui-radius-small)] border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ui-primary)] ${selected ? 'border-[var(--ui-primary)] bg-slate-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+                        <span className={`mb-2 flex h-8 w-8 items-center justify-center rounded-[var(--ui-radius-small)] ${section.tone}`}><Icon size={17} /></span>
+                        <span className="block text-xs font-bold text-slate-900">{section.label}</span>
+                        <span className="mt-0.5 hidden text-[11px] leading-snug text-slate-500 xl:block">{section.description}</span>
+                      </button>;
+                    })}
+                  </nav>
+                  <div className="flex flex-col gap-3 rounded-[var(--ui-radius-small)] bg-slate-50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <p role="status" className={`text-xs ${hasUnsavedChanges ? 'font-semibold text-amber-700' : 'text-slate-600'}`}>
+                      {hasUnsavedChanges ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan sudah tersimpan.'}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {hasUnsavedChanges && <Button variant="outline" type="button" onClick={() => { setAppSettings(savedSettingsRef.current); setCustomThemePresets(savedPresetsRef.current); }} disabled={saving}>Batalkan pratinjau</Button>}
+                      <Button
                     type="button"
                     disabled={isSavingModal || saving || !hasUnsavedChanges}
                     onClick={async () =>{
                       setSaving(true);
                       try {
-                        await saveDatabaseNow({ appSettings },"menyimpan tampilan web");
+                        await saveDatabaseNow({ appSettings, customThemePresets },"menyimpan tampilan web");
                         globalSetAppSettings(appSettings);
+                        globalSetCustomThemePresets(customThemePresets);
                         savedSettingsRef.current = appSettings;
+                        savedPresetsRef.current = customThemePresets;
                         showNotification("Tampilan web berhasil diperbarui!","success");
                       } catch (error) {
                         showNotification(error?.message ||"Gagal menyimpan perubahan.","error");
@@ -472,17 +488,18 @@ export default function TabTampilan(props) {
                         setSaving(false);
                       }
                     }}
-                    className="flex items-center gap-2 sm:self-center"
+                    className="flex items-center gap-2"
                   >
                     <Save size={16} /> {saving ? 'Menyimpan...' : 'Simpan Perubahan'}</Button>
+                    </div>
+                  </div>
                 </div>
-                <p role="status" className={`-mt-4 text-xs ${hasUnsavedChanges ? 'text-amber-700' : 'text-slate-500'}`}>
-                  {hasUnsavedChanges ? 'Perubahan sedang dipratinjau dan belum tersimpan.' : 'Tampilan sesuai dengan pengaturan yang tersimpan.'}
-                </p>
+
+                <div><p className="text-sm font-bold text-slate-900">{TAMPILAN_SECTIONS.find(section => section.id === effectiveTampilanTab)?.label}</p><p className="text-xs text-slate-500">{TAMPILAN_SECTIONS.find(section => section.id === effectiveTampilanTab)?.description}</p></div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   {/* MAIN CONTENT AREA */}
-                  <div className="lg:col-span-8 space-y-6">
+                  <div className="appearance-fields lg:col-span-8 space-y-6">
                     {/* Identitas Brand */}
                     {effectiveTampilanTab ==="umum" && (
                       <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">

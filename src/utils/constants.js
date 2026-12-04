@@ -205,7 +205,7 @@ export const ATTENDANCE_MODE_OPTIONS = [
 ];
 
 export const FEATURE_TOGGLE_OPTIONS = [
-  { key: "attendance", label: "Absensi Guru", description: "Menu absensi guru dan rekap kehadiran.", icon: CheckCircle2 },
+  { key: "attendance", label: "Absensi Harian", description: "Akses absensi siswa PKL dan absensi mandiri guru.", icon: CheckCircle2 },
   { key: "attendance_manual", label: "Absensi Web/Manual", description: "Menu kehadiran guru via Web (GPS/Tombol). Matikan jika hanya pakai Mesin.", icon: MousePointerClick },
   { key: "attendanceCorrections", label: "Koreksi Absensi", description: "Guru dapat mengajukan koreksi dan admin/kepsek dapat meninjau.", icon: Edit2 },
   { key: "attendanceExport", label: "Export Rekap Absensi", description: "Unduh laporan absensi ke Excel.", icon: FileSpreadsheet },
@@ -213,7 +213,7 @@ export const FEATURE_TOGGLE_OPTIONS = [
   { key: "attendanceGps", label: "GPS Absensi", description: "Validasi radius lokasi sekolah.", icon: MapPin },
   { key: "attendancePhoto", label: "Selfie Absensi", description: "Mode absensi memakai foto/selfie.", icon: Camera },
   { key: "dashboardMessages", label: "Pesan Dashboard", description: "Admin/kepsek bisa menampilkan pengumuman di dashboard.", icon: MessageSquare },
-  { key: "teacherSyllabus", label: "Modul Ajar Guru", description: "Guru dapat mengelola modul ajar dari akun masing-masing.", icon: BookOpenText },
+  { key: "teacherSyllabus", label: "Materi Ajar Guru", description: "Guru dapat mengelola materi ajar dari akun masing-masing.", icon: BookOpenText },
   { key: "publicCalendar", label: "Kalender Publik", description: "Kalender akademik tampil di halaman publik.", icon: CalendarDays },
   { key: "publicDenah", label: "Denah Publik", description: "Denah sekolah tampil di halaman publik.", icon: DoorOpen },
   { key: "pkl_data_siswa", label: "Data Siswa PKL", description: "Menu manajemen siswa peserta PKL.", icon: Users },

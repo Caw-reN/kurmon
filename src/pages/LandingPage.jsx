@@ -37,6 +37,7 @@ const ICON_MAP = {
   palette: Palette, map: MapPin, users: Users, sparkles: Sparkles,
   user: User, booktext: BookOpenText, shield: ShieldCheck
 };
+const PUBLIC_SERVICE_FEATURES = { denah: 'publicDenah', materi: 'teacherSyllabus', kalender: 'publicCalendar' };
 
 const WeatherNotice = ({ condition, details, location, onOpen, onDismiss }) => {
   const Icon = condition === 'badai' ? CloudLightning : condition === 'hujan_lebat' ? CloudRain : CloudDrizzle;
@@ -108,7 +109,7 @@ const getProgramSolidStyle = (idx, rawColor) => {
 
 
 export default function LandingPage() {
-  const { appSettings, setIsLoginModalOpen, setModalViewMode } = useOutletContext();
+  const { appSettings, featureSettings = {}, setIsLoginModalOpen, setModalViewMode } = useOutletContext();
   const navigate = useNavigate();
 
   const [isMobile, setIsMobile] = useState(false);
@@ -1002,7 +1003,7 @@ export default function LandingPage() {
       customIcon: appSettings.serviceIconImage8,
       path: "/prestasi",
     },
-  ], [appSettings, activeLang, t]);
+  ].filter(service => !PUBLIC_SERVICE_FEATURES[service.id] || featureSettings[PUBLIC_SERVICE_FEATURES[service.id]] !== false), [appSettings, activeLang, t, featureSettings]);
 
   useEffect(() => {
     if (window.location.hash) {
@@ -1023,7 +1024,10 @@ export default function LandingPage() {
     { label: cleanText(appSettings.serviceLabel6 !== undefined ? appSettings.serviceLabel6 :"Struktur Organisasi"), subtitle:"Profil Pengurus", svgIcon:"045-account.svg", icon: Users, defaultColor:"#E11D48", customColor: appSettings.serviceColor6, customIcon: appSettings.serviceIconImage6, path:"/struktur" },
     { label: cleanText(appSettings.serviceLabel7 !== undefined ? appSettings.serviceLabel7 :"Peraturan Sekolah"), subtitle:"Tatib & Poin", svgIcon:"013-shield.svg", icon: ShieldCheck, defaultColor:"#E11D48", customColor: appSettings.serviceColor7, customIcon: appSettings.serviceIconImage7, isPdfRules: true },
     { label: cleanText(appSettings.serviceLabel8 !== undefined ? appSettings.serviceLabel8 : t("Prestasi Siswa", "Student Achievements")), subtitle: t("Galeri Juara", "Hall of Fame"), svgIcon: "014-award.svg", icon: Trophy, defaultColor: "#EAB308", customColor: appSettings.serviceColor8, customIcon: appSettings.serviceIconImage8, path: "/prestasi" },
-  ];
+  ].filter(service => {
+    const key = service.path === '/denah' ? 'publicDenah' : service.path === '/materi-ajar' ? 'teacherSyllabus' : service.path === '/kalender' ? 'publicCalendar' : null;
+    return !key || featureSettings[key] !== false;
+  });
 
   const filteredServices = publicServices.filter(s =>
     s.label.toLowerCase().includes(searchQuery.toLowerCase())

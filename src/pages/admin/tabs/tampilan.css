@@ -1,0 +1,27 @@
+.appearance-fields label:not(.sr-only) {
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.appearance-fields input[type="text"],
+.appearance-fields input[type="url"],
+.appearance-fields input[type="email"],
+.appearance-fields textarea,
+.appearance-fields select {
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--ui-radius-control, 10px);
+  background-color: #fff;
+  color: #0f172a;
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.appearance-fields :is(input[type="text"], input[type="url"], input[type="email"], textarea, select):focus-visible {
+  outline: 2px solid var(--ui-primary, #0f766e);
+  outline-offset: 1px;
+}

@@ -533,7 +533,7 @@ export default function App() {
             <Route path="/jadwal" element={<JadwalPage />} />
             <Route path="/denah" element={featureEnabled("publicDenah") ? <DenahPage /> : <Navigate to="/" replace />} />
             <Route path="/silabus" element={featureEnabled("teacherSyllabus") ? <SilabusPage /> : <Navigate to="/" replace />} />
-            <Route path="/materi-ajar" element={<MateriAjarPage />} />
+            <Route path="/materi-ajar" element={featureEnabled("teacherSyllabus") ? <MateriAjarPage /> : <Navigate to="/" replace />} />
             <Route path="/kalender" element={featureEnabled("publicCalendar") ? <KalenderPage /> : <Navigate to="/" replace />} />
             <Route path="/struktur" element={<StrukturOrganisasiPage />} />
 
