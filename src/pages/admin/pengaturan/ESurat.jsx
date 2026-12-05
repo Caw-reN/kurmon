@@ -11,7 +11,6 @@ import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore';
 import { useDataStore } from '../../../store/useDataStore';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
-import AdminSummaryStrip from '../../../components/admin/AdminSummaryStrip.jsx';
 import { Button, Modal } from '../../../components/ui.jsx';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
@@ -219,6 +218,23 @@ const TEMPLATE_STARTERS = [
   { key: 'panggilan', label: 'Panggilan wali', jenis: 'sp1', nama: 'Surat Panggilan Orang Tua/Wali', body: 'Kepada Yth.\nBapak/Ibu Orang Tua/Wali {NAMA_SISWA}\ndi Tempat\n\nDengan hormat,\nKami mengharap kehadiran Bapak/Ibu untuk membahas {KETERANGAN}.\n\nNama siswa: {NAMA_SISWA}\nNIS: {NIS}\nKelas: {KELAS}\n\nDemikian surat panggilan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.' },
   { key: 'kosong', label: 'Mulai kosong', jenis: 'custom', nama: '', body: '' },
 ];
+
+const createEmptyLetterValues = () => ({
+  nomorSurat: '',
+  tanggalSurat: new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' }),
+  lampiran: '-',
+  perihal: '',
+  penerima: '',
+  dasarSurat: '',
+  isiSurat: '',
+  ketentuan: '',
+  tembusan: '',
+  signatureImage: '',
+  keterangan: '',
+  totalPoin: 0,
+});
+const currentLetterDate = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+const formatLetterDate = isoDate => isoDate ? new Date(`${isoDate}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
 function StandardLetterContent({ title, body, values, principalName }) {
   return (
@@ -489,20 +505,16 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
   }, [appSettings]);
 
   // Form Custom Values
-  const [customValues, setCustomValues] = useState({
-    nomorSurat: '',
-    tanggalSurat: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-    lampiran: '-',
-    perihal: '',
-    penerima: '',
-    dasarSurat: '',
-    isiSurat: '',
-    ketentuan: '',
-    tembusan: '',
-    signatureImage: '',
-    keterangan: '',
-    totalPoin: 0
-  });
+  const [customValues, setCustomValues] = useState(createEmptyLetterValues);
+  const [letterDateIso, setLetterDateIso] = useState(currentLetterDate);
+  const [numberingMode, setNumberingMode] = useState('auto');
+  const [autoNumber, setAutoNumber] = useState('');
+  const [autoNumberDate, setAutoNumberDate] = useState('');
+  const [manualNumber, setManualNumber] = useState('');
+  const [numberingStatus, setNumberingStatus] = useState(null);
+  const [numberingError, setNumberingError] = useState('');
+  const [startAfter, setStartAfter] = useState('');
+  const [isReservingNumber, setIsReservingNumber] = useState(false);
 
   // Modal State for Template CRUD
   const [showModal, setShowModal] = useState(false);
@@ -564,6 +576,66 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
   useEffect(() => {
     loadData();
   }, [authToken]);
+
+  useEffect(() => {
+    if (!authToken || readOnly) return;
+    let cancelled = false;
+    setNumberingStatus(null);
+    setNumberingError('');
+    fetch(`/api/esurat/number?date=${encodeURIComponent(letterDateIso)}`, { headers: { Authorization: `Bearer ${authToken}` } })
+      .then(response => response.json().then(data => ({ ok: response.ok && data.ok, data })))
+      .then(({ ok, data }) => {
+        if (!cancelled) {
+          if (ok) setNumberingStatus(data);
+          else setNumberingError('Nomor otomatis belum tersedia. Gunakan nomor manual sementara.');
+        }
+      })
+      .catch(() => { if (!cancelled) setNumberingError('Nomor otomatis belum tersedia. Gunakan nomor manual sementara.'); });
+    return () => { cancelled = true; };
+  }, [authToken, readOnly, letterDateIso]);
+
+  const usableAutoNumber = autoNumberDate === letterDateIso ? autoNumber : '';
+
+  const changeNumberingMode = mode => {
+    setNumberingMode(mode);
+    setCustomValues(previous => ({ ...previous, nomorSurat: mode === 'auto' ? usableAutoNumber : manualNumber }));
+  };
+
+  const reserveNumber = async () => {
+    if (usableAutoNumber || isReservingNumber) return;
+    setIsReservingNumber(true);
+    setNumberingError('');
+    try {
+      const response = await fetch('/api/esurat/number', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ issueDate: letterDateIso, startAfter: startAfter === '' ? undefined : startAfter }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Gagal mengambil nomor surat.');
+      setAutoNumber(data.number);
+      setAutoNumberDate(letterDateIso);
+      setNumberingStatus({ year: data.year, month: data.month, lastNumber: data.sequenceNumber });
+      setCustomValues(previous => ({ ...previous, nomorSurat: data.number }));
+      showToast(`Nomor ${data.number} siap digunakan.`);
+    } catch (error) {
+      setNumberingError(error.message || 'Gagal mengambil nomor otomatis.');
+    } finally {
+      setIsReservingNumber(false);
+    }
+  };
+
+  const resetLetter = () => {
+    setCustomValues(createEmptyLetterValues());
+    setLetterDateIso(currentLetterDate());
+    setAutoNumber('');
+    setAutoNumberDate('');
+    setManualNumber('');
+    setStartAfter('');
+    setNumberingMode('auto');
+    setSelectedStudent(null);
+    setMobileStudioTab('form');
+  };
 
   const uniqueClasses = useMemo(() => {
     const cls = new Set();
@@ -843,30 +915,24 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       <PageHeader
         icon={FileSignature}
         title="Administrasi E-Surat"
-        description="Pilih format, isi detail surat, periksa pratinjau, lalu cetak."
+        description="Buat surat resmi dalam tiga langkah."
         tabs={[
           { id: 'cetak', label: 'Buat Surat', icon: Printer },
           { id: 'template', label: `Template (${templates.length})`, icon: FileText },
         ]}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        actions={activeTab === 'template' && !readOnly ? <Button size="sm" onClick={openNewTemplate}><Plus size={14} /> Tambah Template</Button> : null}
+        actions={activeTab === 'template' && !readOnly ? <Button size="sm" onClick={openNewTemplate}><Plus size={14} /> Tambah Template</Button> : activeTab === 'cetak' ? <Button size="sm" variant="outline" onClick={resetLetter} disabled={isReservingNumber}><RotateCcw size={14} /> Surat Baru</Button> : null}
       />
-
-      {activeTab === 'cetak' && <AdminSummaryStrip items={[
-        { label: 'Template tersedia', value: `${templates.length} format`, icon: FileText },
-        { label: 'Penerima', value: isNotice ? (customValues.penerima || 'Belum diisi') : requiresStudent ? (selectedStudent ? (selectedStudent.namaSiswa || selectedStudent.name || selectedStudent.nama) : 'Belum dipilih') : 'Umum', icon: User, tone: 'bg-indigo-50 text-indigo-700' },
-        { label: 'Format surat', value: selectedTemplate?.nama || 'Belum dipilih', icon: Bookmark, tone: 'bg-amber-50 text-amber-700' },
-      ]} />}
 
       {/* ─── TAB 1: CETAK & STUDIO E-SURAT ───────────────────────────────────── */}
       {activeTab === 'cetak' && (
         <div className="space-y-4">
-          <div className="rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-slate-700">
-            <p className="font-semibold text-slate-900">Cara membuat surat</p>
-            <p className="mt-1">1. Pilih format surat. 2. Isi bagian yang diperlukan. 3. Periksa pratinjau A4. 4. Unduh PDF atau cetak.</p>
-            <p className="mt-1 text-slate-600">Semua format memakai kop dan logo sesuai contoh sekolah. Nama kepala sekolah diambil dari Profil Sekolah. Periksa semua detail sebelum mencetak.</p>
-          </div>
+          <ol className="grid grid-cols-3 gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-2 text-xs">
+            <li className="rounded-[var(--ui-radius-control)] bg-sky-50 px-3 py-2 font-semibold text-sky-900">1 <span className="hidden sm:inline">·</span> Pilih format</li>
+            <li className={`rounded-[var(--ui-radius-control)] px-3 py-2 font-semibold ${customValues.nomorSurat ? 'bg-sky-50 text-sky-900' : 'bg-slate-50 text-slate-600'}`}>2 <span className="hidden sm:inline">·</span> Isi surat</li>
+            <li className={`rounded-[var(--ui-radius-control)] px-3 py-2 font-semibold ${missingFields.length === 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-50 text-slate-600'}`}>3 <span className="hidden sm:inline">·</span> Periksa &amp; cetak</li>
+          </ol>
           {isLegacyTemplate(selectedTemplate) && <div role="status" className="rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">Ini template lama. Tata letaknya sudah diselaraskan, tetapi isi lama mungkin masih memuat judul atau tanda tangan sendiri. Periksa pratinjau sebelum mencetak; buka tab Template untuk merapikannya.</div>}
           {/* Mobile Switcher between Form & Preview */}
           <div className="xl:hidden grid grid-cols-2 gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-1.5">
@@ -1020,42 +1086,20 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
               </div>}
 
               {/* Step 1: Template Selection */}
-              <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] p-4 sm:p-5 shadow-[var(--ui-shadow-card)] space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--ui-primary)] text-white text-[10px] flex items-center justify-center font-bold">1</span>
-                    Pilih Template Surat
-                  </span>
-                  <span className="text-[10px] font-bold text-slate-400">{templates.length} Format</span>
+              <section className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 shadow-xs">
+                <label className="mb-2 block text-sm font-semibold text-slate-900">1. Pilih format surat</label>
+                <CustomSelect
+                  value={String(selectedTemplate?.id ?? '')}
+                  onChange={value => setSelectedTemplate(templates.find(template => String(template.id) === String(value)) || NOTICE_TEMPLATE)}
+                  options={templates.map(template => ({ value: String(template.id), label: `${template.nama}${template.builtin ? ' · Bawaan' : ''}` }))}
+                  searchable
+                  placeholder="Cari format surat"
+                />
+                <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>{JENIS_SURAT.find(item => item.key === selectedTemplate?.jenis)?.label || 'Surat sekolah'}</span>
+                  <button type="button" onClick={() => setActiveTab('template')} className="font-semibold text-[var(--ui-primary)] hover:underline">Kelola format</button>
                 </div>
-
-                <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                  {templates.map(t => {
-                    const isSelected = selectedTemplate?.id === t.id;
-                    const jenisObj = JENIS_SURAT.find(j => j.key === t.jenis);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setSelectedTemplate(t)}
-                        className={`w-full text-left p-3 rounded-[var(--ui-radius-control)] border transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                          isSelected 
-                            ? 'bg-[var(--ui-primary)]/10 border-[var(--ui-primary)] text-[var(--ui-primary)] ring-2 ring-[var(--ui-primary)]/20 shadow-xs' 
-                            : 'bg-slate-50/70 border-slate-200/80 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[9.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/90 border border-slate-200 shrink-0 text-slate-700">
-                            {jenisObj?.label || t.jenis}{t.builtin ? ' · Bawaan' : ''}
-                          </span>
-                          <p className="font-extrabold text-xs text-slate-800 mt-1 truncate">{t.nama}</p>
-                        </div>
-                        {isSelected && <CheckCircle2 size={16} className="text-[var(--ui-primary)] shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              </section>
 
               {/* Select a student only when the template uses student data. */}
               {requiresStudent && (
@@ -1139,30 +1183,25 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">Nomor surat *</label>
-                    <input
-                      type="text"
-                      value={customValues.nomorSurat}
-                      placeholder="Contoh: B. 094/XI/KG2/2026"
-                      onChange={e => setCustomValues({ ...customValues, nomorSurat: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] font-mono text-xs font-bold"
-                    />
+                <div><label htmlFor="letter-date" className="mb-1 block text-xs font-semibold text-slate-700">Tanggal surat *</label><input id="letter-date" type="date" value={letterDateIso} disabled={isReservingNumber} onChange={event => { const date = event.target.value; setLetterDateIso(date); setStartAfter(''); setCustomValues(previous => ({ ...previous, tanggalSurat: formatLetterDate(date), nomorSurat: numberingMode === 'auto' ? (autoNumberDate === date ? autoNumber : '') : previous.nomorSurat })); }} className="w-full rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-2 text-sm" /></div>
+                <div className="rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <p className="mb-2 font-semibold text-slate-900">Nomor surat *</p>
+                  <div className="grid grid-cols-2 gap-1 rounded-[var(--ui-radius-control)] border border-slate-200 bg-white p-1" role="group" aria-label="Cara mengisi nomor surat">
+                    <button type="button" onClick={() => changeNumberingMode('auto')} disabled={isReservingNumber} aria-pressed={numberingMode === 'auto'} className={`rounded-[var(--ui-radius-small)] px-3 py-2 font-semibold ${numberingMode === 'auto' ? 'bg-[var(--ui-primary)] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Otomatis</button>
+                    <button type="button" onClick={() => changeNumberingMode('manual')} disabled={isReservingNumber} aria-pressed={numberingMode === 'manual'} className={`rounded-[var(--ui-radius-small)] px-3 py-2 font-semibold ${numberingMode === 'manual' ? 'bg-[var(--ui-primary)] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Manual</button>
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">Tanggal surat *</label>
-                    <input
-                      type="text"
-                      value={customValues.tanggalSurat}
-                      onChange={e => setCustomValues({ ...customValues, tanggalSurat: e.target.value })}
-                      className="w-full px-2.5 py-1.5 rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] font-bold text-xs"
-                    />
-                  </div>
+                  {numberingMode === 'auto' ? <div className="mt-3 space-y-2">
+                    {!usableAutoNumber && numberingStatus?.lastNumber === 0 && <label className="block font-semibold text-slate-700">Nomor terakhir yang sudah dipakai tahun {numberingStatus.year}<input type="number" min="0" max="99999" value={startAfter} onChange={event => setStartAfter(event.target.value)} placeholder="Isi 0 jika belum ada" className="mt-1 w-full rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-3 py-2 text-sm" /><span className="mt-1 block font-normal text-slate-500">Isi dari buku agenda agar nomor otomatis tidak mengulang nomor lama.</span></label>}
+                    {usableAutoNumber ? <div className="rounded-[var(--ui-radius-control)] border border-emerald-200 bg-white px-3 py-2 font-mono text-sm font-semibold text-slate-900">{usableAutoNumber}</div> : <button type="button" onClick={reserveNumber} disabled={isReservingNumber || readOnly || !letterDateIso || !numberingStatus || (numberingStatus.lastNumber === 0 && startAfter === '')} className="w-full rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-3 py-2.5 font-semibold text-white disabled:opacity-60">{isReservingNumber ? 'Mengambil nomor...' : 'Ambil nomor berikutnya'}</button>}
+                    <p className="text-slate-500">Nomor dicatat saat tombol ditekan. Urutan berlaku per tahun; bulan mengikuti tanggal surat.</p>
+                    {numberingStatus && <p className="text-slate-600">Terakhir dialokasikan tahun {numberingStatus.year}: {String(numberingStatus.lastNumber).padStart(3, '0')}.</p>}
+                    {!usableAutoNumber && numberingStatus?.lastNumber > 0 && <details className="rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-3 py-2"><summary className="cursor-pointer font-semibold text-slate-700">Sesuaikan dengan buku agenda</summary><label className="mt-2 block text-slate-600">Jika ada nomor lebih baru di luar aplikasi, isi nomor urut terakhir<input type="number" min="0" max="99999" value={startAfter} onChange={event => setStartAfter(event.target.value)} placeholder="Opsional" className="mt-1 w-full rounded-[var(--ui-radius-control)] border border-slate-200 px-2.5 py-2 text-sm" /></label></details>}
+                    {numberingError && <p role="alert" className="text-rose-700">{numberingError}</p>}
+                  </div> : <div className="mt-3"><label htmlFor="manual-letter-number" className="mb-1 block font-semibold text-slate-700">Ketik nomor dari buku agenda</label><input id="manual-letter-number" type="text" value={manualNumber} placeholder="Contoh: B. 094/XI/KG2/2026" onChange={event => { setManualNumber(event.target.value); setCustomValues(previous => ({ ...previous, nomorSurat: event.target.value })); }} className="w-full rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-3 py-2 text-sm" /><p className="mt-1 text-slate-500">Nomor manual mengikuti buku agenda dan tidak mengubah urutan otomatis. Sesuaikan nomor terakhir saat kembali memakai mode otomatis.</p></div>}
                 </div>
 
                 {isNotice && <div className="space-y-3 border-t border-slate-100 pt-3">
-                  <button type="button" onClick={() => setCustomValues(previous => ({ ...previous, ...SCHOOL_NOTICE_EXAMPLE }))} className="rounded-[var(--ui-radius-control)] border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">Isi sesuai contoh sekolah (2026)</button>
+                  <button type="button" disabled={isReservingNumber} onClick={() => { setNumberingMode('manual'); setManualNumber(SCHOOL_NOTICE_EXAMPLE.nomorSurat); setLetterDateIso('2026-11-30'); setStartAfter(''); setCustomValues(previous => ({ ...previous, ...SCHOOL_NOTICE_EXAMPLE })); }} className="rounded-[var(--ui-radius-control)] border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">Isi sesuai contoh sekolah (2026)</button>
                   <p className="text-[11px] text-slate-500">Contoh berisi tanggal dan biaya tahun 2026. Perbarui semua detail sebelum menerbitkan surat baru.</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div><label className="mb-1 block text-xs font-semibold text-slate-700">Lampiran</label><input value={customValues.lampiran} onChange={e => setCustomValues({ ...customValues, lampiran: e.target.value })} placeholder="-" className="w-full rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-2 text-sm" /></div>
@@ -1192,42 +1231,16 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                 </div>}
               </div>
 
-              {missingFields.length > 0 && <div className="rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">Sebelum cetak, lengkapi: {missingFields.join(', ')}.</div>}
-
-              {/* Action Buttons */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={handleExportPDF}
-                  disabled={isExportingPdf}
-                  className="w-full flex items-center justify-center gap-1.5 font-bold text-xs py-2.5"
-                >
-                  <Download size={14} />
-                  <span>{isExportingPdf ? 'Mengekspor...' : 'Download PDF A4'}</span>
-                </Button>
-
-                <Button
-                  variant="primary"
-                  type="button"
-                  onClick={handlePrintDirect}
-                  className="w-full flex items-center justify-center gap-1.5 font-bold text-xs py-2.5 shadow-[var(--ui-shadow-control)]"
-                >
-                  <Printer size={14} />
-                  <span>Cetak Langsung</span>
-                </Button>
-              </div>
-
             </div>
 
             {/* Right Panel: Live A4 Document Preview (7 cols) */}
-            <div className={`xl:col-span-7 ${mobileStudioTab === 'form' ? 'hidden xl:block' : 'block'}`}>
-              <div className="bg-slate-900 rounded-[var(--ui-radius-card)] p-4 sm:p-6 shadow-xl relative overflow-hidden">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800 text-xs">
-                  <span className="font-semibold text-white flex items-center gap-1.5">
+            <div className={`xl:col-span-7 ${mobileStudioTab === 'form' ? 'absolute left-[-10000px] top-0 w-[210mm] xl:static xl:w-auto' : 'block'}`}>
+              <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-3 sm:p-4 shadow-xs">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4 text-xs">
+                  <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                     <Eye size={14} /> Pratinjau surat A4
                   </span>
-                  <span className="text-[10px] text-slate-400">Times New Roman · Kop sekolah</span>
+                  <span className="text-[10px] text-slate-500">A4 · Times New Roman</span>
                 </div>
 
                 <div className="overflow-x-auto pb-4">
@@ -1242,13 +1255,18 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                   />
                 </div>
 
-                <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-800 text-[10px] text-slate-400">
-                  <span>Periksa kop, isi, dan nama penandatangan. Cap dan tanda tangan akan kosong kecuali gambar resmi diunggah.</span>
-                  <span className="text-white font-semibold">{missingFields.length ? 'Belum lengkap' : 'Siap dicetak'}</span>
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 mt-2 text-[11px] text-slate-500">
+                  <span>Periksa kop, isi, dan nama penandatangan.</span>
+                  <span className={`shrink-0 font-semibold ${missingFields.length ? 'text-amber-700' : 'text-emerald-700'}`}>{missingFields.length ? 'Belum lengkap' : 'Siap dicetak'}</span>
                 </div>
               </div>
             </div>
 
+          </div>
+          {missingFields.length > 0 && <div className="rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">Lengkapi sebelum cetak: {missingFields.join(', ')}.</div>}
+          <div className="sticky bottom-2 z-20 grid grid-cols-2 gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white/95 p-2 shadow-lg backdrop-blur-sm">
+            <Button variant="outline" type="button" onClick={handleExportPDF} disabled={isExportingPdf || missingFields.length > 0} className="w-full justify-center gap-1.5 text-xs"><Download size={14} />{isExportingPdf ? 'Mengekspor...' : 'Unduh PDF'}</Button>
+            <Button variant="primary" type="button" onClick={handlePrintDirect} disabled={missingFields.length > 0} className="w-full justify-center gap-1.5 text-xs"><Printer size={14} />Cetak surat</Button>
           </div>
         </div>
       )}

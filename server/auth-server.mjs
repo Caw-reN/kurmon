@@ -1,4 +1,5 @@
 import { createNisResolver } from './utils/studentNis.mjs';
+import { formatEsuratNumber, parseEsuratIssueDate } from './utils/esuratNumbering.mjs';
 import { isActivePklAttendanceDate, usesPklAttendanceOnDate } from './utils/studentAttendanceSource.mjs';
 import { calendarEventAppliesToClass, classifyAcademicEvent, isAcademicWeekend } from '../src/utils/academicCalendar.js';
 import "./auto-backup.mjs";
@@ -1286,6 +1287,25 @@ const initDb = async () => {
         nama VARCHAR(100) NOT NULL,
         isi_template TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS esurat_number_counters (
+        year INTEGER PRIMARY KEY,
+        last_number INTEGER NOT NULL DEFAULT 0,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS esurat_number_reservations (
+        id BIGSERIAL PRIMARY KEY,
+        year INTEGER NOT NULL,
+        sequence_number INTEGER NOT NULL,
+        month INTEGER NOT NULL,
+        full_number VARCHAR(100) NOT NULL UNIQUE,
+        reserved_by VARCHAR(255),
+        reserved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (year, sequence_number)
       )
     `);
 
@@ -5905,6 +5925,65 @@ const server = createServer(async (req, res) => {
           }
         }
       } catch (err) { sendDatabaseError(req, res, err); }
+      return;
+    }
+
+    // === API: E-SURAT NUMBERING ===
+    if (url.pathname === "/api/esurat/number") {
+      if (!requireAdmin(req, res)) return;
+      if (req.method === "GET") {
+        try {
+          const parts = parseEsuratIssueDate(url.searchParams.get("date"));
+          if (!parts) { send(req, res, 400, { ok: false, error: "Tanggal surat tidak valid." }); return; }
+          const { year, month } = parts;
+          const { rows } = await dbPool.query("SELECT last_number FROM esurat_number_counters WHERE year = $1", [year]);
+          send(req, res, 200, { ok: true, year, month, lastNumber: rows[0]?.last_number || 0 });
+        } catch (err) { sendDatabaseError(req, res, err); }
+        return;
+      }
+      if (req.method === "POST") {
+        let client;
+        try {
+          const body = await readJsonBody(req);
+          if (!body.issueDate) { send(req, res, 400, { ok: false, error: "Tanggal surat wajib diisi." }); return; }
+          const parts = parseEsuratIssueDate(body.issueDate);
+          if (!parts) { send(req, res, 400, { ok: false, error: "Tanggal surat tidak valid." }); return; }
+          const { year, month } = parts;
+          const startAfter = body.startAfter === undefined || body.startAfter === "" ? 0 : Number(body.startAfter);
+          if (!Number.isSafeInteger(startAfter) || startAfter < 0 || startAfter > 99999) {
+            send(req, res, 400, { ok: false, error: "Nomor terakhir harus bilangan 0–99999." });
+            return;
+          }
+          client = await dbPool.connect();
+          await client.query("BEGIN");
+          const current = await client.query("SELECT last_number FROM esurat_number_counters WHERE year = $1", [year]);
+          if (!current.rows.length && (body.startAfter === undefined || body.startAfter === "")) {
+            await client.query("ROLLBACK");
+            send(req, res, 409, { ok: false, error: "Isi nomor urut terakhir dari buku agenda terlebih dahulu; gunakan 0 jika belum ada." });
+            return;
+          }
+          const { rows } = await client.query(`
+            INSERT INTO esurat_number_counters (year, last_number) VALUES ($1, $2)
+            ON CONFLICT (year) DO UPDATE SET
+              last_number = GREATEST(esurat_number_counters.last_number + 1, EXCLUDED.last_number),
+              updated_at = CURRENT_TIMESTAMP
+            RETURNING last_number
+          `, [year, Math.max(1, startAfter + 1)]);
+          const sequenceNumber = rows[0].last_number;
+          const number = formatEsuratNumber(sequenceNumber, month, year);
+          const session = getSession(req);
+          await client.query("INSERT INTO esurat_number_reservations (year, sequence_number, month, full_number, reserved_by) VALUES ($1,$2,$3,$4,$5)", [year, sequenceNumber, month, number, session?.name || "Admin"]);
+          await client.query("COMMIT");
+          send(req, res, 200, { ok: true, number, year, month, sequenceNumber });
+        } catch (err) {
+          if (client) await client.query("ROLLBACK").catch(() => {});
+          sendDatabaseError(req, res, err);
+        } finally {
+          client?.release();
+        }
+        return;
+      }
+      send(req, res, 405, { ok: false, error: "Metode tidak didukung." });
       return;
     }
 
