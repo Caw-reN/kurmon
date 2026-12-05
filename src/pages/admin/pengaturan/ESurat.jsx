@@ -199,6 +199,46 @@ Kepala Sekolah,
 NIP. {NIP_KEPSEK}`
   }
 ];
+const BUILTIN_TEMPLATES = [NOTICE_TEMPLATE, ...PRESET_DEFAULT_TEMPLATES.map((template, index) => ({ id: `contoh-${index}`, builtin: true, ...template }))];
+
+const STANDARD_TEMPLATE_PREFIX = '[[SURAT_STANDAR_V1]]\n';
+const isStandardTemplate = template => Boolean(template && template.id !== NOTICE_TEMPLATE.id);
+const isLegacyTemplate = template => Boolean(template && !template.builtin && !template.isi_template?.startsWith(STANDARD_TEMPLATE_PREFIX));
+const getTemplateBody = template => {
+  const content = template?.isi_template || '';
+  if (content.startsWith(STANDARD_TEMPLATE_PREFIX)) return content.slice(STANDARD_TEMPLATE_PREFIX.length);
+  return content
+    .replace(/^\s*SURAT[^\n]*\n(?:Nomor\s*:\s*\{NOMOR_SURAT\}\n)?\s*/i, '')
+    .replace(/\n+\{TANGGAL\}\nKepala Sekolah,?\n+\{NAMA_KEPSEK\}(?:\nNIP\. \{NIP_KEPSEK\})?\s*$/i, '')
+    .trim();
+};
+
+const TEMPLATE_STARTERS = [
+  { key: 'pemberitahuan', label: 'Pemberitahuan', jenis: 'pemberitahuan', nama: 'Surat Pemberitahuan Kegiatan', body: 'Kepada Yth.\nBapak/Ibu Orang Tua/Wali Siswa\ndi Tempat\n\nDengan hormat,\nDengan ini kami memberitahukan bahwa {KETERANGAN}.\n\nDemikian pemberitahuan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.' },
+  { key: 'keterangan', label: 'Keterangan siswa', jenis: 'ket_aktif', nama: 'Surat Keterangan Siswa', body: 'Yang bertanda tangan di bawah ini Kepala {NAMA_SEKOLAH} menerangkan bahwa:\n\nNama: {NAMA_SISWA}\nNIS: {NIS}\nKelas: {KELAS}\n\nSiswa tersebut benar terdaftar di {NAMA_SEKOLAH}. Surat ini dibuat untuk {KETERANGAN}.\n\nDemikian surat keterangan ini dibuat untuk dipergunakan sebagaimana mestinya.' },
+  { key: 'panggilan', label: 'Panggilan wali', jenis: 'sp1', nama: 'Surat Panggilan Orang Tua/Wali', body: 'Kepada Yth.\nBapak/Ibu Orang Tua/Wali {NAMA_SISWA}\ndi Tempat\n\nDengan hormat,\nKami mengharap kehadiran Bapak/Ibu untuk membahas {KETERANGAN}.\n\nNama siswa: {NAMA_SISWA}\nNIS: {NIS}\nKelas: {KELAS}\n\nDemikian surat panggilan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.' },
+  { key: 'kosong', label: 'Mulai kosong', jenis: 'custom', nama: '', body: '' },
+];
+
+function StandardLetterContent({ title, body, values, principalName }) {
+  return (
+    <div style={{ fontFamily: '"Times New Roman", Times, serif', fontSize: '11pt', lineHeight: 1.32, color: '#111827' }}>
+      <div style={{ textAlign: 'center', fontWeight: 700, textDecoration: 'underline', textTransform: 'uppercase' }}>{title}</div>
+      <div style={{ textAlign: 'center' }}>Nomor: {values.nomorSurat || '[Nomor surat]'}</div>
+      <div style={{ whiteSpace: 'pre-wrap', textAlign: 'justify', marginTop: '12mm' }}>{body}</div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '14mm', breakInside: 'avoid' }}>
+        <div style={{ width: '63mm', textAlign: 'center' }}>
+          <div>Bekasi, {values.tanggalSurat || '[Tanggal surat]'}</div>
+          <div>KEPALA SEKOLAH</div>
+          <div style={{ height: '27mm', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true">
+            {values.signatureImage && <img src={values.signatureImage} alt="" style={{ maxWidth: '53mm', maxHeight: '27mm', objectFit: 'contain' }} />}
+          </div>
+          <strong style={{ textDecoration: 'underline' }}>{principalName}</strong>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const PLACEHOLDER_VARIABLES = [
   { var: '{NAMA_SISWA}', desc: 'Nama lengkap siswa' },
@@ -262,7 +302,7 @@ function PrintPreviewPaper({ template, student, school, appSettings = {}, custom
       }
     }
 
-    let content = template.isi_template;
+    let content = getTemplateBody(template);
     content = content.replace(/{NAMA_SISWA}/g, student?.namaSiswa || student?.name || student?.nama || '[NAMA_SISWA]');
     content = content.replace(/{NIS}/g, student?.nis || '[NIS]');
     content = content.replace(/{NISN}/g, studentNisn);
@@ -288,9 +328,10 @@ function PrintPreviewPaper({ template, student, school, appSettings = {}, custom
   const defaultLogo = '/logo-kg2.png';
 
   // Dynamic Layout & Margins from live props or appSettings
-  const kopMarginTop = isSchoolNotice ? 12 : liveMargins.kopMarginTop ?? appSettings?.kopMarginTop ?? 15;
-  const kopMarginSide = isSchoolNotice ? 20 : liveMargins.kopMarginSide ?? appSettings?.kopMarginSide ?? 20;
-  const kopMarginBottom = isSchoolNotice ? 15 : liveMargins.kopMarginBottom ?? appSettings?.kopMarginBottom ?? 15;
+  const standardLayout = isSchoolNotice || isStandardTemplate(template);
+  const kopMarginTop = standardLayout ? 12 : liveMargins.kopMarginTop ?? appSettings?.kopMarginTop ?? 15;
+  const kopMarginSide = standardLayout ? 20 : liveMargins.kopMarginSide ?? appSettings?.kopMarginSide ?? 20;
+  const kopMarginBottom = standardLayout ? 15 : liveMargins.kopMarginBottom ?? appSettings?.kopMarginBottom ?? 15;
   const kopSpacing = liveMargins.kopSpacing ?? appSettings?.kopSpacing ?? 20;
   const kopBannerHeight = liveMargins.kopBannerHeight ?? appSettings?.kopBannerHeight ?? 130;
   const kopLogoSize = liveMargins.kopLogoSize ?? appSettings?.kopLogoSize ?? 72;
@@ -312,7 +353,7 @@ function PrintPreviewPaper({ template, student, school, appSettings = {}, custom
     >
       <div>
         {/* Kop Surat Header */}
-        {isSchoolNotice ? (
+        {standardLayout ? (
           <div style={{ marginLeft: `-${Math.max(0, kopMarginSide - 10)}mm`, marginRight: `-${Math.max(0, kopMarginSide - 10)}mm`, marginBottom: '4mm', fontFamily: '"Times New Roman", Times, serif' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4mm', paddingBottom: '2mm' }}>
               <img
@@ -391,7 +432,7 @@ function PrintPreviewPaper({ template, student, school, appSettings = {}, custom
         )}
 
         {/* Body Content */}
-        {isSchoolNotice ? <SchoolNoticeContent values={customValues} principalName={principalName} /> : <div className="whitespace-pre-wrap text-justify leading-relaxed font-serif text-slate-800 text-[13px] sm:text-[13.5px]">
+        {isSchoolNotice ? <SchoolNoticeContent values={customValues} principalName={principalName} /> : isStandardTemplate(template) ? <StandardLetterContent title={template.nama} body={renderedContent} values={customValues} principalName={principalName} /> : <div className="whitespace-pre-wrap text-justify leading-relaxed font-serif text-slate-800 text-[13px] sm:text-[13.5px]">
           {renderedContent || (
             <div className="py-20 text-center text-slate-300 italic font-sans">
               <FileSignature size={48} className="mx-auto mb-3 opacity-30" />
@@ -466,7 +507,8 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
   // Modal State for Template CRUD
   const [showModal, setShowModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
-  const [form, setForm] = useState({ jenis: 'sp1', nama: '', isi_template: '' });
+  const [form, setForm] = useState({ jenis: 'pemberitahuan', nama: '', isi_template: '', isLegacy: false });
+  const templateBodyRef = useRef(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isSavingMargins, setIsSavingMargins] = useState(false);
 
@@ -504,12 +546,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       const stData = await stRes.json();
       const scData = await scRes.json();
 
-      let validTpls = [];
-      if (tplData.ok && Array.isArray(tplData.data) && tplData.data.length > 0) {
-        validTpls = [NOTICE_TEMPLATE, ...tplData.data];
-      } else {
-        validTpls = [NOTICE_TEMPLATE, ...PRESET_DEFAULT_TEMPLATES.map((p, idx) => ({ id: `contoh-${idx}`, builtin: true, ...p }))];
-      }
+      const validTpls = [...BUILTIN_TEMPLATES, ...(tplData.ok && Array.isArray(tplData.data) ? tplData.data : [])];
       setTemplates(validTpls);
       setSelectedTemplate(current => validTpls.find(template => template.id === current?.id) || NOTICE_TEMPLATE);
 
@@ -518,7 +555,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       }
       if (scData.ok) setSchool(scData.data || {});
     } catch (e) {
-      setTemplates([NOTICE_TEMPLATE, ...PRESET_DEFAULT_TEMPLATES.map((p, idx) => ({ id: `contoh-${idx}`, builtin: true, ...p }))]);
+      setTemplates(BUILTIN_TEMPLATES);
       setSelectedTemplate(NOTICE_TEMPLATE);
     }
     setLoading(false);
@@ -555,13 +592,13 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
     !customValues.nomorSurat.trim() && 'nomor surat',
     !customValues.tanggalSurat.trim() && 'tanggal surat',
     requiresStudent && !selectedStudent && 'siswa',
+    !isNotice && /\{KETERANGAN\}/.test(selectedTemplate?.isi_template || '') && !customValues.keterangan.trim() && 'keterangan surat',
     isNotice && !customValues.perihal.trim() && 'perihal',
     isNotice && !customValues.penerima.trim() && 'penerima',
     isNotice && !customValues.dasarSurat.trim() && 'dasar kegiatan',
     isNotice && !customValues.isiSurat.trim() && 'pemberitahuan kegiatan',
     isNotice && !customValues.ketentuan.trim() && 'ketentuan kegiatan',
     !String(school?.kepala_sekolah || appSettings?.schoolProfile?.kepala_sekolah || appSettings?.kepsekName || '').trim() && 'nama kepala sekolah di Profil Sekolah',
-    !isNotice && !(appSettings?.useKopSuratGambar && appSettings?.kopSuratGambar) && /PEMERINTAH DAERAH|DINAS PENDIDIKAN/i.test(`${appSettings?.kopSuratBaris1 || ''} ${appSettings?.kopSuratBaris2 || ''}`) && 'kop Yayasan di Profil Sekolah',
   ].filter(Boolean);
 
   const canProduceLetter = () => {
@@ -739,6 +776,25 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
     }
   };
 
+  const openNewTemplate = () => {
+    const starter = TEMPLATE_STARTERS[0];
+    setEditingTemplate(null);
+    setForm({ jenis: starter.jenis, nama: starter.nama, isi_template: starter.body, isLegacy: false, starter: starter.key });
+    setShowModal(true);
+  };
+
+  const insertVariable = variable => {
+    const input = templateBodyRef.current;
+    const start = input?.selectionStart ?? form.isi_template.length;
+    const end = input?.selectionEnd ?? start;
+    const next = form.isi_template.slice(0, start) + variable + form.isi_template.slice(end);
+    setForm(previous => ({ ...previous, isi_template: next }));
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + variable.length, start + variable.length);
+    });
+  };
+
   const handleSaveTemplate = async (e) => {
     if (e) e.preventDefault();
     if (!form.nama.trim() || !form.isi_template.trim()) {
@@ -747,12 +803,13 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
     }
 
     try {
-      const response = await fetch(editingTemplate ? `/api/esurat/templates/${editingTemplate.id}` : '/api/esurat/templates', {
-        method: editingTemplate ? 'PUT' : 'POST',
+      const response = await fetch('/api/esurat/templates', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-        body: JSON.stringify({ ...form, nama: form.nama.trim(), isi_template: form.isi_template.trim() })
+        body: JSON.stringify({ id: editingTemplate?.id, jenis: form.jenis, nama: form.nama.trim(), isi_template: form.isLegacy ? form.isi_template.trim() : `${STANDARD_TEMPLATE_PREFIX}${form.isi_template.trim()}` })
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(`HTTP ${response.status}`);
       showToast(editingTemplate ? 'Template berhasil diperbarui.' : 'Template baru berhasil ditambahkan.');
       setShowModal(false);
       loadData();
@@ -766,11 +823,13 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       if (!window.confirm('Apakah Anda yakin ingin menghapus template ini?')) return;
     }
     try {
-      const response = await fetch(`/api/esurat/templates/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${authToken}` }
+      const response = await fetch('/api/esurat/templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ action: 'delete', id })
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(`HTTP ${response.status}`);
       showToast('Template berhasil dihapus.');
       loadData();
     } catch (e) {
@@ -791,12 +850,12 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
         ]}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        actions={activeTab === 'template' && !readOnly ? <Button size="sm" onClick={() => { setEditingTemplate(null); setForm({ jenis: 'sp1', nama: '', isi_template: '' }); setShowModal(true); }}><Plus size={14} /> Tambah Template</Button> : null}
+        actions={activeTab === 'template' && !readOnly ? <Button size="sm" onClick={openNewTemplate}><Plus size={14} /> Tambah Template</Button> : null}
       />
 
       {activeTab === 'cetak' && <AdminSummaryStrip items={[
         { label: 'Template tersedia', value: `${templates.length} format`, icon: FileText },
-        { label: 'Penerima', value: isNotice ? (customValues.penerima || 'Belum diisi') : selectedStudent ? (selectedStudent.namaSiswa || selectedStudent.name || selectedStudent.nama) : 'Belum dipilih', icon: User, tone: 'bg-indigo-50 text-indigo-700' },
+        { label: 'Penerima', value: isNotice ? (customValues.penerima || 'Belum diisi') : requiresStudent ? (selectedStudent ? (selectedStudent.namaSiswa || selectedStudent.name || selectedStudent.nama) : 'Belum dipilih') : 'Umum', icon: User, tone: 'bg-indigo-50 text-indigo-700' },
         { label: 'Format surat', value: selectedTemplate?.nama || 'Belum dipilih', icon: Bookmark, tone: 'bg-amber-50 text-amber-700' },
       ]} />}
 
@@ -806,9 +865,9 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
           <div className="rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-slate-700">
             <p className="font-semibold text-slate-900">Cara membuat surat</p>
             <p className="mt-1">1. Pilih format surat. 2. Isi bagian yang diperlukan. 3. Periksa pratinjau A4. 4. Unduh PDF atau cetak.</p>
-            <p className="mt-1 text-slate-600">Format pemberitahuan memakai kop dan logo sesuai contoh sekolah. Nama kepala sekolah diambil dari Profil Sekolah. Periksa semua detail sebelum mencetak.</p>
+            <p className="mt-1 text-slate-600">Semua format memakai kop dan logo sesuai contoh sekolah. Nama kepala sekolah diambil dari Profil Sekolah. Periksa semua detail sebelum mencetak.</p>
           </div>
-          {!isNotice && !(appSettings?.useKopSuratGambar && appSettings?.kopSuratGambar) && /PEMERINTAH DAERAH|DINAS PENDIDIKAN/i.test(`${appSettings?.kopSuratBaris1 || ''} ${appSettings?.kopSuratBaris2 || ''}`) && <div role="alert" className="rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">Kop tersimpan masih memakai nama instansi pemerintah. Sesuaikan dengan kop Yayasan Karya Guna Bangsa pada menu Profil Sekolah sebelum mencetak.</div>}
+          {isLegacyTemplate(selectedTemplate) && <div role="status" className="rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">Ini template lama. Tata letaknya sudah diselaraskan, tetapi isi lama mungkin masih memuat judul atau tanda tangan sendiri. Periksa pratinjau sebelum mencetak; buka tab Template untuk merapikannya.</div>}
           {/* Mobile Switcher between Form & Preview */}
           <div className="xl:hidden grid grid-cols-2 gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-1.5">
             <Button
@@ -833,7 +892,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
             <div className={`xl:col-span-5 space-y-4 ${mobileStudioTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
               
               {/* Optional page layout controls */}
-              {!isNotice && <div className="bg-white border border-slate-200 rounded-[var(--ui-radius-card)] p-4 shadow-xs space-y-3">
+              {!isStandardTemplate(selectedTemplate) && !isNotice && <div className="bg-white border border-slate-200 rounded-[var(--ui-radius-card)] p-4 shadow-xs space-y-3">
                 <button type="button"
                   className="flex w-full items-center justify-between gap-2 text-left cursor-pointer select-none"
                   aria-expanded={showMarginSettings}
@@ -1121,8 +1180,8 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                   </div>
                 </div>}
 
-                {!isNotice && <div>
-                  <label className="text-[9.5px] font-bold text-slate-500 uppercase block mb-1">Keterangan Tambahan / Alasan ({'{KETERANGAN}'})</label>
+                {!isNotice && /\{KETERANGAN\}/.test(selectedTemplate?.isi_template || '') && <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Keterangan untuk surat ini *</label>
                   <textarea
                     rows={2}
                     value={customValues.keterangan}
@@ -1168,7 +1227,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                   <span className="font-semibold text-white flex items-center gap-1.5">
                     <Eye size={14} /> Pratinjau surat A4
                   </span>
-                  <span className="text-[10px] text-slate-400">{isNotice ? 'Times New Roman · Format contoh sekolah' : `Margin: ${liveMargins.kopMarginSide}mm | Atas: ${liveMargins.kopMarginTop}mm`}</span>
+                  <span className="text-[10px] text-slate-400">Times New Roman · Kop sekolah</span>
                 </div>
 
                 <div className="overflow-x-auto pb-4">
@@ -1197,7 +1256,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       {/* ─── TAB 2: KELOLA TEMPLATE SURAT ────────────────────────────────────── */}
       {activeTab === 'template' && (
         <div className="space-y-4">
-          <p className="text-xs text-slate-600">Format bawaan siap digunakan. Template buatan sekolah dapat diedit di sini; setiap suratnya diisi pada tab Buat Surat.</p>
+          <p className="text-xs text-slate-600">Semua format memakai kop sekolah dan Times New Roman. Template lama tetap tersimpan; periksa isinya saat mengedit sebelum mengubah ke format standar.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {templates.length === 0 && <div className="md:col-span-3 rounded-[var(--ui-radius-card)] border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><FileText size={26} className="mx-auto text-slate-400" /><p className="mt-2 text-sm font-semibold text-slate-800">Belum ada template surat</p><p className="mt-1 text-xs text-slate-500">Tambahkan template agar format surat dapat dipilih saat membuat dokumen.</p></div>}
             {templates.map(t => {
@@ -1209,22 +1268,26 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                       <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-[var(--ui-radius-pill)] bg-indigo-50 text-indigo-700 border border-indigo-200">
                         {jenisObj?.label || t.jenis}
                       </span>
+                      <span className="text-[10px] text-slate-500">{t.id === NOTICE_TEMPLATE.id ? 'Contoh sekolah' : isLegacyTemplate(t) ? 'Template lama' : 'Format standar'}</span>
                     </div>
                     <h4 className="font-black text-sm text-slate-800 leading-snug">{t.nama}</h4>
                     <p className="text-xs text-slate-500 mt-2 line-clamp-3 leading-relaxed bg-slate-50 p-2.5 rounded border border-slate-100">
-                      {t.id === NOTICE_TEMPLATE.id ? 'Format mengikuti surat sekolah: kop yayasan, identitas surat, penerima, dasar, ketentuan, kepala sekolah, dan tembusan.' : t.isi_template}
+                      {t.id === NOTICE_TEMPLATE.id ? 'Format mengikuti surat sekolah: kop yayasan, identitas surat, penerima, dasar, ketentuan, kepala sekolah, dan tembusan.' : getTemplateBody(t)}
                     </p>
                   </div>
 
                   {t.builtin ? (
-                    <button type="button" onClick={() => { setSelectedTemplate(t); setActiveTab('cetak'); }} className="self-end rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Gunakan format</button>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {t.id !== NOTICE_TEMPLATE.id && !readOnly && <button type="button" onClick={() => { setEditingTemplate(null); setForm({ jenis: t.jenis, nama: t.nama, isi_template: getTemplateBody(t), isLegacy: false, starter: null }); setShowModal(true); }} className="rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Salin &amp; ubah</button>}
+                      <button type="button" onClick={() => { setSelectedTemplate(t); setActiveTab('cetak'); }} className="rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Gunakan format</button>
+                    </div>
                   ) : !readOnly && (
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                       <button
                         type="button"
                         onClick={() => {
                           setEditingTemplate(t);
-                          setForm({ jenis: t.jenis, nama: t.nama, isi_template: t.isi_template });
+                          setForm({ jenis: t.jenis, nama: t.nama, isi_template: isLegacyTemplate(t) ? t.isi_template : getTemplateBody(t), isLegacy: isLegacyTemplate(t), starter: null });
                           setShowModal(true);
                         }}
                         className="px-2.5 py-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-control)] flex items-center gap-1 cursor-pointer"
@@ -1254,12 +1317,23 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
           isOpen={showModal}
           onClose={() => setShowModal(false)}
           title={editingTemplate ? "Edit Template Surat" : "Buat Template Surat Baru"}
-          maxWidth="max-w-2xl"
+          maxWidth="max-w-3xl"
         >
           <form onSubmit={handleSaveTemplate} className="space-y-4 text-xs">
+            {!editingTemplate && <div>
+              <p className="mb-2 text-sm font-semibold text-slate-900">1. Pilih titik awal</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {TEMPLATE_STARTERS.map(starter => <button key={starter.key} type="button" onClick={() => setForm({ jenis: starter.jenis, nama: starter.nama, isi_template: starter.body, isLegacy: false, starter: starter.key })} className={`rounded-[var(--ui-radius-control)] border px-3 py-2.5 text-left text-xs font-semibold ${form.starter === starter.key ? 'border-[var(--ui-primary)] bg-sky-50 text-slate-900' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{starter.label}</button>)}
+              </div>
+            </div>}
+            {form.isLegacy ? <div className="rounded-[var(--ui-radius-control)] border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-semibold">Template lama</p>
+              <p className="mt-1">Isi lama masih mencakup bagian pembuka atau penutup. Periksa hasilnya di pratinjau surat. Anda bisa mengubahnya ke format standar tanpa mengubah template sebelum menekan Simpan.</p>
+              <button type="button" onClick={() => setForm(previous => ({ ...previous, isi_template: getTemplateBody({ isi_template: previous.isi_template }), isLegacy: false }))} className="mt-2 rounded-[var(--ui-radius-control)] border border-amber-300 bg-white px-2.5 py-1.5 font-semibold">Ubah ke format standar</button>
+            </div> : <p className="rounded-[var(--ui-radius-control)] border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-slate-700">Kop sekolah, judul, nomor surat, tanggal, dan tanda tangan kepala sekolah ditambahkan otomatis. Tulis isi suratnya saja.</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Kategori Jenis Surat</label>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">2. Jenis surat</label>
                 <CustomSelect
                   value={form.jenis}
                   onChange={val => setForm(prev => ({ ...prev, jenis: val }))}
@@ -1269,11 +1343,12 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Nama Judul Template</label>
+                <label htmlFor="template-name" className="text-xs font-semibold text-slate-700 block mb-1">Judul surat *</label>
                 <input
+                  id="template-name"
                   type="text"
                   required
-                  placeholder="Contoh: Surat Panggilan Wali Murid..."
+                  placeholder="Contoh: Surat Pemberitahuan Kegiatan"
                   value={form.nama}
                   onChange={e => setForm({ ...form, nama: e.target.value })}
                   className="w-full h-9 px-2.5 rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] font-bold text-xs"
@@ -1282,28 +1357,30 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[10px] font-bold text-slate-500 uppercase">Isi Teks Surat (Termasuk Placeholder)</label>
-                <span className="text-[10px] text-slate-400">Gunakan tag kurung kurawal</span>
-              </div>
+              <label htmlFor="template-body" className="mb-1 block text-xs font-semibold text-slate-700">3. Isi surat *</label>
+              <p className="mb-2 text-[11px] text-slate-500">Contoh sudah bisa langsung diedit. Data siswa dan sekolah bisa disisipkan lewat tombol variabel di bawah.</p>
               <textarea
+                id="template-body"
+                ref={templateBodyRef}
                 required
-                rows={10}
+                rows={12}
                 value={form.isi_template}
                 onChange={e => setForm({ ...form, isi_template: e.target.value })}
-                className="w-full p-3 font-mono text-xs leading-relaxed rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)]"
+                placeholder="Tulis isi surat di sini..."
+                style={{ fontFamily: '"Times New Roman", Times, serif' }}
+                className="w-full p-3 text-sm leading-relaxed rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)]"
               />
             </div>
 
-            {/* Variable Tags reference */}
-            <div className="p-3 bg-slate-50 rounded border border-slate-200">
-              <span className="text-[10px] font-black uppercase text-slate-500 block mb-1.5">Tag Variabel yang Tersedia:</span>
+            <details className="rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-slate-700">Sisipkan data otomatis (opsional)</summary>
+              <p className="mt-2 mb-2 text-[11px] text-slate-500">Letakkan kursor pada isi surat, lalu pilih data yang ingin dimasukkan.</p>
               <div className="flex flex-wrap gap-1.5">
-                {PLACEHOLDER_VARIABLES.map(v => (
+                {PLACEHOLDER_VARIABLES.filter(v => !['{NOMOR_SURAT}', '{TANGGAL}', '{NAMA_KEPSEK}', '{NIP_KEPSEK}', '{LAMPIRAN}', '{PERIHAL}', '{PENERIMA}', '{ISI_SURAT}', '{TEMBUSAN}'].includes(v.var)).map(v => (
                   <button
                     key={v.var}
                     type="button"
-                    onClick={() => setForm({ ...form, isi_template: form.isi_template + ' ' + v.var })}
+                    onClick={() => insertVariable(v.var)}
                     className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
                     title={v.desc}
                   >
@@ -1311,7 +1388,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                   </button>
                 ))}
               </div>
-            </div>
+            </details>
 
             <div className="pt-2 flex justify-end gap-2">
               <Button variant="outline" size="sm" type="button" onClick={() => setShowModal(false)}>
