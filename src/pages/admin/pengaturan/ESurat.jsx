@@ -79,7 +79,7 @@ function SchoolNoticeContent({ values, principalName }) {
   ));
 
   return (
-    <div style={{ fontFamily: 'Arial, sans-serif', fontSize: '10.5pt', lineHeight: 1.42, color: '#111827' }}>
+    <div style={{ fontFamily: '"Times New Roman", Times, serif', fontSize: '11pt', lineHeight: 1.32, color: '#111827' }}>
       <div style={{ display: 'grid', gridTemplateColumns: '24mm 3mm 1fr', rowGap: '1mm' }}>
         <span>Nomor</span><span>:</span><span>{values.nomorSurat || '[Nomor surat]'}</span>
         <span>Lampiran</span><span>:</span><span>{values.lampiran || '-'}</span>
@@ -288,9 +288,9 @@ function PrintPreviewPaper({ template, student, school, appSettings = {}, custom
   const defaultLogo = '/logo-kg2.png';
 
   // Dynamic Layout & Margins from live props or appSettings
-  const kopMarginTop = liveMargins.kopMarginTop ?? appSettings?.kopMarginTop ?? 15;
-  const kopMarginSide = liveMargins.kopMarginSide ?? appSettings?.kopMarginSide ?? 20;
-  const kopMarginBottom = liveMargins.kopMarginBottom ?? appSettings?.kopMarginBottom ?? 15;
+  const kopMarginTop = isSchoolNotice ? 12 : liveMargins.kopMarginTop ?? appSettings?.kopMarginTop ?? 15;
+  const kopMarginSide = isSchoolNotice ? 20 : liveMargins.kopMarginSide ?? appSettings?.kopMarginSide ?? 20;
+  const kopMarginBottom = isSchoolNotice ? 15 : liveMargins.kopMarginBottom ?? appSettings?.kopMarginBottom ?? 15;
   const kopSpacing = liveMargins.kopSpacing ?? appSettings?.kopSpacing ?? 20;
   const kopBannerHeight = liveMargins.kopBannerHeight ?? appSettings?.kopBannerHeight ?? 130;
   const kopLogoSize = liveMargins.kopLogoSize ?? appSettings?.kopLogoSize ?? 72;
@@ -306,12 +306,32 @@ function PrintPreviewPaper({ template, student, school, appSettings = {}, custom
         paddingLeft: `${kopMarginSide}mm`,
         paddingRight: `${kopMarginSide}mm`,
         paddingBottom: `${kopMarginBottom}mm`,
+        fontFamily: '"Times New Roman", Times, serif',
       }}
       className="print-paper-canvas bg-white shadow-sm rounded-[var(--ui-radius-small)] border border-slate-200 text-sm leading-relaxed font-serif text-slate-900 w-full max-w-[210mm] min-h-[297mm] mx-auto relative flex flex-col justify-between select-none animate-in fade-in transition-all duration-150"
     >
       <div>
         {/* Kop Surat Header */}
-        {appSettings?.useKopSuratGambar && appSettings?.kopSuratGambar ? (
+        {isSchoolNotice ? (
+          <div style={{ marginLeft: `-${Math.max(0, kopMarginSide - 10)}mm`, marginRight: `-${Math.max(0, kopMarginSide - 10)}mm`, marginBottom: '4mm', fontFamily: '"Times New Roman", Times, serif' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4mm', paddingBottom: '2mm' }}>
+              <img
+                src={defaultLogo}
+                alt="Logo SMK Karya Guna 2 Bekasi"
+                style={{ width: '31mm', height: '31mm', objectFit: 'contain', flexShrink: 0 }}
+              />
+              <div style={{ flex: 1, textAlign: 'center', lineHeight: 1.12 }}>
+                <div style={{ fontSize: '12pt', fontWeight: 700 }}>YAYASAN KARYA GUNA BANGSA</div>
+                <div style={{ fontSize: '12pt', fontWeight: 700 }}>SEKOLAH MENENGAH KEJURUAN KARYA GUNA 2 BEKASI</div>
+                <div style={{ fontSize: '10pt', fontWeight: 700 }}>BIDANG KEAHLIAN : TEKNOLOGI DAN BISNIS MANAJEMEN</div>
+                <div style={{ fontSize: '13pt', fontWeight: 700, marginTop: '1mm' }}>TERAKREDITASI “A”</div>
+                <div style={{ fontSize: '8.5pt', marginTop: '1mm' }}>Kep. BAP-Prop Jawa Barat No:1347/BAP-SM/Sk/2021.Tgl. 08 Desember 2021</div>
+                <div style={{ fontSize: '8.5pt' }}>Jl. Karang Satria Kp.cerewed Duren Jaya Bekasi Timur. Telp (021) 8800523</div>
+              </div>
+            </div>
+            <div style={{ borderTop: '2px solid #111827', borderBottom: '1px solid #111827', height: '2mm' }} />
+          </div>
+        ) : appSettings?.useKopSuratGambar && appSettings?.kopSuratGambar ? (
           <div 
             style={{ 
               marginBottom: `${kopSpacing}px`,
@@ -330,23 +350,6 @@ function PrintPreviewPaper({ template, student, school, appSettings = {}, custom
               style={{ maxHeight: `${kopBannerHeight}px` }}
               className="w-full h-auto object-contain mx-auto transition-all" 
             />
-          </div>
-        ) : isSchoolNotice ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4mm', marginLeft: `-${Math.max(0, kopMarginSide - 10)}mm`, marginRight: `-${Math.max(0, kopMarginSide - 10)}mm`, marginBottom: `${kopSpacing}px`, paddingBottom: '2mm', borderBottom: '3px double #111827', fontFamily: 'Times New Roman, serif' }}>
-            <img
-              src={appSettings?.kopSuratLogo || school?.logo_url || appSettings?.schoolProfile?.logo_url || defaultLogo}
-              alt="Logo Yayasan Karya Guna Bangsa"
-              style={{ width: '31mm', height: '31mm', objectFit: 'contain', flexShrink: 0 }}
-              onError={e => { if (!e.currentTarget.src.endsWith(defaultLogo)) e.currentTarget.src = defaultLogo; }}
-            />
-            <div style={{ flex: 1, textAlign: 'center', lineHeight: 1.15 }}>
-              <div style={{ fontSize: '12pt', fontWeight: 700 }}>YAYASAN KARYA GUNA BANGSA</div>
-              <div style={{ fontSize: '12pt', fontWeight: 700 }}>SEKOLAH MENENGAH KEJURUAN KARYA GUNA 2 BEKASI</div>
-              <div style={{ fontSize: '10pt', fontWeight: 700 }}>BIDANG KEAHLIAN : TEKNOLOGI DAN BISNIS MANAJEMEN</div>
-              <div style={{ fontSize: '13pt', fontWeight: 700, marginTop: '1mm' }}>TERAKREDITASI “A”</div>
-              <div style={{ fontSize: '8.5pt', marginTop: '1mm' }}>Kep. BAP-Prop Jawa Barat No:1347/BAP-SM/Sk/2021. Tgl. 08 Desember 2021</div>
-              <div style={{ fontSize: '8.5pt' }}>Jl. Karang Satria Kp. Cerewed Duren Jaya Bekasi Timur. Telp (021) 8800523</div>
-            </div>
           </div>
         ) : (
           <div 
@@ -605,7 +608,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
               margin: 0;
               padding: 0;
               background: #ffffff !important;
-              font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+              font-family: "Times New Roman", Times, serif;
               color: #0f172a;
               width: 210mm;
             }
@@ -627,7 +630,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
             .font-bold { font-weight: 700; }
             .font-black { font-weight: 900; }
             .font-sans { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-            .font-serif { font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif; }
+            .font-serif { font-family: "Times New Roman", Times, serif; }
             .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
             .uppercase { text-transform: uppercase; }
             .leading-relaxed { line-height: 1.625; }
@@ -803,7 +806,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
           <div className="rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-slate-700">
             <p className="font-semibold text-slate-900">Cara membuat surat</p>
             <p className="mt-1">1. Pilih format surat. 2. Isi bagian yang diperlukan. 3. Periksa pratinjau A4. 4. Unduh PDF atau cetak.</p>
-            <p className="mt-1 text-slate-600">Format pemberitahuan mengikuti contoh sekolah. Logo memakai aset sekolah jika belum diatur di Profil Sekolah; nama kepala sekolah diambil dari profil. Periksa semua detail sebelum mencetak.</p>
+            <p className="mt-1 text-slate-600">Format pemberitahuan memakai kop dan logo sesuai contoh sekolah. Nama kepala sekolah diambil dari Profil Sekolah. Periksa semua detail sebelum mencetak.</p>
           </div>
           {!isNotice && !(appSettings?.useKopSuratGambar && appSettings?.kopSuratGambar) && /PEMERINTAH DAERAH|DINAS PENDIDIKAN/i.test(`${appSettings?.kopSuratBaris1 || ''} ${appSettings?.kopSuratBaris2 || ''}`) && <div role="alert" className="rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">Kop tersimpan masih memakai nama instansi pemerintah. Sesuaikan dengan kop Yayasan Karya Guna Bangsa pada menu Profil Sekolah sebelum mencetak.</div>}
           {/* Mobile Switcher between Form & Preview */}
@@ -830,7 +833,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
             <div className={`xl:col-span-5 space-y-4 ${mobileStudioTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
               
               {/* Optional page layout controls */}
-              <div className="bg-white border border-slate-200 rounded-[var(--ui-radius-card)] p-4 shadow-xs space-y-3">
+              {!isNotice && <div className="bg-white border border-slate-200 rounded-[var(--ui-radius-card)] p-4 shadow-xs space-y-3">
                 <button type="button"
                   className="flex w-full items-center justify-between gap-2 text-left cursor-pointer select-none"
                   aria-expanded={showMarginSettings}
@@ -955,7 +958,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                     </div>
                   </div>
                 )}
-              </div>
+              </div>}
 
               {/* Step 1: Template Selection */}
               <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] p-4 sm:p-5 shadow-[var(--ui-shadow-card)] space-y-3">
@@ -1165,9 +1168,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                   <span className="font-semibold text-white flex items-center gap-1.5">
                     <Eye size={14} /> Pratinjau surat A4
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    Margin: {liveMargins.kopMarginSide}mm | Top: {liveMargins.kopMarginTop}mm
-                  </span>
+                  <span className="text-[10px] text-slate-400">{isNotice ? 'Times New Roman · Format contoh sekolah' : `Margin: ${liveMargins.kopMarginSide}mm | Atas: ${liveMargins.kopMarginTop}mm`}</span>
                 </div>
 
                 <div className="overflow-x-auto pb-4">
