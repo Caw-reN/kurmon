@@ -681,12 +681,12 @@ export function useAdminCRUD(props) {
             phone: formData.phone ||""
           };
           const nextStaffs = [...staffs, newStaff];
-          await syncAuthSnapshotNow(adminUser, teachers, nextStaffs, "menambah data karyawan");
           await saveDatabaseNow({
             staffs: nextStaffs,
           },"menambah data karyawan");
           setStaffs(nextStaffs);
-          showNotification("Data karyawan berhasil ditambahkan.","success");
+          const synced = await syncAuthSnapshotNow?.(adminUser, teachers, nextStaffs, "menambah data karyawan");
+          showNotification(synced === false ? "Data karyawan tersimpan, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun." : "Data karyawan berhasil ditambahkan.", synced === false ? "warning" : "success");
         }
         if (action ==="edit") {
           const oldCode = String(data?.code || formData.code ||"").trim();
@@ -730,10 +730,10 @@ export function useAdminCRUD(props) {
             showNotification("Data karyawan tidak ditemukan. Tutup modal lalu buka ulang data karyawan.","warning");
             return;
           }
-          await syncAuthSnapshotNow(adminUser, teachers, nextStaffs, "memperbarui data karyawan");
           await saveDatabaseNow({ staffs: nextStaffs },"memperbarui data karyawan");
           setStaffs(nextStaffs);
-          showNotification("Data karyawan berhasil diperbarui.","success");
+          const synced = await syncAuthSnapshotNow?.(adminUser, teachers, nextStaffs, "memperbarui data karyawan");
+          showNotification(synced === false ? "Data karyawan tersimpan, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun." : "Data karyawan berhasil diperbarui.", synced === false ? "warning" : "success");
         }
       } else if (type ==="guru") {
         const nextPasswordHash = formData.password ? await hashPassword(formData.password) : null;
@@ -787,14 +787,14 @@ export function useAdminCRUD(props) {
               subjects: []
             }
           };
-          await syncAuthSnapshotNow(adminUser, nextTeachers, staffs, "menambah data guru");
           await saveDatabaseNow({
             teachers: nextTeachers,
             teacherAvailability: nextTeacherAvailability
           },"menambah data guru");
           setTeachers(nextTeachers);
           setTeacherAvailability(nextTeacherAvailability);
-          showNotification("Data guru berhasil ditambahkan.","success");
+          const synced = await syncAuthSnapshotNow?.(adminUser, nextTeachers, staffs, "menambah data guru");
+          showNotification(synced === false ? "Data guru tersimpan, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun." : "Data guru berhasil ditambahkan.", synced === false ? "warning" : "success");
         }
         if (action ==="edit") {
           const oldCode = String(data?.code || formData.code ||"").trim();
@@ -855,15 +855,17 @@ export function useAdminCRUD(props) {
             dbUpdates.teachingLoads = nextTeachingLoads;
             dbUpdates.teacherAvailability = nextTeacherAvailability;
             
-            if (setClasses) setClasses(nextClasses);
-            if (setTeachingLoads) setTeachingLoads(nextTeachingLoads);
-            if (setTeacherAvailability) setTeacherAvailability(nextTeacherAvailability);
           }
           
-          await syncAuthSnapshotNow(adminUser, nextTeachers, staffs, "memperbarui data guru");
           await saveDatabaseNow(dbUpdates, "memperbarui data guru");
+          if (didCodeChange) {
+            setClasses?.(dbUpdates.classes);
+            setTeachingLoads?.(dbUpdates.teachingLoads);
+            setTeacherAvailability?.(dbUpdates.teacherAvailability);
+          }
           setTeachers(nextTeachers);
-          showNotification("Data guru berhasil diperbarui.","success");
+          const synced = await syncAuthSnapshotNow?.(adminUser, nextTeachers, staffs, "memperbarui data guru");
+          showNotification(synced === false ? "Data guru tersimpan, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun." : "Data guru berhasil diperbarui.", synced === false ? "warning" : "success");
         }
       } else if (type ==="mapel") {
         const nextName = String(formData.name ||"").trim();

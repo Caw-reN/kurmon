@@ -530,12 +530,18 @@ export default function ManajemenRole(props) {
   const handleQuickAssignFromOrg = (defaultPositionValue) => {
     setSelectedPosition(defaultPositionValue || 'guru');
     setEditingPerson(null);
-    setSelectedPersonId(allPeople[0] ? getCompositePersonKey(allPeople[0]) : '');
+    setSelectedPersonId('');
     setModalOpen(true);
   };
 
   // Save Role / Position assignment
   const handleSaveRole = async () => {
+    const editorRole = normalizeUserRole(currentUser?.role);
+    const editorPermission = rolePermissions?.[editorRole]?.manajemen_role;
+    if (!['admin', 'superadmin'].includes(editorRole) && editorPermission !== 'edit') {
+      showNotification('Akun ini hanya dapat melihat jabatan. Minta hak edit kepada administrator.', 'warning');
+      return;
+    }
     const targetPerson = editingPerson || allPeople.find(p => getCompositePersonKey(p) === selectedPersonId);
     if (!targetPerson) {
       showNotification('Silakan pilih personel staf/guru terlebih dahulu.', 'warning');
@@ -548,6 +554,10 @@ export default function ManajemenRole(props) {
       return;
     }
 
+    if (typeof saveDatabaseNow !== 'function') {
+      showNotification('Penyimpanan jabatan belum tersedia. Muat ulang halaman.', 'error');
+      return;
+    }
     setIsSaving(true);
 
     let changes = {
@@ -576,21 +586,20 @@ export default function ManajemenRole(props) {
           getPersonId(t) === targetKey ? { ...t, ...changes } : t
         );
         await saveDatabaseNow({ teachers: nextTeachers }, 'memperbarui jabatan guru');
-        if (setTeachers) setTeachers(nextTeachers);
+        setTeachers?.(nextTeachers);
       } else {
         nextStaffs = (staffs || []).map(s =>
           getPersonId(s) === targetKey ? { ...s, ...changes } : s
         );
         await saveDatabaseNow({ staffs: nextStaffs }, 'memperbarui jabatan staf');
-        if (setStaffs) setStaffs(nextStaffs);
+        setStaffs?.(nextStaffs);
       }
 
       // Sync auth snapshot sekali saja dengan data terbaru
-      if (syncAuthSnapshotNow) {
-        await syncAuthSnapshotNow(adminUser, nextTeachers, nextStaffs, 'sync role assignment');
-      }
-
-      showNotification(`Jabatan ${targetPerson.name || targetPerson.nama} berhasil diperbarui menjadi ${selectedOpt.label}.`, 'success');
+      const authSynced = syncAuthSnapshotNow ? await syncAuthSnapshotNow(adminUser, nextTeachers, nextStaffs, 'sync role assignment') : false;
+      showNotification(authSynced === false
+        ? `Jabatan ${targetPerson.name || targetPerson.nama} tersimpan, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun.`
+        : `Jabatan ${targetPerson.name || targetPerson.nama} berhasil diperbarui menjadi ${selectedOpt.label}.`, authSynced === false ? 'warning' : 'success');
       setModalOpen(false);
       setEditingPerson(null);
     } catch (err) {
@@ -604,6 +613,22 @@ export default function ManajemenRole(props) {
   // Reset Person back to default (Guru Biasa / Karyawan Umum)
   const handleExecuteResetPosition = async () => {
     if (!resetConfirmPerson) return;
+    const editorRole = normalizeUserRole(currentUser?.role);
+    const editorPermission = rolePermissions?.[editorRole]?.manajemen_role;
+    if (!['admin', 'superadmin'].includes(editorRole) && editorPermission !== 'edit') {
+      showNotification('Akun ini hanya dapat melihat jabatan. Minta hak edit kepada administrator.', 'warning');
+      setResetConfirmPerson(null);
+      return;
+    }
+    if (getCurrentPositionValue(resetConfirmPerson, classes) === 'walikelas' && resetConfirmPerson.subrole !== 'walikelas') {
+      showNotification('Jabatan Wali Kelas berasal dari penetapan wali pada Data Kelas. Ubah wali kelas di sana untuk melepas jabatan ini.', 'warning');
+      setResetConfirmPerson(null);
+      return;
+    }
+    if (typeof saveDatabaseNow !== 'function') {
+      showNotification('Penyimpanan jabatan belum tersedia. Muat ulang halaman.', 'error');
+      return;
+    }
     setIsSaving(true);
 
     const isTargetStaff = resetConfirmPerson._source === 'staff';
@@ -622,21 +647,20 @@ export default function ManajemenRole(props) {
           getPersonId(t) === targetKey ? { ...t, ...defaultChanges } : t
         );
         await saveDatabaseNow({ teachers: nextTeachers }, 'reset jabatan guru');
-        if (setTeachers) setTeachers(nextTeachers);
+        setTeachers?.(nextTeachers);
       } else {
         nextStaffs = (staffs || []).map(s =>
           getPersonId(s) === targetKey ? { ...s, ...defaultChanges } : s
         );
         await saveDatabaseNow({ staffs: nextStaffs }, 'reset jabatan staf');
-        if (setStaffs) setStaffs(nextStaffs);
+        setStaffs?.(nextStaffs);
       }
 
       // Sync auth snapshot sekali saja
-      if (syncAuthSnapshotNow) {
-        await syncAuthSnapshotNow(adminUser, nextTeachers, nextStaffs, 'sync role reset');
-      }
-
-      showNotification(`Jabatan ${resetConfirmPerson.name || resetConfirmPerson.nama} telah dilepas (dikembalikan ke Guru/Staf biasa).`, 'success');
+      const authSynced = syncAuthSnapshotNow ? await syncAuthSnapshotNow(adminUser, nextTeachers, nextStaffs, 'sync role reset') : false;
+      showNotification(authSynced === false
+        ? `Jabatan ${resetConfirmPerson.name || resetConfirmPerson.nama} dilepas, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun.`
+        : `Jabatan ${resetConfirmPerson.name || resetConfirmPerson.nama} telah dilepas (dikembalikan ke Guru/Staf biasa).`, authSynced === false ? 'warning' : 'success');
       setResetConfirmPerson(null);
     } catch {
       showNotification('Gagal melepas jabatan.', 'error');

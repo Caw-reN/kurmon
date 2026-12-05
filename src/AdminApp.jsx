@@ -2509,10 +2509,10 @@ export default function App() {
     }
   };
   const syncAuthSnapshotNow = async (nextAdminUser = adminUser, nextTeachers = teachers, nextStaffs = staffs, actionLabel = "menyinkronkan akun") => {
-    if (!currentUser?.authToken) return;
-    if (!databaseHydrated) return;
+    if (!currentUser?.authToken) return false;
+    if (!databaseHydrated) return false;
     const roleStr = String(currentUser?.role || '').toLowerCase().trim();
-    if (!['admin', 'superadmin', 'tu', 'tata_usaha'].includes(roleStr)) return;
+    if (!['admin', 'superadmin', 'tu', 'tata_usaha'].includes(roleStr)) return false;
     try {
       await syncAuthSnapshotToServer({
         adminUser: nextAdminUser,
@@ -2520,8 +2520,10 @@ export default function App() {
         staffs: Array.isArray(nextStaffs) ? nextStaffs : [],
         authToken: currentUser.authToken
       });
+      return true;
     } catch (err) {
       console.warn(`[AUTH SYNC] Warning during ${actionLabel}:`, err?.message || err);
+      return false;
     }
   };
   const generateRoomLayout = () => {

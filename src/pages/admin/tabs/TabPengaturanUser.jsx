@@ -16,6 +16,8 @@ import { getRoleKeyLabel, normalizeUserRole, getRoleOption, getWakaDivisionOptio
 export default function TabPengaturanUser(props) {
   const normalizeText = (value) => String(value ?? "").trim().replace(/\s+/g, "").toLowerCase();
   const sameText = (a, b) => normalizeText(a) === normalizeText(b);
+  const matchesIdentifier = (a, b) => Boolean(normalizeText(a)) && sameText(a, b);
+  const matchesAccount = (record, user) => Boolean(normalizeText(user.code)) && sameText(record.code || record.staff_code || record.id, user.code);
 
   const { 
     teachers = [], 
@@ -42,6 +44,7 @@ export default function TabPengaturanUser(props) {
   const [filterPasswordStatus, setFilterPasswordStatus] = useState('semua'); // 'semua' | 'changed' | 'default'
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
+  const [updatingAccountIds, setUpdatingAccountIds] = useState(new Set());
 
   const storeRolePermissions = useAppStore((state) => state.rolePermissions);
   const rolePermissions = useMemo(() => props.rolePermissions || storeRolePermissions || {}, [props.rolePermissions, storeRolePermissions]);
@@ -185,17 +188,38 @@ export default function TabPengaturanUser(props) {
     const newStatus = !currentStatus;
     const isTeacher = user._source === 'teachers';
     const isStaff = user._source === 'staffs';
+    const matches = (isTeacher ? teachers : isStaff ? staffs : []).filter(record => matchesAccount(record, user));
+    if (matches.length !== 1) {
+      showNotification(`Identitas akun ${user.name} tidak unik atau tidak ditemukan. Periksa kode pengguna.`, 'error');
+      return;
+    }
+    const accountId = `${user._source}:${user.code}`;
+    if (updatingAccountIds.has(accountId)) return;
+    setUpdatingAccountIds(previous => new Set(previous).add(accountId));
 
-    if (isTeacher) {
-      const updated = teachers.map(t => (t.id === user.id || t.code === user.code) ? { ...t, isActive: newStatus } : t);
-      setTeachers(updated);
-      await saveDatabaseNow({ teachers: updated }, `Mengubah status guru ${user.name}`);
-      showNotification(`Akun ${user.name} berhasil ${newStatus ? 'diaktifkan' : 'dinonaktifkan'}.`, "success");
-    } else if (isStaff) {
-      const updated = staffs.map(t => (t.id === user.id || t.code === user.code) ? { ...t, isActive: newStatus } : t);
-      setStaffs(updated);
-      await saveDatabaseNow({ staffs: updated }, `Mengubah status staf ${user.name}`);
-      showNotification(`Akun ${user.name} berhasil ${newStatus ? 'diaktifkan' : 'dinonaktifkan'}.`, "success");
+    try {
+      if (isTeacher) {
+        const updated = teachers.map(t => matchesAccount(t, user) ? { ...t, isActive: newStatus } : t);
+        await saveDatabaseNow({ teachers: updated }, `Mengubah status guru ${user.name}`);
+        setTeachers(updated);
+        const synced = await syncAuthSnapshotNow?.(adminUser, updated, staffs, 'sinkronisasi status guru');
+        showNotification(synced === false ? `Status ${user.name} tersimpan, tetapi sinkronisasi akun login gagal.` : `Akun ${user.name} berhasil ${newStatus ? 'diaktifkan' : 'dinonaktifkan'}.`, synced === false ? 'warning' : 'success');
+      } else if (isStaff) {
+        const updated = staffs.map(t => matchesAccount(t, user) ? { ...t, isActive: newStatus } : t);
+        await saveDatabaseNow({ staffs: updated }, `Mengubah status staf ${user.name}`);
+        setStaffs(updated);
+        const synced = await syncAuthSnapshotNow?.(adminUser, teachers, updated, 'sinkronisasi status staf');
+        showNotification(synced === false ? `Status ${user.name} tersimpan, tetapi sinkronisasi akun login gagal.` : `Akun ${user.name} berhasil ${newStatus ? 'diaktifkan' : 'dinonaktifkan'}.`, synced === false ? 'warning' : 'success');
+      }
+    } catch (error) {
+      console.error('Gagal mengubah status akun:', error);
+      showNotification(`Gagal mengubah status akun ${user.name}.`, 'error');
+    } finally {
+      setUpdatingAccountIds(previous => {
+        const next = new Set(previous);
+        next.delete(accountId);
+        return next;
+      });
     }
   };
 
@@ -212,32 +236,42 @@ export default function TabPengaturanUser(props) {
     
     const nextPasswordHash = await hashPassword(newPassword);
     let success = false;
+    let syncFailed = false;
     let targetName = "";
 
-    const targetTeacher = teachers.find(t => sameText(t.code, request.username) || sameText(t.name, request.username));
-    const targetStaff = (staffs || []).find(s => sameText(s.code, request.username) || sameText(s.staff_code, request.username) || sameText(s.name, request.username));
+    const targetTeacher = teachers.find(t => matchesIdentifier(t.code, request.username) || matchesIdentifier(t.name, request.username));
+    const targetStaff = (staffs || []).find(s => matchesIdentifier(s.code, request.username) || matchesIdentifier(s.staff_code, request.username) || matchesIdentifier(s.name, request.username));
 
+    try {
     if (targetTeacher) {
       targetName = targetTeacher.name;
-      const nextTeachers = teachers.map(t => sameText(t.code, targetTeacher.code) ? { ...t, password: nextPasswordHash } : t);
-      if (setTeachers) setTeachers(nextTeachers);
+      const nextTeachers = teachers.map(t => matchesIdentifier(t.code || t.id, targetTeacher.code || targetTeacher.id) ? { ...t, password: nextPasswordHash } : t);
       const nextRequests = passwordResetRequests.map(r => r.id === request.id ? { ...r, status: "approved" } : r);
-      updatePasswordResetRequest(request.id, { status: "approved" });
       await saveDatabaseNow({ teachers: nextTeachers, passwordResetRequests: nextRequests }, "reset password user");
-      if (syncAuthSnapshotNow) await syncAuthSnapshotNow(adminUser, nextTeachers, staffs || [], "sinkronisasi reset password");
+      if (setTeachers) setTeachers(nextTeachers);
+      updatePasswordResetRequest(request.id, { status: "approved" });
+      syncFailed = await syncAuthSnapshotNow?.(adminUser, nextTeachers, staffs || [], "sinkronisasi reset password") === false;
       success = true;
     } else if (targetStaff) {
       targetName = targetStaff.name;
-      const nextStaffs = (staffs || []).map(s => (sameText(s.code, targetStaff.code) || sameText(s.staff_code, targetStaff.staff_code)) ? { ...s, password: nextPasswordHash } : s);
-      if (setStaffs) setStaffs(nextStaffs);
+      const nextStaffs = (staffs || []).map(s => matchesIdentifier(s.code || s.staff_code || s.id, targetStaff.code || targetStaff.staff_code || targetStaff.id) ? { ...s, password: nextPasswordHash } : s);
       const nextRequests = passwordResetRequests.map(r => r.id === request.id ? { ...r, status: "approved" } : r);
-      updatePasswordResetRequest(request.id, { status: "approved" });
       await saveDatabaseNow({ staffs: nextStaffs, passwordResetRequests: nextRequests }, "reset password karyawan");
-      if (syncAuthSnapshotNow) await syncAuthSnapshotNow(adminUser, teachers || [], nextStaffs, "sinkronisasi reset password karyawan");
+      if (setStaffs) setStaffs(nextStaffs);
+      updatePasswordResetRequest(request.id, { status: "approved" });
+      syncFailed = await syncAuthSnapshotNow?.(adminUser, teachers || [], nextStaffs, "sinkronisasi reset password karyawan") === false;
       success = true;
     }
+    } catch (error) {
+      console.error('Gagal menyetujui reset password:', error);
+      showNotification(`Gagal mereset password ${request.username}.`, 'error');
+      setProcessingIds(prev => { const next = new Set(prev); next.delete(request.id); return next; });
+      return;
+    }
 
-    if (success) {
+    if (success && syncFailed) {
+      showNotification(`Password ${targetName || request.username} tersimpan, tetapi sinkronisasi akun login gagal. Jangan kirim password sebelum sinkronisasi berhasil.`, 'warning');
+    } else if (success) {
       const whatsappMsg = `Halo ${targetName || request.username}, permintaan reset sandi akun sekolah Anda telah disetujui.\n\nSandi baru Anda: *${newPassword}*\nSilakan gunakan sandi ini untuk login ke sistem.`;
       const { isFiturAktif } = useFiturStore.getState();
       const isWaAutoPassword = isFiturAktif('wa_auto_password') ?? true;
@@ -283,24 +317,29 @@ export default function TabPengaturanUser(props) {
     try {
       const nextHash = await hashPassword(cleanPass);
       const isTeacher = resetModalUser._source === 'teachers';
+      const matches = (isTeacher ? teachers : staffs).filter(record => matchesAccount(record, resetModalUser));
+      if (matches.length !== 1) throw new Error('Identitas akun tidak unik atau tidak ditemukan');
+      let syncFailed = false;
 
       if (isTeacher) {
         const nextTeachers = (teachers || []).map(t => 
-          sameText(t.code || t.id, resetModalUser.code) ? { ...t, password: nextHash, hasChangedPassword: true, passwordChangedAt: new Date().toISOString() } : t
+          matchesAccount(t, resetModalUser) ? { ...t, password: nextHash, hasChangedPassword: true, passwordChangedAt: new Date().toISOString() } : t
         );
-        if (setTeachers) setTeachers(nextTeachers);
         await saveDatabaseNow({ teachers: nextTeachers }, 'admin ganti password guru');
-        if (syncAuthSnapshotNow) await syncAuthSnapshotNow(adminUser, nextTeachers, staffs, 'sync password change guru');
+        if (setTeachers) setTeachers(nextTeachers);
+        const synced = await syncAuthSnapshotNow?.(adminUser, nextTeachers, staffs, 'sync password change guru');
+        syncFailed = synced === false;
       } else {
         const nextStaffs = (staffs || []).map(s => 
-          sameText(s.code || s.staff_code || s.id, resetModalUser.code) ? { ...s, password: nextHash, hasChangedPassword: true, passwordChangedAt: new Date().toISOString() } : s
+          matchesAccount(s, resetModalUser) ? { ...s, password: nextHash, hasChangedPassword: true, passwordChangedAt: new Date().toISOString() } : s
         );
-        if (setStaffs) setStaffs(nextStaffs);
         await saveDatabaseNow({ staffs: nextStaffs }, 'admin ganti password staff');
-        if (syncAuthSnapshotNow) await syncAuthSnapshotNow(adminUser, teachers, nextStaffs, 'sync password change staff');
+        if (setStaffs) setStaffs(nextStaffs);
+        const synced = await syncAuthSnapshotNow?.(adminUser, teachers, nextStaffs, 'sync password change staff');
+        syncFailed = synced === false;
       }
 
-      showNotification(`Password untuk ${resetModalUser.name} berhasil diubah menjadi "${cleanPass}".`, 'success');
+      showNotification(syncFailed ? `Password ${resetModalUser.name} tersimpan, tetapi sinkronisasi akun login gagal.` : `Password untuk ${resetModalUser.name} berhasil diubah menjadi "${cleanPass}".`, syncFailed ? 'warning' : 'success');
       setResetModalUser(null);
       setManualPassword('');
     } catch (err) {
@@ -734,6 +773,8 @@ export default function TabPengaturanUser(props) {
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(user)}
+                            disabled={updatingAccountIds.has(`${user._source}:${user.code}`)}
+                            aria-label={`${user.isActive !== false ? 'Nonaktifkan' : 'Aktifkan'} akun ${user.name}`}
                             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${user.isActive !== false ? 'bg-emerald-500' : 'bg-slate-300'}`}
                             title={user.isActive !== false ? "Nonaktifkan Akun" : "Aktifkan Akun"}
                           >

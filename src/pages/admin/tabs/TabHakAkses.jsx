@@ -270,16 +270,12 @@ export default function TabHakAkses(props) {
         cleanPermissions.__label = preservedLabel;
       }
 
-      // Update store lokal
-      await updateRolePermissions({
-        [selectedRoleKey]: cleanPermissions
-      });
-      // Simpan ke database server agar persisten
       const nextRolePermissions = {
         ...(rolePermissions || {}),
         [selectedRoleKey]: cleanPermissions
       };
       await saveDatabaseNow({ rolePermissions: nextRolePermissions }, 'menyimpan hak akses role');
+      updateRolePermissions({ [selectedRoleKey]: cleanPermissions });
       // Sync auth snapshot agar user yang sedang login langsung merasakan perubahan
       if (syncAuthSnapshotNow && adminUser) {
         await syncAuthSnapshotNow(adminUser, teachers || [], staffs || [], 'sync hak akses role');
@@ -299,11 +295,17 @@ export default function TabHakAkses(props) {
 
   const handleDeleteRole = async (roleKeyToDelete) => {
     if (!ensureDatabaseReadyForWrite('menghapus role')) return;
+    const assignedUsers = [...(teachers || []), ...(staffs || [])].filter(person => person.role === roleKeyToDelete || person.subrole === roleKeyToDelete);
+    if (assignedUsers.length) {
+      showNotification(`Role masih dipakai ${assignedUsers.length} guru/staf. Pindahkan jabatan mereka sebelum menghapus role.`, 'warning');
+      setDeleteRoleKey(null);
+      return;
+    }
     try {
       const nextRolePermissions = { ...rolePermissions };
       delete nextRolePermissions[roleKeyToDelete];
-      useAppStore.getState().setRolePermissions(nextRolePermissions);
       await saveDatabaseNow({ rolePermissions: nextRolePermissions }, 'menghapus role custom');
+      useAppStore.getState().setRolePermissions(nextRolePermissions);
       if (selectedRoleKey === roleKeyToDelete) setSelectedRoleKey('guru');
       showNotification(`Role kustom berhasil dihapus.`, 'success');
     } catch (err) {
@@ -414,10 +416,8 @@ export default function TabHakAkses(props) {
         [customRoleKey]: templatePerms
       };
 
-      // Update store dulu
-      await updateRolePermissions({ [customRoleKey]: templatePerms });
-      // Kemudian simpan ke database agar persisten
       await saveDatabaseNow({ rolePermissions: nextRolePermissions }, 'menambah role kustom baru');
+      updateRolePermissions({ [customRoleKey]: templatePerms });
       
       setSelectedRoleKey(customRoleKey);
       setCreateModalOpen(false);
