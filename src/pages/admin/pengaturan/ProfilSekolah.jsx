@@ -46,8 +46,8 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
     useKopSuratGambar: !!appSettings?.useKopSuratGambar,
     kopSuratGambar: appSettings?.kopSuratGambar || '',
     kopSuratLogo: appSettings?.kopSuratLogo || '',
-    kopSuratBaris1: appSettings?.kopSuratBaris1 || 'PEMERINTAH DAERAH PROVINSI JAWA BARAT',
-    kopSuratBaris2: appSettings?.kopSuratBaris2 || 'DINAS PENDIDIKAN',
+    kopSuratBaris1: appSettings?.kopSuratBaris1 || 'YAYASAN KARYA GUNA BANGSA',
+    kopSuratBaris2: appSettings?.kopSuratBaris2 || '',
     kopSuratBaris3: appSettings?.kopSuratBaris3 || appSettings?.schoolProfile?.nama_sekolah || 'SMK KARYA GUNA 2 BEKASI',
     kopSuratAlamat: appSettings?.kopSuratAlamat || appSettings?.schoolProfile?.alamat || 'Jl. Karang Satria RT.10/16, Kelurahan Duren Jaya, Kecamatan Bekasi Timur',
     kopSuratKontak: appSettings?.kopSuratKontak || 'Telp: 085117551755 | Website: smkkg2.sch.id | Email: info@smkkg2.sch.id',
@@ -93,8 +93,8 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
       useKopSuratGambar: !!appSettings?.useKopSuratGambar,
       kopSuratGambar: appSettings?.kopSuratGambar || '',
       kopSuratLogo: appSettings?.kopSuratLogo || '',
-      kopSuratBaris1: appSettings?.kopSuratBaris1 || 'PEMERINTAH DAERAH PROVINSI JAWA BARAT',
-      kopSuratBaris2: appSettings?.kopSuratBaris2 || 'DINAS PENDIDIKAN',
+      kopSuratBaris1: appSettings?.kopSuratBaris1 || 'YAYASAN KARYA GUNA BANGSA',
+      kopSuratBaris2: appSettings?.kopSuratBaris2 || '',
       kopSuratBaris3: appSettings?.kopSuratBaris3 || appSettings?.schoolProfile?.nama_sekolah || 'SMK KARYA GUNA 2 BEKASI',
       kopSuratAlamat: appSettings?.kopSuratAlamat || appSettings?.schoolProfile?.alamat || 'Jl. Karang Satria RT.10/16, Kelurahan Duren Jaya, Kecamatan Bekasi Timur',
       kopSuratKontak: appSettings?.kopSuratKontak || 'Telp: 085117551755 | Website: smkkg2.sch.id | Email: info@smkkg2.sch.id',
@@ -715,7 +715,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                     />
                     <div className={`flex-1 ${kopState.kopAlign === 'left' ? 'text-left' : 'text-center'}`}>
                       <p className="text-[11px] font-sans uppercase font-extrabold tracking-widest text-slate-600">
-                        {kopState.kopSuratBaris1 || 'PEMERINTAH DAERAH PROVINSI JAWA BARAT'}
+                        {kopState.kopSuratBaris1 || 'YAYASAN KARYA GUNA BANGSA'}
                       </p>
                       {kopState.kopSuratBaris2 && (
                         <p className="text-xs font-sans uppercase font-bold text-slate-700">
@@ -998,7 +998,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                       type="text"
                       value={kopState.kopSuratBaris1}
                       onChange={e => setKopState({ ...kopState, kopSuratBaris1: e.target.value })}
-                      placeholder="PEMERINTAH DAERAH PROVINSI JAWA BARAT"
+                      placeholder="YAYASAN KARYA GUNA BANGSA"
                       className="w-full px-2.5 py-1.5 bg-[var(--ui-surface-muted)] hover:bg-white border border-[var(--ui-border-soft)] rounded-[var(--ui-radius-control)] text-xs font-bold focus:bg-white focus:outline-none focus:border-[var(--ui-primary)]"
                     />
                   </div>
@@ -1009,7 +1009,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                       type="text"
                       value={kopState.kopSuratBaris2}
                       onChange={e => setKopState({ ...kopState, kopSuratBaris2: e.target.value })}
-                      placeholder="DINAS PENDIDIKAN"
+                      placeholder="Bidang keahlian atau akreditasi (opsional)"
                       className="w-full px-2.5 py-1.5 bg-[var(--ui-surface-muted)] hover:bg-white border border-[var(--ui-border-soft)] rounded-[var(--ui-radius-control)] text-xs font-bold focus:bg-white focus:outline-none focus:border-[var(--ui-primary)]"
                     />
                   </div>
