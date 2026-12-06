@@ -35,7 +35,6 @@ const ORGANOGRAM = [
     children: [
       { key: 'sekretaris_tu', title: 'Sekretaris TU', badge: 'TU', assignValue: 'sekretaris_tu' },
       { key: 'bendahara', title: 'Bendahara Sekolah', badge: 'Keuangan', assignValue: 'bendahara' },
-      { key: 'karyawan', title: 'Staf Administrasi / Umum', badge: 'Staf', assignValue: 'karyawan' },
     ]
   },
   {
@@ -179,8 +178,9 @@ function getStaffForRoleKey(teachers, staffs, roleKey, classes = []) {
 }
 
 // ─── CARD BAGAN ORGANOGRAM ───────────────────────────────────────────────────
-function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPerson, onResetPerson }) {
+function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPerson, onResetPerson, expandForSearch = false }) {
   const [expanded, setExpanded] = useState(Boolean(node.hideHead));
+  useEffect(() => { if (expandForSearch) setExpanded(true); }, [expandForSearch]);
   const IconComponent = node.icon || Building2;
   const headStaff = node.hideHead ? [] : getStaffForRoleKey(teachers, staffs, node.key, classes);
   
@@ -252,7 +252,7 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
                 </button>
               </div>
             ) : (
-              <div className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar pr-1">
+              <div className="space-y-1.5">
                 {headStaff.map(person => (
                   <div
                     key={getPersonId(person)}
@@ -284,9 +284,10 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
                         type="button"
                         onClick={() => onResetPerson(person)}
                         className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-[var(--ui-radius-small)] transition-all cursor-pointer border border-transparent hover:border-rose-200"
-                        title="Lepas dari Jabatan Ini"
+                        title="Lepas penugasan jabatan"
+                        aria-label={`Lepas jabatan ${person.name || person.nama}`}
                       >
-                        <RotateCcw size={13} />
+                        <RotateCcw size={13} /><span className="text-[10px] font-semibold">Lepas</span>
                       </button>
                     </div>
                   </div>
@@ -321,7 +322,7 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
                   {sub.staffList.length === 0 ? (
                     <p className="text-[10.5px] text-slate-400 italic pl-3">Belum ada anggota</p>
                   ) : (
-                    <div className="space-y-1 pl-2 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                    <div className="space-y-1 pl-2">
                       {sub.staffList.map(person => (
                         <div key={getPersonId(person)} className="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-none">
                           <span className="font-bold text-slate-800 truncate pr-2 text-[11.5px]">{person.name || person.nama}</span>
@@ -338,9 +339,10 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
                               type="button"
                               onClick={() => onResetPerson(person)}
                               className="text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Lepas Jabatan"
+                              title="Lepas penugasan jabatan"
+                              aria-label={`Lepas jabatan ${person.name || person.nama}`}
                             >
-                              <RotateCcw size={12} />
+                              <RotateCcw size={12} /><span className="text-[10px] font-semibold">Lepas</span>
                             </button>
                           </div>
                         </div>
@@ -380,6 +382,8 @@ export default function ManajemenRole(props) {
   const [activeView, setActiveView] = useState('assignment'); // 'organogram' | 'assignment'
   const [search, setSearch] = useState('');
   const [filterRole, setFilterRole] = useState('semua');
+  const [structureSearch, setStructureSearch] = useState('');
+  const [structureFilter, setStructureFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isSaving, setIsSaving] = useState(false);
@@ -497,6 +501,33 @@ export default function ManajemenRole(props) {
     return [...t, ...s];
   }, [teachers, staffs]);
 
+  const visibleView = props.embeddedView === 'structure' ? 'organogram' : props.embeddedView === 'assignment' ? 'assignment' : activeView;
+  const structurePeople = useMemo(() => allPeople.filter(person => {
+    const query = structureSearch.trim().toLowerCase();
+    const position = getCurrentPositionValue(person, classes);
+    const positionLabel = flatPositionOptions.find(option => option.value === position)?.label || position;
+    const unit = ORGANOGRAM.find(node => node.key === position || node.children.some(child => child.key === position));
+    return !query || String(person.name || person.nama || '').toLowerCase().includes(query) || getPersonId(person).toLowerCase().includes(query) || positionLabel.toLowerCase().includes(query) || Boolean(unit?.title.toLowerCase().includes(query));
+  }), [allPeople, structureSearch, flatPositionOptions, classes]);
+  const structureTeachers = structurePeople.filter(person => person._source === 'teacher');
+  const structureStaffs = structurePeople.filter(person => person._source === 'staff');
+  const visibleNodes = ORGANOGRAM.filter(node => {
+    const roleKeys = [node.key, ...node.children.map(child => child.key)];
+    const count = roleKeys.reduce((sum, roleKey) => sum + getStaffForRoleKey(structureTeachers, structureStaffs, roleKey, classes).length, 0);
+    if (structureFilter === 'filled' && count === 0) return false;
+    if (structureFilter === 'vacant' && count > 0) return false;
+    const query = structureSearch.trim().toLowerCase();
+    return !query || count > 0 || node.title.toLowerCase().includes(query) || node.children.some(child => child.title.toLowerCase().includes(query));
+  });
+  const visibleCustomRoleKeys = customRoleKeys.filter(key => {
+    const memberCount = getStaffForRoleKey(structureTeachers, structureStaffs, key, classes).length;
+    if (structureFilter === 'filled' && memberCount === 0) return false;
+    if (structureFilter === 'vacant' && memberCount > 0) return false;
+    if (!structureSearch.trim()) return true;
+    const label = String(rolePermissions[key]?.__label || key.replace('custom_', '')).toLowerCase();
+    return label.includes(structureSearch.trim().toLowerCase()) || memberCount > 0;
+  });
+
   const assignedCount = useMemo(() => allPeople.filter(person => {
     const position = getCurrentPositionValue(person, classes);
     return position !== 'guru' && position !== 'karyawan';
@@ -577,6 +608,8 @@ export default function ManajemenRole(props) {
     try {
       const targetKey = getPersonId(targetPerson);
       const isTargetStaff = targetPerson._source === 'staff';
+      const matchingPeople = (isTargetStaff ? staffs : teachers).filter(person => getPersonId(person) === targetKey);
+      if (!targetKey || matchingPeople.length !== 1) throw new Error('Identitas personel tidak unik atau tidak ditemukan. Muat ulang data sebelum mengubah jabatan.');
 
       let nextTeachers = teachers || [];
       let nextStaffs = staffs || [];
@@ -604,7 +637,7 @@ export default function ManajemenRole(props) {
       setEditingPerson(null);
     } catch (err) {
       console.error('Error saving role:', err);
-      showNotification('Gagal menyimpan perubahan jabatan.', 'error');
+      showNotification(`Gagal menyimpan perubahan jabatan: ${err.message}`, 'error');
     } finally {
       setIsSaving(false);
     }
@@ -639,6 +672,8 @@ export default function ManajemenRole(props) {
       : { role: 'guru', division: '', subrole: '' };
 
     try {
+      const matchingPeople = (isTargetStaff ? staffs : teachers).filter(person => getPersonId(person) === targetKey);
+      if (!targetKey || matchingPeople.length !== 1) throw new Error('Identitas personel tidak unik atau tidak ditemukan. Muat ulang data sebelum melepas jabatan.');
       let nextTeachers = teachers || [];
       let nextStaffs = staffs || [];
 
@@ -662,8 +697,8 @@ export default function ManajemenRole(props) {
         ? `Jabatan ${resetConfirmPerson.name || resetConfirmPerson.nama} dilepas, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun.`
         : `Jabatan ${resetConfirmPerson.name || resetConfirmPerson.nama} telah dilepas (dikembalikan ke Guru/Staf biasa).`, authSynced === false ? 'warning' : 'success');
       setResetConfirmPerson(null);
-    } catch {
-      showNotification('Gagal melepas jabatan.', 'error');
+    } catch (err) {
+      showNotification(`Gagal melepas jabatan: ${err.message}`, 'error');
     } finally {
       setIsSaving(false);
     }
@@ -718,7 +753,7 @@ export default function ManajemenRole(props) {
             </Button>
           }
         />
-      ) : (
+      ) : !props.embeddedView ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-1">
           <div>
             <h3 className="text-sm font-black text-slate-800 tracking-tight">Jabatan Pengguna</h3>
@@ -732,19 +767,19 @@ export default function ManajemenRole(props) {
             <UserPlus size={14} /> Tetapkan Jabatan
           </Button>
         </div>
-      )}
+      ) : null}
 
-      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+      {!props.embeddedView && <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-600">Ingin menambah atau menghapus <strong>jenis jabatan</strong>? Kelola jabatan kustom di Hak Akses. Tombol Tetapkan Jabatan hanya memilih pengguna untuk jabatan yang sudah ada.</p>
         {(props.onManageCustomPosition || (!props.hideHeader && setActiveTab)) && (
           <Button type="button" size="sm" variant="outline" onClick={() => props.onManageCustomPosition ? props.onManageCustomPosition() : setActiveTab('hak_akses')} className="shrink-0 text-xs font-bold">
             Kelola Jabatan Kustom
           </Button>
         )}
-      </div>
+      </div>}
 
       {/* Sub-view Switcher Toggle */}
-      <div className="bg-white p-1.5 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 flex-wrap">
+      {!props.embeddedView && <div className="bg-white p-1.5 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 flex-wrap">
         <div className="flex w-full p-1 bg-slate-100/90 rounded-[var(--ui-radius-control)] border border-slate-200/70 shadow-2xs sm:w-auto">
           <button
             type="button"
@@ -771,9 +806,9 @@ export default function ManajemenRole(props) {
             <span className="truncate">Daftar Personel</span>
           </button>
         </div>
-      </div>
+      </div>}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {!props.embeddedView && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="flex items-center gap-3 rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 p-3.5">
           <Users size={19} className="shrink-0 text-sky-700" />
           <div><p className="text-[11px] text-sky-800">Guru & staf</p><p className="text-lg font-bold text-slate-800">{allPeople.length}</p></div>
@@ -786,25 +821,32 @@ export default function ManajemenRole(props) {
           <Building2 size={19} className="shrink-0 text-amber-700" />
           <div><p className="text-[11px] text-amber-800">Unit organisasi</p><p className="text-lg font-bold text-slate-800">{ORGANOGRAM.length + (customRoleKeys.length ? 1 : 0)}</p></div>
         </div>
-      </div>
-      <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-600"><Info size={15} className="mt-0.5 shrink-0 text-sky-700" />Penugasan jabatan dapat membuka akses modul sesuai izin role yang berlaku.</p>
+      </div>}
+      {!props.embeddedView && <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-600"><Info size={15} className="mt-0.5 shrink-0 text-sky-700" />Penugasan jabatan dapat membuka akses modul sesuai izin role yang berlaku.</p>}
 
       {/* VIEW 1: ORGANOGRAM BAGAN */}
-      {activeView === 'organogram' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {ORGANOGRAM.map(node => (
+      {visibleView === 'organogram' && (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-2 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-3 sm:flex-row">
+            <div className="relative flex-1"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={structureSearch} onChange={event => setStructureSearch(event.target.value)} placeholder="Cari unit, jabatan, nama, atau kode..." aria-label="Cari struktur jabatan" className="h-10 w-full rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs focus:border-[var(--ui-primary)] focus:outline-none" /></div>
+            <UISelect value={structureFilter} onChange={event => setStructureFilter(event.target.value)} className="w-full text-xs sm:w-44"><option value="all">Semua unit</option><option value="filled">Ada anggota</option><option value="vacant">Belum ada anggota</option></UISelect>
+          </div>
+          <p className="text-xs text-slate-500">{visibleNodes.length + (visibleCustomRoleKeys.length > 0 ? 1 : 0)} unit tampil. Staf biasa terlihat di Personel; hanya penugasan khusus yang muncul pada struktur.</p>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {visibleNodes.map(node => (
             <OrgCard
               key={node.key}
               node={node}
-              teachers={teachers}
-              staffs={staffs}
+              teachers={structureTeachers}
+              staffs={structureStaffs}
               classes={classes}
               onQuickAssign={handleQuickAssignFromOrg}
               onEditPerson={handleOpenEditRole}
               onResetPerson={setResetConfirmPerson}
+              expandForSearch={Boolean(structureSearch.trim())}
             />
           ))}
-          {customRoleKeys.length > 0 && (
+          {visibleCustomRoleKeys.length > 0 && (
             <OrgCard
               key="custom_roles_group"
               node={{
@@ -817,27 +859,34 @@ export default function ManajemenRole(props) {
                 avatarTone: 'bg-indigo-600 text-white',
                 description: 'Daftar personel pada jabatan kustom buatan administrator.',
                 defaultAssignValue: customRoleKeys[0],
-                children: customRoleKeys.map(ck => ({
+                children: visibleCustomRoleKeys.map(ck => ({
                   key: ck,
                   title: rolePermissions[ck]?.__label || ck.replace('custom_', ''),
                   badge: 'Kustom',
                   assignValue: ck
                 }))
               }}
-              teachers={teachers}
-              staffs={staffs}
+              teachers={structureTeachers}
+              staffs={structureStaffs}
               classes={classes}
               onQuickAssign={handleQuickAssignFromOrg}
               onEditPerson={handleOpenEditRole}
               onResetPerson={setResetConfirmPerson}
+              expandForSearch={Boolean(structureSearch.trim())}
             />
           )}
+          </div>
+          {visibleNodes.length === 0 && visibleCustomRoleKeys.length === 0 && <p className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">Tidak ada unit yang sesuai. Ubah pencarian atau filter.</p>}
         </div>
       )}
 
       {/* VIEW 2: DAFTAR TABEL PENUGASAN */}
-      {activeView === 'assignment' && (
+      {visibleView === 'assignment' && (
         <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div><h3 className="text-sm font-bold text-slate-800">Penugasan personel</h3><p className="mt-0.5 text-xs text-slate-500">{allPeople.length} guru dan staf · {assignedCount} memegang jabatan khusus</p></div>
+            <Button type="button" onClick={() => handleQuickAssignFromOrg('guru')} className="self-start text-xs font-semibold sm:self-auto"><UserPlus size={14} /> Tetapkan jabatan</Button>
+          </div>
           
           {/* Toolbar Search & Filter */}
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -860,32 +909,9 @@ export default function ManajemenRole(props) {
                 placeholder="Filter Jabatan..."
               >
                 <option value="semua">Semua Jabatan</option>
-                <option value="kepsek">Kepala Sekolah</option>
-                <option value="tu">Tata Usaha (TU)</option>
-                <option value="waka_kurikulum">Waka Kurikulum</option>
-                <option value="waka_kesiswaan">Waka Kesiswaan</option>
-                <option value="waka_hubin">Waka Hubin</option>
-                <option value="waka_sarpras">Waka Sarpras</option>
-                <option value="waka_humas">Waka Humas</option>
-                <option value="bpbk">Guru BP / BK</option>
-                <option value="pembina_osis">Pembina OSIS</option>
-                <option value="walikelas">Wali Kelas</option>
-                <option value="guru">Guru Biasa (Pengajar)</option>
-                <option value="karyawan">Karyawan / Staf Umum</option>
-                {customRoleKeys.map(ck => (
-                  <option key={ck} value={ck}>
-                    {rolePermissions[ck]?.__label || ck.replace('custom_', '')} (Kustom)
-                  </option>
-                ))}
+                {flatPositionOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
               </UISelect>
 
-              <Button
-                type="button"
-                onClick={() => handleQuickAssignFromOrg('guru')}
-                className="text-xs font-bold gap-1.5 shrink-0 cursor-pointer"
-              >
-                <UserPlus size={13} /> + Tugaskan
-              </Button>
             </div>
           </div>
 
@@ -1146,7 +1172,7 @@ export default function ManajemenRole(props) {
             <div>
               <h4 className="text-sm font-black text-slate-800">Lepas dari Jabatan Khusus?</h4>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Jabatan struktural <strong>{resetConfirmPerson.name || resetConfirmPerson.nama}</strong> akan dilepas dan dikembalikan menjadi <strong>Guru / Staf Biasa</strong>.
+                Jabatan khusus <strong>{resetConfirmPerson.name || resetConfirmPerson.nama}</strong> akan dilepas. Akunnya tetap aktif sebagai <strong>{resetConfirmPerson._source === 'staff' ? 'staf biasa' : 'guru biasa'}</strong>.
               </p>
             </div>
 

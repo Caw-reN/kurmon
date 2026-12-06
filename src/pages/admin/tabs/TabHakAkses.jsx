@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { 
   UserCog, KeyRound, ShieldCheck, Key, History, Shield, Save, RotateCcw, 
-  Search, Sparkles, AlertCircle, Plus, Trash2, CheckCircle2, 
-  Eye, Edit3, XCircle, Info, Layers, Lock, Unlock, Check, LayoutDashboard
+  Search, Sparkles, AlertCircle, Plus, Trash2,
+  Eye, Edit3, XCircle, LayoutDashboard
 } from 'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { getRoleKeyLabel } from '../../../utils/constants.js';
@@ -169,6 +169,7 @@ export default function TabHakAkses(props) {
   const [localPermissions, setLocalPermissions] = useState({});
   const [isModified, setIsModified] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [roleSearch, setRoleSearch] = useState('');
 
   // Modal Create Role
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -451,6 +452,9 @@ export default function TabHakAkses(props) {
 
   const currentRoleInfo = getRoleLabelExtended(selectedRoleKey);
   const customRoleKeys = Object.keys(rolePermissions || {}).filter(k => k.startsWith('custom_'));
+  const roleQuery = roleSearch.trim().toLowerCase();
+  const visibleRoleGroups = ROLE_GROUPS.map(group => ({ ...group, roles: group.roles.filter(role => role.label.toLowerCase().includes(roleQuery)) })).filter(group => group.roles.length > 0);
+  const visibleCustomRoleKeys = customRoleKeys.filter(key => String(rolePermissions[key]?.__label || key.replace('custom_', '')).toLowerCase().includes(roleQuery));
   const deleteRoleUserCount = deleteRoleKey
     ? [...(teachers || []), ...(staffs || [])].filter(person => person.role === deleteRoleKey || person.subrole === deleteRoleKey).length
     : 0;
@@ -484,7 +488,7 @@ export default function TabHakAkses(props) {
             </Button>
           }
         />
-      ) : (
+      ) : !props.embedded ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-2">
           <div>
             <h3 className="text-sm font-black text-slate-800 tracking-tight">Hak Akses Jabatan</h3>
@@ -498,23 +502,10 @@ export default function TabHakAkses(props) {
             <Plus size={14} /> + Jabatan Kustom
           </Button>
         </div>
-      )}
+      ) : null}
 
-      {/* Guide Banner */}
-      <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-            <ShieldCheck size={18} />
-          </div>
-          <div>
-            <h4 className="text-xs font-black text-emerald-900 uppercase tracking-wider">Cara Mengatur Hak Akses</h4>
-            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-              1. Pilih <strong>Jabatan</strong> yang ingin diedit di bawah. &nbsp;|&nbsp;
-              2. Tentukan status izin pada modul (<strong>Full</strong> = Boleh Edit, <strong>Lihat</strong> = Read Only, <strong>Tutup</strong> = Sembunyi). &nbsp;|&nbsp; 
-              3. Klik tombol hijau <strong>"Simpan Hak Akses"</strong>.
-            </p>
-          </div>
-        </div>
+      <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-4 sm:p-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-sm font-bold text-slate-800">Izin menu per jabatan</h3><p className="mt-0.5 text-xs text-slate-500">Pilih jabatan, atur izin, lalu simpan perubahan.</p></div><Button type="button" size="sm" onClick={() => setCreateModalOpen(true)} className="self-start text-xs sm:self-auto"><Plus size={14} /> Buat jabatan kustom</Button></div>
       </div>
 
       {/* MAIN WORKSPACE: ROLE TABS + MATRIX */}
@@ -524,17 +515,12 @@ export default function TabHakAkses(props) {
         <div className="w-full lg:w-72 shrink-0 ui-card bg-white border border-slate-200/80 rounded-xl p-4 space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Daftar Jabatan</span>
-            <button
-              type="button"
-              onClick={() => setCreateModalOpen(true)}
-              className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
-            >
-              + Jabatan Baru
-            </button>
+            <span className="text-[10px] text-slate-500">{ROLE_GROUPS.reduce((count, group) => count + group.roles.length, 0) + customRoleKeys.length} jabatan</span>
           </div>
+          <div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={roleSearch} onChange={event => setRoleSearch(event.target.value)} placeholder="Cari jabatan..." aria-label="Cari jabatan" className="h-9 w-full rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs focus:border-[var(--ui-primary)] focus:outline-none" /></div>
 
           <div className="space-y-4">
-            {ROLE_GROUPS.map(grp => (
+            {visibleRoleGroups.map(grp => (
               <div key={grp.category} className="space-y-1.5">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block px-1">
                   {grp.category}
@@ -574,13 +560,13 @@ export default function TabHakAkses(props) {
             ))}
 
             {/* Custom Roles Category */}
-            {customRoleKeys.length > 0 && (
+            {visibleCustomRoleKeys.length > 0 && (
               <div className="space-y-1.5 pt-2 border-t border-slate-100">
                 <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500 block px-1">
                   Jabatan Kustom
                 </span>
                 <div className="space-y-1">
-                  {customRoleKeys.map(k => {
+                  {visibleCustomRoleKeys.map(k => {
                     const isSelected = selectedRoleKey === k;
                     const label = rolePermissions[k]?.__label || k.replace('custom_', '');
                     return (
@@ -600,7 +586,8 @@ export default function TabHakAkses(props) {
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setDeleteRoleKey(k); }}
                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                          title="Hapus jabatan kustom ini"
+                          title={`Hapus jenis jabatan ${label}`}
+                          aria-label={`Hapus jenis jabatan ${label}`}
                         >
                           <Trash2 size={13} />
                         </button>
@@ -610,6 +597,7 @@ export default function TabHakAkses(props) {
                 </div>
               </div>
             )}
+            {visibleRoleGroups.length === 0 && visibleCustomRoleKeys.length === 0 && <p className="rounded-[var(--ui-radius-control)] bg-slate-50 p-3 text-xs text-slate-500">Jabatan tidak ditemukan.</p>}
             <p className="border-t border-slate-100 pt-3 text-[11px] leading-relaxed text-slate-500">
               Jabatan bawaan sekolah tidak bisa dihapus. Jabatan kustom dapat ditambah dan dihapus di sini.
             </p>
@@ -624,11 +612,11 @@ export default function TabHakAkses(props) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-black text-slate-800">
-                  Role Aktif: <span className="text-[var(--ui-primary)]">{currentRoleInfo.label}</span>
+                  Jabatan: <span className="text-[var(--ui-primary)]">{currentRoleInfo.label}</span>
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                Sesuaikan menu apa saja yang boleh diakses ketika akun dengan role ini login.
+                Atur menu yang dapat dibuka oleh pengguna dengan jabatan ini.
               </p>
             </div>
 
@@ -645,12 +633,12 @@ export default function TabHakAkses(props) {
           </div>
 
           {/* Quick Preset Buttons */}
-          <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-black text-slate-700 uppercase tracking-wider">
+          <details className="bg-slate-50/80 border border-slate-200/80 rounded-[var(--ui-radius-card)] p-3.5">
+            <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-700">
               <Sparkles size={14} className="text-amber-500" />
-              <span>Preset Cepat (Sekali Klik)</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
+              <span>Preset izin cepat</span>
+            </summary>
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {[
                 { key: 'full', label: 'Centang Full Semua', color: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
                 { key: 'kepsek_report', label: 'Kepsek (Lihat Saja)', color: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' },
@@ -671,7 +659,7 @@ export default function TabHakAkses(props) {
                 </button>
               ))}
             </div>
-          </div>
+          </details>
 
           {/* Groups Matrix Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -693,7 +681,7 @@ export default function TabHakAkses(props) {
                       onClick={() => handleToggleGroupLevel(group, 'edit')}
                       className="text-indigo-600 hover:underline cursor-pointer"
                     >
-                      Full All
+                      Izinkan semua
                     </button>
                     <span className="text-slate-300">•</span>
                     <button
@@ -701,7 +689,7 @@ export default function TabHakAkses(props) {
                       onClick={() => handleToggleGroupLevel(group, 'nonaktif')}
                       className="text-slate-400 hover:underline cursor-pointer"
                     >
-                      Tutup All
+                      Tutup semua
                     </button>
                   </div>
                 </div>

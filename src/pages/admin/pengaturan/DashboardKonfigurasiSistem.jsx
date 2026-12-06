@@ -126,6 +126,7 @@ export default function DashboardKonfigurasiSistem(props) {
   const resolved = useMemo(() => resolveSectionAndSub(rawActiveTab), [rawActiveTab]);
   const [subTabId, setSubTabId] = useState(resolved.subTabId);
   const [resetTarget, setResetTarget] = useState(null);
+  const [positionPane, setPositionPane] = useState('assignment');
 
   useEffect(() => {
     setSubTabId(resolved.subTabId);
@@ -223,11 +224,31 @@ export default function DashboardKonfigurasiSistem(props) {
                 }} />
               )}
               {subTabId === 'manajemen_role' && (
-                <div className="space-y-6">
-                  <ManajemenRole {...props} hideHeader onManageCustomPosition={isSuper ? () => document.getElementById('hak-akses-jabatan')?.scrollIntoView({ behavior: 'smooth' }) : undefined} />
-                  {isSuper && <section id="hak-akses-jabatan" className="scroll-mt-20">
-                    <TabHakAkses {...props} hideHeader />
-                  </section>}
+                <div className="space-y-4">
+                  <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-4 sm:p-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-base font-bold text-slate-800">Jabatan & Hak Akses</h2>
+                        <p className="mt-1 text-xs text-slate-500">Kelola penugasan personel, lihat struktur, dan atur izin jabatan di satu tempat.</p>
+                      </div>
+                      <div className={`grid ${isSuper ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 p-1`} aria-label="Bagian jabatan dan hak akses">
+                        {[
+                          { id: 'assignment', label: 'Personel', icon: Users },
+                          { id: 'structure', label: 'Struktur', icon: Shield },
+                          ...(isSuper ? [{ id: 'permissions', label: 'Hak akses', icon: ShieldCheck }] : []),
+                        ].map(pane => {
+                          const PaneIcon = pane.icon;
+                          return (
+                            <button key={pane.id} type="button" aria-pressed={positionPane === pane.id} onClick={() => setPositionPane(pane.id)} className={`flex min-h-9 items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] px-2 text-[11px] font-semibold transition-colors sm:text-xs ${positionPane === pane.id ? 'bg-white text-[var(--ui-primary)] shadow-xs' : 'text-slate-600 hover:bg-white/70'}`}>
+                              <PaneIcon size={14} /><span>{pane.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  {(positionPane !== 'permissions' || !isSuper) && <ManajemenRole {...props} hideHeader embeddedView={!isSuper && positionPane === 'permissions' ? 'assignment' : positionPane} onManageCustomPosition={isSuper ? () => setPositionPane('permissions') : undefined} />}
+                  {isSuper && positionPane === 'permissions' && <TabHakAkses {...props} hideHeader embedded />}
                 </div>
               )}
               {subTabId === 'keamanan' && (
