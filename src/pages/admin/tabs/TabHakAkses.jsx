@@ -159,6 +159,8 @@ export default function TabHakAkses(props) {
     showNotification,
     teachers,
     staffs,
+    setTeachers,
+    setStaffs,
     syncAuthSnapshotNow,
     adminUser,
   } = props;
@@ -295,19 +297,31 @@ export default function TabHakAkses(props) {
 
   const handleDeleteRole = async (roleKeyToDelete) => {
     if (!ensureDatabaseReadyForWrite('menghapus role')) return;
-    const assignedUsers = [...(teachers || []), ...(staffs || [])].filter(person => person.role === roleKeyToDelete || person.subrole === roleKeyToDelete);
-    if (assignedUsers.length) {
-      showNotification(`Role masih dipakai ${assignedUsers.length} guru/staf. Pindahkan jabatan mereka sebelum menghapus role.`, 'warning');
-      setDeleteRoleKey(null);
+    if (!roleKeyToDelete?.startsWith('custom_') || !rolePermissions?.[roleKeyToDelete]) {
+      showNotification('Hanya jabatan kustom yang dapat dihapus.', 'warning');
       return;
     }
     try {
       const nextRolePermissions = { ...rolePermissions };
       delete nextRolePermissions[roleKeyToDelete];
-      await saveDatabaseNow({ rolePermissions: nextRolePermissions }, 'menghapus role custom');
+      const releaseAssignment = (person, defaultRole) => {
+        if (person.role === roleKeyToDelete) {
+          return { ...person, role: defaultRole, subrole: '', division: '' };
+        }
+        if (person.subrole === roleKeyToDelete) return { ...person, subrole: '' };
+        return person;
+      };
+      const nextTeachers = (teachers || []).map(person => releaseAssignment(person, 'guru'));
+      const nextStaffs = (staffs || []).map(person => releaseAssignment(person, 'karyawan'));
+      await saveDatabaseNow({ rolePermissions: nextRolePermissions, teachers: nextTeachers, staffs: nextStaffs }, 'menghapus jabatan kustom');
       useAppStore.getState().setRolePermissions(nextRolePermissions);
+      setTeachers?.(nextTeachers);
+      setStaffs?.(nextStaffs);
       if (selectedRoleKey === roleKeyToDelete) setSelectedRoleKey('guru');
-      showNotification(`Role kustom berhasil dihapus.`, 'success');
+      const synced = await syncAuthSnapshotNow?.(adminUser, nextTeachers, nextStaffs, 'sinkronisasi penghapusan jabatan');
+      showNotification(synced === false
+        ? 'Jabatan kustom dihapus, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun.'
+        : 'Jabatan kustom berhasil dihapus dan pengguna terkait kembali ke jabatan dasar.', synced === false ? 'warning' : 'success');
     } catch (err) {
       showNotification('Gagal menghapus role.', 'error');
     } finally {
@@ -435,6 +449,9 @@ export default function TabHakAkses(props) {
 
   const currentRoleInfo = getRoleLabelExtended(selectedRoleKey);
   const customRoleKeys = Object.keys(rolePermissions || {}).filter(k => k.startsWith('custom_'));
+  const deleteRoleUserCount = deleteRoleKey
+    ? [...(teachers || []), ...(staffs || [])].filter(person => person.role === deleteRoleKey || person.subrole === deleteRoleKey).length
+    : 0;
 
   return (
     <div className="space-y-5 w-full animate-in fade-in duration-200 relative pb-20">
@@ -443,7 +460,7 @@ export default function TabHakAkses(props) {
       {!props.hideHeader ? (
         <PageHeader
           title="Hak Akses & Matriks Izin"
-          description="Atur izin modul menu aplikasi (Bisa Edit, Hanya Lihat, atau Ditutup) untuk masing-masing jabatan/role."
+          description="Setiap jabatan punya hak akses menu. Atur siapa yang boleh melihat atau mengubah data."
           icon={UserCog}
           tabs={[
             { id: "konfigurasi_sistem", label: "Ringkasan", icon: LayoutDashboard },
@@ -461,7 +478,7 @@ export default function TabHakAkses(props) {
               onClick={() => setCreateModalOpen(true)}
               className="text-xs font-bold gap-1.5"
             >
-              <Plus size={14} /> + Buat Role Kustom Baru
+              <Plus size={14} /> + Jabatan Kustom
             </Button>
           }
         />
@@ -469,14 +486,14 @@ export default function TabHakAkses(props) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-2">
           <div>
             <h3 className="text-sm font-black text-slate-800 tracking-tight">Matriks Hak Akses & Izin Modul</h3>
-            <p className="text-xs text-slate-500 font-medium">Atur izin modul (Bisa Edit, Hanya Lihat, atau Ditutup) untuk masing-masing jabatan/role.</p>
+            <p className="text-xs text-slate-500 font-medium">Setiap jabatan punya hak akses menu. Atur siapa yang boleh melihat atau mengubah data.</p>
           </div>
           <Button
             type="button"
             onClick={() => setCreateModalOpen(true)}
             className="text-xs font-bold gap-1.5 self-start sm:self-auto cursor-pointer"
           >
-            <Plus size={14} /> + Buat Role Kustom Baru
+            <Plus size={14} /> + Jabatan Kustom
           </Button>
         </div>
       )}
@@ -490,7 +507,7 @@ export default function TabHakAkses(props) {
           <div>
             <h4 className="text-xs font-black text-emerald-900 uppercase tracking-wider">Cara Mengatur Hak Akses</h4>
             <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-              1. Pilih <strong>Role/Jabatan</strong> yang ingin diedit di bawah. &nbsp;|&nbsp; 
+              1. Pilih <strong>Jabatan</strong> yang ingin diedit di bawah. &nbsp;|&nbsp;
               2. Tentukan status izin pada modul (<strong>Full</strong> = Boleh Edit, <strong>Lihat</strong> = Read Only, <strong>Tutup</strong> = Sembunyi). &nbsp;|&nbsp; 
               3. Klik tombol hijau <strong>"Simpan Hak Akses"</strong>.
             </p>
@@ -504,13 +521,13 @@ export default function TabHakAkses(props) {
         {/* LEFT COLUMN: ROLE SELECTOR */}
         <div className="w-full lg:w-72 shrink-0 ui-card bg-white border border-slate-200/80 rounded-xl p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Daftar Role / Jabatan</span>
+            <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Daftar Jabatan</span>
             <button
               type="button"
               onClick={() => setCreateModalOpen(true)}
               className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
             >
-              + Role Baru
+              + Jabatan Baru
             </button>
           </div>
 
@@ -558,7 +575,7 @@ export default function TabHakAkses(props) {
             {customRoleKeys.length > 0 && (
               <div className="space-y-1.5 pt-2 border-t border-slate-100">
                 <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500 block px-1">
-                  Role Kustom Tambahan
+                  Jabatan Kustom
                 </span>
                 <div className="space-y-1">
                   {customRoleKeys.map(k => {
@@ -581,7 +598,7 @@ export default function TabHakAkses(props) {
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setDeleteRoleKey(k); }}
                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                          title="Hapus role kustom ini"
+                          title="Hapus jabatan kustom ini"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -802,12 +819,12 @@ export default function TabHakAkses(props) {
         <Modal
           isOpen={true}
           onClose={() => { setCreateModalOpen(false); setNewRoleName(''); setNewRoleKey(''); setIsKeyManuallyEdited(false); }}
-          title="Tambah Role Kustom Baru"
+          title="Tambah Jabatan Kustom"
         >
           <div className="p-5 space-y-4 max-w-md w-full">
             <div>
               <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
-                Nama Role / Jabatan Baru
+                Nama Jabatan Baru
               </label>
               <input
                 type="text"
@@ -886,17 +903,22 @@ export default function TabHakAkses(props) {
         <Modal
           isOpen={true}
           onClose={() => setDeleteRoleKey(null)}
-          title="Hapus Role Kustom"
+          title="Hapus Jabatan Kustom"
         >
           <div className="p-5 space-y-4 max-w-sm w-full text-center">
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 size={22} />
             </div>
             <div>
-              <h4 className="text-sm font-black text-slate-800">Hapus Role Ini?</h4>
+              <h4 className="text-sm font-black text-slate-800">Hapus Jabatan Ini?</h4>
               <p className="text-xs text-slate-600 mt-1">
-                Role <strong>{getRoleLabelExtended(deleteRoleKey).label}</strong> akan dihapus permanen dari sistem.
+                Jabatan <strong>{getRoleLabelExtended(deleteRoleKey).label}</strong> akan dihapus.
               </p>
+              {deleteRoleUserCount > 0 && (
+                <p className="text-xs text-amber-800 mt-2">
+                  {deleteRoleUserCount} pengguna yang memakai jabatan ini akan kembali menjadi Guru atau Staf biasa.
+                </p>
+              )}
             </div>
             <div className="flex items-center justify-center gap-2 pt-2">
               <Button
@@ -912,7 +934,7 @@ export default function TabHakAkses(props) {
                 onClick={() => handleDeleteRole(deleteRoleKey)}
                 className="text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white"
               >
-                Ya, Hapus Role
+                Ya, Hapus Jabatan
               </Button>
             </div>
           </div>
