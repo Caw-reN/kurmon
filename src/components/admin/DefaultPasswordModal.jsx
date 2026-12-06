@@ -49,10 +49,10 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
     currentUser &&
     currentUser.isDefaultPassword === true &&
     currentUser.hasChangedPassword !== true &&
-    (isAdminAccount || !isChangedInStorage)
+    (isAdminAccount || currentUser.mustChangePassword || !isChangedInStorage)
   );
 
-  if (!isDefaultPassword || (isDismissed && !isAdminAccount)) return null;
+  if (!isDefaultPassword || (isDismissed && !isAdminAccount && !currentUser.mustChangePassword)) return null;
 
   const handleDismiss = () => {
     setIsDismissed(true);
@@ -122,7 +122,8 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
         const updatedUser = {
           ...currentUser,
           isDefaultPassword: false,
-          hasChangedPassword: true
+          hasChangedPassword: true,
+          mustChangePassword: false
         };
         writeSessionUser(updatedUser);
         if (setCurrentUser) setCurrentUser(updatedUser);
@@ -150,7 +151,7 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
         
         {/* Dynamic Theme Banner Header */}
         <div className="bg-white px-5 py-6 sm:px-8 sm:py-8 text-slate-800 text-center relative shrink-0 border-b border-slate-100/60">
-          {!isAdminAccount && <button
+          {!isAdminAccount && !currentUser.mustChangePassword && <button
             type="button"
             onClick={handleDismiss}
             title="Nanti Saja"
@@ -239,7 +240,7 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
             </div>
 
             <div className="pt-4 flex flex-col sm:flex-row gap-3">
-              {!isAdminAccount && <button
+              {!isAdminAccount && !currentUser.mustChangePassword && <button
                 type="button"
                 onClick={handleDismiss}
                 className="w-full sm:w-auto px-5 py-3 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 font-bold rounded-2xl transition-all text-sm flex items-center justify-center gap-2 cursor-pointer border border-slate-200"

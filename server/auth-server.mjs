@@ -4080,14 +4080,16 @@ const server = createServer(async (req, res) => {
           const offset = (page - 1) * limit;
           const filterUser = url.searchParams.get('user_id') || '';
           const filterAction = url.searchParams.get('action') || '';
+          const filterRole = String(url.searchParams.get('role') || '').trim().slice(0, 80);
+          const filterSearch = String(url.searchParams.get('search') || '').trim().slice(0, 100);
 
           let query = "SELECT * FROM audit_logs WHERE user_role != 'system'";
           let countQuery = "SELECT COUNT(*) FROM audit_logs WHERE user_role != 'system'";
           const params = [];
 
           if (!isUserAdmin) {
-            query += " AND NOT (user_role IN ('admin', 'superadmin') AND action = 'LOGIN')";
-            countQuery += " AND NOT (user_role IN ('admin', 'superadmin') AND action = 'LOGIN')";
+            query += " AND user_role NOT IN ('admin', 'superadmin')";
+            countQuery += " AND user_role NOT IN ('admin', 'superadmin')";
           }
           if (filterUser) {
             params.push(filterUser);
@@ -4098,6 +4100,17 @@ const server = createServer(async (req, res) => {
             params.push(filterAction.toUpperCase());
             query += ` AND action = $${params.length}`;
             countQuery += ` AND action = $${params.length}`;
+          }
+          if (filterRole) {
+            params.push(filterRole);
+            query += ` AND user_role = $${params.length}`;
+            countQuery += ` AND user_role = $${params.length}`;
+          }
+          if (filterSearch) {
+            params.push(`%${filterSearch}%`);
+            const searchClause = ` AND (user_name ILIKE $${params.length} OR user_role ILIKE $${params.length} OR action ILIKE $${params.length} OR detail ILIKE $${params.length} OR target_type ILIKE $${params.length} OR ip_address ILIKE $${params.length})`;
+            query += searchClause;
+            countQuery += searchClause;
           }
 
           query += ` ORDER BY created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
@@ -4116,8 +4129,10 @@ const server = createServer(async (req, res) => {
       }
 
       if (req.method === "POST") {
+        let isClearAction = false;
         try {
           const body = await readJsonBody(req);
+          isClearAction = body.action === "clear";
           if (body.action === "clear") {
             if (!isUserAdmin) return send(req, res, 403, { ok: false, error: "Hanya admin yang dapat mengosongkan log audit." });
             await dbPool.query("DELETE FROM audit_logs");
@@ -4139,6 +4154,7 @@ const server = createServer(async (req, res) => {
           send(req, res, 200, { ok: true });
         } catch (err) {
           console.error('Audit log error:', err.message);
+          if (isClearAction) return sendDatabaseError(req, res, err);
           send(req, res, 200, { ok: true }); // Non-blocking: jangan gagalkan client
         }
         return;

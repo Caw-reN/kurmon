@@ -19,6 +19,7 @@ const IntegrasiWhatsApp = lazy(() => import('./IntegrasiWhatsApp.jsx'));
 const BackupGDrive = lazy(() => import('./BackupGDrive.jsx'));
 const ManajemenAPIKey = lazy(() => import('./ManajemenAPIKey.jsx'));
 const TabLogPassword = lazy(() => import('../tabs/TabLogPassword.jsx'));
+const PasswordResetRequests = lazy(() => import('../tabs/PasswordResetRequests.jsx'));
 const TabKeamanan = lazy(() => import('../tabs/TabKeamanan.jsx'));
 const AuditLog = lazy(() => import('./AuditLog.jsx'));
 
@@ -44,16 +45,14 @@ export const CONFIG_SECTIONS = {
   pengguna_akses: {
     id: 'pengguna_akses',
     title: 'Pengguna & Keamanan',
-    description: 'Kelola akun, peran, izin akses, keamanan sandi, dan riwayat aktivitas dalam satu tempat.',
+    description: 'Kelola pengguna, jabatan, sandi, dan riwayat aktivitas.',
     icon: ShieldCheck,
     defaultSub: 'pengaturanuser',
     tabs: [
-      { id: 'pengaturanuser', label: 'Akun Pengguna', description: 'Kelola akun admin, guru, dan staf.', icon: Users, tone: 'sky' },
-      { id: 'manajemen_role', label: 'Jabatan Pengguna', description: 'Tetapkan jabatan guru dan staf.', icon: Shield, tone: 'violet' },
-      { id: 'hak_akses', label: 'Hak Akses Jabatan', description: 'Tambah jabatan kustom dan atur izin menunya.', icon: ShieldCheck, tone: 'emerald' },
-      { id: 'keamanan', label: 'Keamanan Akun', description: 'Perbarui sandi akun Anda.', icon: Lock, tone: 'amber' },
-      { id: 'log_password', label: 'Status Sandi', description: 'Pantau perubahan sandi pengguna.', icon: KeyRound, tone: 'cyan' },
-      { id: 'audit_log', label: 'Log Aktivitas', description: 'Telusuri perubahan dan tindakan.', icon: History, tone: 'rose' }
+      { id: 'pengaturanuser', label: 'Akun Pengguna', description: 'Tambah, edit, dan aktifkan akun.', icon: Users, tone: 'sky' },
+      { id: 'manajemen_role', label: 'Jabatan & Hak Akses', description: 'Tetapkan jabatan dan izin menu.', icon: Shield, tone: 'violet' },
+      { id: 'keamanan', label: 'Sandi & Keamanan', description: 'Ubah sandi dan pantau status akun.', icon: Lock, tone: 'amber' },
+      { id: 'audit_log', label: 'Aktivitas', description: 'Telusuri tindakan pengguna.', icon: History, tone: 'rose' }
     ]
   },
   modul_tampilan: {
@@ -95,7 +94,9 @@ const resolveSectionAndSub = (rawId) => {
   if (raw === 'integrasi_cloud') return { sectionKey: 'integrasi_cloud', subTabId: 'whatsapp' };
   if (raw === 'keamanan_audit') return { sectionKey: 'pengguna_akses', subTabId: 'keamanan' };
 
-  if (raw === 'pengaturanuser' || raw === 'manajemen_role' || raw === 'hak_akses' || raw === 'keamanan' || raw === 'log_password' || raw === 'audit_log') {
+  if (raw === 'hak_akses') return { sectionKey: 'pengguna_akses', subTabId: 'manajemen_role' };
+  if (raw === 'log_password' || raw === 'status_password') return { sectionKey: 'pengguna_akses', subTabId: 'keamanan' };
+  if (raw === 'pengaturanuser' || raw === 'manajemen_role' || raw === 'keamanan' || raw === 'audit_log') {
     return { sectionKey: 'pengguna_akses', subTabId: raw };
   }
   if (raw === 'fitur' || raw === 'tampilan') {
@@ -105,7 +106,6 @@ const resolveSectionAndSub = (rawId) => {
   if (raw === 'whatsapp' || raw === 'gdrive_backup') {
     return { sectionKey: 'integrasi_cloud', subTabId: raw };
   }
-  if (raw === 'status_password') return { sectionKey: 'pengguna_akses', subTabId: 'log_password' };
 
   return { sectionKey: 'ringkasan', subTabId: 'ringkasan' };
 };
@@ -125,6 +125,7 @@ export default function DashboardKonfigurasiSistem(props) {
 
   const resolved = useMemo(() => resolveSectionAndSub(rawActiveTab), [rawActiveTab]);
   const [subTabId, setSubTabId] = useState(resolved.subTabId);
+  const [resetTarget, setResetTarget] = useState(null);
 
   useEffect(() => {
     setSubTabId(resolved.subTabId);
@@ -179,7 +180,7 @@ export default function DashboardKonfigurasiSistem(props) {
       />
 
       {resolved.sectionKey === 'pengguna_akses' && (
-        <nav aria-label="Pengguna dan keamanan" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+        <nav aria-label="Pengguna dan keamanan" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {currentSection.tabs.map(tab => {
             const active = subTabId === tab.id;
             const Icon = tab.icon;
@@ -216,19 +217,27 @@ export default function DashboardKonfigurasiSistem(props) {
           {resolved.sectionKey === 'pengguna_akses' && (
             <>
               {subTabId === 'pengaturanuser' && (
-                <TabPengaturanUser {...props} hideHeader={true} />
+                <TabPengaturanUser {...props} hideHeader onResetPasswordUser={user => {
+                  setResetTarget(user);
+                  setActiveTab('keamanan');
+                }} />
               )}
               {subTabId === 'manajemen_role' && (
-                <ManajemenRole {...props} hideHeader={true} />
-              )}
-              {subTabId === 'hak_akses' && (
-                <TabHakAkses {...props} hideHeader={true} />
+                <div className="space-y-6">
+                  <ManajemenRole {...props} hideHeader onManageCustomPosition={isSuper ? () => document.getElementById('hak-akses-jabatan')?.scrollIntoView({ behavior: 'smooth' }) : undefined} />
+                  {isSuper && <section id="hak-akses-jabatan" className="scroll-mt-20">
+                    <TabHakAkses {...props} hideHeader />
+                  </section>}
+                </div>
               )}
               {subTabId === 'keamanan' && (
-                <TabKeamanan {...props} hideHeader={true} />
-              )}
-              {subTabId === 'log_password' && (
-                <TabLogPassword {...props} hideHeader={true} />
+                <div className="space-y-6">
+                  <TabKeamanan {...props} hideHeader />
+                  {isSuper && <PasswordResetRequests {...props} />}
+                  {isSuper && <ConfigDisclosure title="Status sandi pengguna" description="Pantau akun dan reset sandi pengguna dari satu tempat." icon={KeyRound} tone="amber" defaultOpen={Boolean(resetTarget)}>
+                    <TabLogPassword {...props} hideHeader resetTarget={resetTarget} onResetTargetHandled={() => setResetTarget(null)} />
+                  </ConfigDisclosure>}
+                </div>
               )}
               {subTabId === 'audit_log' && (
                 <AuditLog {...props} hideHeader={true} />

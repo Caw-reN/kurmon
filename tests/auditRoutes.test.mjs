@@ -522,3 +522,40 @@ test('curriculum manager can retrieve teacher document files', async () => {
   });
   assert.equal(result.file_url, 'document.pdf');
 });
+
+test('stale master snapshots preserve a newer reset password', async () => {
+  const newer = '2026-12-06T09:00:00.000Z';
+  const older = '2026-12-05T09:00:00.000Z';
+  for (const [key, table, identifier] of [
+    ['teachers', 'mst_teachers', { code: 'G1' }],
+    ['staffs', 'mst_staffs', { code: 'K1' }],
+    ['students', 'mst_students', { nis: '123456789' }],
+  ]) {
+    let saved;
+    await handleDataRoutes({ method: 'POST' }, {}, new URL('http://localhost/api/data/save'), {
+      requireAuthenticated: () => ({ role: 'admin' }),
+      getSession: () => ({ role: 'admin' }),
+      normalizeServerRole: role => role,
+      readMainPayload: async () => ({}),
+      readJsonBody: async () => ({ payload: { [key]: [{ ...identifier, password: 'old-hash', passwordChangedAt: older, hasChangedPassword: true }] } }),
+      send: (_req, _res, status) => assert.equal(status, 200),
+      sendDatabaseError: (_req, _res, error) => { throw error; },
+      syncAllUsersToModules: async () => {},
+      logAudit: async () => {},
+      dbPool: {
+        query: async () => ({ rows: [] }),
+        connect: async () => ({
+          query: async (sql, values) => {
+            if (sql === `SELECT id, payload FROM ${table}`) return { rows: [{ id: Object.values(identifier)[0].toLowerCase(), payload: { password: 'new-hash', passwordChangedAt: newer, hasChangedPassword: false } }] };
+            if (sql.includes(`INSERT INTO ${table}`)) saved = JSON.parse(values[1]);
+            return { rows: [] };
+          },
+          release() {},
+        }),
+      },
+    });
+    assert.equal(saved.password, 'new-hash', key);
+    assert.equal(saved.hasChangedPassword, false, key);
+    assert.equal(saved.passwordChangedAt, newer, key);
+  }
+});

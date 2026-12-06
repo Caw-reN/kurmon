@@ -62,6 +62,24 @@ export const changePasswordViaServer = async ({ oldPassword, newPassword, authTo
   return result;
 };
 
+export const resetUserPasswordViaServer = async ({ userId, category, newPassword, authToken }) => {
+  const result = await requestJson('/reset-user-password', {
+    method: 'POST',
+    headers: authHeaders(authToken),
+    body: JSON.stringify({ userId, category, newPassword, resetToDefault: false, temporary: true }),
+  }, 0);
+  if (!result.ok) throw new Error(result.error || result.message || 'Gagal mereset kata sandi.');
+  return result;
+};
+
+export const createTemporaryPassword = () => {
+  if (!globalThis.crypto?.getRandomValues) throw new Error('Pembuat sandi aman memerlukan HTTPS atau localhost.');
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const values = new Uint32Array(16);
+  globalThis.crypto.getRandomValues(values);
+  return Array.from(values, value => alphabet[value % alphabet.length]).join('');
+};
+
 export const syncAuthSnapshot = async ({ adminUser, teachers, staffs, authToken }) => requestJson("/sync", {
   method: "POST",
   headers: authHeaders(authToken),

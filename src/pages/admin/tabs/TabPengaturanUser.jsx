@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect } from 'react';
 import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { PaginationControls } from '../../../components/ui/PaginationControls.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
-import useFiturStore from '../../../store/monitoring/fiturStore.js';
 import { 
   Users, ShieldCheck, Key, History, Shield, Edit2, Search, 
   Plus, Activity, Trash2, Lock, Sparkles, CheckCircle2, 
@@ -11,12 +10,12 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { hashPassword } from '../../../utils/auth.js';
+import { resetUserPasswordViaServer } from '../../../utils/authApi.js';
 import { getRoleKeyLabel, normalizeUserRole, getRoleOption, getWakaDivisionOption, WAKA_DIVISION_OPTIONS } from '../../../utils/constants.js';
 
 export default function TabPengaturanUser(props) {
   const normalizeText = (value) => String(value ?? "").trim().replace(/\s+/g, "").toLowerCase();
   const sameText = (a, b) => normalizeText(a) === normalizeText(b);
-  const matchesIdentifier = (a, b) => Boolean(normalizeText(a)) && sameText(a, b);
   const matchesAccount = (record, user) => Boolean(normalizeText(user.code)) && sameText(record.code || record.staff_code || record.id, user.code);
 
   const { 
@@ -59,12 +58,6 @@ export default function TabPengaturanUser(props) {
   const [manualPassword, setManualPassword] = useState('');
   const [isResetting, setIsResetting] = useState(false);
   const [copiedPass, setCopiedPass] = useState(false);
-
-  // Password reset request queue
-  const passwordResetRequests = useAppStore((state) => state.passwordResetRequests);
-  const updatePasswordResetRequest = useAppStore((state) => state.updatePasswordResetRequest);
-  const pendingRequests = (passwordResetRequests || []).filter(r => r.status === "pending");
-  const [processingIds, setProcessingIds] = useState(new Set());
 
   // Merge all users into normalized format
   const allUsers = useMemo(() => {
@@ -223,87 +216,6 @@ export default function TabPengaturanUser(props) {
     }
   };
 
-  // Handle Approve Password Request Queue
-  const handleApproveReset = async (request) => {
-    if (processingIds.has(request.id)) return;
-    setProcessingIds(prev => new Set([...prev, request.id]));
-
-    const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let newPassword = "";
-    for (let i = 0; i < 6; i++) {
-      newPassword += charset.charAt(Math.floor(Math.random() * charset.length));
-    }
-    
-    const nextPasswordHash = await hashPassword(newPassword);
-    let success = false;
-    let syncFailed = false;
-    let targetName = "";
-
-    const targetTeacher = teachers.find(t => matchesIdentifier(t.code, request.username) || matchesIdentifier(t.name, request.username));
-    const targetStaff = (staffs || []).find(s => matchesIdentifier(s.code, request.username) || matchesIdentifier(s.staff_code, request.username) || matchesIdentifier(s.name, request.username));
-
-    try {
-    if (targetTeacher) {
-      targetName = targetTeacher.name;
-      const nextTeachers = teachers.map(t => matchesIdentifier(t.code || t.id, targetTeacher.code || targetTeacher.id) ? { ...t, password: nextPasswordHash } : t);
-      const nextRequests = passwordResetRequests.map(r => r.id === request.id ? { ...r, status: "approved" } : r);
-      await saveDatabaseNow({ teachers: nextTeachers, passwordResetRequests: nextRequests }, "reset password user");
-      if (setTeachers) setTeachers(nextTeachers);
-      updatePasswordResetRequest(request.id, { status: "approved" });
-      syncFailed = await syncAuthSnapshotNow?.(adminUser, nextTeachers, staffs || [], "sinkronisasi reset password") === false;
-      success = true;
-    } else if (targetStaff) {
-      targetName = targetStaff.name;
-      const nextStaffs = (staffs || []).map(s => matchesIdentifier(s.code || s.staff_code || s.id, targetStaff.code || targetStaff.staff_code || targetStaff.id) ? { ...s, password: nextPasswordHash } : s);
-      const nextRequests = passwordResetRequests.map(r => r.id === request.id ? { ...r, status: "approved" } : r);
-      await saveDatabaseNow({ staffs: nextStaffs, passwordResetRequests: nextRequests }, "reset password karyawan");
-      if (setStaffs) setStaffs(nextStaffs);
-      updatePasswordResetRequest(request.id, { status: "approved" });
-      syncFailed = await syncAuthSnapshotNow?.(adminUser, teachers || [], nextStaffs, "sinkronisasi reset password karyawan") === false;
-      success = true;
-    }
-    } catch (error) {
-      console.error('Gagal menyetujui reset password:', error);
-      showNotification(`Gagal mereset password ${request.username}.`, 'error');
-      setProcessingIds(prev => { const next = new Set(prev); next.delete(request.id); return next; });
-      return;
-    }
-
-    if (success && syncFailed) {
-      showNotification(`Password ${targetName || request.username} tersimpan, tetapi sinkronisasi akun login gagal. Jangan kirim password sebelum sinkronisasi berhasil.`, 'warning');
-    } else if (success) {
-      const whatsappMsg = `Halo ${targetName || request.username}, permintaan reset sandi akun sekolah Anda telah disetujui.\n\nSandi baru Anda: *${newPassword}*\nSilakan gunakan sandi ini untuk login ke sistem.`;
-      const { isFiturAktif } = useFiturStore.getState();
-      const isWaAutoPassword = isFiturAktif('wa_auto_password') ?? true;
-
-      let waStatus = "dimatikan";
-      if (isWaAutoPassword && request.whatsapp) {
-        waStatus = "proses";
-        try {
-          const res = await fetch("/api/whatsapp/send", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${currentUser?.authToken}` },
-            body: JSON.stringify({
-              phone: request.whatsapp,
-              recipient_name: targetName || request.username,
-              message: whatsappMsg,
-              trigger_type: "reset_password_admin"
-            })
-          });
-          const waData = await res.json();
-          waStatus = waData.ok ? "terkirim" : "gagal";
-        } catch (err) {
-          waStatus = "gagal";
-        }
-      }
-
-      showNotification(`Password baru (${newPassword}) untuk ${targetName || request.username} berhasil di-set${isWaAutoPassword ? ` & dikirim ke WA (Status: ${waStatus})` : ''}`, "success");
-    } else {
-      showNotification(`User dengan identitas ${request.username} tidak ditemukan!`, "warning");
-    }
-    setProcessingIds(prev => { const next = new Set(prev); next.delete(request.id); return next; });
-  };
-
   // Direct Admin Password Reset
   const handleDirectPasswordReset = async () => {
     if (!resetModalUser) return;
@@ -319,27 +231,21 @@ export default function TabPengaturanUser(props) {
       const isTeacher = resetModalUser._source === 'teachers';
       const matches = (isTeacher ? teachers : staffs).filter(record => matchesAccount(record, resetModalUser));
       if (matches.length !== 1) throw new Error('Identitas akun tidak unik atau tidak ditemukan');
-      let syncFailed = false;
+      await resetUserPasswordViaServer({ userId: resetModalUser.code, category: isTeacher ? 'guru' : 'karyawan', newPassword: cleanPass, authToken: currentUser?.authToken });
 
       if (isTeacher) {
         const nextTeachers = (teachers || []).map(t => 
-          matchesAccount(t, resetModalUser) ? { ...t, password: nextHash, hasChangedPassword: true, passwordChangedAt: new Date().toISOString() } : t
+          matchesAccount(t, resetModalUser) ? { ...t, password: nextHash, hasChangedPassword: false, passwordChangedAt: new Date().toISOString() } : t
         );
-        await saveDatabaseNow({ teachers: nextTeachers }, 'admin ganti password guru');
         if (setTeachers) setTeachers(nextTeachers);
-        const synced = await syncAuthSnapshotNow?.(adminUser, nextTeachers, staffs, 'sync password change guru');
-        syncFailed = synced === false;
       } else {
         const nextStaffs = (staffs || []).map(s => 
-          matchesAccount(s, resetModalUser) ? { ...s, password: nextHash, hasChangedPassword: true, passwordChangedAt: new Date().toISOString() } : s
+          matchesAccount(s, resetModalUser) ? { ...s, password: nextHash, hasChangedPassword: false, passwordChangedAt: new Date().toISOString() } : s
         );
-        await saveDatabaseNow({ staffs: nextStaffs }, 'admin ganti password staff');
         if (setStaffs) setStaffs(nextStaffs);
-        const synced = await syncAuthSnapshotNow?.(adminUser, teachers, nextStaffs, 'sync password change staff');
-        syncFailed = synced === false;
       }
 
-      showNotification(syncFailed ? `Password ${resetModalUser.name} tersimpan, tetapi sinkronisasi akun login gagal.` : `Password untuk ${resetModalUser.name} berhasil diubah menjadi "${cleanPass}".`, syncFailed ? 'warning' : 'success');
+      showNotification(`Password untuk ${resetModalUser.name} berhasil diubah.`, 'success');
       setResetModalUser(null);
       setManualPassword('');
     } catch (err) {
@@ -527,81 +433,6 @@ export default function TabPengaturanUser(props) {
         </div>
       </div>
 
-      {/* PENDING RESET PASSWORD QUEUE (IF ANY) */}
-      {pendingRequests && pendingRequests.length > 0 && (
-        <div className="bg-white border border-amber-200/80 rounded-[var(--ui-radius-card)] p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-100 text-amber-700 flex items-center justify-center">
-                <Lock size={16} />
-              </div>
-              <div>
-                <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                  Permintaan Lupa Password ({pendingRequests.length})
-                </h4>
-                <p className="text-[11px] text-slate-500">
-                  Pengguna meminta reset sandi melalui form lupa password.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-400 font-bold uppercase text-[10px]">
-                <tr>
-                  <th className="px-4 py-2">Identitas User</th>
-                  <th className="px-4 py-2">Peran</th>
-                  <th className="px-4 py-2">No. WhatsApp</th>
-                  <th className="px-4 py-2">Waktu Pengajuan</th>
-                  <th className="px-4 py-2 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium">
-                {pendingRequests.map(req => (
-                  <tr key={req.id} className="hover:bg-slate-50/50">
-                    <td className="px-4 py-2.5 font-bold text-slate-800">{req.username}</td>
-                    <td className="px-4 py-2.5">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
-                        {req.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 font-mono">{req.whatsapp || '-'}</td>
-                    <td className="px-4 py-2.5 text-slate-500 font-mono text-[11px]">
-                      {new Date(req.requestedAt).toLocaleString("id-ID")}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          size="sm"
-                          onClick={() => handleApproveReset(req)}
-                          disabled={processingIds.has(req.id)}
-                          className="text-xs font-bold gap-1 h-7"
-                        >
-                          {processingIds.has(req.id) ? "Memproses..." : "ACC & Reset"}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={async () => {
-                            const nextRequests = passwordResetRequests.map(r => r.id === req.id ? { ...r, status: "rejected" } : r);
-                            updatePasswordResetRequest(req.id, { status: "rejected" });
-                            await saveDatabaseNow({ passwordResetRequests: nextRequests }, "tolak reset password");
-                          }}
-                          className="text-xs font-bold text-rose-600 hover:bg-rose-50 h-7"
-                        >
-                          Tolak
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
       {/* USER LIST DATATABLE */}
       <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] p-4 sm:p-5 shadow-xs space-y-4">
         
@@ -659,14 +490,30 @@ export default function TabPengaturanUser(props) {
             >
               <option value="semua">Semua Status Sandi</option>
               <option value="changed">Sudah Ganti Sandi</option>
-              <option value="default">Belum Ganti (Default)</option>
+              <option value="default">Perlu Ganti Sandi</option>
             </UISelect>
           </div>
         </div>
 
         {/* Table */}
         <div className="overflow-x-auto rounded-[var(--ui-radius-small)] border border-slate-200/80">
-          <table className="w-full text-left border-collapse text-xs">
+          <div className="space-y-2 p-3 md:hidden">
+            {paginatedUsers.length === 0 ? <p className="py-6 text-center text-xs text-slate-500">Tidak ada pengguna yang cocok.</p> : paginatedUsers.map(user => {
+              const isStaff = user._source === 'staffs';
+              const roleKey = user.subrole || (user.role === 'waka' && user.division ? `waka_${user.division}` : user.role);
+              const roleLabel = rolePermissions?.[roleKey]?.__label || getRoleKeyLabel(roleKey).label;
+              const isCurrentSession = currentUser?.code && sameText(currentUser.code, user.code);
+              return <div key={`${user._source}_${user.code}`} className="rounded-[var(--ui-radius-control)] border border-slate-200 p-3">
+                <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{user.name}</p><p className="text-[11px] text-slate-500">{user.code} · {isStaff ? 'Staf' : 'Guru'} · {roleLabel}</p></div><span className={`rounded-[var(--ui-radius-small)] px-2 py-1 text-[10px] font-bold ${user.isActive !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{user.isActive !== false ? 'Aktif' : 'Nonaktif'}</span></div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => openModal(isStaff ? 'karyawan' : 'guru', 'edit', user)}>Edit</Button>
+                  <Button size="sm" variant="outline" onClick={() => props.onResetPasswordUser?.(user)}>Reset sandi</Button>
+                  {!isCurrentSession && <Button size="sm" variant="outline" disabled={updatingAccountIds.has(`${user._source}:${user.code}`)} onClick={() => handleToggleStatus(user)}>{user.isActive !== false ? 'Nonaktifkan' : 'Aktifkan'}</Button>}
+                </div>
+              </div>;
+            })}
+          </div>
+          <table className="hidden w-full text-left border-collapse text-xs md:table">
             <thead className="bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200/80">
               <tr>
                 <th className="px-3 py-2.5 text-center w-12">No</th>
@@ -754,7 +601,7 @@ export default function TabPengaturanUser(props) {
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/60 shadow-2xs">
-                            <AlertTriangle size={11} className="text-amber-500" /> Default
+                            <AlertTriangle size={11} className="text-amber-500" /> Perlu Ganti
                           </span>
                         )}
                       </td>
@@ -804,6 +651,10 @@ export default function TabPengaturanUser(props) {
                             size="sm"
                             variant="outline"
                             onClick={() => {
+                              if (props.onResetPasswordUser) {
+                                props.onResetPasswordUser(user);
+                                return;
+                              }
                               setResetModalUser(user);
                               setManualPassword('');
                               setCopiedPass(false);

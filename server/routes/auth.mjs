@@ -613,7 +613,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         
         let hasChangedPassword = teacher.hasChangedPassword === true;
         let isDefaultPassword = !hasChangedPassword;
-        if (!hasChangedPassword && teacher.password) {
+        if (!hasChangedPassword && teacher.password && !teacher.passwordChangedAt) {
           const isDefault = (
             await verifyPassword(userCode, teacher.password) ||
             await verifyPassword(username, teacher.password) ||
@@ -705,6 +705,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
             isSarpras: isSarprasAccount,
             isDefaultPassword,
             hasChangedPassword,
+            mustChangePassword: !hasChangedPassword && Boolean(teacher.passwordChangedAt),
             authToken: createSession(role, { 
               id: userCode, 
               username: userCode, 
@@ -857,7 +858,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
             });
             let hasChangedPassword = student.hasChangedPassword === true;
             let isDefaultPassword = !hasChangedPassword;
-            if (!hasChangedPassword && student.password) {
+            if (!hasChangedPassword && student.password && !student.passwordChangedAt) {
               const isDefault = (
                 await verifyPassword(String(student.nis), student.password) ||
                 await verifyPassword("123", student.password) ||
@@ -912,6 +913,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
                 isPklEligible,
                 isDefaultPassword, 
                 hasChangedPassword, 
+                mustChangePassword: !hasChangedPassword && Boolean(latestStudent.passwordChangedAt),
                 authToken: token 
               } 
             });
@@ -1668,14 +1670,14 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       if (!dbPool) throw createDatabaseUnavailableError();
 
       const body = await readJsonBody(req);
-      const { userId, category, newPassword, resetToDefault } = body;
+      const { userId, category, newPassword, resetToDefault, temporary } = body;
       if (!userId || !category) {
         send(req, res, 400, { ok: false, error: "Parameter userId dan category wajib diisi." });
         return true;
       }
 
-      let passwordToSet = String(newPassword || '').trim();
-      let hasChanged = true;
+      const passwordToSet = String(newPassword || '').trim();
+      const hasChanged = !temporary;
       const nowIso = new Date().toISOString();
 
       const cat = String(category).toLowerCase();
@@ -1683,6 +1685,14 @@ export async function handleAuthRoutes(req, res, url, ctx) {
 
       if (cat === 'admin') {
         send(req, res, 403, { ok: false, error: 'Sandi admin hanya dapat diubah dari Keamanan Akun dengan sandi saat ini.' });
+        return true;
+      }
+      if (resetToDefault) {
+        send(req, res, 400, { ok: false, error: 'Reset ke kode akun atau NIS tidak tersedia. Gunakan sandi sementara acak.' });
+        return true;
+      }
+      if (passwordToSet.length < 6 || passwordToSet.length > 128) {
+        send(req, res, 400, { ok: false, error: 'Sandi baru harus 6–128 karakter.' });
         return true;
       }
 
@@ -1695,10 +1705,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         const row = tRes.rows[0];
         const p = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
         targetName = p.name || p.nama || p.code;
-        if (resetToDefault) {
-          passwordToSet = String(p.code || '123456');
-          hasChanged = false;
-        }
         const hash = await hashPassword(passwordToSet);
         await dbPool.query(`
           UPDATE mst_teachers 
@@ -1721,10 +1727,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         const row = stRes.rows[0];
         const p = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
         targetName = p.name || p.nama || p.code;
-        if (resetToDefault) {
-          passwordToSet = String(p.staff_code || p.code || '123456');
-          hasChanged = false;
-        }
         const hash = await hashPassword(passwordToSet);
         await dbPool.query(`
           UPDATE mst_staffs 
@@ -1747,10 +1749,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         const row = sRes.rows[0];
         const p = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
         targetName = p.name || p.nama || p.nis;
-        if (resetToDefault) {
-          passwordToSet = String(p.nis || '123456');
-          hasChanged = false;
-        }
         const hash = await hashPassword(passwordToSet);
         await dbPool.query(`
           UPDATE mst_students 
@@ -1764,11 +1762,14 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           WHERE id = $4
         `, [hash, JSON.stringify(hasChanged), nowIso, row.id]);
         await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'student', `Admin mereset kata sandi Siswa ${targetName} (NIS: ${p.nis})`);
+      } else {
+        send(req, res, 400, { ok: false, error: 'Kategori akun tidak dikenal.' });
+        return true;
       }
 
       send(req, res, 200, {
         ok: true,
-        message: `Kata sandi untuk ${targetName} berhasil ${resetToDefault ? 'direset ke default' : 'diperbarui'}.`,
+        message: `Kata sandi untuk ${targetName} berhasil diperbarui.`,
         hasChangedPassword: hasChanged,
         newPassword: passwordToSet
       });

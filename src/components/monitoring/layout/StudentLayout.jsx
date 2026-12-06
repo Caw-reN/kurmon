@@ -3,6 +3,7 @@ import { useNavigate, NavLink, Outlet, useLocation, Navigate } from 'react-route
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { useAppStore } from '../../../store/useAppStore.js';
+import { writeSessionUser } from '../../../utils/adminHelpers.js';
 import { 
   GraduationCap, LogOut, Home, Fingerprint, BookCheck, 
   MapPin, FolderOpen, User,
@@ -78,7 +79,7 @@ const StudentLayout = () => {
 
     const isDefaultPass = user?.mustChangePassword || user?.isDefaultPassword || user?.username === user?.password;
     const promptDismissed = localStorage.getItem(`pass_prompt_dismissed_${user?.username}`);
-    if (isDefaultPass && !promptDismissed) {
+    if (isDefaultPass && (user?.mustChangePassword || !promptDismissed)) {
       setShowPasswordModal(true);
     }
   }, [fetchFiturFromServer, fetchStudentProfile, user?.authToken, user?.mustChangePassword, user?.isDefaultPassword, user?.username, user?.password]);
@@ -138,6 +139,8 @@ const StudentLayout = () => {
       if (data.ok) {
         setPassSuccess('Password berhasil diperbarui!');
         localStorage.setItem(`pass_prompt_dismissed_${user?.username}`, 'true');
+        writeSessionUser({ ...user, mustChangePassword: false, isDefaultPassword: false, hasChangedPassword: true });
+        useAuthStore.getState().syncSession();
         setTimeout(() => {
           setShowPasswordModal(false);
           setPassSuccess('');
@@ -399,13 +402,13 @@ const StudentLayout = () => {
                   <p className="text-[11px] text-slate-400 font-medium">Perbarui password demi keamanan akun</p>
                 </div>
               </div>
-              <button
+              {!user?.mustChangePassword && <button
                 type="button"
                 onClick={() => setShowPasswordModal(false)}
                 className="w-7 h-7 rounded-[var(--ui-radius-small)] bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer"
               >
                 <X size={15} />
-              </button>
+              </button>}
             </div>
 
             <form onSubmit={handleChangePasswordSubmit} className="space-y-3">
@@ -434,13 +437,13 @@ const StudentLayout = () => {
               </div>
 
               <div className="pt-2 flex items-center justify-between gap-3">
-                <button
+                {!user?.mustChangePassword && <button
                   type="button"
                   onClick={() => setShowPasswordModal(false)}
                   className="flex-1 h-10 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-600 text-xs font-extrabold hover:bg-slate-200 transition-colors border-none cursor-pointer"
                 >
                   Batal
-                </button>
+                </button>}
                 <button
                   type="submit"
                   disabled={submittingPass}

@@ -377,7 +377,7 @@ export default function ManajemenRole(props) {
     setActiveTab
   } = props;
 
-  const [activeView, setActiveView] = useState('organogram'); // 'organogram' | 'assignment'
+  const [activeView, setActiveView] = useState('assignment'); // 'organogram' | 'assignment'
   const [search, setSearch] = useState('');
   const [filterRole, setFilterRole] = useState('semua');
   const [currentPage, setCurrentPage] = useState(1);
@@ -736,8 +736,8 @@ export default function ManajemenRole(props) {
 
       <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-600">Ingin menambah atau menghapus <strong>jenis jabatan</strong>? Kelola jabatan kustom di Hak Akses. Tombol Tetapkan Jabatan hanya memilih pengguna untuk jabatan yang sudah ada.</p>
-        {setActiveTab && (
-          <Button type="button" size="sm" variant="outline" onClick={() => setActiveTab('hak_akses')} className="shrink-0 text-xs font-bold">
+        {(props.onManageCustomPosition || (!props.hideHeader && setActiveTab)) && (
+          <Button type="button" size="sm" variant="outline" onClick={() => props.onManageCustomPosition ? props.onManageCustomPosition() : setActiveTab('hak_akses')} className="shrink-0 text-xs font-bold">
             Kelola Jabatan Kustom
           </Button>
         )}

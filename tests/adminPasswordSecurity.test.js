@@ -98,3 +98,50 @@ test('admin password cannot be reset to a default value through the user reset e
   assert.equal(reply.status, 403);
   assert.match(reply.error, /Keamanan Akun/);
 });
+
+test('user reset rejects predictable default passwords', async () => {
+  let reply;
+  await handleAuthRoutes({ method: 'POST', headers: {} }, {}, new URL('http://localhost/api/auth/reset-user-password'), {
+    requireAuthenticated: () => ({ role: 'admin' }),
+    readJsonBody: async () => ({ userId: 'G001', category: 'guru', resetToDefault: true }),
+    dbPool: { query: async () => assert.fail('Default reset must not query the database') },
+    send: (_req, _res, status, data) => { reply = { status, ...data }; },
+  });
+  assert.equal(reply.status, 400);
+  assert.match(reply.error, /sandi sementara/i);
+});
+
+test('temporary password reset requires the user to change it later', async () => {
+  let savedStatus;
+  let reply;
+  await handleAuthRoutes({ method: 'POST', headers: {} }, {}, new URL('http://localhost/api/auth/reset-user-password'), {
+    requireAuthenticated: () => ({ role: 'admin', name: 'Admin' }),
+    readJsonBody: async () => ({ userId: 'G001', category: 'guru', newPassword: 'RandomPassword1234', temporary: true }),
+    dbPool: { query: async (sql, values) => {
+      if (sql.startsWith('SELECT')) return { rows: [{ id: 'g001', payload: { code: 'G001', name: 'Guru' } }] };
+      if (sql.includes('UPDATE mst_teachers')) savedStatus = JSON.parse(values[1]);
+      return { rows: [] };
+    } },
+    logAudit: async () => {},
+    send: (_req, _res, status, data) => { reply = { status, ...data }; },
+  });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.hasChangedPassword, false);
+  assert.equal(savedStatus, false);
+});
+
+test('user reset rejects an empty password and unknown category', async () => {
+  for (const payload of [
+    { userId: 'G001', category: 'guru', newPassword: '' },
+    { userId: 'G001', category: 'unknown', newPassword: 'LongEnoughPassword' },
+  ]) {
+    let reply;
+    await handleAuthRoutes({ method: 'POST', headers: {} }, {}, new URL('http://localhost/api/auth/reset-user-password'), {
+      requireAuthenticated: () => ({ role: 'admin' }),
+      readJsonBody: async () => payload,
+      dbPool: { query: async () => ({ rows: [] }) },
+      send: (_req, _res, status, data) => { reply = { status, ...data }; },
+    });
+    assert.equal(reply.status, 400);
+  }
+});

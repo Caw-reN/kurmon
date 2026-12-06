@@ -1,5 +1,5 @@
 import { Button, TablePagination } from "../../../components/ui.jsx";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Activity, Trash2, User, Database, CheckCircle2, Edit2, LogOut, Send,
   Shield, ShieldCheck, KeyRound, Key, History, Monitor, Smartphone, X, Clock, MapPin, Info
@@ -7,7 +7,6 @@ import {
 import useAuthStore from "../../../store/monitoring/authStore.js";
 import { Search, RefreshCw, AlertCircle } from "lucide-react";
 import { PageHeader } from "../../../components/monitoring/ui/index.js";
-import { UISelect } from "../../../components/ui.jsx";
 
 const ACTION_COLORS = {
   UPDATE:         { bg: "bg-indigo-50",    text: "text-indigo-700",    border: "border-indigo-200" },
@@ -134,37 +133,47 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [filterAction, setFilterAction] = useState("all");
-  const [filterRole, setFilterRole] = useState("all");
   const [toast, setToast] = useState(null);
   const [itemsPerPage, setItemsPerPage] = useState(50);
   const [selectedLog, setSelectedLog] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const requestSequence = useRef(0);
   const authToken = useAuthStore(state => state.user?.authToken);
 
   const showToast = (message, type = "success") => { setToast({ message, type }); setTimeout(() => setToast(null), 3500); };
 
-  const fetchLogs = async (p = 1) => {
+  const fetchLogs = useCallback(async (p = 1) => {
     if (!authToken) return;
+    const sequence = ++requestSequence.current;
     setIsLoading(true);
+    setLoadError('');
     try {
-      const res = await fetch("/api/audit-logs?page=" + p + "&limit=" + itemsPerPage, { headers: { Authorization: "Bearer " + authToken } });
+      const params = new URLSearchParams({ page: String(p), limit: String(itemsPerPage) });
+      if (search.trim()) params.set('search', search.trim());
+      const res = await fetch(`/api/audit-logs?${params}`, { headers: { Authorization: "Bearer " + authToken } });
       const data = await res.json();
-      if (data.ok) { setLogs(data.data || []); setTotal(data.total || 0); }
-    } catch (e) { console.error(e); }
-    setIsLoading(false);
-  };
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal memuat log aktivitas.');
+      if (sequence !== requestSequence.current) return;
+      setLogs(data.data || []);
+      setTotal(data.total || 0);
+    } catch (e) { if (sequence === requestSequence.current) { console.error(e); setLoadError(e.message || 'Gagal memuat log aktivitas.'); } }
+    if (sequence === requestSequence.current) setIsLoading(false);
+  }, [authToken, itemsPerPage, search]);
 
-  useEffect(() => { fetchLogs(page); }, [authToken, page, itemsPerPage]);
+  useEffect(() => { const timer = setTimeout(() => { fetchLogs(page); }, 250); return () => clearTimeout(timer); }, [fetchLogs, page]);
+  useEffect(() => { setPage(1); }, [search]);
 
   const handleClearLogs = async () => {
     if (!await window.confirmAsync("Hapus SEMUA log aktivitas? Tindakan ini tidak bisa dibatalkan.")) return;
     try {
-      await fetch("/api/audit-logs", {
+      const response = await fetch("/api/audit-logs", {
         method: "POST", headers: { Authorization: "Bearer " + authToken, "Content-Type": "application/json" },
         body: JSON.stringify({ action: "clear" }),
       });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Server menolak pembersihan log.');
       showToast("Semua log berhasil dibersihkan."); setLogs([]); setTotal(0); setPage(1);
-    } catch (e) { showToast("Gagal.", "error"); }
+    } catch (e) { showToast(e.message || "Gagal membersihkan log.", "error"); }
   };
 
   const currentUser = useAuthStore(state => state.user);
@@ -180,13 +189,8 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
       if (isAdminLog) return false;
     }
 
-    const s = search.toLowerCase();
-    const matchSearch = !s || log.user_name?.toLowerCase().includes(s) || log.action?.toLowerCase().includes(s) || log.detail?.toLowerCase().includes(s) || log.target_type?.toLowerCase().includes(s) || log.ip_address?.toLowerCase().includes(s);
-    return matchSearch && (filterAction === "all" || log.action === filterAction) && (filterRole === "all" || log.user_role === filterRole);
-  }), [logs, search, filterAction, filterRole, isSuperAdmin]);
-
-  const uniqueActions = useMemo(() => ["all", ...new Set(logs.map(l => l.action).filter(Boolean))], [logs]);
-  const uniqueRoles = useMemo(() => ["all", ...new Set(logs.map(l => l.user_role).filter(Boolean))], [logs]);
+    return true;
+  }), [logs, isSuperAdmin]);
   const totalPages = Math.ceil(total / itemsPerPage);
 
   const auditTabs = useMemo(() => isSuperAdmin ? [
@@ -216,29 +220,28 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari pengguna, aksi, IP, detail..."
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari pengguna, jabatan, aksi, IP, detail..."
               className="w-full pl-9 pr-3 py-2 bg-slate-50 border-none rounded-[var(--ui-radius-small)] text-sm focus:outline-none focus:border-[var(--ui-primary)]" />
-          </div>
-          <div className="w-48">
-            <UISelect value={filterAction} onChange={e => setFilterAction(e.target.value)} className="!py-2 !text-sm bg-slate-50">
-              {uniqueActions.map(a => <option key={a} value={a}>{a === "all" ? "Semua Aksi" : a}</option>)}
-            </UISelect>
-          </div>
-          <div className="w-40">
-            <UISelect value={filterRole} onChange={e => setFilterRole(e.target.value)} className="!py-2 !text-sm bg-slate-50">
-              {uniqueRoles.map(r => <option key={r} value={r}>{r === "all" ? "Semua Role" : r}</option>)}
-            </UISelect>
           </div>
         </div>
         <div className="flex items-center gap-2 self-start lg:self-center">
           <span className="text-xs text-slate-500 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-[var(--ui-radius-small)] font-bold">{total.toLocaleString()} total log</span>
           <Button variant="outline" onClick={() => fetchLogs(page)} className="flex items-center gap-2"><RefreshCw size={14} /> Refresh</Button>
-          <button onClick={handleClearLogs} className="flex items-center gap-2"><Trash2 size={14} /> Bersihkan</button>
         </div>
       </div>
 
-      <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm overflow-hidden">
-        <table className="w-full text-sm">
+      {loadError && <div role="alert" className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{loadError}</div>}
+      <div className="bg-white rounded-[var(--ui-radius-small)] border border-slate-200/80 shadow-sm overflow-x-auto">
+        <div className="space-y-2 p-3 md:hidden">
+          {isLoading ? <p className="py-6 text-center text-xs text-slate-500">Memuat log...</p> : filteredLogs.length === 0 ? <p className="py-6 text-center text-xs text-slate-500">{loadError ? 'Gagal memuat log. Coba Refresh.' : 'Tidak ada aktivitas yang cocok.'}</p> : filteredLogs.map(log => (
+            <button key={log.id} type="button" onClick={() => setSelectedLog(log)} className="w-full rounded-[var(--ui-radius-control)] border border-slate-200 p-3 text-left">
+              <span className="flex items-center justify-between gap-2 text-[11px] text-slate-500"><span className="font-semibold text-slate-800">{log.user_name || 'Sistem'}</span><span>{new Date(log.created_at).toLocaleString('id-ID')}</span></span>
+              <span className="mt-1 block text-xs font-bold text-[var(--ui-primary)]">{log.action}</span>
+              <span className="mt-1 line-clamp-2 text-xs text-slate-600">{log.detail || 'Tanpa keterangan'}</span>
+            </button>
+          ))}
+        </div>
+        <table className="hidden w-full min-w-[900px] text-sm md:table">
           <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
             <tr>
               <th className="px-4 py-3 font-bold text-left w-36">Waktu</th>
@@ -254,7 +257,7 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
               <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-400">Memuat log...</td></tr>
             ) : filteredLogs.length === 0 ? (
               <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                {logs.length === 0 ? "Belum ada aktivitas yang tercatat." : "Tidak ada log yang cocok dengan filter."}
+                {loadError ? 'Gagal memuat log. Coba Refresh.' : logs.length === 0 ? "Belum ada aktivitas yang tercatat." : "Tidak ada log yang cocok dengan filter."}
               </td></tr>
             ) : filteredLogs.map(log => {
               const colors = ACTION_COLORS[log.action] || ACTION_COLORS.DEFAULT;
@@ -304,6 +307,12 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
         </table>
         <TablePagination currentPage={page} totalPages={totalPages} totalItems={total} itemsPerPage={itemsPerPage} onPageChange={setPage} onItemsPerPageChange={(val) => { setItemsPerPage(val); setPage(1); }} isLoading={isLoading} />
       </div>
+
+      {isSuperAdmin && <details className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-3 text-xs text-slate-600">
+        <summary className="cursor-pointer font-semibold">Pengelolaan log lanjutan</summary>
+        <p className="mt-2">Pembersihan menghapus seluruh log aktivitas dan tidak dapat dibatalkan.</p>
+        <Button type="button" variant="outline" onClick={handleClearLogs} className="mt-2 text-rose-700"><Trash2 size={14} /> Bersihkan seluruh log</Button>
+      </details>}
 
       {selectedLog && <AuditDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}
 

@@ -449,12 +449,26 @@ export async function handleDataRoutes(req, res, url, ctx) {
           }
         };
 
+        const preserveNewerPassword = (incoming, existing) => {
+          if (!existing) return;
+          const existingAt = Date.parse(existing.passwordChangedAt || '') || 0;
+          const incomingAt = Date.parse(incoming.passwordChangedAt || '') || 0;
+          if (existingAt > incomingAt) {
+            incoming.password = existing.password;
+            incoming.hasChangedPassword = existing.hasChangedPassword;
+            incoming.passwordChangedAt = existing.passwordChangedAt;
+            incoming.mustChangePassword = existing.mustChangePassword;
+          } else if (!incoming.password && existing.password) {
+            incoming.password = existing.password;
+          }
+        };
+
         const saveTeachers = async (items) => {
           if (!Array.isArray(items) || items.length === 0) return;
           const existingRes = await client.query("SELECT id, payload FROM mst_teachers");
           const dbMap = new Map(existingRes.rows.map(r => {
             const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
-            return [String(r.id).toLowerCase(), p?.password];
+            return [String(r.id).toLowerCase(), p];
           }));
           const incomingIds = [];
           for (const item of items) {
@@ -463,9 +477,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
             const normalizedId = code.toLowerCase();
             if (!normalizedId) continue;
             incomingIds.push(normalizedId);
-            if (!item.password && dbMap.has(normalizedId)) {
-              item.password = dbMap.get(normalizedId);
-            }
+            preserveNewerPassword(item, dbMap.get(normalizedId));
             await client.query(
               `INSERT INTO mst_teachers (id, payload) VALUES ($1, $2)
                ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
@@ -483,7 +495,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
           const existingRes = await client.query("SELECT id, payload FROM mst_staffs");
           const dbMap = new Map(existingRes.rows.map(r => {
             const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
-            return [String(r.id).toLowerCase(), p?.password];
+            return [String(r.id).toLowerCase(), p];
           }));
           const incomingIds = [];
           for (const item of items) {
@@ -492,9 +504,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
             const normalizedId = code.toLowerCase();
             if (!normalizedId) continue;
             incomingIds.push(normalizedId);
-            if (!item.password && dbMap.has(normalizedId)) {
-              item.password = dbMap.get(normalizedId);
-            }
+            preserveNewerPassword(item, dbMap.get(normalizedId));
             await client.query(
               `INSERT INTO mst_staffs (id, payload) VALUES ($1, $2)
                ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
@@ -525,9 +535,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
             if (!normalizedId) continue;
             if (exitedNisSet.has(normalizedId)) continue; // Skip mutated out students!
             const existingPayload = dbMap.get(normalizedId);
-            if (!item.password && existingPayload?.password) {
-              item.password = existingPayload.password;
-            }
+            preserveNewerPassword(item, existingPayload);
             if (!item.photo && existingPayload?.photo) {
               item.photo = existingPayload.photo;
             }

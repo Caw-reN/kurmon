@@ -4,11 +4,12 @@ import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { 
   KeyRound, ShieldCheck, Shield, Key, History, Search, 
   RefreshCw, CheckCircle2, AlertTriangle, Download, 
-  Lock, Copy, Check, Eye, EyeOff, User, GraduationCap, 
-  Briefcase, BookOpen, Clock, AlertCircle, Filter, LayoutDashboard
+  Lock, Eye, EyeOff, User, Clock, LayoutDashboard
 } from 'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
+import { hashPassword } from '../../../utils/auth.js';
+import { createTemporaryPassword, resetUserPasswordViaServer } from '../../../utils/authApi.js';
 
 export default function TabLogPassword(props) {
   const { 
@@ -20,10 +21,9 @@ export default function TabLogPassword(props) {
     staffs = [],
     students = [],
     adminUser,
-    saveDatabaseNow,
-    syncAuthSnapshotNow,
     setTeachers,
     setStaffs,
+    setStudents,
     isSuperAdminRole
   } = props;
 
@@ -45,6 +45,8 @@ export default function TabLogPassword(props) {
   };
 
   const [loading, setLoading] = useState(true);
+  const [dataSource, setDataSource] = useState('loading');
+  const [lastLoadedAt, setLastLoadedAt] = useState(null);
   const [data, setData] = useState([]);
   const [summary, setSummary] = useState({
     totalAll: 0,
@@ -73,9 +75,22 @@ export default function TabLogPassword(props) {
   // Modal Reset Password
   const [resetModalUser, setResetModalUser] = useState(null);
   const [newPassword, setNewPassword] = useState('');
+  const [issuedPassword, setIssuedPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!props.resetTarget) return;
+    const user = props.resetTarget;
+    setResetModalUser({
+      ...user,
+      category: user._source === 'staffs' ? 'Karyawan' : user._source === 'teachers' ? 'Guru' : user.category,
+      extraInfo: user.division || user.mapel || '',
+    });
+    setNewPassword('');
+    setIssuedPassword('');
+    props.onResetTargetHandled?.();
+  }, [props.resetTarget, props.onResetTargetHandled]);
 
   // Local fallback aggregation from props
   const localUsers = useMemo(() => {
@@ -168,6 +183,8 @@ export default function TabLogPassword(props) {
         setData(result.data);
         if (result.summary) setSummary(result.summary);
         if (result.pagination) setPagination(result.pagination);
+        setDataSource('server');
+        setLastLoadedAt(new Date());
         serverSuccess = true;
       }
     } catch (err) {
@@ -176,6 +193,8 @@ export default function TabLogPassword(props) {
 
     // If server request was not successful, seamlessly compute from local memory store
     if (!serverSuccess) {
+      setDataSource('local');
+      setLastLoadedAt(new Date());
       let filtered = [...localUsers];
       if (categoryFilter !== 'all') {
         filtered = filtered.filter(u => u.category.toLowerCase() === categoryFilter.toLowerCase());
@@ -228,61 +247,42 @@ export default function TabLogPassword(props) {
   }, [search, categoryFilter, statusFilter, localUsers.length]);
 
   // Handle direct reset action
-  const handleResetPassword = async (resetToDefault = false) => {
+  const handleResetPassword = async (generateTemporary = false) => {
     if (!resetModalUser) return;
-    if (!resetToDefault && !newPassword.trim()) {
+    if (!generateTemporary && !newPassword.trim()) {
       if (showNotification) showNotification('Kata sandi baru tidak boleh kosong.', 'warning');
       return;
     }
-    if (!resetToDefault && newPassword.trim().length < 6) {
+    if (!generateTemporary && newPassword.trim().length < 6) {
       if (showNotification) showNotification('Kata sandi baru minimal 6 karakter.', 'warning');
       return;
     }
 
     setIsSubmitting(true);
-    const token = getAuthToken();
-
     try {
-      const res = await fetch('/api/auth/reset-user-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : ''
-        },
-        body: JSON.stringify({
-          userId: resetModalUser.code || resetModalUser.id,
-          category: resetModalUser.category.toLowerCase(),
-          newPassword: newPassword.trim(),
-          resetToDefault
-        })
-      });
-
-      const result = await res.json();
-      if (result.ok) {
-        if (showNotification) showNotification(result.message || 'Kata sandi berhasil diperbarui.', 'success');
-        
-        // Synchronize in local store as well
-        const cat = resetModalUser.category.toLowerCase();
-        const nowIso = new Date().toISOString();
-        if (cat === 'guru' && setTeachers) {
-          const next = teachers.map(t => (t.code === resetModalUser.code || t.id === resetModalUser.id) ? { ...t, hasChangedPassword: !resetToDefault, passwordChangedAt: nowIso } : t);
-          setTeachers(next);
-          if (saveDatabaseNow) await saveDatabaseNow({ teachers: next }, 'Admin reset password guru');
-        } else if (cat === 'karyawan' && setStaffs) {
-          const next = staffs.map(s => (s.code === resetModalUser.code || s.staff_code === resetModalUser.code || s.id === resetModalUser.id) ? { ...s, hasChangedPassword: !resetToDefault, passwordChangedAt: nowIso } : s);
-          setStaffs(next);
-          if (saveDatabaseNow) await saveDatabaseNow({ staffs: next }, 'Admin reset password staf');
-        }
-
+      const password = generateTemporary ? createTemporaryPassword() : newPassword.trim();
+      const userId = resetModalUser.code || resetModalUser.id;
+      const cat = resetModalUser.category.toLowerCase();
+      const nextHash = await hashPassword(password);
+      await resetUserPasswordViaServer({ userId, category: cat, newPassword: password, authToken: getAuthToken() });
+      const nowIso = new Date().toISOString();
+      const matches = record => [record.code, record.staff_code, record.nis, record.nisn, record.id].some(value => value != null && String(value).trim() === String(userId));
+      const updated = record => matches(record) ? { ...record, password: nextHash, hasChangedPassword: false, passwordChangedAt: nowIso } : record;
+      if (cat === 'guru') setTeachers?.(teachers.map(updated));
+      if (cat === 'karyawan') setStaffs?.(staffs.map(updated));
+      if (cat === 'siswa') setStudents?.(students.map(updated));
+      showNotification?.(`Sandi ${resetModalUser.name} berhasil diperbarui.`, 'success');
+      if (generateTemporary) {
+        setIssuedPassword(password);
+        setNewPassword('');
+      } else {
         setResetModalUser(null);
         setNewPassword('');
-        fetchLogs(pagination.page);
-      } else {
-        if (showNotification) showNotification(result.error || 'Gagal memperbarui kata sandi.', 'danger');
       }
+      fetchLogs(pagination.page);
     } catch (err) {
       console.error('Reset password error:', err);
-      if (showNotification) showNotification('Terjadi kesalahan saat mereset kata sandi.', 'danger');
+      showNotification?.(err.message || 'Terjadi kesalahan saat mereset kata sandi.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -302,7 +302,7 @@ export default function TabLogPassword(props) {
       `"${u.name || ''}"`,
       `"${u.category || ''}"`,
       `"${u.extraInfo || u.role || ''}"`,
-      `"${u.hasChangedPassword ? 'Sudah Ganti' : 'Belum Pernah Ganti (Default)'}"`,
+      `"${u.hasChangedPassword ? 'Sudah Ganti' : 'Perlu Ganti Sandi'}"`,
       `"${u.passwordChangedAt ? new Date(u.passwordChangedAt).toLocaleString('id-ID') : '-'}"`
     ]);
 
@@ -315,12 +315,6 @@ export default function TabLogPassword(props) {
     link.click();
     document.body.removeChild(link);
     if (showNotification) showNotification('Daftar status password berhasil diekspor ke CSV.', 'success');
-  };
-
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
   if (!isAdmin) {
@@ -382,6 +376,11 @@ export default function TabLogPassword(props) {
         />
       )}
 
+      <div className={`rounded-[var(--ui-radius-control)] border px-3 py-2 text-xs ${dataSource === 'local' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+        {dataSource === 'loading' ? 'Memuat status sandi...' : dataSource === 'local' ? 'Data lokal — server belum dapat dihubungi. Angka di bawah mungkin belum terbaru.' : 'Data dari server'}
+        {lastLoadedAt && ` · diperbarui ${lastLoadedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`}
+      </div>
+
       {/* ── KPI STATS CARDS ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Total Akun */}
@@ -416,7 +415,7 @@ export default function TabLogPassword(props) {
         {/* Belum Pernah Ganti (Default / Rentan) */}
         <div className="bg-white rounded-[var(--ui-radius-card,16px)] p-4 border border-slate-200/80 shadow-2xs flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-amber-700">Sandi Bawaan (Default)</span>
+            <span className="text-[10px] font-black uppercase tracking-wider text-amber-700">Perlu Ganti Sandi</span>
             <div className="text-2xl font-black text-amber-900 mt-1 leading-none">{summary.totalDefault.toLocaleString('id-ID')}</div>
             <span className="text-[11px] font-medium text-amber-700 mt-1 block">Rentan belum diperbarui</span>
           </div>
@@ -486,15 +485,26 @@ export default function TabLogPassword(props) {
           >
             <option value="all">Semua Status Sandi</option>
             <option value="changed">Sudah Ganti Sandi</option>
-            <option value="default">Sandi Bawaan (Default)</option>
+            <option value="default">Perlu Ganti Sandi</option>
           </UISelect>
         </div>
       </div>
 
       {/* ── DATA TABLE ── */}
       <div className="bg-white rounded-[var(--ui-radius-card,16px)] border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="space-y-2 p-3 md:hidden">
+          {loading && data.length === 0 ? <p className="py-6 text-center text-xs text-slate-500">Memuat status sandi...</p> : data.length === 0 ? <p className="py-6 text-center text-xs text-slate-500">Tidak ada akun yang cocok.</p> : data.map(user => (
+            <div key={`${user.category}_${user.code || user.id}`} className="rounded-[var(--ui-radius-control)] border border-slate-200 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{user.name}</p><p className="text-[11px] text-slate-500">{user.category} · {user.code}</p></div>
+                <span className={`shrink-0 rounded-[var(--ui-radius-small)] px-2 py-1 text-[10px] font-bold ${user.hasChangedPassword ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{user.hasChangedPassword ? 'Sudah Ganti' : 'Perlu Ganti'}</span>
+              </div>
+              {user.category !== 'Admin' && <Button size="sm" variant="outline" className="mt-2 text-xs" onClick={() => { setResetModalUser(user); setNewPassword(''); setIssuedPassword(''); }}>Reset sandi</Button>}
+            </div>
+          ))}
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse">
+          <table className="hidden w-full text-xs text-left border-collapse md:table">
             <thead className="bg-slate-50/90 text-[10px] font-black uppercase text-slate-400 border-b border-slate-200/80 tracking-wider">
               <tr>
                 <th className="px-3 py-2.5 text-center w-12">No</th>
@@ -580,7 +590,7 @@ export default function TabLogPassword(props) {
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--ui-radius-small,8px)] text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 shadow-2xs">
                             <AlertTriangle size={11} className="text-amber-500" strokeWidth={2.5} />
-                            <span>Default (Bawaan)</span>
+                            <span>Perlu Ganti</span>
                           </span>
                         )}
                       </td>
@@ -610,6 +620,7 @@ export default function TabLogPassword(props) {
                           onClick={() => {
                             setResetModalUser(user);
                             setNewPassword('');
+                            setIssuedPassword('');
                           }}
                           className="h-7 px-2.5 text-[11px] font-bold text-slate-600 hover:text-emerald-700 gap-1 shadow-2xs bg-white"
                           title="Reset kata sandi pengguna ini"
@@ -664,7 +675,7 @@ export default function TabLogPassword(props) {
       {resetModalUser && (
         <Modal
           isOpen={Boolean(resetModalUser)}
-          onClose={() => setResetModalUser(null)}
+          onClose={() => { setResetModalUser(null); setIssuedPassword(''); }}
           title={`Reset Sandi: ${resetModalUser.name}`}
           size="md"
         >
@@ -685,13 +696,19 @@ export default function TabLogPassword(props) {
               <div className="flex justify-between">
                 <span className="text-slate-500">Status Saat Ini:</span>
                 <span className={`font-bold ${resetModalUser.hasChangedPassword ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {resetModalUser.hasChangedPassword ? 'Sudah Pernah Ganti' : 'Default / Bawaan'}
+                  {resetModalUser.hasChangedPassword ? 'Sudah Pernah Ganti' : 'Perlu Ganti Sandi'}
                 </span>
               </div>
             </div>
 
-            {/* Input Sandi Baru */}
-            <div>
+            {issuedPassword && (
+              <div className="rounded-[var(--ui-radius-control)] border border-amber-200 bg-amber-50 p-3">
+                <p className="text-xs font-bold text-amber-900">Sandi sementara — tampil sekali</p>
+                <p className="mt-1 break-all font-mono text-sm text-slate-900">{issuedPassword}</p>
+                <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => navigator.clipboard.writeText(issuedPassword)}>Salin sandi</Button>
+              </div>
+            )}
+            {!issuedPassword && <div>
               <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-wider">
                 Masukkan Kata Sandi Baru
               </label>
@@ -711,38 +728,38 @@ export default function TabLogPassword(props) {
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
-            </div>
+            </div>}
 
             {/* Actions */}
             <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-              <Button
+              {!issuedPassword && <Button
                 type="button"
                 variant="outline"
                 disabled={isSubmitting}
                 onClick={() => handleResetPassword(true)}
                 className="text-xs font-bold text-amber-700 hover:bg-amber-50 border-amber-300"
-                title="Reset ke format bawaan (kode guru/staf atau NIS siswa)"
+                title="Buat sandi sementara acak"
               >
-                Reset ke Sandi Bawaan (Default)
-              </Button>
+                Buat Sandi Sementara
+              </Button>}
 
               <div className="flex items-center gap-2 justify-end">
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => setResetModalUser(null)}
+                  onClick={() => { setResetModalUser(null); setIssuedPassword(''); }}
                   className="text-xs font-bold text-slate-500"
                 >
-                  Batal
+                  {issuedPassword ? 'Selesai' : 'Batal'}
                 </Button>
-                <Button
+                {!issuedPassword && <Button
                   type="button"
                   disabled={isSubmitting || !newPassword.trim()}
                   onClick={() => handleResetPassword(false)}
                   className="text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
                   {isSubmitting ? "Menyimpan..." : "Simpan Sandi Baru"}
-                </Button>
+                </Button>}
               </div>
             </div>
           </div>

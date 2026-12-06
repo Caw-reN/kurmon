@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, ShieldAlert, Users } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldAlert } from 'lucide-react';
 import { Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { changePasswordViaServer } from '../../../utils/authApi.js';
@@ -38,7 +38,7 @@ export default function TabKeamanan(props) {
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
-      showNotification?.(error.message || 'Gagal mengubah kata sandi.', 'danger');
+      showNotification?.(error.message || 'Gagal mengubah kata sandi.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -49,30 +49,14 @@ export default function TabKeamanan(props) {
   return (
     <div className="space-y-4 w-full animate-in fade-in duration-300">
       {!props.hideHeader && (
-        <PageHeader title="Keamanan Akun" description="Verifikasi identitas sebelum memperbarui kata sandi akun." icon={Lock} />
+        <PageHeader title="Sandi Saya" description="Verifikasi identitas sebelum memperbarui kata sandi akun." icon={Lock} />
       )}
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { icon: ShieldCheck, label: 'Verifikasi ulang', detail: 'Sandi saat ini wajib dimasukkan.', color: 'border-sky-200 bg-sky-50 text-sky-700' },
-          { icon: KeyRound, label: 'Sandi baru', detail: `Minimal ${minimumLength} karakter; frasa panjang diperbolehkan.`, color: 'border-violet-200 bg-violet-50 text-violet-700' },
-          { icon: Users, label: 'Sesi lain', detail: 'Sesi perangkat lain dicabut setelah perubahan.', color: 'border-emerald-200 bg-emerald-50 text-emerald-700' }
-        ].map(item => (
-          <div key={item.label} className={`flex items-start gap-3 rounded-[var(--ui-radius-card)] border p-4 ${item.color}`}>
-            <item.icon size={19} className="mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-bold">{item.label}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{item.detail}</p>
-            </div>
-          </div>
-        ))}
-      </div>
 
       <div className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <div className="mb-5 flex items-start gap-3 border-b border-slate-100 pb-4">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-amber-100 text-amber-700"><ShieldAlert size={20} /></span>
           <div>
-            <h3 className="text-base font-bold text-slate-800">Ubah kata sandi</h3>
+            <h3 className="text-base font-bold text-slate-800">Sandi Saya</h3>
             <p className="mt-0.5 text-xs leading-relaxed text-slate-500">Gunakan kata sandi unik yang belum dipakai pada layanan lain. Akun di perangkat ini tetap masuk setelah perubahan.</p>
           </div>
         </div>
