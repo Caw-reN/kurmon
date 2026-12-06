@@ -875,8 +875,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
             );
 
             if ((status === "Libur" || effectiveDayData.isHoliday || Boolean(holidayInfo)) && !hasRealTaps) {
-              const note = effectiveDayData.note || holidayInfo?.reason || 'Libur Kalender Akademik';
-              content = isDetailed ? `LIBUR\n(${note})` : `LIBUR (${note})`;
+              content = 'LIBUR';
               fgColor = "FFFFE4E6"; fontColor = "FF9F1239";
             } else if (status === "Alpa" || status === "Alpa (Tanpa Keterangan)" || effectiveDayData.in === "Alpa") {
               content = "A";
@@ -1028,8 +1027,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
             );
 
             if ((status === "Libur" || effectiveDayData.isHoliday || Boolean(holidayInfo)) && !hasRealTaps) {
-              const note = effectiveDayData.note || holidayInfo?.reason || 'Libur';
-              content = isDetailed ? `LIBUR\n${note}` : "L";
+              content = isDetailed ? 'LIBUR' : 'L';
               fillColor = [243, 232, 255]; textColor = [107, 33, 168];
             } else if (status === "Alpa" || status === "Alpa (Tanpa Keterangan)" || effectiveDayData.in === "Alpa") {
               content = "A";
@@ -1761,7 +1759,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         return {
           type: 'holiday',
           label: 'HARI LIBUR SEKOLAH',
-          detail: holidayInfo?.reason || 'Bebas KBM / Kalender Akademik',
+          detail: 'Bebas KBM / Kalender Akademik',
           badgeText: 'Libur',
           badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
           dotClass: 'bg-slate-400',
@@ -1787,7 +1785,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       return {
         type: 'holiday',
         label: 'HARI LIBUR SEKOLAH',
-        detail: holidayInfo?.reason || dayData.note || 'Bebas KBM / Kalender Akademik',
+        detail: 'Bebas KBM / Kalender Akademik',
         badgeText: 'Libur',
         badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
         dotClass: 'bg-slate-400',
@@ -3225,15 +3223,10 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                                 )}
                                   <div className={`text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] relative ${cellColors.className}`} style={cellColors.style}>
                                     {cellColors.isHoliday || dayData.status === "Libur" || dayData.isHoliday ? (
-                                      <div className="py-1 flex flex-col items-center justify-center min-h-[34px] gap-0.5" title={`Libur: ${cellColors.noteText || "Bebas Absensi / Kalender Akademik"}`}>
+                                      <div className="py-1 flex flex-col items-center justify-center min-h-[34px]" title="Libur">
                                         <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--ui-radius-pill)] bg-rose-200/90 text-rose-900 text-[7px] font-black uppercase tracking-tight shadow-2xs border border-rose-300">
                                           <span>LIBUR</span>
                                         </span>
-                                        {Boolean(cellColors.noteText) && (
-                                          <span className="text-[7px] font-extrabold text-rose-900 block truncate max-w-[50px] leading-tight text-center" title={cellColors.noteText}>
-                                            {cellColors.noteText}
-                                          </span>
-                                        )}
                                       </div>
                                     ) : ["Sakit", "Izin", "Alpa", "Mutasi", "PraPKL"].includes(dayData.status) || dayData.isPkl || String(dayData.status || '').startsWith("PKL") ? (
                                       <div className="py-1 flex flex-col items-center justify-center min-h-[34px] gap-0.5">
@@ -3746,7 +3739,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
           const outTime = formatAttendanceTime(dayData?.out);
           const status = String(dayData?.status || dayData?.in || '').trim();
           const isLate = dayData?.isLate || status === 'Terlambat';
-          const note = dayData?.note || holidayInfo?.reason || '';
+          const note = isHoliday ? '' : (dayData?.note || holidayInfo?.reason || '');
 
           let type = 'empty';
           let label = '-';
@@ -3756,7 +3749,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
           if (isHoliday) {
             type = 'holiday';
-            label = holidayInfo?.reason || 'Libur Kalender';
+            label = 'Libur';
             badgeColor = 'bg-rose-100 text-rose-800 border-rose-200';
             dotColor = 'bg-rose-500';
             bgCell = 'bg-rose-50 text-rose-800 border-rose-200';
@@ -4053,7 +4046,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                              activeDayInfo.type === 'izin' ? 'Izin (Ada Keterangan)' :
                              activeDayInfo.type === 'alpa' ? 'Alpa / Tidak Hadir' :
                              activeDayInfo.type === 'weekend' ? activeDayInfo.label :
-                             activeDayInfo.type === 'holiday' ? `Libur: ${activeDayInfo.label}` :
+                             activeDayInfo.type === 'holiday' ? 'Libur' :
                              'Bebas Absensi / Belum Ada Data'}
                           </h4>
                         </div>

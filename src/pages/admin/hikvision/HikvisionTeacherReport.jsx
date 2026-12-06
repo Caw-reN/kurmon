@@ -504,9 +504,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
 
             const isHolidayCell = dayData.isHoliday || dayData.status === "Libur" || dayData.in === "Libur" || dayData.out === "Libur";
             if (isHolidayCell) {
-              const rawNote = dayData.note || '';
-              const cleanNote = (!rawNote.startsWith("Dari mesin") && !rawNote.startsWith("Mesin")) ? rawNote : '';
-              content = cleanNote ? `LIBUR\n(${cleanNote})` : "LIBUR";
+              content = "LIBUR";
             } else if (dayData.taps && dayData.taps.length > 0 && !dayData.isManual) {
               const t0 = formatAttendanceTime(dayData.taps[0]);
               const tLast = formatAttendanceTime(dayData.taps[dayData.taps.length - 1]);
@@ -1419,21 +1417,14 @@ export default function HikvisionTeacherReport({ isNested = false }) {
     const isScheduledHoliday = Boolean(holidayInfo) && !hasRealTaps;
 
     if (isExplicitHoliday || isScheduledHoliday) {
-      const rawNote = effectiveData.note || '';
-      const isInternal = rawNote.toLowerCase().includes("mesin") || rawNote.startsWith("Dari mesin") || rawNote.startsWith("Alpa Otomatis") || rawNote.startsWith("Hadir (Hari Libur");
-      const cleanNote = (!isInternal && rawNote !== "-") ? rawNote : '';
-      const noteText = cleanNote || holidayInfo?.reason || "Libur Kalender Akademik";
       return (
         <div 
           className="text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-800 border border-rose-300 text-center flex flex-col items-center justify-center min-h-[36px] shadow-2xs"
           style={{ color: "#9f1239" }}
-          title={`Libur: ${noteText}`}
+          title="Libur"
         >
           <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--ui-radius-pill)] bg-rose-200 text-rose-800 text-[7.5px] font-black uppercase tracking-tight">
             <span>LIBUR</span>
-          </span>
-          <span className="text-[7.5px] font-extrabold text-rose-800 block leading-tight text-center line-clamp-2 max-w-[62px] break-words" title={noteText}>
-            {noteText}
           </span>
         </div>
       );

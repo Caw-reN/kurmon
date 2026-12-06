@@ -1214,23 +1214,15 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     const isScheduledHoliday = Boolean(holidayInfo) && !hasRealTaps;
 
     if (isExplicitHoliday || isScheduledHoliday) {
-      const rawNote = effectiveData.note || '';
-      const isInternal = rawNote.toLowerCase().includes("mesin") || rawNote.startsWith("Dari mesin") || rawNote.startsWith("Alpa Otomatis") || rawNote.startsWith("Hadir (Hari Libur");
-      const noteText = (!isInternal && rawNote) ? rawNote : (holidayInfo?.reason || '');
       return (
         <div 
           className="text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-800 border border-rose-300 text-center flex flex-col items-center justify-center min-h-[36px] shadow-2xs"
           style={{ color: "#9f1239" }}
-          title={noteText ? `Libur / Bebas Absen: ${noteText}` : "Libur / Bebas Absen"}
+          title="Libur"
         >
           <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--ui-radius-pill)] bg-rose-200 text-rose-800 text-[7.5px] font-black uppercase tracking-tight">
             <span>LIBUR</span>
           </span>
-          {Boolean(noteText) && (
-            <span className="text-[7.5px] font-extrabold text-rose-800 block truncate max-w-[50px] leading-tight text-center" title={noteText}>
-              {noteText}
-            </span>
-          )}
         </div>
       );
     }
