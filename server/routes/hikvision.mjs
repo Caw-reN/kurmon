@@ -1,5 +1,6 @@
 import { createNisResolver } from '../utils/studentNis.mjs';
 import { getRoleTimeConfig } from '../utils/attendanceTimeConfig.mjs';
+import { hasConfirmedPklParticipation } from '../utils/studentAttendanceSource.mjs';
 import { encryptPassword, decryptPassword, HikvisionAPI } from '../hikvision-api.mjs';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
@@ -2735,8 +2736,6 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             status: r.status
           });
         });
-        const pklPlacedSet = new Set(pklPlacedMap.keys());
-
         const pklLogbooksRes = await dbPool.query(`
           SELECT student_nis, TO_CHAR(tanggal, 'YYYY-MM-DD') as date_str, status, kegiatan as activity
           FROM pkl_logbooks
@@ -2761,9 +2760,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           const nisKey = String(item.nis || '').trim().toLowerCase();
           const canonKey = String(item.canon_nis || '').trim().toLowerCase();
           const pklInfo = pklPlacedMap.get(nisKey) || pklPlacedMap.get(canonKey);
-          const isPlacedInPkl = Boolean(pklInfo) || pklPlacedSet.has(nisKey) || pklPlacedSet.has(canonKey) || pklLogbookStudentsSet.has(nisKey) || pklLogbookStudentsSet.has(canonKey);
-
-          const isPklStudent = isEligibleClass && (pklPlacedSet.size > 0 ? isPlacedInPkl : true);
+          const hasPklLogbook = pklLogbookStudentsSet.has(nisKey) || pklLogbookStudentsSet.has(canonKey);
+          const isPklStudent = hasConfirmedPklParticipation(isEligibleClass, pklInfo, hasPklLogbook);
 
           // Cari tanggal hari pertama siswa mulai absen tap di sekolah pada bulan ini
           let firstSchoolTapDay = null;

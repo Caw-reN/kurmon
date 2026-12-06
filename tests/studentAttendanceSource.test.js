@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isActivePklAttendanceDate, usesPklAttendanceOnDate } from '../server/utils/studentAttendanceSource.mjs';
+import { hasConfirmedPklParticipation, isActivePklAttendanceDate, usesPklAttendanceOnDate } from '../server/utils/studentAttendanceSource.mjs';
+
+test('kelas yang memenuhi syarat tidak otomatis menjadi peserta PKL tanpa penempatan atau jurnal', () => {
+  assert.equal(hasConfirmedPklParticipation(true, null, false), false);
+  assert.equal(hasConfirmedPklParticipation(true, { startDate: '2026-11-01' }, false), true);
+  assert.equal(hasConfirmedPklParticipation(true, null, true), true);
+  assert.equal(hasConfirmedPklParticipation(false, { startDate: '2026-11-01' }, true), false);
+});
 
 test('completed PKL preserves historical attendance and returns current attendance to fingerprint', () => {
   const placement = { status: 'Selesai', start_date: '2026-11-02', end_date: '2026-11-27' };

@@ -2,6 +2,10 @@ const activeStatuses = new Set(['aktif', 'active']);
 const completedStatuses = new Set(['selesai', 'completed', 'lulus']);
 const dateKey = value => String(value || '').slice(0, 10);
 
+export function hasConfirmedPklParticipation(eligibleClass, placement, hasLogbook) {
+  return Boolean(eligibleClass && (placement || hasLogbook));
+}
+
 export function isActivePklAttendanceDate(date, placement, settings = {}) {
   if (!activeStatuses.has(String(placement?.status || '').trim().toLowerCase())) return false;
   const start = dateKey(placement.start_date || settings.startDate);
