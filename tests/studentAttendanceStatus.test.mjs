@@ -5,6 +5,7 @@ import { attendanceStatus } from '../src/pages/monitoring/student/attendanceStat
 test('holidays and missing statuses never default to present', () => {
   assert.equal(attendanceStatus({ isLibur: true }), 'libur');
   assert.equal(attendanceStatus({ isLibur: true, status: 'hadir' }), 'libur');
+  assert.equal(attendanceStatus({ isHadir: true, status: 'Hadir (Hari Libur)' }), 'hadir');
   assert.equal(attendanceStatus({ status: 'Libur Nasional' }), 'libur');
   assert.equal(attendanceStatus({}), 'unknown');
   assert.equal(attendanceStatus({ status: 'status baru' }), 'unknown');

@@ -11,6 +11,7 @@ import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { UISelect, Button, TablePagination, Modal } from '../../../components/ui.jsx';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { compareTableValues, formatAttendanceTime, getHolidayInfoForDate } from '../../../utils/adminHelpers.js';
+import { isStudentPresentAtSchool } from '../../../utils/studentAttendanceSummary.mjs';
 import AbsensiSiswa from '../../kedisiplinan/AbsensiSiswa.jsx';
 import { isSuperAdminRole } from '../../../utils/constants.js';
 import { fetchAttendancePresets, DEFAULT_STUDENT_ATTENDANCE_NOTES } from '../../../utils/attendancePresets.js';
@@ -1736,12 +1737,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
     if (!isCurrentMonthYear) return [];
     // USER REQUIREMENT: Walau libur/weekend dan mereka absen, TETAP TERBACA DAN TERHITUNG SEBAGAI TANDA MEREKA ADA DI SEKOLAH!
     return data.filter(student => {
-      const dayData = student.days[todayNum];
-      if (!dayData) return false;
-      // Hadir jika punya scan tap (in/out) atau status Hadir, bukan Sakit/Izin/Alpa/Mutasi
-      return !["Sakit", "Izin", "Alpa", "Mutasi"].includes(dayData.status)
-        && dayData.in !== "Alpa" && dayData.in !== "Sakit" && dayData.in !== "Izin"
-        && (Boolean(dayData.in) || Boolean(dayData.out) || dayData.status === "Hadir");
+      return isStudentPresentAtSchool(student.days[todayNum]);
     });
   }, [data, isCurrentMonthYear, todayNum]);
 

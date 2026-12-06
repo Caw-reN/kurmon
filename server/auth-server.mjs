@@ -1,4 +1,5 @@
-import { createNisResolver } from './utils/studentNis.mjs';
+import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
+import { groupStudentBiometricLogs } from './utils/attendanceTimeConfig.mjs';
 import { formatEsuratNumber, parseEsuratIssueDate } from './utils/esuratNumbering.mjs';
 import { isActivePklAttendanceDate, usesPklAttendanceOnDate } from './utils/studentAttendanceSource.mjs';
 import { calendarEventAppliesToClass, classifyAcademicEvent, isAcademicWeekend } from '../src/utils/academicCalendar.js';
@@ -2642,41 +2643,39 @@ const server = createServer(async (req, res) => {
                   TO_CHAR(created_at, 'HH24:MI') as recorded_time
            FROM kedisiplinan_absensi
            WHERE siswa_nis = $1 AND EXTRACT(MONTH FROM tanggal) = $2 AND EXTRACT(YEAR FROM tanggal) = $3
-             AND approval_status = 'approved'
+             AND (approval_status = 'approved' OR approval_status IS NULL)
            ORDER BY created_at ASC`,
           [String(nis), month, year]
         );
 
+        // Cocokkan NIS mesin 8 digit hanya bila suffix-nya unik di master siswa.
+        let machineNis = null;
+        if (/^\d{9}$/.test(String(nis))) {
+          const candidate = String(nis).slice(1);
+          const resolveNis = await loadNisResolver(dbPool);
+          if (resolveNis(candidate) === String(nis)) machineNis = candidate;
+        }
+
         // Ambil data hadir dari hikvision_logs (siswa tap mesin)
         const { rows: hikRows } = await dbPool.query(
-          `SELECT TO_CHAR(timestamp, 'YYYY-MM-DD') as tanggal,
-                  TO_CHAR(MIN(CASE 
-                    WHEN EXTRACT(DOW FROM timestamp) = 5 AND TO_CHAR(timestamp, 'HH24:MI:SS') < '11:20:00' THEN timestamp
-                    WHEN EXTRACT(DOW FROM timestamp) != 5 AND TO_CHAR(timestamp, 'HH24:MI:SS') < '12:00:00' THEN timestamp
-                    ELSE NULL
-                  END), 'HH24:MI') as time_in,
-                  TO_CHAR(MAX(CASE 
-                    WHEN EXTRACT(DOW FROM timestamp) = 5 AND TO_CHAR(timestamp, 'HH24:MI:SS') >= '11:20:00' THEN timestamp
-                    WHEN EXTRACT(DOW FROM timestamp) != 5 AND TO_CHAR(timestamp, 'HH24:MI:SS') >= '12:00:00' THEN timestamp
-                    ELSE NULL
-                  END), 'HH24:MI') as time_out
+          `SELECT TO_CHAR(hl.timestamp, 'YYYY-MM-DD HH24:MI:SS') AS time_str,
+                  hd.location AS device_location
            FROM hikvision_logs hl
-           JOIN hikvision_devices hd ON hl.device_id = hd.id
-           WHERE (hl.employee_id = $1 OR ($1 ~ '^\\d{9}$' AND hl.employee_id = SUBSTRING($1 FROM 2)))
-             AND EXTRACT(MONTH FROM timestamp) = $2
-             AND EXTRACT(YEAR FROM timestamp) = $3
-             AND hd.device_type = 'siswa'
-           GROUP BY TO_CHAR(timestamp, 'YYYY-MM-DD')`,
-          [String(nis), month, year]
+           LEFT JOIN hikvision_devices hd ON hl.device_id = hd.id
+           WHERE (hl.employee_id = $1 OR ($2::text IS NOT NULL AND hl.employee_id = $2))
+             AND hl.timestamp >= $3::date AND hl.timestamp < $4::date
+             AND hl.event_type ~ '^[0-9]+-(38|75|104)$'
+           ORDER BY hl.timestamp ASC`,
+          [String(nis), machineNis, `${year}-${String(month).padStart(2, '0')}-01`,
+            month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`]
         );
 
-        // Ambil config batas waktu
-        let masukLate = "07:15";
+        // Gunakan konfigurasi jam yang sama dengan matriks admin, termasuk jadwal Jumat dan kampus.
+        let attendanceConfig = {};
         try {
           const confRes = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'hikvision_attendance_config' LIMIT 1");
           if (confRes.rowCount > 0 && confRes.rows[0].data) {
-            const conf = typeof confRes.rows[0].data === 'string' ? JSON.parse(confRes.rows[0].data) : confRes.rows[0].data;
-            masukLate = conf?.siswa?.masuk_late || conf?.masuk_late || "07:15";
+            attendanceConfig = (typeof confRes.rows[0].data === 'string' ? JSON.parse(confRes.rows[0].data) : confRes.rows[0].data) || {};
           }
         } catch (e) {}
 
@@ -2717,13 +2716,26 @@ const server = createServer(async (req, res) => {
           if (!manualMap[r.tanggal]) manualMap[r.tanggal] = [];
           manualMap[r.tanggal].push(r);
         }
-        const hikMap = {};
-        for (const r of hikRows) hikMap[r.tanggal] = r;
+        const hikMap = groupStudentBiometricLogs(hikRows, attendanceConfig, studentClass);
         const records = {};
         let hadir = 0, terlambat = 0, izinSakit = 0, alpa = 0;
 
         for (let day = 1; day <= daysInMonth; day++) {
           const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const hik = hikMap[dateStr];
+          const manualEntries = manualMap[dateStr] || [];
+          const manualExcuse = manualEntries.find(entry => /IZIN|SAKIT|ALPA/i.test(String(entry.status || '')));
+          if (manualExcuse) {
+            const status = String(manualExcuse.status || '').toUpperCase();
+            if (status.includes('IZIN') || status.includes('SAKIT')) {
+              records[dateStr] = { status: 'Izin/Sakit', isIzin: true, source: 'Keterangan Sekolah' };
+              izinSakit++;
+            } else {
+              records[dateStr] = { status: 'Alpa', isAlpa: true, source: 'Keterangan Sekolah' };
+              alpa++;
+            }
+            continue;
+          }
 
           // Cek Keterangan Massal Absensi (misal: Hari Kamis X TKJ 3 libur karena Lab digunakan ujian TKA)
           const matchedBulkRemark = bulkRemarks.find(br => {
@@ -2748,7 +2760,7 @@ const server = createServer(async (req, res) => {
             });
           });
 
-          if (matchedBulkRemark) {
+          if (matchedBulkRemark && !hik) {
             records[dateStr] = {
               status: matchedBulkRemark.label || 'Libur Khusus',
               isLibur: true,
@@ -2766,7 +2778,7 @@ const server = createServer(async (req, res) => {
               classifyAcademicEvent(event, calendarCategories).exemptAttendance;
           });
 
-          if (matchedCal) {
+          if (matchedCal && !hik) {
             records[dateStr] = {
               status: matchedCal.exemptLabel || matchedCal.title || 'Libur',
               isLibur: true,
@@ -2776,38 +2788,43 @@ const server = createServer(async (req, res) => {
             continue;
           }
 
-          if (isAcademicWeekend(dateStr)) {
+          const isWeekend = isAcademicWeekend(dateStr);
+          if (isWeekend && !hik) {
             records[dateStr] = { status: 'Libur Akhir Pekan', isLibur: true };
             continue;
           }
 
-          const manualEntries = manualMap[dateStr] || [];
-          const manualExcuse = manualEntries.find(entry => /IZIN|SAKIT|ALPA/i.test(String(entry.status || '')));
+          if (hik && (matchedBulkRemark || matchedCal || isWeekend)) {
+            records[dateStr] = {
+              status: 'Hadir (Hari Libur)', isHadir: true,
+              timeIn: (hik.time_in || hik.time_out)?.slice(0, 5) || null,
+              timeOut: hik.time_out?.slice(0, 5) || null,
+              source: 'Fingerprint Sekolah'
+            };
+            hadir++;
+            continue;
+          }
+
           const selfCheckins = manualEntries.filter(entry =>
             /^Absen\s+(masuk|pulang)\s+via\b/i.test(String(entry.keterangan || '')) &&
             entry.pelapor_nama === 'Siswa (Self-checkin)');
           const selfCheckinIn = selfCheckins.find(entry => /Absen\s+masuk/i.test(String(entry.keterangan || '')));
           const selfCheckinOut = selfCheckins.find(entry => /Absen\s+pulang/i.test(String(entry.keterangan || '')));
-          const hik = hikMap[dateStr];
           const usePklAttendance = usesPklAttendanceOnDate({
             date: dateStr, today: todayAttendanceDate, placement, settings: attendancePklSettings,
             hasPklCheckin: selfCheckins.length > 0
           });
 
-          if (manualExcuse) {
-            const st = String(manualExcuse.status || '').toUpperCase();
-            if (st.includes('IZIN') || st.includes('SAKIT')) {
-              records[dateStr] = { status: 'Izin/Sakit', isIzin: true, source: 'Keterangan Sekolah' };
-              izinSakit++;
-            } else if (st.includes('ALPA')) {
-              records[dateStr] = { status: 'Alpa', isAlpa: true, source: 'Keterangan Sekolah' };
-              alpa++;
-            }
-          } else if (usePklAttendance && (selfCheckinIn || selfCheckinOut)) {
+          if (usePklAttendance && (selfCheckinIn || selfCheckinOut)) {
             const checkinTime = entry => String(entry?.keterangan || '').match(/\bpukul (\d{2}:\d{2})\b/i)?.[1] || entry?.recorded_time || null;
             const timeIn = checkinTime(selfCheckinIn);
             const timeOut = checkinTime(selfCheckinOut);
-            const isLate = Boolean(timeIn && timeIn > masukLate);
+            if (!timeIn && timeOut) {
+              records[dateStr] = { status: 'Hadir PKL (Tanpa Check-in Masuk)', isHadir: true, timeIn: null, timeOut, source: 'Presensi PKL' };
+              hadir++;
+              continue;
+            }
+            const isLate = selfCheckinIn?.status === 'Terlambat';
             records[dateStr] = {
               status: isLate ? 'Terlambat' : 'Tepat Waktu',
               ...(isLate ? { isLate: true } : { isHadir: true }),
@@ -2817,13 +2834,24 @@ const server = createServer(async (req, res) => {
             };
             if (isLate) terlambat++; else hadir++;
           } else if (!usePklAttendance && hik) {
-            const timeIn = hik.time_in || '';
-            const isLate = timeIn > masukLate;
+            const timeIn = hik.time_in?.slice(0, 5) || '';
+            if (!timeIn && hik.time_out) {
+              records[dateStr] = {
+                status: 'Hadir (Tanpa Scan Masuk)',
+                isHadir: true,
+                timeIn: null,
+                timeOut: hik.time_out.slice(0, 5),
+                source: 'Fingerprint Sekolah'
+              };
+              hadir++;
+              continue;
+            }
+            const isLate = hik.time_in > `${hik.masuk_late}:00`;
             if (isLate) {
-              records[dateStr] = { status: 'Terlambat', isLate: true, timeIn, timeOut: hik.time_out || null, source: 'Fingerprint Sekolah' };
+              records[dateStr] = { status: 'Terlambat', isLate: true, timeIn, timeOut: hik.time_out?.slice(0, 5) || null, source: 'Fingerprint Sekolah' };
               terlambat++;
             } else {
-              records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn, timeOut: hik.time_out || null, source: 'Fingerprint Sekolah' };
+              records[dateStr] = { status: 'Tepat Waktu', isHadir: true, timeIn, timeOut: hik.time_out?.slice(0, 5) || null, source: 'Fingerprint Sekolah' };
               hadir++;
             }
           }
