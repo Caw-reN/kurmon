@@ -375,6 +375,7 @@ export default function ManajemenRole(props) {
     adminUser,
     syncAuthSnapshotNow,
     rolePermissions,
+    ensureDatabaseReadyForWrite,
     activeTab,
     setActiveTab
   } = props;
@@ -387,6 +388,7 @@ export default function ManajemenRole(props) {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isSaving, setIsSaving] = useState(false);
+  const [assignmentError, setAssignmentError] = useState('');
 
   // Modal State for edit assignment
   const [editingPerson, setEditingPerson] = useState(null);
@@ -551,6 +553,7 @@ export default function ManajemenRole(props) {
 
   // Open modal for direct editing of a person
   const handleOpenEditRole = (person) => {
+    setAssignmentError('');
     setEditingPerson(person);
     setSelectedPersonId(getCompositePersonKey(person));
     setSelectedPosition(getCurrentPositionValue(person, classes));
@@ -559,6 +562,7 @@ export default function ManajemenRole(props) {
 
   // Open modal from "+ Tugaskan" button
   const handleQuickAssignFromOrg = (defaultPositionValue) => {
+    setAssignmentError('');
     setSelectedPosition(defaultPositionValue || 'guru');
     setEditingPerson(null);
     setSelectedPersonId('');
@@ -567,26 +571,30 @@ export default function ManajemenRole(props) {
 
   // Save Role / Position assignment
   const handleSaveRole = async () => {
+    setAssignmentError('');
     const editorRole = normalizeUserRole(currentUser?.role);
     const editorPermission = rolePermissions?.[editorRole]?.manajemen_role;
     if (!['admin', 'superadmin'].includes(editorRole) && editorPermission !== 'edit') {
+      setAssignmentError('Akun ini hanya dapat melihat jabatan. Minta hak edit kepada administrator.');
       showNotification('Akun ini hanya dapat melihat jabatan. Minta hak edit kepada administrator.', 'warning');
       return;
     }
     const targetPerson = editingPerson || allPeople.find(p => getCompositePersonKey(p) === selectedPersonId);
     if (!targetPerson) {
+      setAssignmentError('Pilih guru atau staf terlebih dahulu.');
       showNotification('Silakan pilih personel staf/guru terlebih dahulu.', 'warning');
       return;
     }
 
     const selectedOpt = flatPositionOptions.find(opt => opt.value === selectedPosition);
     if (!selectedOpt) {
+      setAssignmentError('Pilih jabatan yang tersedia.');
       showNotification('Silakan pilih jabatan yang valid.', 'warning');
       return;
     }
 
-    if (typeof saveDatabaseNow !== 'function') {
-      showNotification('Penyimpanan jabatan belum tersedia. Muat ulang halaman.', 'error');
+    if (!currentUser?.authToken || typeof saveDatabaseNow !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('menetapkan jabatan'))) {
+      setAssignmentError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }
     setIsSaving(true);
@@ -637,6 +645,7 @@ export default function ManajemenRole(props) {
       setEditingPerson(null);
     } catch (err) {
       console.error('Error saving role:', err);
+      setAssignmentError(err.message || 'Gagal menyimpan perubahan jabatan.');
       showNotification(`Gagal menyimpan perubahan jabatan: ${err.message}`, 'error');
     } finally {
       setIsSaving(false);
@@ -646,20 +655,21 @@ export default function ManajemenRole(props) {
   // Reset Person back to default (Guru Biasa / Karyawan Umum)
   const handleExecuteResetPosition = async () => {
     if (!resetConfirmPerson) return;
+    setAssignmentError('');
     const editorRole = normalizeUserRole(currentUser?.role);
     const editorPermission = rolePermissions?.[editorRole]?.manajemen_role;
     if (!['admin', 'superadmin'].includes(editorRole) && editorPermission !== 'edit') {
+      setAssignmentError('Akun ini hanya dapat melihat jabatan. Minta hak edit kepada administrator.');
       showNotification('Akun ini hanya dapat melihat jabatan. Minta hak edit kepada administrator.', 'warning');
-      setResetConfirmPerson(null);
       return;
     }
     if (getCurrentPositionValue(resetConfirmPerson, classes) === 'walikelas' && resetConfirmPerson.subrole !== 'walikelas') {
+      setAssignmentError('Wali Kelas ditetapkan melalui Data Kelas. Ubah wali kelas di sana.');
       showNotification('Jabatan Wali Kelas berasal dari penetapan wali pada Data Kelas. Ubah wali kelas di sana untuk melepas jabatan ini.', 'warning');
-      setResetConfirmPerson(null);
       return;
     }
-    if (typeof saveDatabaseNow !== 'function') {
-      showNotification('Penyimpanan jabatan belum tersedia. Muat ulang halaman.', 'error');
+    if (!currentUser?.authToken || typeof saveDatabaseNow !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('melepas jabatan'))) {
+      setAssignmentError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }
     setIsSaving(true);
@@ -695,9 +705,10 @@ export default function ManajemenRole(props) {
       const authSynced = syncAuthSnapshotNow ? await syncAuthSnapshotNow(adminUser, nextTeachers, nextStaffs, 'sync role reset') : false;
       showNotification(authSynced === false
         ? `Jabatan ${resetConfirmPerson.name || resetConfirmPerson.nama} dilepas, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun.`
-        : `Jabatan ${resetConfirmPerson.name || resetConfirmPerson.nama} telah dilepas (dikembalikan ke Guru/Staf biasa).`, authSynced === false ? 'warning' : 'success');
+        : `Jabatan khusus ${resetConfirmPerson.name || resetConfirmPerson.nama} dilepas. Akun tetap ada di Personel sebagai guru/staf biasa.`, authSynced === false ? 'warning' : 'success');
       setResetConfirmPerson(null);
     } catch (err) {
+      setAssignmentError(err.message || 'Gagal melepas jabatan.');
       showNotification(`Gagal melepas jabatan: ${err.message}`, 'error');
     } finally {
       setIsSaving(false);
@@ -885,7 +896,10 @@ export default function ManajemenRole(props) {
         <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div><h3 className="text-sm font-bold text-slate-800">Penugasan personel</h3><p className="mt-0.5 text-xs text-slate-500">{allPeople.length} guru dan staf · {assignedCount} memegang jabatan khusus</p></div>
-            <Button type="button" onClick={() => handleQuickAssignFromOrg('guru')} className="self-start text-xs font-semibold sm:self-auto"><UserPlus size={14} /> Tetapkan jabatan</Button>
+            <div className="flex flex-wrap gap-2">
+              {props.onManageCustomPosition && <Button type="button" variant="outline" onClick={props.onManageCustomPosition} className="text-xs font-semibold"><ShieldCheck size={14} /> Buat jenis jabatan</Button>}
+              <Button type="button" onClick={() => handleQuickAssignFromOrg('guru')} className="text-xs font-semibold"><UserPlus size={14} /> Tetapkan jabatan</Button>
+            </div>
           </div>
           
           {/* Toolbar Search & Filter */}
@@ -1068,7 +1082,7 @@ export default function ManajemenRole(props) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setEditingPerson(null)}
+                    onClick={() => { setEditingPerson(null); setSelectedPersonId(''); setAssignmentError(''); }}
                     className="text-[11px] font-bold text-[var(--ui-primary)] hover:underline cursor-pointer"
                   >
                     Ganti Orang
@@ -1133,6 +1147,7 @@ export default function ManajemenRole(props) {
             </div>
 
             {/* Action Buttons */}
+            {assignmentError && <p role="alert" className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{assignmentError}</p>}
             <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
               <Button
                 type="button"
@@ -1176,6 +1191,7 @@ export default function ManajemenRole(props) {
               </p>
             </div>
 
+            {assignmentError && <p role="alert" className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{assignmentError}</p>}
             <div className="flex items-center justify-center gap-2 pt-2">
               <Button
                 type="button"

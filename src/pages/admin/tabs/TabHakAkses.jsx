@@ -168,6 +168,8 @@ export default function TabHakAkses(props) {
   const [selectedRoleKey, setSelectedRoleKey] = useState('guru');
   const [localPermissions, setLocalPermissions] = useState({});
   const [isModified, setIsModified] = useState(false);
+  const [isSavingPermissions, setIsSavingPermissions] = useState(false);
+  const [permissionError, setPermissionError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [roleSearch, setRoleSearch] = useState('');
 
@@ -178,9 +180,12 @@ export default function TabHakAkses(props) {
   const [isKeyManuallyEdited, setIsKeyManuallyEdited] = useState(false);
   const [templateRoleKey, setTemplateRoleKey] = useState('guru');
   const [isCreating, setIsCreating] = useState(false);
+  const [editingRoleKey, setEditingRoleKey] = useState(null);
+  const [roleActionError, setRoleActionError] = useState('');
 
   // Delete Role Confirmation
   const [deleteRoleKey, setDeleteRoleKey] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Sync state with selected role
   useEffect(() => {
@@ -195,6 +200,7 @@ export default function TabHakAkses(props) {
     }
     setLocalPermissions(normalized);
     setIsModified(false);
+    setPermissionError('');
   }, [rolePermissions, selectedRoleKey]);
 
   const getRoleLabelExtended = (key) => {
@@ -264,7 +270,12 @@ export default function TabHakAkses(props) {
   };
 
   const handleUpdateRole = async () => {
-    if (!ensureDatabaseReadyForWrite('mengubah hak akses')) return;
+    setPermissionError('');
+    if (!currentUser?.authToken || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('mengubah hak akses'))) {
+      setPermissionError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
+      return;
+    }
+    setIsSavingPermissions(true);
     try {
       const isCustom = selectedRoleKey.startsWith('custom_');
       const preservedLabel = isCustom ? (rolePermissions?.[selectedRoleKey]?.__label || localPermissions.__label || selectedRoleKey.replace('custom_', '')) : undefined;
@@ -290,18 +301,26 @@ export default function TabHakAkses(props) {
       }
     } catch (err) {
       console.error('Error saving role permissions:', err);
+      setPermissionError(err?.message || 'Gagal menyimpan hak akses. Periksa koneksi dan coba lagi.');
       if (showNotification) {
-        showNotification('Gagal menyimpan perubahan hak akses.', 'error');
+        showNotification(`Gagal menyimpan hak akses: ${err?.message || 'periksa koneksi dan coba lagi.'}`, 'error');
       }
+    } finally {
+      setIsSavingPermissions(false);
     }
   };
 
   const handleDeleteRole = async (roleKeyToDelete) => {
-    if (!ensureDatabaseReadyForWrite('menghapus jabatan')) return;
-    if (!roleKeyToDelete?.startsWith('custom_') || !rolePermissions?.[roleKeyToDelete]) {
-      showNotification('Hanya jabatan kustom yang dapat dihapus.', 'warning');
+    setRoleActionError('');
+    if (!currentUser?.authToken || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('menghapus jabatan'))) {
+      setRoleActionError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }
+    if (!roleKeyToDelete?.startsWith('custom_') || !rolePermissions?.[roleKeyToDelete]) {
+      setRoleActionError('Hanya jabatan kustom yang dapat dihapus.');
+      return;
+    }
+    setIsDeleting(true);
     try {
       const nextRolePermissions = { ...rolePermissions };
       delete nextRolePermissions[roleKeyToDelete];
@@ -309,7 +328,7 @@ export default function TabHakAkses(props) {
         if (person.role === roleKeyToDelete) {
           return { ...person, role: defaultRole, subrole: '', division: '' };
         }
-        if (person.subrole === roleKeyToDelete) return { ...person, subrole: '' };
+        if (person.subrole === roleKeyToDelete) return { ...person, role: defaultRole, subrole: '', division: '' };
         return person;
       };
       const nextTeachers = (teachers || []).map(person => releaseAssignment(person, 'guru'));
@@ -323,11 +342,13 @@ export default function TabHakAkses(props) {
       showNotification(synced === false
         ? 'Jabatan kustom dihapus, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun.'
         : 'Jabatan kustom berhasil dihapus dan pengguna terkait kembali ke jabatan dasar.', synced === false ? 'warning' : 'success');
+      setDeleteRoleKey(null);
     } catch (err) {
       console.error('Gagal menghapus jabatan:', err);
+      setRoleActionError(err?.message || 'Gagal menghapus jabatan. Periksa koneksi dan coba lagi.');
       showNotification(`Gagal menghapus jabatan: ${err?.message || 'periksa koneksi dan coba lagi.'}`, 'error');
     } finally {
-      setDeleteRoleKey(null);
+      setIsDeleting(false);
     }
   };
 
@@ -390,8 +411,30 @@ export default function TabHakAkses(props) {
     setIsModified(true);
   };
 
+  const openCreateRole = () => {
+    setEditingRoleKey(null);
+    setNewRoleName('');
+    setNewRoleKey('');
+    setIsKeyManuallyEdited(false);
+    setRoleActionError('');
+    setCreateModalOpen(true);
+  };
+
+  const openEditRole = (roleKey) => {
+    setEditingRoleKey(roleKey);
+    setNewRoleName(rolePermissions?.[roleKey]?.__label || roleKey.replace('custom_', ''));
+    setNewRoleKey(roleKey.replace(/^custom_/, ''));
+    setIsKeyManuallyEdited(false);
+    setRoleActionError('');
+    setCreateModalOpen(true);
+  };
+
   const handleCreateRole = async () => {
-    if (!ensureDatabaseReadyForWrite('menambah jabatan')) return;
+    setRoleActionError('');
+    if (!currentUser?.authToken || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite(editingRoleKey ? 'mengubah jabatan' : 'menambah jabatan'))) {
+      setRoleActionError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
+      return;
+    }
     const trimmedName = String(newRoleName || '').trim();
     const trimmedKey = String(newRoleKey || newRoleName || '')
       .trim()
@@ -402,16 +445,19 @@ export default function TabHakAkses(props) {
       .replace(/^_|_$/g, '');
 
     if (!trimmedName) {
+      setRoleActionError('Nama jabatan wajib diisi.');
       showNotification('Nama jabatan wajib diisi.', 'warning');
       return;
     }
-    if (!trimmedKey) {
+    if (!editingRoleKey && !trimmedKey) {
+      setRoleActionError('Nama jabatan perlu mengandung huruf atau angka untuk membuat kode.');
       showNotification('Nama jabatan harus mengandung huruf atau angka untuk membuat kode.', 'warning');
       return;
     }
 
-    const customRoleKey = `custom_${trimmedKey}`;
-    if (rolePermissions && rolePermissions[customRoleKey]) {
+    const customRoleKey = editingRoleKey || `custom_${trimmedKey}`;
+    if (!editingRoleKey && rolePermissions?.[customRoleKey]) {
+      setRoleActionError('Kode jabatan sudah digunakan. Ubah nama atau kode jabatan.');
       showNotification('Kode jabatan ini sudah digunakan. Ubah nama atau kode lanjutannya.', 'warning');
       return;
     }
@@ -420,7 +466,8 @@ export default function TabHakAkses(props) {
 
     try {
       let templatePerms = {};
-      const sourceTemplate = rolePermissions?.[templateRoleKey] || DEFAULT_ROLE_PERMISSIONS?.[templateRoleKey];
+      const sourceTemplate = editingRoleKey ? rolePermissions?.[editingRoleKey] : rolePermissions?.[templateRoleKey] || DEFAULT_ROLE_PERMISSIONS?.[templateRoleKey];
+      if (editingRoleKey && !sourceTemplate) throw new Error('Jabatan tidak ditemukan. Muat ulang halaman lalu coba lagi.');
       if (sourceTemplate) {
         templatePerms = { ...sourceTemplate };
         // Hapus __label dari template agar tidak tercopy
@@ -441,9 +488,11 @@ export default function TabHakAkses(props) {
       setNewRoleName('');
       setNewRoleKey('');
       setIsKeyManuallyEdited(false);
-      showNotification(`Jabatan "${trimmedName}" berhasil dibuat. Sekarang jabatan ini tersedia di penugasan pengguna.`, 'success');
+      setEditingRoleKey(null);
+      showNotification(editingRoleKey ? `Nama jabatan diperbarui menjadi "${trimmedName}".` : `Jabatan "${trimmedName}" berhasil dibuat. Sekarang jabatan ini tersedia di penugasan pengguna.`, 'success');
     } catch (err) {
       console.error('Error creating custom role:', err);
+      setRoleActionError(err?.message || 'Gagal menyimpan jabatan. Periksa koneksi dan coba lagi.');
       showNotification(`Gagal membuat jabatan: ${err?.message || 'periksa koneksi dan coba lagi.'}`, 'error');
     } finally {
       setIsCreating(false);
@@ -481,7 +530,7 @@ export default function TabHakAkses(props) {
           customButtons={
             <Button
               type="button"
-              onClick={() => setCreateModalOpen(true)}
+              onClick={openCreateRole}
               className="text-xs font-bold gap-1.5"
             >
               <Plus size={14} /> + Jabatan Kustom
@@ -496,7 +545,7 @@ export default function TabHakAkses(props) {
           </div>
           <Button
             type="button"
-            onClick={() => setCreateModalOpen(true)}
+            onClick={openCreateRole}
             className="text-xs font-bold gap-1.5 self-start sm:self-auto cursor-pointer"
           >
             <Plus size={14} /> + Jabatan Kustom
@@ -505,7 +554,7 @@ export default function TabHakAkses(props) {
       ) : null}
 
       <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-4 sm:p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-sm font-bold text-slate-800">Izin menu per jabatan</h3><p className="mt-0.5 text-xs text-slate-500">Pilih jabatan, atur izin, lalu simpan perubahan.</p></div><Button type="button" size="sm" onClick={() => setCreateModalOpen(true)} className="self-start text-xs sm:self-auto"><Plus size={14} /> Buat jabatan kustom</Button></div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-sm font-bold text-slate-800">Izin menu per jabatan</h3><p className="mt-0.5 text-xs text-slate-500">Pilih jabatan, atur izin, lalu simpan perubahan.</p></div><Button type="button" size="sm" onClick={openCreateRole} className="self-start text-xs sm:self-auto"><Plus size={14} /> Buat jabatan kustom</Button></div>
       </div>
 
       {/* MAIN WORKSPACE: ROLE TABS + MATRIX */}
@@ -540,7 +589,7 @@ export default function TabHakAkses(props) {
                         onClick={() => setSelectedRoleKey(r.key)}
                         className={`w-full text-left px-3 py-2 rounded-lg transition-all flex items-center justify-between gap-2 border cursor-pointer ${
                           isSelected
-                            ? 'bg-[var(--ui-primary)] text-white border-transparent font-black'
+                            ? 'bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] border-[var(--ui-primary)]/30 font-bold'
                             : 'bg-slate-50/70 hover:bg-slate-100 text-slate-700 border-slate-200/60'
                         }`}
                       >
@@ -548,9 +597,9 @@ export default function TabHakAkses(props) {
                           <p className="text-xs truncate">{r.label}</p>
                         </div>
                         <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                          isSelected ? 'bg-white/20 text-white' : 'bg-white text-slate-500 border border-slate-200'
+                          isSelected ? 'bg-white text-[var(--ui-primary)]' : 'bg-white text-slate-500 border border-slate-200'
                         }`}>
-                          {count} Menu
+                          {count} menu
                         </span>
                       </button>
                     );
@@ -570,27 +619,18 @@ export default function TabHakAkses(props) {
                     const isSelected = selectedRoleKey === k;
                     const label = rolePermissions[k]?.__label || k.replace('custom_', '');
                     return (
-                      <div key={k} className="relative group">
+                      <div key={k} className={`rounded-[var(--ui-radius-control)] border p-2 ${isSelected ? 'border-indigo-300 bg-indigo-50' : 'border-slate-200 bg-white'}`}>
                         <button
                           type="button"
                           onClick={() => setSelectedRoleKey(k)}
-                          className={`w-full text-left px-3 py-2 pr-8 rounded-lg transition-all flex items-center justify-between gap-2 border cursor-pointer ${
-                            isSelected
-                              ? 'bg-indigo-600 text-white border-indigo-700 font-black'
-                              : 'bg-indigo-50/40 hover:bg-indigo-50 text-indigo-900 border-indigo-200/60'
-                          }`}
+                          className="w-full min-w-0 rounded-[var(--ui-radius-small)] px-1 py-1 text-left text-xs font-bold text-slate-800 hover:text-[var(--ui-primary)]"
                         >
-                          <span className="text-xs truncate">{label}</span>
+                          <span className="block truncate">{label}</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setDeleteRoleKey(k); }}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                          title={`Hapus jenis jabatan ${label}`}
-                          aria-label={`Hapus jenis jabatan ${label}`}
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        <div className="mt-1 flex items-center gap-1">
+                          <button type="button" onClick={() => openEditRole(k)} className="inline-flex min-h-8 items-center gap-1 rounded-[var(--ui-radius-small)] px-2 text-[11px] font-semibold text-slate-600 hover:bg-white hover:text-[var(--ui-primary)]" aria-label={`Ubah nama jabatan ${label}`}><Edit3 size={13} /> Ubah nama</button>
+                          <button type="button" onClick={() => { setRoleActionError(''); setDeleteRoleKey(k); }} className="inline-flex min-h-8 items-center gap-1 rounded-[var(--ui-radius-small)] px-2 text-[11px] font-semibold text-rose-700 hover:bg-rose-50" aria-label={`Hapus jenis jabatan ${label}`}><Trash2 size={13} /> Hapus</button>
+                        </div>
                       </div>
                     );
                   })}
@@ -761,15 +801,15 @@ export default function TabHakAkses(props) {
       </div>
 
       {/* STICKY SAVE BAR */}
-      <div className="bg-slate-900 border border-slate-800 text-white rounded-xl p-3.5 sm:p-4 flex items-center justify-between fixed bottom-4 right-4 left-4 lg:left-80 z-30 transition-all">
-        <div className="flex items-center gap-2.5">
+      <div className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 rounded-[var(--ui-radius-card)] border border-slate-700 bg-slate-900 p-3.5 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between lg:bottom-4">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className={`w-2.5 h-2.5 rounded-full ${isModified ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
-          <span className="text-xs font-bold text-slate-200">
-            {isModified ? "Ada perubahan hak akses yang belum disimpan!" : `Hak akses ${currentRoleInfo.label} tersinkronisasi.`}
+          <span className="text-xs font-semibold text-slate-200">
+            {isModified ? `Perubahan izin ${currentRoleInfo.label} belum disimpan.` : 'Belum ada perubahan izin.'}
           </span>
         </div>
-        
-        <div className="flex items-center gap-2">
+        {permissionError && <p role="alert" className="text-xs text-rose-200">{permissionError}</p>}
+        <div className="flex items-center gap-2 self-end sm:self-auto">
           {isModified && (
             <Button
               variant="outline"
@@ -795,14 +835,14 @@ export default function TabHakAkses(props) {
           <Button
             type="button"
             onClick={handleUpdateRole}
-            disabled={!isModified}
+            disabled={!isModified || isSavingPermissions}
             className={`px-4 py-1.5 text-xs font-black rounded-lg flex items-center gap-1.5 transition-all ${
               isModified 
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white' 
                 : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
             }`}
           >
-            <Save size={13} /> Simpan Hak Akses
+            <Save size={13} /> {isSavingPermissions ? 'Menyimpan...' : 'Simpan Hak Akses'}
           </Button>
         </div>
       </div>
@@ -811,13 +851,13 @@ export default function TabHakAkses(props) {
       {createModalOpen && (
         <Modal
           isOpen={true}
-          onClose={() => { setCreateModalOpen(false); setNewRoleName(''); setNewRoleKey(''); setIsKeyManuallyEdited(false); }}
-          title="Tambah Jabatan Kustom"
+          onClose={() => { if (!isCreating) { setCreateModalOpen(false); setEditingRoleKey(null); setRoleActionError(''); } }}
+          title={editingRoleKey ? 'Ubah Nama Jabatan' : 'Tambah Jabatan Kustom'}
         >
           <div className="p-5 space-y-4 max-w-md w-full">
             <div>
               <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
-                Nama Jabatan Baru
+                {editingRoleKey ? 'Nama Jabatan' : 'Nama Jabatan Baru'}
               </label>
               <input
                 type="text"
@@ -834,7 +874,7 @@ export default function TabHakAkses(props) {
               />
             </div>
 
-            <details className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            {!editingRoleKey && <details className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
               <summary className="cursor-pointer text-xs font-semibold text-slate-600">Kode jabatan (opsional)</summary>
               <label className="mt-2 block text-[11px] font-bold text-slate-700">
                 Kode unik untuk integrasi
@@ -850,9 +890,9 @@ export default function TabHakAkses(props) {
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-small)] text-xs font-mono font-semibold"
               />
               <p className="text-[10px] text-slate-500 mt-1">Biarkan apa adanya jika tidak perlu kode khusus.</p>
-            </details>
+            </details>}
 
-            <div>
+            {!editingRoleKey && <div>
               <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
                 Salin Template Izin Dari
               </label>
@@ -867,13 +907,15 @@ export default function TabHakAkses(props) {
                 <option value="tu">Tata Usaha (TU)</option>
                 <option value="kepsek">Kepala Sekolah</option>
               </UISelect>
-            </div>
+            </div>}
+            {editingRoleKey && <p className="text-xs text-slate-500">Kode jabatan tetap sama agar penugasan pengguna tidak berubah.</p>}
+            {roleActionError && <p role="alert" className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{roleActionError}</p>}
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setCreateModalOpen(false)}
+                onClick={() => { setCreateModalOpen(false); setEditingRoleKey(null); setRoleActionError(''); }}
                 disabled={isCreating}
                 className="text-xs"
               >
@@ -885,7 +927,7 @@ export default function TabHakAkses(props) {
                 disabled={isCreating}
                 className="text-xs font-black gap-1.5"
               >
-                {isCreating ? "Membuat..." : "Buat Jabatan"}
+                {isCreating ? 'Menyimpan...' : editingRoleKey ? 'Simpan Nama' : 'Buat Jabatan'}
               </Button>
             </div>
           </div>
@@ -896,7 +938,7 @@ export default function TabHakAkses(props) {
       {deleteRoleKey && (
         <Modal
           isOpen={true}
-          onClose={() => setDeleteRoleKey(null)}
+          onClose={() => { if (!isDeleting) { setDeleteRoleKey(null); setRoleActionError(''); } }}
           title="Hapus Jabatan Kustom"
         >
           <div className="p-5 space-y-4 max-w-sm w-full text-center">
@@ -913,12 +955,14 @@ export default function TabHakAkses(props) {
                   {deleteRoleUserCount} pengguna yang memakai jabatan ini akan kembali menjadi Guru atau Staf biasa.
                 </p>
               )}
+              {roleActionError && <p role="alert" className="mt-3 rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{roleActionError}</p>}
             </div>
             <div className="flex items-center justify-center gap-2 pt-2">
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setDeleteRoleKey(null)}
+                onClick={() => { setDeleteRoleKey(null); setRoleActionError(''); }}
+                disabled={isDeleting}
                 className="text-xs"
               >
                 Batal
@@ -926,9 +970,10 @@ export default function TabHakAkses(props) {
               <Button
                 type="button"
                 onClick={() => handleDeleteRole(deleteRoleKey)}
+                disabled={isDeleting}
                 className="text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white"
               >
-                Ya, Hapus Jabatan
+                {isDeleting ? 'Menghapus...' : 'Ya, Hapus Jabatan'}
               </Button>
             </div>
           </div>
