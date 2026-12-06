@@ -49,8 +49,8 @@ export const CONFIG_SECTIONS = {
     defaultSub: 'pengaturanuser',
     tabs: [
       { id: 'pengaturanuser', label: 'Akun Pengguna', description: 'Kelola akun admin, guru, dan staf.', icon: Users, tone: 'sky' },
-      { id: 'manajemen_role', label: 'Jabatan & Role', description: 'Atur jabatan dan peran pengguna.', icon: Shield, tone: 'violet' },
-      { id: 'hak_akses', label: 'Hak Akses', description: 'Tentukan izin setiap modul.', icon: ShieldCheck, tone: 'emerald' },
+      { id: 'manajemen_role', label: 'Jabatan Pengguna', description: 'Tetapkan jabatan guru dan staf.', icon: Shield, tone: 'violet' },
+      { id: 'hak_akses', label: 'Hak Akses Jabatan', description: 'Tambah jabatan kustom dan atur izin menunya.', icon: ShieldCheck, tone: 'emerald' },
       { id: 'keamanan', label: 'Keamanan Akun', description: 'Perbarui sandi akun Anda.', icon: Lock, tone: 'amber' },
       { id: 'log_password', label: 'Status Sandi', description: 'Pantau perubahan sandi pengguna.', icon: KeyRound, tone: 'cyan' },
       { id: 'audit_log', label: 'Log Aktivitas', description: 'Telusuri perubahan dan tindakan.', icon: History, tone: 'rose' }

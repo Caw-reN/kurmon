@@ -692,13 +692,13 @@ export default function ManajemenRole(props) {
       {/* Header with Navigation Tabs */}
       {!props.hideHeader ? (
         <PageHeader
-          title="Struktur & Jabatan Staf"
-          description="Kelola susunan hierarki organisasi sekolah, tunjuk Waka, Tim Kurikulum, Kesiswaan, Tata Usaha, dan pembagian tugas staf."
+          title="Jabatan Pengguna"
+          description="Tetapkan jabatan untuk guru dan staf, lalu kelola jabatan kustom dari Hak Akses."
           icon={Shield}
           tabs={setActiveTab ? [
             { id: "konfigurasi_sistem", label: "Ringkasan", icon: LayoutDashboard },
-            { id: "hak_akses", label: "Hak Akses & Role", icon: ShieldCheck },
-            { id: "manajemen_role", label: "Struktur & Jabatan", icon: Shield },
+            { id: "hak_akses", label: "Hak Akses Jabatan", icon: ShieldCheck },
+            { id: "manajemen_role", label: "Jabatan Pengguna", icon: Shield },
             { id: "pengaturanuser", label: "Akun Pengguna", icon: Key },
             { id: "status_password", label: "Log Ganti Password", icon: KeyRound },
             { id: "audit_log", label: "Audit Log & Aktivitas", icon: History }
@@ -714,25 +714,34 @@ export default function ManajemenRole(props) {
               onClick={() => handleQuickAssignFromOrg('waka_kurikulum')}
               className="text-xs font-bold gap-1.5 shadow-xs cursor-pointer"
             >
-              <UserPlus size={14} /> + Tugaskan Jabatan Baru
+              <UserPlus size={14} /> Tetapkan Jabatan
             </Button>
           }
         />
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-1">
           <div>
-            <h3 className="text-sm font-black text-slate-800 tracking-tight">Struktur Hierarki & Penugasan Jabatan</h3>
-            <p className="text-xs text-slate-500 font-medium">Susunan organisasi sekolah, Waka, Tim Kurikulum, Kesiswaan, Tata Usaha, dan pembagian tugas staf.</p>
+            <h3 className="text-sm font-black text-slate-800 tracking-tight">Jabatan Pengguna</h3>
+            <p className="text-xs text-slate-500 font-medium">Tetapkan jabatan untuk guru dan staf.</p>
           </div>
           <Button
             type="button"
             onClick={() => handleQuickAssignFromOrg('waka_kurikulum')}
             className="text-xs font-bold gap-1.5 shadow-xs cursor-pointer self-start sm:self-auto"
           >
-            <UserPlus size={14} /> + Tugaskan Jabatan Baru
+            <UserPlus size={14} /> Tetapkan Jabatan
           </Button>
         </div>
       )}
+
+      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-slate-600">Ingin menambah atau menghapus <strong>jenis jabatan</strong>? Kelola jabatan kustom di Hak Akses. Tombol Tetapkan Jabatan hanya memilih pengguna untuk jabatan yang sudah ada.</p>
+        {setActiveTab && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setActiveTab('hak_akses')} className="shrink-0 text-xs font-bold">
+            Kelola Jabatan Kustom
+          </Button>
+        )}
+      </div>
 
       {/* Sub-view Switcher Toggle */}
       <div className="bg-white p-1.5 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 flex-wrap">

@@ -296,7 +296,7 @@ export default function TabHakAkses(props) {
   };
 
   const handleDeleteRole = async (roleKeyToDelete) => {
-    if (!ensureDatabaseReadyForWrite('menghapus role')) return;
+    if (!ensureDatabaseReadyForWrite('menghapus jabatan')) return;
     if (!roleKeyToDelete?.startsWith('custom_') || !rolePermissions?.[roleKeyToDelete]) {
       showNotification('Hanya jabatan kustom yang dapat dihapus.', 'warning');
       return;
@@ -323,7 +323,8 @@ export default function TabHakAkses(props) {
         ? 'Jabatan kustom dihapus, tetapi sinkronisasi akun login gagal. Ulangi sinkronisasi akun.'
         : 'Jabatan kustom berhasil dihapus dan pengguna terkait kembali ke jabatan dasar.', synced === false ? 'warning' : 'success');
     } catch (err) {
-      showNotification('Gagal menghapus role.', 'error');
+      console.error('Gagal menghapus jabatan:', err);
+      showNotification(`Gagal menghapus jabatan: ${err?.message || 'periksa koneksi dan coba lagi.'}`, 'error');
     } finally {
       setDeleteRoleKey(null);
     }
@@ -389,8 +390,9 @@ export default function TabHakAkses(props) {
   };
 
   const handleCreateRole = async () => {
+    if (!ensureDatabaseReadyForWrite('menambah jabatan')) return;
     const trimmedName = String(newRoleName || '').trim();
-    const trimmedKey = String(newRoleKey || '')
+    const trimmedKey = String(newRoleKey || newRoleName || '')
       .trim()
       .toLowerCase()
       .replace(/^custom_+/, '')
@@ -399,17 +401,17 @@ export default function TabHakAkses(props) {
       .replace(/^_|_$/g, '');
 
     if (!trimmedName) {
-      showNotification('Nama role wajib diisi.', 'warning');
+      showNotification('Nama jabatan wajib diisi.', 'warning');
       return;
     }
     if (!trimmedKey) {
-      showNotification('Kode/Key role wajib diisi.', 'warning');
+      showNotification('Nama jabatan harus mengandung huruf atau angka untuk membuat kode.', 'warning');
       return;
     }
 
     const customRoleKey = `custom_${trimmedKey}`;
     if (rolePermissions && rolePermissions[customRoleKey]) {
-      showNotification('Kode role ini sudah digunakan. Gunakan kode lain.', 'warning');
+      showNotification('Kode jabatan ini sudah digunakan. Ubah nama atau kode lanjutannya.', 'warning');
       return;
     }
 
@@ -430,7 +432,7 @@ export default function TabHakAkses(props) {
         [customRoleKey]: templatePerms
       };
 
-      await saveDatabaseNow({ rolePermissions: nextRolePermissions }, 'menambah role kustom baru');
+      await saveDatabaseNow({ rolePermissions: nextRolePermissions }, 'menambah jabatan kustom baru');
       updateRolePermissions({ [customRoleKey]: templatePerms });
       
       setSelectedRoleKey(customRoleKey);
@@ -438,10 +440,10 @@ export default function TabHakAkses(props) {
       setNewRoleName('');
       setNewRoleKey('');
       setIsKeyManuallyEdited(false);
-      showNotification(`Role kustom "${trimmedName}" berhasil dibuat & disimpan!`, 'success');
+      showNotification(`Jabatan "${trimmedName}" berhasil dibuat. Sekarang jabatan ini tersedia di penugasan pengguna.`, 'success');
     } catch (err) {
       console.error('Error creating custom role:', err);
-      showNotification('Gagal membuat role baru.', 'error');
+      showNotification(`Gagal membuat jabatan: ${err?.message || 'periksa koneksi dan coba lagi.'}`, 'error');
     } finally {
       setIsCreating(false);
     }
@@ -459,13 +461,13 @@ export default function TabHakAkses(props) {
       {/* Page Header */}
       {!props.hideHeader ? (
         <PageHeader
-          title="Hak Akses & Matriks Izin"
+          title="Hak Akses Jabatan"
           description="Setiap jabatan punya hak akses menu. Atur siapa yang boleh melihat atau mengubah data."
           icon={UserCog}
           tabs={[
             { id: "konfigurasi_sistem", label: "Ringkasan", icon: LayoutDashboard },
-            { id: "hak_akses", label: "Hak Akses & Role", icon: ShieldCheck },
-            { id: "manajemen_role", label: "Struktur & Jabatan", icon: Shield },
+            { id: "hak_akses", label: "Hak Akses Jabatan", icon: ShieldCheck },
+            { id: "manajemen_role", label: "Jabatan Pengguna", icon: Shield },
             { id: "pengaturanuser", label: "Akun Pengguna", icon: Key },
             { id: "status_password", label: "Log Ganti Password", icon: KeyRound },
             { id: "audit_log", label: "Audit Log & Aktivitas", icon: History }
@@ -485,7 +487,7 @@ export default function TabHakAkses(props) {
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-2">
           <div>
-            <h3 className="text-sm font-black text-slate-800 tracking-tight">Matriks Hak Akses & Izin Modul</h3>
+            <h3 className="text-sm font-black text-slate-800 tracking-tight">Hak Akses Jabatan</h3>
             <p className="text-xs text-slate-500 font-medium">Setiap jabatan punya hak akses menu. Atur siapa yang boleh melihat atau mengubah data.</p>
           </div>
           <Button
@@ -608,6 +610,9 @@ export default function TabHakAkses(props) {
                 </div>
               </div>
             )}
+            <p className="border-t border-slate-100 pt-3 text-[11px] leading-relaxed text-slate-500">
+              Jabatan bawaan sekolah tidak bisa dihapus. Jabatan kustom dapat ditambah dan dihapus di sini.
+            </p>
           </div>
         </div>
 
@@ -841,9 +846,10 @@ export default function TabHakAkses(props) {
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
-                Kode Unik Sistem (Key)
+            <details className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+              <summary className="cursor-pointer text-xs font-semibold text-slate-600">Kode jabatan (opsional)</summary>
+              <label className="mt-2 block text-[11px] font-bold text-slate-700">
+                Kode unik untuk integrasi
               </label>
               <input
                 type="text"
@@ -855,8 +861,8 @@ export default function TabHakAkses(props) {
                 }}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-small)] text-xs font-mono font-semibold"
               />
-              <p className="text-[10px] text-slate-400 mt-1">Sistem akan menyimpan sebagai `custom_{newRoleKey || 'kode'}`</p>
-            </div>
+              <p className="text-[10px] text-slate-500 mt-1">Biarkan apa adanya jika tidak perlu kode khusus.</p>
+            </details>
 
             <div>
               <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
@@ -891,7 +897,7 @@ export default function TabHakAkses(props) {
                 disabled={isCreating}
                 className="text-xs font-black gap-1.5"
               >
-                {isCreating ? "Membuat..." : "+ Buat Role"}
+                {isCreating ? "Membuat..." : "Buat Jabatan"}
               </Button>
             </div>
           </div>
