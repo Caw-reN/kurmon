@@ -533,6 +533,7 @@ export const MENU_REGISTRY = [
     adminGroupIcon: Settings,
     adminGroupKey: 'sistem',
     adminOnly: true,
+    hideInSidebar: true,
     activeIds: ['konfigurasi_sistem', 'pengaturan_sistem', 'dashboard_sistem', 'ringkasan'],
   },
   {
