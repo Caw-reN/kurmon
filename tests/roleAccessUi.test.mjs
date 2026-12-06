@@ -147,3 +147,53 @@ test('tombol Lepas menampilkan alasan kegagalan dan mengembalikan staf ke jabata
     dom.window.close();
   }
 });
+
+test('unit bawaan kosong dapat disembunyikan dan ditampilkan kembali tanpa menghapus jabatannya', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'http://localhost' });
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    MouseEvent: dom.window.MouseEvent,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+  let root;
+  try {
+    const { createRoot } = await import('react-dom/client');
+    const { default: ManajemenRole } = await server.ssrLoadModule('/src/pages/admin/tabs/ManajemenRole.jsx');
+    root = createRoot(document.getElementById('root'));
+    const saved = [];
+    const props = {
+      hideHeader: true,
+      embeddedView: 'structure',
+      currentUser: { role: 'admin', authToken: 'test' },
+      isSuperAdminRole: () => true,
+      rolePermissions: { admin: {} },
+      ensureDatabaseReadyForWrite: () => true,
+      saveDatabaseNow: async payload => { saved.push(payload); },
+      showNotification: () => {},
+      teachers: [], staffs: [], classes: [],
+      appSettings: {},
+      setAppSettings: next => { props.appSettings = next; },
+    };
+    const render = async () => act(async () => root.render(React.createElement(ManajemenRole, { ...props })));
+    const click = async element => {
+      assert.ok(element);
+      await act(async () => element.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    };
+
+    await render();
+    await click(document.querySelector('button[aria-label="Sembunyikan unit Waka Hubungan Masyarakat (Humas)"]'));
+    assert.deepEqual(saved[0].appSettings.hiddenStructureUnits, ['waka_humas']);
+    await render();
+    assert.equal(document.querySelector('button[aria-label="Sembunyikan unit Waka Hubungan Masyarakat (Humas)"]'), null);
+    assert.match(document.body.textContent, /Unit disembunyikan \(1\)/);
+    await click([...document.querySelectorAll('button')].find(el => el.textContent.includes('Tampilkan Waka Hubungan Masyarakat')));
+    assert.deepEqual(saved[1].appSettings.hiddenStructureUnits, []);
+  } finally {
+    if (root) await act(async () => root.unmount());
+    await server.close();
+    dom.window.close();
+  }
+});

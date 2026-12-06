@@ -3,7 +3,7 @@ import {
   Shield, Users, UserCog, Search, ChevronDown, ChevronRight, Edit2, 
   Building2, AlertCircle, Sparkles, UserPlus, 
   RotateCcw, Info, BookOpen, GraduationCap, 
-  HeartHandshake, Landmark, ShieldCheck, Key, KeyRound, History, LayoutDashboard, Globe
+  HeartHandshake, Landmark, ShieldCheck, Key, KeyRound, History, LayoutDashboard, Globe, Eye, EyeOff
 } from 'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { PaginationControls } from '../../../components/ui/PaginationControls.jsx';
@@ -178,7 +178,7 @@ function getStaffForRoleKey(teachers, staffs, roleKey, classes = []) {
 }
 
 // ─── CARD BAGAN ORGANOGRAM ───────────────────────────────────────────────────
-function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPerson, onResetPerson, expandForSearch = false }) {
+function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPerson, onResetPerson, onHideUnit, expandForSearch = false }) {
   const [expanded, setExpanded] = useState(Boolean(node.hideHead));
   useEffect(() => { if (expandForSearch) setExpanded(true); }, [expandForSearch]);
   const IconComponent = node.icon || Building2;
@@ -208,15 +208,10 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
           <p className="mt-2.5 text-[11px] font-semibold">{totalAll} personel · {totalSubStaff} anggota tim</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onQuickAssign(node.defaultAssignValue)}
-          className="shrink-0 bg-white/85 hover:bg-white text-slate-800 text-[11px] font-bold px-2.5 py-1.5 rounded-[var(--ui-radius-small)] border border-white transition-colors flex items-center gap-1.5 cursor-pointer"
-          title={`Tugaskan Staf di ${node.title}`}
-        >
-          <UserPlus size={12} />
-          <span>Tugaskan</span>
-        </button>
+        <div className="flex shrink-0 flex-col gap-1.5">
+          <button type="button" onClick={() => onQuickAssign(node.defaultAssignValue)} className="inline-flex items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] border border-white bg-white/85 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-white" title={`Tugaskan Staf di ${node.title}`}><UserPlus size={12} /> Tugaskan</button>
+          {totalAll === 0 && onHideUnit && <button type="button" onClick={() => onHideUnit(node.key)} className="inline-flex items-center justify-center gap-1 rounded-[var(--ui-radius-small)] px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white/80" aria-label={`Sembunyikan unit ${node.title}`}><EyeOff size={12} /> Sembunyikan</button>}
+        </div>
       </div>
 
       {/* Main Role Personnel List */}
@@ -376,6 +371,8 @@ export default function ManajemenRole(props) {
     syncAuthSnapshotNow,
     rolePermissions,
     ensureDatabaseReadyForWrite,
+    appSettings,
+    setAppSettings,
     activeTab,
     setActiveTab
   } = props;
@@ -389,6 +386,8 @@ export default function ManajemenRole(props) {
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isSaving, setIsSaving] = useState(false);
   const [assignmentError, setAssignmentError] = useState('');
+  const [structureError, setStructureError] = useState('');
+  const [isSavingUnit, setIsSavingUnit] = useState(false);
 
   // Modal State for edit assignment
   const [editingPerson, setEditingPerson] = useState(null);
@@ -513,7 +512,12 @@ export default function ManajemenRole(props) {
   }), [allPeople, structureSearch, flatPositionOptions, classes]);
   const structureTeachers = structurePeople.filter(person => person._source === 'teacher');
   const structureStaffs = structurePeople.filter(person => person._source === 'staff');
+  const hiddenStructureUnits = Array.isArray(appSettings?.hiddenStructureUnits)
+    ? appSettings.hiddenStructureUnits.filter(key => ORGANOGRAM.some(node => node.key === key))
+    : [];
+  const hiddenNodes = ORGANOGRAM.filter(node => hiddenStructureUnits.includes(node.key));
   const visibleNodes = ORGANOGRAM.filter(node => {
+    if (hiddenStructureUnits.includes(node.key)) return false;
     const roleKeys = [node.key, ...node.children.map(child => child.key)];
     const count = roleKeys.reduce((sum, roleKey) => sum + getStaffForRoleKey(structureTeachers, structureStaffs, roleKey, classes).length, 0);
     if (structureFilter === 'filled' && count === 0) return false;
@@ -529,6 +533,38 @@ export default function ManajemenRole(props) {
     const label = String(rolePermissions[key]?.__label || key.replace('custom_', '')).toLowerCase();
     return label.includes(structureSearch.trim().toLowerCase()) || memberCount > 0;
   });
+
+  const saveHiddenStructureUnits = async (nextKeys, actionLabel) => {
+    setStructureError('');
+    if (!isSuperAdminRole?.(currentUser?.role) || !currentUser?.authToken || typeof saveDatabaseNow !== 'function' || typeof setAppSettings !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite(actionLabel))) {
+      setStructureError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
+      return;
+    }
+    setIsSavingUnit(true);
+    try {
+      const nextSettings = { ...(appSettings || {}), hiddenStructureUnits: nextKeys };
+      await saveDatabaseNow({ appSettings: nextSettings }, actionLabel);
+      setAppSettings(nextSettings);
+      if (actionLabel === 'menampilkan unit struktur') { setStructureFilter('all'); setStructureSearch(''); }
+      showNotification?.(actionLabel === 'menyembunyikan unit struktur' ? 'Unit disembunyikan dari Struktur. Jabatan dan hak aksesnya tetap tersedia.' : 'Unit kembali tampil di Struktur.', 'success');
+    } catch (error) {
+      setStructureError(error.message || 'Gagal menyimpan tampilan Struktur.');
+    } finally {
+      setIsSavingUnit(false);
+    }
+  };
+
+  const handleHideStructureUnit = key => {
+    if (isSavingUnit) return;
+    const node = ORGANOGRAM.find(item => item.key === key);
+    if (!node) return;
+    const roleKeys = [node.key, ...node.children.map(child => child.key)];
+    if (allPeople.some(person => roleKeys.includes(getRoleCategory(person, classes)))) {
+      setStructureError('Unit masih memiliki personel. Lepas penugasan mereka sebelum menyembunyikan unit.');
+      return;
+    }
+    saveHiddenStructureUnits([...hiddenStructureUnits, key], 'menyembunyikan unit struktur');
+  };
 
   const assignedCount = useMemo(() => allPeople.filter(person => {
     const position = getCurrentPositionValue(person, classes);
@@ -842,7 +878,9 @@ export default function ManajemenRole(props) {
             <div className="relative flex-1"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={structureSearch} onChange={event => setStructureSearch(event.target.value)} placeholder="Cari unit, jabatan, nama, atau kode..." aria-label="Cari struktur jabatan" className="h-10 w-full rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs focus:border-[var(--ui-primary)] focus:outline-none" /></div>
             <UISelect value={structureFilter} onChange={event => setStructureFilter(event.target.value)} className="w-full text-xs sm:w-44"><option value="all">Semua unit</option><option value="filled">Ada anggota</option><option value="vacant">Belum ada anggota</option></UISelect>
           </div>
-          <p className="text-xs text-slate-500">{visibleNodes.length + (visibleCustomRoleKeys.length > 0 ? 1 : 0)} unit tampil. Staf biasa terlihat di Personel; hanya penugasan khusus yang muncul pada struktur.</p>
+          {structureError && <p role="alert" className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{structureError}</p>}
+          {hiddenNodes.length > 0 && <details className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-3 text-xs"><summary className="cursor-pointer font-semibold text-slate-700">Unit disembunyikan ({hiddenNodes.length})</summary><div className="mt-3 flex flex-wrap gap-2">{hiddenNodes.map(node => <Button key={node.key} type="button" size="sm" variant="outline" disabled={isSavingUnit} onClick={() => saveHiddenStructureUnits(hiddenStructureUnits.filter(key => key !== node.key), 'menampilkan unit struktur')}><Eye size={13} /> Tampilkan {node.title}</Button>)}</div></details>}
+          <p className="text-xs text-slate-500">{visibleNodes.length + (visibleCustomRoleKeys.length > 0 ? 1 : 0)} unit tampil. Unit bawaan yang kosong dapat disembunyikan dari Struktur; jabatan dan hak aksesnya tetap ada.</p>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {visibleNodes.map(node => (
             <OrgCard
@@ -854,6 +892,7 @@ export default function ManajemenRole(props) {
               onQuickAssign={handleQuickAssignFromOrg}
               onEditPerson={handleOpenEditRole}
               onResetPerson={setResetConfirmPerson}
+              onHideUnit={isSuperAdminRole?.(currentUser?.role) ? handleHideStructureUnit : undefined}
               expandForSearch={Boolean(structureSearch.trim())}
             />
           ))}
