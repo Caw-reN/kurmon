@@ -5,58 +5,12 @@ import {
 } from 'lucide-react';
 import { CustomSelect } from '../../CustomSelect.jsx';
 import { PaginationControls } from '../../ui/PaginationControls.jsx';
+import { rankDiligentStudents } from '../../../utils/studentDiligenceRanking.mjs';
 
 const MONTH_NAMES = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
   "Juli", "Agustus", "September", "Oktober", "November", "Desember"
 ];
-
-/**
- * Mengubah string jam masuk (HH:MM atau HH:MM:SS) menjadi total detik sejak 00:00.
- * Mengembalikan null jika bukan waktu scan masuk yang valid.
- */
-function parseCheckInSeconds(rawIn) {
-  if (!rawIn) return null;
-  const trimmed = String(rawIn).trim();
-  if (!trimmed || /^(Libur|Alpa|Izin|Sakit|Mutasi|PKL|Pra-?PKL|-)$/i.test(trimmed)) {
-    return null;
-  }
-  const match = trimmed.match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/);
-  if (!match) return null;
-  const hh = parseInt(match[1], 10);
-  const mm = parseInt(match[2], 10);
-  const ss = match[3] ? parseInt(match[3], 10) : 0;
-  if (
-    Number.isNaN(hh) || Number.isNaN(mm) || Number.isNaN(ss) ||
-    hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59
-  ) {
-    return null;
-  }
-  if (hh === 0 && mm === 0 && ss === 0) return null;
-  return hh * 3600 + mm * 60 + ss;
-}
-
-function formatSecondsToHHMM(totalSec) {
-  if (totalSec === null || totalSec === undefined || Number.isNaN(totalSec)) return "--:--";
-  const rounded = Math.round(totalSec);
-  const hh = Math.floor(rounded / 3600);
-  const mm = Math.floor((rounded % 3600) / 60);
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-}
-
-function isWeekdayInMonth(year, month, dayNum) {
-  if (!year || !month || !dayNum || Number.isNaN(dayNum)) return false;
-  const dateObj = new Date(Number(year), Number(month) - 1, Number(dayNum));
-  if (
-    dateObj.getFullYear() !== Number(year) ||
-    dateObj.getMonth() !== Number(month) - 1 ||
-    dateObj.getDate() !== Number(dayNum)
-  ) {
-    return false;
-  }
-  const dow = dateObj.getDay();
-  return dow >= 1 && dow <= 5; // Hanya Senin (1) s.d. Jumat (5); Sabtu (6) & Minggu (0) tidak dihitung
-}
 
 function extractMajorFromClass(clsObjOrName) {
   if (clsObjOrName && typeof clsObjOrName === 'object') {
@@ -126,7 +80,7 @@ export default function SiswaTerajinPanel({
     const targetMonth = Number(filter?.month || (new Date().getMonth() + 1));
     const targetYear = Number(filter?.year || new Date().getFullYear());
 
-    const enriched = (data || [])
+    const eligibleStudents = (data || [])
       .filter(d => {
         if (d.is_mutasi) return false;
         if (isWalasOnly && user?.walasClass) {
@@ -136,102 +90,8 @@ export default function SiswaTerajinPanel({
           return false;
         }
         return true;
-      })
-      .map(student => {
-        let hadir = 0;
-        let terlambat = 0;
-        let izin = 0;
-        let sakit = 0;
-        let alpa = 0;
-        let sumSec = 0;
-        let countSec = 0;
-
-        Object.entries(student.days || {}).forEach(([dayKey, dayData]) => {
-          const dayNum = parseInt(dayKey, 10);
-          if (!isWeekdayInMonth(targetYear, targetMonth, dayNum)) return;
-          if (!dayData || dayData.isHoliday || dayData.isWeekendHoliday || dayData.status === "Libur") return;
-          if (dayData.status === "Mutasi" || dayData.isMutasi) return;
-
-          let isScanAttendanceDay = false;
-          if (dayData.status === "Izin") {
-            izin += 1;
-          } else if (dayData.status === "Sakit") {
-            sakit += 1;
-          } else if (dayData.status === "Alpa") {
-            alpa += 1;
-          } else if (
-            dayData.status === "PKL" ||
-            String(dayData.status || "").startsWith("PKL") ||
-            dayData.status === "PraPKL" ||
-            dayData.status === "Pra-PKL"
-          ) {
-            hadir += 1;
-          } else if (dayData.status === "Hadir" || dayData.status === "Terlambat") {
-            hadir += 1;
-            isScanAttendanceDay = true;
-            if (dayData.status === "Terlambat") terlambat += 1;
-          } else if (dayData.in || dayData.out) {
-            hadir += 1;
-            isScanAttendanceDay = true;
-            if (dayData.isLate) terlambat += 1;
-          }
-
-          if (isScanAttendanceDay && dayData.in) {
-            const inPrefix = String(dayData.in).trim().substring(0, 5);
-            const rawTap = Array.isArray(dayData.taps) && dayData.taps.length > 0 && String(dayData.taps[0]).startsWith(inPrefix)
-              ? dayData.taps[0]
-              : dayData.in;
-            const sec = parseCheckInSeconds(rawTap);
-            if (sec !== null) {
-              sumSec += sec;
-              countSec += 1;
-            }
-          }
-        });
-
-        const tepatWaktu = Math.max(0, hadir - terlambat);
-        const totalRecordedDays = hadir + izin + sakit + alpa;
-        const attendancePct = totalRecordedDays > 0 ? Math.round((hadir / totalRecordedDays) * 100) : 0;
-        const onTimePct = hadir > 0 ? Math.round((tepatWaktu / hadir) * 100) : 0;
-        const avgArrivalSeconds = countSec > 0 ? sumSec / countSec : null;
-        const avgArrivalTime = formatSecondsToHHMM(avgArrivalSeconds);
-
-        return {
-          ...student,
-          hadir,
-          terlambat,
-          izin,
-          sakit,
-          alpa,
-          tepatWaktu,
-          attendancePct,
-          onTimePct,
-          avgArrivalSeconds,
-          avgArrivalTime
-        };
-      })
-      .filter(student => student.hadir > 0);
-
-    // Urutkan berdasarkan: Tepat Waktu terbanyak -> Alpa tersedikit -> Telat tersedikit -> Izin/Sakit tersedikit -> Jam datang paling pagi -> Nama
-    enriched.sort((a, b) => {
-      if (b.tepatWaktu !== a.tepatWaktu) return b.tepatWaktu - a.tepatWaktu;
-      if (a.alpa !== b.alpa) return a.alpa - b.alpa;
-      if (a.terlambat !== b.terlambat) return a.terlambat - b.terlambat;
-      const aNonHadir = a.izin + a.sakit;
-      const bNonHadir = b.izin + b.sakit;
-      if (aNonHadir !== bNonHadir) return aNonHadir - bNonHadir;
-      if (a.avgArrivalSeconds !== null && b.avgArrivalSeconds !== null && a.avgArrivalSeconds !== b.avgArrivalSeconds) {
-        return a.avgArrivalSeconds - b.avgArrivalSeconds;
-      }
-      if (a.avgArrivalSeconds !== null && b.avgArrivalSeconds === null) return -1;
-      if (a.avgArrivalSeconds === null && b.avgArrivalSeconds !== null) return 1;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'id');
-    });
-
-    return enriched.map((item, idx) => ({
-      ...item,
-      rank: idx + 1
-    }));
+      });
+    return rankDiligentStudents(eligibleStudents, targetYear, targetMonth);
   }, [data, filter?.month, filter?.year, isWalasOnly, user?.walasClass, majorFilter]);
 
   const filteredRanked = useMemo(() => {
@@ -267,13 +127,13 @@ export default function SiswaTerajinPanel({
       const sheet = workbook.addWorksheet('Siswa Terajin');
 
       sheet.addRow([`PERINGKAT SISWA TERAJIN BULAN ${monthName.toUpperCase()} ${filter.year}`]).font = { bold: true, size: 13 };
-      sheet.addRow([`Kelas: ${filter.class_name === 'all' ? 'Semua Kelas' : filter.class_name} | Perhitungan: Hari Biasa (Senin-Jumat), Sabtu & Minggu tidak dihitung`]);
+      sheet.addRow([`Kelas: ${filter.class_name === 'all' ? 'Semua Kelas' : filter.class_name} | Poin hanya dari scan biometrik masuk yang valid pada Senin-Jumat; PKL dan libur tidak dihitung`]);
       sheet.addRow([]);
 
       const headerRow = sheet.addRow([
         "Peringkat", "NIS", "Nama Siswa", "Kelas",
-        "Hadir Tepat Waktu", "Total Hadir", "Terlambat", "Izin", "Sakit", "Alpa",
-        "Rata-rata Jam Masuk", "Kehadiran (%)"
+        "Hadir Tepat Waktu", "Total Scan Sah", "Terlambat", "Izin", "Sakit", "Alpa", "Hadir Tanpa Scan Sah",
+        "Rata-rata Jam Masuk", "Scan Sah (%)"
       ]);
       headerRow.font = { bold: true };
 
@@ -289,6 +149,7 @@ export default function SiswaTerajinPanel({
           s.izin,
           s.sakit,
           s.alpa,
+          s.tanpaScan,
           s.avgArrivalTime,
           `${s.attendancePct}%`
         ]);
@@ -322,7 +183,7 @@ export default function SiswaTerajinPanel({
               <h3 className="text-base font-bold text-slate-900 leading-snug">
                 Peringkat Siswa Terajin — {monthName} {filter?.year}
               </h3>
-              <p className="mt-1 text-sm text-slate-600">Peringkat berdasarkan hari hadir tepat waktu, Senin–Jumat.</p>
+              <p className="mt-1 text-sm text-slate-600">Peringkat dari scan biometrik masuk yang valid, Senin–Jumat. PKL dan hari libur tidak menambah poin.</p>
             </div>
           </div>
 
@@ -432,7 +293,7 @@ export default function SiswaTerajinPanel({
                     <th className="px-3 py-3">Kelas</th>
                     <th className="px-3 py-3 text-center">Tepat Waktu</th>
                     <th className="px-3 py-3 text-center">Rata-rata Masuk</th>
-                    <th className="px-4 py-3 text-right">Kehadiran</th>
+                    <th className="px-4 py-3 text-right">Scan Sah</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -468,6 +329,7 @@ export default function SiswaTerajinPanel({
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <span className="font-semibold text-slate-700">{s.attendancePct}%</span>
+                        {s.tanpaScan > 0 && <span className="block text-[10px] text-amber-700">{s.tanpaScan} hari tanpa scan sah</span>}
                       </td>
                     </tr>
                   ))}
@@ -494,7 +356,7 @@ export default function SiswaTerajinPanel({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-slate-900 truncate">{s.name}</span>
-                      <span className="block text-xs text-slate-500 truncate">{s.class_name} · Rata-rata masuk {s.avgArrivalTime}</span>
+                      <span className="block text-xs text-slate-500 truncate">{s.class_name} · Rata-rata masuk {s.avgArrivalTime}{s.tanpaScan > 0 ? ` · ${s.tanpaScan} hari tanpa scan sah` : ''}</span>
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block text-sm font-semibold text-emerald-700">{s.tepatWaktu} hari</span>

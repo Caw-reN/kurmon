@@ -2542,10 +2542,9 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
               logRole = "karyawan";
             }
 
-            // STRICT BIOMETRIC ENFORCEMENT:
-            // Siswa HANYA menggunakan fingerprint (5-38) dan faceid (5-75 / 5-104).
-            // Tap kartu RFID (5-1) diabaikan untuk siswa agar siswa tidak hadir tidak dapat titip kartu.
-            if (logRole === 'siswa' && (log.event_type === '5-1' || log.event_type?.endsWith('-1'))) {
+            // Matriks siswa hanya menerima fingerprint atau Face ID, termasuk log lama.
+            // Event kartu dan tipe tidak dikenal tidak boleh menjadi bukti hadir.
+            if (logRole === 'siswa' && !/^\d+-(38|75|104)$/.test(String(log.event_type || ''))) {
               return;
             }
 
@@ -2726,7 +2725,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                  const timeMatch = String(rec.keterangan || '').match(/(\d{1,2}[:.]\d{2})/);
                  const parsedTime = timeMatch ? timeMatch[1].replace('.', ':') : null;
                  const isPermit = ["Izin", "Sakit", "Alpa", "Cuti", "Dinas Luar", "PraPKL", "Pra-PKL", "PKL", "Libur", "Dispensasi"].includes(status) || String(status || '').startsWith("PKL");
-                 const actualIn = prevDayData.in || (parsedTime && parsedTime < "12:00" ? parsedTime : null) || (isPermit ? status : (status === "Hadir" && !isOtomatis && !prevDayData.out ? "07:00" : null));
+                 const actualIn = prevDayData.in || (parsedTime && parsedTime < "12:00" ? parsedTime : null) || (isPermit ? status : null);
                  const dayOfWeek = rec.tanggal_str ? new Date(rec.tanggal_str + 'T12:00:00Z').getUTCDay() : 0;
                  const cutoffTime = dayOfWeek === 5 ? "11:20" : "12:00";
                  const isAfternoonTime = parsedTime && parsedTime >= cutoffTime;

@@ -1,0 +1,76 @@
+function parseCheckInSeconds(rawTime) {
+  const match = String(rawTime || '').trim().match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3] || 0);
+  if (hours > 23 || minutes > 59 || seconds > 59 || (hours === 0 && minutes === 0 && seconds === 0)) return null;
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+function isWeekdayInMonth(year, month, day) {
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return false;
+  return date.getDay() >= 1 && date.getDay() <= 5;
+}
+
+function verifiedCheckInSeconds(dayData) {
+  const inSeconds = parseCheckInSeconds(dayData.in);
+  if (inSeconds === null || !Array.isArray(dayData.taps)) return null;
+  const matchingTap = dayData.taps
+    .map(parseCheckInSeconds)
+    .find(seconds => seconds !== null && Math.floor(seconds / 60) === Math.floor(inSeconds / 60));
+  return matchingTap ?? null;
+}
+
+export function rankDiligentStudents(students, year, month) {
+  return students.map(student => {
+    let hadir = 0;
+    let terlambat = 0;
+    let izin = 0;
+    let sakit = 0;
+    let alpa = 0;
+    let tanpaScan = 0;
+    let sumSeconds = 0;
+
+    Object.entries(student.days || {}).forEach(([dayKey, dayData]) => {
+      const day = Number(dayKey);
+      if (!isWeekdayInMonth(year, month, day) || !dayData) return;
+      const status = String(dayData.status || '').trim();
+      if (dayData.isHoliday || dayData.isWeekendHoliday || status === 'Libur' || dayData.isMutasi || status === 'Mutasi') return;
+      if (status === 'Izin' || status === 'Dispensasi' || status === 'Dinas Luar' || status === 'Cuti') { izin++; return; }
+      if (status === 'Sakit') { sakit++; return; }
+      if (status === 'Alpa') { alpa++; return; }
+      if (dayData.isPkl || /^(?:Pra[- ]?PKL|PKL)/i.test(status)) return;
+
+      const looksPresent = status === 'Hadir' || status === 'Terlambat' ||
+        parseCheckInSeconds(dayData.in) !== null || parseCheckInSeconds(dayData.out) !== null;
+      if (!looksPresent) return;
+      const checkInSeconds = verifiedCheckInSeconds(dayData);
+      if (checkInSeconds === null) { tanpaScan++; return; }
+      hadir++;
+      sumSeconds += checkInSeconds;
+      if (status === 'Terlambat' || dayData.isLate) terlambat++;
+    });
+
+    const tepatWaktu = hadir - terlambat;
+    const scoredDays = hadir + izin + sakit + alpa + tanpaScan;
+    const averageSeconds = hadir ? sumSeconds / hadir : null;
+    const roundedMinutes = averageSeconds === null ? null : Math.round(averageSeconds / 60);
+    return {
+      ...student, hadir, terlambat, izin, sakit, alpa, tanpaScan, tepatWaktu,
+      attendancePct: scoredDays ? Math.round(hadir / scoredDays * 100) : 0,
+      onTimePct: hadir ? Math.round(tepatWaktu / hadir * 100) : 0,
+      avgArrivalSeconds: averageSeconds,
+      avgArrivalTime: roundedMinutes === null ? '--:--' : `${String(Math.floor(roundedMinutes / 60)).padStart(2, '0')}:${String(roundedMinutes % 60).padStart(2, '0')}`,
+    };
+  }).filter(student => student.hadir > 0).sort((a, b) =>
+    b.tepatWaktu - a.tepatWaktu ||
+    a.alpa - b.alpa ||
+    a.terlambat - b.terlambat ||
+    a.tanpaScan - b.tanpaScan ||
+    a.izin + a.sakit - b.izin - b.sakit ||
+    a.avgArrivalSeconds - b.avgArrivalSeconds ||
+    String(a.name || '').localeCompare(String(b.name || ''), 'id')
+  ).map((student, index) => ({ ...student, rank: index + 1 }));
+}
