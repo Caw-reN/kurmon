@@ -130,7 +130,7 @@ const Logbook = () => {
   }
 
   return (
-    <div className="student-page min-w-0 space-y-5">
+    <div className="student-page min-w-0 space-y-3 sm:space-y-4">
       
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
       <StudentPageHeader title="Jurnal PKL" />

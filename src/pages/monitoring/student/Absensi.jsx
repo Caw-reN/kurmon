@@ -339,7 +339,7 @@ const StudentAbsensi = () => {
   const attendanceMode = data?.attendanceMode;
 
   return (
-    <div className="student-page w-full min-w-0 space-y-5 font-sans text-slate-800">
+    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toastMsg && (
@@ -414,7 +414,7 @@ const StudentAbsensi = () => {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <div className="student-stat student-stat-present ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
+        <div className="student-stat student-stat-present ui-card p-3 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Tepat Waktu</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
@@ -424,7 +424,7 @@ const StudentAbsensi = () => {
           <h4 className="text-xl font-bold tabular-nums text-emerald-700 leading-none">{totalHadir} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
         </div>
 
-        <div className="student-stat student-stat-late ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
+        <div className="student-stat student-stat-late ui-card p-3 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Terlambat</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
@@ -434,7 +434,7 @@ const StudentAbsensi = () => {
           <h4 className="text-xl font-bold tabular-nums text-amber-700 leading-none">{totalTerlambat} <span className="text-xs font-bold text-slate-600">Kali</span></h4>
         </div>
 
-        <div className="student-stat student-stat-permission ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
+        <div className="student-stat student-stat-permission ui-card p-3 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Izin / Sakit</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
@@ -444,7 +444,7 @@ const StudentAbsensi = () => {
           <h4 className="text-xl font-bold tabular-nums text-sky-700 leading-none">{totalIzinSakit} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
         </div>
 
-        <div className="student-stat student-stat-absent ui-card p-4 sm:p-5 flex flex-col justify-between h-24">
+        <div className="student-stat student-stat-absent ui-card p-3 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Alpa</span>
             <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">

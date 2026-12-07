@@ -11,8 +11,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
+  gap: 8px;
+  padding: 11px 14px;
   border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius-card);
   background: var(--ui-card-bg, white);
@@ -23,12 +23,12 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  gap: 12px;
+  gap: 10px;
 }
 .student-page-heading-icon {
   display: flex;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   flex: none;
   align-items: center;
   justify-content: center;
@@ -37,14 +37,8 @@
   background: var(--ui-surface-muted, #f7f7f7);
   color: var(--ui-primary);
 }
-.student-page-heading p {
-  margin-top: 2px;
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.4;
-}
 .student-page-heading h1 {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.025em;
@@ -76,11 +70,11 @@
 }
 .student-page .student-stat {
   background-color: var(--ui-card-bg, white) !important;
-  min-height: 96px;
+  min-height: 78px;
   height: auto;
 }
 .student-page .student-service {
-  padding: 16px;
+  padding: 12px;
   transition: background-color 150ms, border-color 150ms;
 }
 .student-page .student-service[aria-pressed="true"] {
@@ -101,7 +95,7 @@
   border: 1px solid color-mix(in srgb, var(--ui-primary) 25%, white);
 }
 @media (min-width: 768px) {
-  .student-page-heading h1 { font-size: 24px; }
+  .student-page-heading h1 { font-size: 20px; }
 }
 .student-page .student-history-row {
   border: 1px solid var(--ui-border-soft);

@@ -239,7 +239,7 @@ const LokasiPKL = () => {
       : lokasiAktif?.isPlotted ? 'Belum aktif' : 'Belum ada penempatan';
 
   return (
-    <div className="student-page w-full min-w-0 space-y-5 font-sans text-slate-800">
+    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
