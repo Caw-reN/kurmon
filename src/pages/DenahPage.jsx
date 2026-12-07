@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { subscribeDatabaseSnapshot } from '../utils/dataSource.js';
 import { loadInitialState } from '../utils/state.js';
-import { Printer } from 'lucide-react';
+import { Printer, MapPin } from 'lucide-react';
 import { CustomSelect } from '../components/CustomSelect.jsx';
 import { LegacyDenahPreview } from '../components/LegacyPreview.jsx';
+import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
 
 export default function DenahPage() {
@@ -39,20 +40,17 @@ export default function DenahPage() {
     const savedDays = loadInitialState("days", ["Senin","Selasa","Rabu","Kamis","Jumat"]);
     return Array.isArray(savedDays) && savedDays.length ? savedDays : ["Senin","Selasa","Rabu","Kamis","Jumat"];
   }, [dataVersion]);
-  const { primaryColor, accentColor, fontFamily, appName, logoText, footerText, contactEmail, contactPhone } = appSettings;
+  const { primaryColor, accentColor, appName } = appSettings;
 
   const dayOptions = days.map(d => ({ label: `Denah ${d}`, value: d }));
   const selectedDayEffective = days.includes(selectedDay) ? selectedDay : days[0] ||"Senin";
 
   return (
-    <div className="w-full flex flex-col gap-6 animate-fade-in print-landscape relative">
-      <div className="flex flex-col gap-6 w-full max-w-full">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white rounded-[var(--ui-radius-card,24px)] p-5 sm:p-6 shadow-2xs border border-slate-200/90 z-30 print-hidden">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Denah Tata Ruang Kelas
-            </h1>
-          </div>
+    <div className="w-full flex flex-col gap-3 animate-fade-in print-landscape relative">
+      <div className="flex flex-col gap-3 w-full max-w-full">
+        <PublicPageHeader icon={MapPin} title="Denah Tata Ruang Kelas" description="Lihat penempatan ruang untuk setiap hari dan kampus." className="print:hidden" />
+        <div className="ui-card flex items-center justify-between gap-3 p-3.5 sm:p-4 print:hidden">
+          <span className="text-xs font-semibold text-slate-600">Hari denah</span>
           <CustomSelect 
             value={selectedDayEffective}
             onChange={setSelectedDay}
@@ -60,7 +58,7 @@ export default function DenahPage() {
             placeholder="Pilih Hari"
             accentColor={accentColor}
             primaryColor={primaryColor}
-            className="w-full sm:w-[220px]"
+            className="w-[180px] max-w-[65%] sm:w-[220px]"
           />
         </div>
  
@@ -74,9 +72,9 @@ export default function DenahPage() {
           </div>
         </div>
 
-        <div className="w-full bg-white rounded-[var(--ui-radius-card,24px)] overflow-hidden shadow-2xs p-4 md:p-6 border border-slate-200/90 z-10">
-          <div className="pb-4 mb-4 border-b border-slate-100 flex justify-between items-center print-hidden">
-            <h3 className="font-extrabold text-[17px] text-slate-800">Denah Tata Ruang Kelas - {selectedDayEffective}</h3>
+        <div className="ui-card w-full overflow-hidden p-3.5 sm:p-4">
+          <div className="pb-3 mb-3 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2 print:hidden">
+            <h3 className="font-semibold text-sm text-slate-800">Denah {selectedDayEffective}</h3>
             <Button variant="outline" 
               onClick={() =>window.print()}
               data-slot="button"

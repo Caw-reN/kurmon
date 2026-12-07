@@ -4,6 +4,8 @@ import {
   Trophy, Award, Medal, Calendar, Search, Share2, 
   X, CheckCircle2, Crown, ChevronRight
 } from 'lucide-react';
+import { CustomSelect } from '../components/CustomSelect.jsx';
+import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
 export default function PrestasiPage() {
   const context = useOutletContext() || {};
@@ -228,50 +230,21 @@ export default function PrestasiPage() {
   };
 
   return (
-    <div className="w-full flex flex-col gap-6 select-none animate-in fade-in duration-300 pb-16">
+    <div className="w-full flex flex-col gap-3 select-none animate-in fade-in duration-300 pb-8">
       
       {/* ── HERO HEADER CARD (BERSIH, MINIMALIS, LAPANG & TIDAK PENUH) ── */}
-      <div className="relative overflow-hidden bg-white rounded-[var(--ui-radius-card,24px)] p-6 sm:p-7 border border-slate-200/90 shadow-2xs">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          
-          {/* Header Title & Subtitle */}
-          <div className="max-w-xl">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
-              {t("Prestasi Siswa", "Student Achievements")}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1 leading-relaxed">
-              {t(
-                `Galeri apresiasi dan rekam jejak capaian kejuaraan siswa-siswi ${appSettings.appName || 'Sekolah'}.`,
-                `Showcase celebrating verified student championships and honors.`
-              )}
-            </p>
-          </div>
-
-          {/* KPI Stats - Bersih, Ringan, Tanpa Box Bersarang / Label Bertumpuk */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-7 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 lg:pl-8 shrink-0">
-            <div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-800 leading-none">{stats.total}</div>
-              <div className="text-xs font-semibold text-slate-400 mt-1">{t("Total Prestasi", "Total Awards")}</div>
-            </div>
-            <div>
-              <div className="text-2xl sm:text-3xl font-black text-amber-500 leading-none">{stats.juaraSatu}</div>
-              <div className="text-xs font-semibold text-slate-400 mt-1">{t("Juara 1 (Emas)", "1st Place")}</div>
-            </div>
-            <div>
-              <div className="text-2xl sm:text-3xl font-black text-indigo-500 leading-none">{stats.juaraLain}</div>
-              <div className="text-xs font-semibold text-slate-400 mt-1">{t("Podium Lain", "Other Podiums")}</div>
-            </div>
-            <div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-700 leading-none">{stats.tahunIni}</div>
-              <div className="text-xs font-semibold text-slate-400 mt-1">{t(`Tahun ${stats.currentYear}`, `Year ${stats.currentYear}`)}</div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ── FILTER & SEARCH SECTION ── */}
-      <div className="bg-white rounded-[var(--ui-radius-card,24px)] p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col gap-4">
+      <PublicPageHeader
+        icon={Trophy}
+        title={t('Prestasi Siswa', 'Student Achievements')}
+        description={t('Galeri capaian dan kejuaraan siswa.', 'Student awards and achievements.')}
+        stats={[
+          { label: t('Total prestasi', 'Total awards'), value: stats.total, icon: Trophy },
+          { label: t('Juara 1', 'First place'), value: stats.juaraSatu, icon: Award },
+          { label: t('Podium lain', 'Other podiums'), value: stats.juaraLain, icon: Medal },
+          { label: t('Tahun ini', 'This year'), value: stats.tahunIni, icon: Calendar },
+        ]}
+      />
+      <div className="ui-card flex flex-col gap-3 p-3.5 sm:p-4">
         
         {/* Top: Search & Select Dropdowns */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 justify-between">
@@ -304,31 +277,30 @@ export default function PrestasiPage() {
           </div>
 
           {/* Dropdown Filters (Tahun & Urutan) */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className={`grid gap-2 md:shrink-0 ${availableYears.length > 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {availableYears.length > 0 && (
-              <select
+              <CustomSelect
                 value={filterTahun}
-                onChange={(e) => setFilterTahun(e.target.value)}
-                className="h-11 px-3.5 bg-slate-50 hover:bg-slate-100/70 text-slate-700 font-bold text-xs rounded-xl border border-slate-200/80 focus:border-[var(--ui-primary,#059669)] focus:outline-none transition-all shadow-2xs cursor-pointer"
-                title="Filter Tahun"
-              >
-                <option value="all">{t("Semua Tahun", "All Years")}</option>
-                {availableYears.map(y => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
+                onChange={setFilterTahun}
+                options={[{ value: 'all', label: t('Semua Tahun', 'All Years') }, ...availableYears.map(y => ({ value: y, label: String(y) }))]}
+                placeholder={t('Tahun', 'Year')}
+                searchable={false}
+                className="min-w-0"
+              />
             )}
 
-            <select
+            <CustomSelect
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="h-11 px-3.5 bg-slate-50 hover:bg-slate-100/70 text-slate-700 font-bold text-xs rounded-xl border border-slate-200/80 focus:border-[var(--ui-primary,#059669)] focus:outline-none transition-all shadow-2xs cursor-pointer"
-              title="Urutkan"
-            >
-              <option value="terbaru">{t("Terbaru", "Newest")}</option>
-              <option value="juara">{t("Juara Tertinggi", "Top Ranks")}</option>
-              <option value="terlama">{t("Terlama", "Oldest")}</option>
-            </select>
+              onChange={setSortBy}
+              options={[
+                { value: 'terbaru', label: t('Terbaru', 'Newest') },
+                { value: 'juara', label: t('Juara Tertinggi', 'Top Ranks') },
+                { value: 'terlama', label: t('Terlama', 'Oldest') },
+              ]}
+              placeholder={t('Urutkan', 'Sort')}
+              searchable={false}
+              className="min-w-0"
+            />
           </div>
         </div>
 

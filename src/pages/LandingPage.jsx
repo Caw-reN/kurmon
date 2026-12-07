@@ -250,7 +250,7 @@ export default function LandingPage() {
         />
 
         {/* Bottom Sheet Drawer on Mobile, Centered Dialog on Desktop */}
-        <div className="bg-white rounded-t-[28px] md:rounded-[var(--ui-radius-card,24px)] border border-slate-100/80 shadow-2xl w-full max-w-4xl h-[88vh] md:h-[82vh] max-h-[90vh] overflow-hidden flex flex-col animate-in slide-in-from-bottom md:zoom-in-95 duration-300 ease-out z-10">
+        <div className="bg-white rounded-t-[var(--ui-radius-card)] md:rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-xl w-full max-w-4xl h-[90dvh] md:h-[80dvh] overflow-hidden flex flex-col animate-in slide-in-from-bottom md:zoom-in-95 duration-300 ease-out z-10">
           
           {/* iOS / Mobile Drag Handle Bar */}
           <div 
@@ -259,19 +259,19 @@ export default function LandingPage() {
           />
 
           {/* Header */}
-          <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
+          <div className="px-4 sm:px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
             <div className="flex items-center gap-3 text-left">
               <div 
-                className="w-10 h-10 rounded-[var(--ui-radius-control,12px)] flex items-center justify-center shrink-0 shadow-2xs"
+                className="w-9 h-9 rounded-[var(--ui-radius-control)] flex items-center justify-center shrink-0"
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--ui-primary, #059669) 12%, transparent)',
                   color: 'var(--ui-primary, #059669)'
                 }}
               >
-                <ShieldCheck size={22} strokeWidth={2.3} />
+                <ShieldCheck size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <h3 className="font-black text-slate-900 text-base sm:text-lg tracking-tight leading-tight">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base tracking-tight leading-tight">
                   Peraturan &amp; Tata Tertib Sekolah
                 </h3>
                 <p className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5">
@@ -290,39 +290,35 @@ export default function LandingPage() {
             </button>
           </div>
 
-          {/* Underline Tabs */}
-          <div className="flex border-b border-slate-100 bg-white shrink-0 px-4 sm:px-6 gap-2 pt-1">
+          {/* Pilihan konten */}
+          <div className="flex shrink-0 gap-1 border-b border-slate-100 bg-white px-4 py-2 sm:px-5" role="tablist" aria-label="Konten peraturan">
             <button
               type="button"
+              role="tab"
+              aria-selected={activeRulesTab === 'pdf'}
               onClick={() => setActiveRulesTab("pdf")}
-              className={`px-3 sm:px-4 py-2.5 text-xs font-black transition-all duration-200 cursor-pointer border-b-2 flex items-center gap-2 ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] px-2 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 activeRulesTab === 'pdf'
-                  ? 'border-b-2'
-                  : 'text-slate-400 border-transparent hover:text-slate-700'
+                  ? 'bg-[var(--ui-primary)] text-white'
+                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
               }`}
-              style={activeRulesTab === 'pdf' ? {
-                color: 'var(--ui-primary, #059669)',
-                borderColor: 'var(--ui-primary, #059669)'
-              } : {}}
             >
               <FileText size={14} strokeWidth={2.2} />
-              <span>Dokumen Resmi (PDF)</span>
+              <span>Dokumen PDF</span>
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeRulesTab === 'data'}
               onClick={() => setActiveRulesTab("data")}
-              className={`px-3 sm:px-4 py-2.5 text-xs font-black transition-all duration-200 cursor-pointer border-b-2 flex items-center gap-2 ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] px-2 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 activeRulesTab === 'data'
-                  ? 'border-b-2'
-                  : 'text-slate-400 border-transparent hover:text-slate-700'
+                  ? 'bg-[var(--ui-primary)] text-white'
+                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
               }`}
-              style={activeRulesTab === 'data' ? {
-                color: 'var(--ui-primary, #059669)',
-                borderColor: 'var(--ui-primary, #059669)'
-              } : {}}
             >
               <Sparkles size={14} strokeWidth={2.2} />
-              <span>Kriteria Skor Poin (Data)</span>
+              <span>Skor Poin</span>
             </button>
           </div>
 
@@ -2178,32 +2174,34 @@ export default function LandingPage() {
         {/* LAYANAN AKADEMIK SECTION */}
         <div id="layanan-akademik" className="shrink-0 mb-3.5 lg:mb-4 middle-layanan-section relative z-10 w-full scroll-mt-28">
           {/* 1. KARTU BESAR LAYANAN AKADEMIK (SPLIT DESKTOP DENGAN KARTU DI KANAN MENGISI RUANG KOSONG) */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 lg:p-8 xl:p-9 w-full mb-0 relative z-10 text-left">
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-8">
+          <div className="rounded-[var(--ui-radius-card)] border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 w-full mb-0 relative z-10 text-left">
+            <div className="flex flex-col gap-4">
               
               {/* Kolom Kiri: Judul & Subtitle */}
-              <div className="w-full lg:w-64 xl:w-72 shrink-0 flex flex-col justify-center">
+              <div className="w-full">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
                     {t("Layanan akademik", "Academic Services")}
                   </h2>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-400 mt-1 leading-snug">
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug">
                     {t("Pilih layanan untuk melanjutkan aktivitasmu.", "Select a service to continue your activities.")}
                   </p>
                 </div>
               </div>
 
               {/* Kolom Kanan: Kartu Layanan Otomatis 1 Baris di Desktop */}
-              <div className="flex-1 w-full min-w-0 flex flex-col justify-center">
+              <div className="w-full min-w-0">
                 {/* Grid Layanan: Otomatis Tepat 1 Baris di Layar Lebar (Ikon & Judul Bersih Tanpa Panah / Deskripsi) */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-none lg:grid-flow-col lg:auto-cols-fr gap-2 sm:gap-2.5 xl:gap-3 w-full">
+                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 w-full">
                   {academicServices.map((service) => {
                     const IconComp = service.icon;
                     const activeColor = service.customColor || service.defaultColor;
 
                     return (
-                      <div
+                      <button
                         key={service.id}
+                        type="button"
+                        aria-label={service.title}
                         onClick={() => {
                           if (service.isPdfRules) {
                             setShowRulesModal(true);
@@ -2211,11 +2209,11 @@ export default function LandingPage() {
                             navigate(service.path);
                           }
                         }}
-                        className="group rounded-2xl p-2.5 sm:p-3 xl:p-3.5 flex flex-col items-center justify-center text-center min-h-[88px] sm:min-h-[92px] lg:min-h-[96px] xl:min-h-[98px] transition-all duration-200 cursor-pointer border select-none bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs hover:shadow-xs hover:-translate-y-0.5"
+                        className="group flex min-h-[78px] flex-col items-center justify-center rounded-[var(--ui-radius-control)] border border-slate-200/90 bg-slate-50/50 p-2.5 text-center shadow-2xs transition-all duration-200 hover:border-[var(--ui-primary)] hover:bg-white hover:shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] sm:min-h-[84px]"
                       >
                         {/* Ikon Layanan Berwarna */}
                         <div 
-                          className="w-9 h-9 sm:w-10 sm:h-10 xl:w-11 xl:h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-all duration-300"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-[var(--ui-radius-control)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-all duration-300"
                           style={{ 
                             backgroundColor: hexToRgba(activeColor, 0.08),
                             border: `1.5px solid ${hexToRgba(activeColor, 0.16)}`
@@ -2231,10 +2229,10 @@ export default function LandingPage() {
                         </div>
 
                         {/* Judul Layanan Saja */}
-                        <h3 className="text-[11px] sm:text-xs xl:text-[12.5px] font-black text-slate-800 tracking-tight leading-tight group-hover:text-[var(--ui-primary)] transition-colors mt-2 text-center truncate w-full">
+                        <span className="mt-2 w-full text-center text-xs font-semibold leading-snug text-slate-800 transition-colors group-hover:text-[var(--ui-primary)]">
                           {service.title}
-                        </h3>
-                      </div>
+                        </span>
+                      </button>
                     );
                   })}
                 </div>

@@ -8,6 +8,7 @@ import JadwalPiket from './kedisiplinan/JadwalPiket.jsx';
 import { CustomSelect } from '../components/CustomSelect.jsx';
 import { LegacyScheduleTable } from '../components/LegacyPreview.jsx';
 import { Button } from '../components/ui.jsx';
+import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
 
 export default function JadwalPage() {
@@ -51,7 +52,7 @@ export default function JadwalPage() {
 
     return { ...defaults, ...loadInitialState("appSettings", defaults), ...(outletAppSettings || {}) };
   }, [dataVersion, outletAppSettings]);
-  const { primaryColor, accentColor, fontFamily, appName, logoText, footerText, contactEmail, contactPhone } = appSettings;
+  const { primaryColor, accentColor } = appSettings;
 
   // Filter classes available for Class filter based on active Grade & Major
   const availableClassesForDropdown = useMemo(() => {
@@ -130,21 +131,14 @@ export default function JadwalPage() {
   ];
 
   return (
-    <div className="w-full flex flex-col animate-fade-in print-landscape relative bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] shadow-xs overflow-hidden z-10">
+    <div className="w-full flex flex-col gap-3 animate-fade-in print-landscape relative">
       
       {/* Header & Tab Switcher Area */}
-      <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 bg-slate-50/50 print-hidden">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-800">
-            Jadwal Akademik
-          </h2>
-          <p className="text-xs font-semibold text-slate-500 mt-1">
-            Kelola jadwal pelajaran siswa dan jadwal piket guru mingguan.
-          </p>
-        </div>
-
+      <PublicPageHeader icon={Calendar} title="Jadwal Akademik" description="Jadwal pelajaran dan piket guru mingguan." className="print:hidden" />
+      <div className="ui-card flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4 print:hidden">
+        <p className="text-xs font-semibold text-slate-600">Pilih jenis jadwal</p>
         {/* Standard UI Segmented Control Tabs (No box-in-box) */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 overflow-x-auto rounded-[var(--ui-radius-control)] bg-slate-50 p-1">
           <Button 
             variant={activeSubTab === "pelajaran" ? "primary" : "ghost"}
             onClick={() => setActiveSubTab("pelajaran")}
@@ -165,11 +159,11 @@ export default function JadwalPage() {
         </div>
       </div>
 
-      <div className="flex flex-col w-full max-w-full">
+      <div className="ui-card flex w-full max-w-full flex-col overflow-hidden">
         {activeSubTab ==="pelajaran" ? (
           <>
             {/* Search & Filters Area */}
-            <div className="p-4 md:p-5 border-b border-slate-100 flex flex-col xl:flex-row gap-3 print-hidden bg-white">
+            <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col xl:flex-row gap-3 print-hidden bg-white">
                <div className="relative flex-1 min-w-[220px]">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
                   <input 
@@ -177,12 +171,11 @@ export default function JadwalPage() {
                      placeholder="Cari kelas, mata pelajaran..." 
                      value={searchQuery}
                      onChange={e => setSearchQuery(e.target.value)}
-                     className="w-full bg-slate-50 border-none rounded-[var(--ui-radius-small)] py-2.5 pl-10 pr-3 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-300 focus:ring-4 transition-all"
-                     style={{'--tw-ring-color': `${accentColor}30` }}
+                     className="w-full rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[var(--ui-primary)] focus:bg-white transition-colors"
                   />
                </div>
                
-               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
                   <CustomSelect 
                     value={selectedGrade}
                     onChange={setSelectedGrade}
@@ -215,8 +208,8 @@ export default function JadwalPage() {
      
             {/* Schedule Table Container */}
             <div className="bg-white z-10 print:border-none print:-none shadow-none print:px-6 print:pt-4 print:pb-8 overflow-x-auto custom-scrollbar">
-              <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center print-hidden">
-                <h3 className="font-extrabold text-[17px] text-slate-800">
+              <div className="px-3.5 py-3 sm:px-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2 print-hidden">
+                <h3 className="font-semibold text-sm text-slate-800">
                   Jadwal Pelajaran {selectedGrade !=="Semua" ? `Tingkat ${selectedGrade}` :""} {selectedMajor !=="Semua" ? `| ${selectedMajor}` :""} {selectedClassEffective !=="Semua" ? `| ${selectedClassEffective}` :""}
                 </h3>
                 <Button 

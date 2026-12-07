@@ -19,8 +19,9 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
-import { Button, Modal } from '../components/ui.jsx';
+import { Modal } from '../components/ui.jsx';
 import { CustomSelect } from '../components/CustomSelect.jsx';
+import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
 export default function KalenderPage() {
   const academicCalendarRaw = useAppStore((state) => state.academicCalendar);
@@ -292,71 +293,21 @@ export default function KalenderPage() {
   const getEventsForDay = (day) => getEventsOnDate(new Date(calYear, calMonth, day), allEvents);
 
   return (
-    <div className="w-full flex flex-col gap-6 select-none animate-in fade-in duration-300 pb-12">
+    <div className="w-full flex flex-col gap-3 select-none animate-in fade-in duration-300 pb-8">
       
       {/* ── 1. HERO HEADER CARD (SEJAJAR DENGAN NAVBAR & KONSISTEN) ── */}
-      <div className="relative overflow-hidden bg-white rounded-[var(--ui-radius-card,24px)] p-6 sm:p-8 border border-slate-200/90 shadow-2xs">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          
-          {/* Header Title & Subtitle (Desktop only, mobile title is in top bar) */}
-          <div className="hidden md:block max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-              Kalender Akademik & Agenda
-            </h1>
-            
-            <p className="text-sm sm:text-base text-slate-600 font-medium mt-2 leading-relaxed">
-              Pusat informasi resmi jadwal kegiatan akademik, agenda sekolah, penilaian semester, dan hari libur nasional resmi.
-            </p>
-          </div>
-
-          {/* KPI Mini Stat Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0">
-            <div className="bg-slate-50/80 rounded-[var(--ui-radius-card,16px)] p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center gap-2 mb-1" style={{ color: 'var(--ui-primary, #059669)' }}>
-                <CalendarDays size={16} strokeWidth={2.5} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Total Agenda</span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {allEvents.length}
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 rounded-[var(--ui-radius-card,16px)] p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-amber-600 mb-1">
-                <Clock size={16} strokeWidth={2.5} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Bulan Ini</span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {monthCount} <span className="text-xs font-bold text-slate-500">Agenda</span>
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 rounded-[var(--ui-radius-card,16px)] p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-sky-600 mb-1">
-                <Sparkles size={16} strokeWidth={2.5} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Mendatang</span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {upcomingCount} <span className="text-xs font-bold text-slate-500">Agenda</span>
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 rounded-[var(--ui-radius-card,16px)] p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-rose-600 mb-1">
-                <Calendar size={16} strokeWidth={2.5} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Hari Libur</span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {nationalHolidays.length || 15} <span className="text-xs font-bold text-slate-500">Hari</span>
-              </span>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ── 2. FILTER & TOOLBAR SECTION (MENGGUNAKAN CUSTOMSELECT & TOKEN WEB) ── */}
-      <div className="ui-card flex flex-col gap-4 bg-white rounded-[var(--ui-radius-card,24px)] p-4 sm:p-5 border border-[var(--ui-card-border-color,transparent)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))]">
+      <PublicPageHeader
+        icon={CalendarDays}
+        title="Kalender Akademik & Agenda"
+        description="Kegiatan sekolah, penilaian, dan hari libur dalam satu kalender."
+        stats={[
+          { label: 'Total agenda', value: allEvents.length, icon: CalendarDays },
+          { label: 'Bulan ini', value: monthCount, icon: Clock },
+          { label: 'Mendatang', value: upcomingCount, icon: Sparkles },
+          { label: 'Hari libur', value: nationalHolidays.length, icon: Calendar },
+        ]}
+      />
+      <div className="ui-card flex flex-col gap-3 p-3.5 sm:p-4">
         
         {/* Row 1: Search Bar & Tombol Panduan */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -409,7 +360,7 @@ export default function KalenderPage() {
               onClick={() => { setTimeFilter('all'); setSelectedDate(null); }}
               className={`px-3.5 py-1 rounded-full font-bold text-xs cursor-pointer transition-all border ${
                 timeFilter === 'all' && !selectedDate 
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-2xs' 
+                  ? 'bg-[var(--ui-primary)] text-white border-[var(--ui-primary)] shadow-2xs'
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -437,7 +388,7 @@ export default function KalenderPage() {
               onClick={() => { setTimeFilter('upcoming'); setSelectedDate(null); }}
               className={`px-3.5 py-1 rounded-full font-bold text-xs cursor-pointer transition-all border ${
                 timeFilter === 'upcoming' && !selectedDate 
-                  ? 'bg-sky-600 text-white border-sky-600 shadow-2xs' 
+                  ? 'bg-[var(--ui-primary)] text-white border-[var(--ui-primary)] shadow-2xs'
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -449,7 +400,7 @@ export default function KalenderPage() {
               onClick={() => { setTimeFilter('past'); setSelectedDate(null); }}
               className={`px-3.5 py-1 rounded-full font-bold text-xs cursor-pointer transition-all border ${
                 timeFilter === 'past' && !selectedDate 
-                  ? 'bg-slate-700 text-white border-slate-700 shadow-2xs' 
+                  ? 'bg-[var(--ui-primary)] text-white border-[var(--ui-primary)] shadow-2xs'
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >

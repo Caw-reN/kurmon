@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
+import PublicPageHeader from '../../../components/layout/PublicPageHeader.jsx';
 
 // Fix Leaflet default marker icons for Webpack/Vite
 delete L.Icon.Default.prototype._getIconUrl;
@@ -323,78 +324,21 @@ export default function PklLocationsPublicPage() {
   };
 
   return (
-    <div className="w-full flex flex-col gap-6 select-none animate-in fade-in duration-300">
+    <div className="w-full flex flex-col gap-3 select-none animate-in fade-in duration-300">
       
       {/* ── HERO HEADER CARD (SEJAJAR PERSIS DENGAN NAVBAR) ── */}
-      <div className="relative overflow-hidden bg-white rounded-[var(--ui-radius-card,24px)] p-6 sm:p-8 border border-slate-200/90 shadow-2xs">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          
-          {/* Header Title & Subtitle (Desktop only, mobile title is in top bar) */}
-          <div className="hidden md:block max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-              Peta & Data Tempat PKL
-            </h1>
-            
-            <p className="text-sm sm:text-base text-slate-600 font-medium mt-2 leading-relaxed">
-              Direktori resmi Dunia Usaha & Dunia Industri (DUDI) mitra {appSettings.appName || 'Sekolah'} untuk pelaksanaan Praktik Kerja Lapangan siswa terakreditasi.
-            </p>
-          </div>
-
-          {/* KPI Mini Stat Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0">
-            <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center justify-between gap-1 mb-1" style={{ color: 'var(--ui-primary, #059669)' }}>
-                <div className="flex items-center gap-1.5">
-                  <Building2 size={16} strokeWidth={2.5} />
-                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Mitra DUDI</span>
-                </div>
-                {stats.pendingDudi > 0 && (
-                  <span className="text-[9.5px] font-black text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/60">
-                    +{stats.pendingDudi} Pending
-                  </span>
-                )}
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {stats.totalDudi} <span className="text-xs font-bold text-slate-500">Industri</span>
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-sky-600 mb-1">
-                <MapPin size={16} strokeWidth={2.5} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Wilayah</span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {stats.kotaCount} <span className="text-xs font-bold text-slate-500">Kota</span>
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-amber-600 mb-1">
-                <Users size={16} strokeWidth={2.5} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Kapasitas</span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {stats.totalKuota} <span className="text-xs font-bold text-slate-500">Kuota</span>
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-violet-600 mb-1">
-                <Navigation size={16} strokeWidth={2.5} />
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Terpetakan</span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none">
-                {stats.terpetakanCount} <span className="text-xs font-bold text-slate-500">GPS</span>
-              </span>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ── TOOLBAR: SEARCH, STATUS, FILTERS & VIEW MODES ── */}
-      <div className="flex flex-col gap-4 bg-white rounded-[var(--ui-radius-card,24px)] p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+      <PublicPageHeader
+        icon={Briefcase}
+        title="Peta & Data Tempat PKL"
+        description="Direktori mitra industri untuk Praktik Kerja Lapangan siswa."
+        stats={[
+          { label: 'Mitra DUDI', value: stats.totalDudi, icon: Building2 },
+          { label: 'Wilayah', value: stats.kotaCount, icon: MapPin },
+          { label: 'Kapasitas', value: stats.totalKuota, icon: Users },
+          { label: 'Titik GPS', value: stats.terpetakanCount, icon: Navigation },
+        ]}
+      />
+      <div className="ui-card flex flex-col gap-3 p-3.5 sm:p-4">
         
         {/* Row 1: Search Bar, Status Tabs & View Mode Toggle */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
@@ -505,7 +449,7 @@ export default function PklLocationsPublicPage() {
             onClick={() => setSelectedJurusan('ALL')}
             className={`px-3 py-1 rounded-full font-bold text-xs cursor-pointer transition-all border ${
               selectedJurusan === 'ALL'
-                ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                ? 'bg-[var(--ui-primary)] text-white border-[var(--ui-primary)] shadow-2xs'
                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
             }`}
           >

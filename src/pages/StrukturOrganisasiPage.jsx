@@ -1,5 +1,6 @@
 import { useOutletContext } from'react-router-dom';
 import { User, Users } from'lucide-react';
+import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
 
 const orgChartCss = `
@@ -164,33 +165,27 @@ export default function StrukturOrganisasiPage() {
   const orgTree = buildTree(strukturOrganisasi);
 
   return (
-    <div className="w-full flex-1 flex flex-col items-center bg-slate-50/50 relative pt-1 md:pt-2">
-      <div className="w-full max-w-full px-5 md:px-8 mx-auto relative z-10 flex flex-col items-center flex-1 pb-24 overflow-x-hidden">
+    <div className="w-full flex flex-col gap-3 relative">
+      <div className="w-full max-w-full mx-auto relative z-10 flex flex-col gap-3 overflow-x-hidden">
         
         {/* Header Section */}
-        <div className="text-center mb-8 max-w-2xl mx-auto px-4">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-800 tracking-tight leading-tight mb-4">
-            Struktur Organisasi
-          </h1>
-          <p className="text-slate-500 text-[14px] md:text-[15px] font-medium leading-relaxed">
-            Susunan kepengurusan dan manajemen struktural yang berlaku di {appSettings?.appName ||'Sistem Akademik'}.
-          </p>
-        </div>
+        <PublicPageHeader icon={Users} title="Struktur Organisasi" description={`Susunan kepengurusan ${appSettings?.appName || 'sekolah'}.`} />
 
         {/* Content Container */}
-        <div className="w-full flex flex-col animate-fade-in relative">
+        <div className="ui-card w-full flex flex-col animate-fade-in relative overflow-hidden">
           {orgTree.length === 0 ? (
-            <div className="text-center py-20 flex flex-col items-center justify-center opacity-60">
-              <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 mb-4 shadow-inner">
-                <Users size={32} strokeWidth={1.5} />
+            <div className="text-center px-4 py-12 flex flex-col items-center justify-center">
+              <div className="w-11 h-11 bg-slate-50 rounded-[var(--ui-radius-control)] flex items-center justify-center text-[var(--ui-primary)] mb-3">
+                <Users size={20} strokeWidth={1.8} />
               </div>
               <h3 className="text-slate-800 font-bold text-lg mb-2">Belum Ada Data</h3>
               <p className="text-slate-500 text-sm max-w-md">Data struktur organisasi belum ditambahkan oleh administrator.</p>
             </div>
           ) : (
-            <div className="w-full pb-10">
+            <div className="w-full">
               <style dangerouslySetInnerHTML={{ __html: orgChartCss }} />
-              <div className="w-full overflow-x-auto px-2 md:px-5 pt-4 pb-12 custom-scrollbar">
+              <p className="px-4 pt-3 text-xs text-slate-500 sm:hidden">Geser ke samping untuk melihat seluruh struktur.</p>
+              <div className="w-full overflow-x-auto px-3 md:px-5 py-4 custom-scrollbar">
                 <div className="org-tree min-w-[600px] sm:min-w-0">
                   <ul>
                     {orgTree.map(root => (

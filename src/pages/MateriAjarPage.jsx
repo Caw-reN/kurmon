@@ -28,6 +28,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { UISelect, Button, Modal } from '../components/ui.jsx';
+import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
 const CACHE_KEY = 'materi_ajar_cache_v1';
 const VIEW_MODE_KEY = 'kurmon_materi_view_mode';
@@ -230,17 +231,18 @@ export default function MateriAjarPage() {
   };
 
   return (
-    <div className="w-full animate-in fade-in duration-300 print-landscape relative">
-      <div className={`${shellCard} w-full p-4 sm:p-6 flex flex-col gap-5 min-h-[550px]`}>
+    <div className="w-full space-y-3 animate-in fade-in duration-300 print-landscape relative">
+      <PublicPageHeader icon={BookOpenText} title="Materi Ajar" description="Cari bahan belajar dan dokumen berdasarkan mata pelajaran serta semester." className="print:hidden" />
+      <div className={`${shellCard} w-full p-3.5 sm:p-4 flex flex-col gap-4`}>
         
         {/* ACTIVE SUBJECT DETAILS PANEL */}
-        <div className="flex flex-col gap-5 animate-in fade-in duration-300">
+        <div className="flex flex-col gap-4 animate-in fade-in duration-300">
           
           {/* Header & Filter Controls Section */}
-          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-4 border-b border-slate-200/80 print-hidden">
+          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 pb-3 border-b border-slate-200/80 print-hidden">
             <div className="flex-grow">
               <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                <h2 className="text-base sm:text-lg font-semibold text-slate-800 tracking-tight">
                   {activeSubject ? activeSubject : "Semua Materi Pelajaran"}
                 </h2>
                 <span className="text-xs font-black bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] px-2.5 py-0.5 rounded-full border border-[var(--ui-primary)]/20">
