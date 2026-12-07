@@ -2174,25 +2174,25 @@ export default function LandingPage() {
         {/* LAYANAN AKADEMIK SECTION */}
         <div id="layanan-akademik" className="shrink-0 mb-3.5 lg:mb-4 middle-layanan-section relative z-10 w-full scroll-mt-28">
           {/* 1. KARTU BESAR LAYANAN AKADEMIK (SPLIT DESKTOP DENGAN KARTU DI KANAN MENGISI RUANG KOSONG) */}
-          <div className="rounded-[var(--ui-radius-card)] border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5 w-full mb-0 relative z-10 text-left">
-            <div className="flex flex-col gap-4">
+          <div className="relative z-10 w-full rounded-[var(--ui-radius-card)] border border-slate-200/90 bg-white p-5 text-left shadow-xs sm:p-6 lg:flex lg:min-h-[164px] lg:items-center lg:px-8 lg:py-7">
+            <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:gap-7">
               
               {/* Kolom Kiri: Judul & Subtitle */}
-              <div className="w-full">
+              <div className="w-full lg:w-56 xl:w-64 lg:shrink-0">
                 <div>
                   <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
                     {t("Layanan akademik", "Academic Services")}
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug">
+                  <p className="mt-1 max-w-[220px] text-xs leading-snug text-slate-500">
                     {t("Pilih layanan untuk melanjutkan aktivitasmu.", "Select a service to continue your activities.")}
                   </p>
                 </div>
               </div>
 
               {/* Kolom Kanan: Kartu Layanan Otomatis 1 Baris di Desktop */}
-              <div className="w-full min-w-0">
+              <div className="w-full min-w-0 lg:flex-1">
                 {/* Grid Layanan: Otomatis Tepat 1 Baris di Layar Lebar (Ikon & Judul Bersih Tanpa Panah / Deskripsi) */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 w-full">
+                <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8 lg:gap-1.5">
                   {academicServices.map((service) => {
                     const IconComp = service.icon;
                     const activeColor = service.customColor || service.defaultColor;
@@ -2209,11 +2209,11 @@ export default function LandingPage() {
                             navigate(service.path);
                           }
                         }}
-                        className="group flex min-h-[78px] flex-col items-center justify-center rounded-[var(--ui-radius-control)] border border-slate-200/90 bg-slate-50/50 p-2.5 text-center shadow-2xs transition-all duration-200 hover:border-[var(--ui-primary)] hover:bg-white hover:shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] sm:min-h-[84px]"
+                        className="group flex min-h-[76px] flex-col items-center justify-center rounded-[var(--ui-radius-control)] px-1.5 py-2 text-center transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)]"
                       >
                         {/* Ikon Layanan Berwarna */}
                         <div 
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-[var(--ui-radius-control)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-all duration-300"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] transition-transform duration-200 group-hover:scale-105"
                           style={{ 
                             backgroundColor: hexToRgba(activeColor, 0.08),
                             border: `1.5px solid ${hexToRgba(activeColor, 0.16)}`
@@ -2229,7 +2229,7 @@ export default function LandingPage() {
                         </div>
 
                         {/* Judul Layanan Saja */}
-                        <span className="mt-2 w-full text-center text-xs font-semibold leading-snug text-slate-800 transition-colors group-hover:text-[var(--ui-primary)]">
+                        <span className="mt-1.5 w-full text-center text-xs font-semibold leading-snug text-slate-800 transition-colors group-hover:text-[var(--ui-primary)]">
                           {service.title}
                         </span>
                       </button>
