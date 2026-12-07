@@ -264,8 +264,8 @@ export default function LandingPage() {
               <div 
                 className="w-9 h-9 rounded-[var(--ui-radius-control)] flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--ui-primary, #059669) 12%, transparent)',
-                  color: 'var(--ui-primary, #059669)'
+                  backgroundColor: 'color-mix(in srgb, var(--ui-primary, #064e3b) 12%, transparent)',
+                  color: 'var(--ui-primary, #064e3b)'
                 }}
               >
                 <ShieldCheck size={18} strokeWidth={2.2} />
@@ -336,8 +336,8 @@ export default function LandingPage() {
                   <div 
                     className="w-16 h-16 rounded-2xl flex items-center justify-center mb-3.5 shadow-xs"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, var(--ui-primary, #059669) 10%, transparent)',
-                      color: 'var(--ui-primary, #059669)'
+                      backgroundColor: 'color-mix(in srgb, var(--ui-primary, #064e3b) 10%, transparent)',
+                      color: 'var(--ui-primary, #064e3b)'
                     }}
                   >
                     <ShieldCheck size={32} strokeWidth={1.8} />
@@ -349,8 +349,8 @@ export default function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setActiveRulesTab("data")}
-                    className="px-4 py-2.5 rounded-[var(--ui-radius-control,10px)] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer border-none shadow-xs transition-all hover:opacity-90 active:scale-95"
-                    style={{ backgroundColor: 'var(--ui-primary, #059669)' }}
+                    className="px-4 py-2.5 rounded-[var(--ui-radius-control,8px)] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer border-none shadow-xs transition-all hover:opacity-90 active:scale-95"
+                    style={{ backgroundColor: 'var(--ui-primary, #064e3b)' }}
                   >
                     <span>Buka Kriteria Skor Poin</span>
                   </button>
@@ -368,7 +368,7 @@ export default function LandingPage() {
                       placeholder="Cari aturan/tata tertib..."
                       value={rulesSearch}
                       onChange={e => setRulesSearch(e.target.value)}
-                      className="w-full h-10 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control,10px)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--ui-primary,#059669)]/10 focus:border-[var(--ui-primary,#059669)] font-semibold transition-all text-slate-800 placeholder-slate-400"
+                      className="w-full h-10 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control,8px)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--ui-primary,#064e3b)]/10 focus:border-[var(--ui-primary,#064e3b)] font-semibold transition-all text-slate-800 placeholder-slate-400"
                     />
                     {rulesSearch && (
                       <button
@@ -413,8 +413,8 @@ export default function LandingPage() {
                           : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
                       }`}
                       style={rulesFilterType === 'prestasi' ? {
-                        backgroundColor: 'var(--ui-primary, #059669)',
-                        borderColor: 'var(--ui-primary, #059669)'
+                        backgroundColor: 'var(--ui-primary, #064e3b)',
+                        borderColor: 'var(--ui-primary, #064e3b)'
                       } : {}}
                     >
                       Prestasi
@@ -510,8 +510,8 @@ export default function LandingPage() {
               <a
                 href="/api/kedisiplinan/rules.pdf"
                 download="peraturan_sekolah.pdf"
-                className="h-10 px-5 text-white rounded-[var(--ui-radius-control,10px)] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer text-center no-underline transition-all hover:opacity-90 shadow-xs"
-                style={{ backgroundColor: 'var(--ui-primary, #059669)' }}
+                className="h-10 px-5 text-white rounded-[var(--ui-radius-control,8px)] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer text-center no-underline transition-all hover:opacity-90 shadow-xs"
+                style={{ backgroundColor: 'var(--ui-primary, #064e3b)' }}
               >
                 Unduh PDF
               </a>
@@ -519,7 +519,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setShowRulesModal(false)}
-              className="h-10 px-5 rounded-[var(--ui-radius-control,10px)] bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs uppercase tracking-wider border border-slate-200 cursor-pointer transition-all active:scale-95 shadow-2xs"
+              className="h-10 px-5 rounded-[var(--ui-radius-control,8px)] bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs uppercase tracking-wider border border-slate-200 cursor-pointer transition-all active:scale-95 shadow-2xs"
             >
               Tutup
             </button>
@@ -1054,7 +1054,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] overflow-x-hidden font-sans" style={{ '--accent-color': accentColor || '#c8ed69', '--ui-primary': primaryColor || '#059669' }}>
+    <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] overflow-x-hidden font-sans" style={{ '--accent-color': accentColor || '#a3e635', '--ui-primary': primaryColor || '#064e3b' }}>
 
       {/* GLOBAL DECORATIVE BACKGROUND (DESKTOP) */}
       <div className="hidden md:block absolute top-0 left-0 w-full h-[620px] lg:h-[680px] pointer-events-none z-0 overflow-hidden select-none">
@@ -2130,7 +2130,7 @@ export default function LandingPage() {
                 type="button"
                 onClick={() => setIsLoginModalOpen(true)} 
                 className="h-11 px-6 rounded-xl text-white text-sm font-black flex items-center gap-2 shadow-md hover:shadow-lg hover:scale-[1.02] transition-all active:scale-95 cursor-pointer border-none"
-                style={{ backgroundColor: appSettings.primaryButtonColor || primaryColor || '#059669' }}
+                style={{ backgroundColor: appSettings.primaryButtonColor || primaryColor || '#064e3b' }}
               >
                 <span>{t("Masuk ke Sistem", "Sign In to Portal")}</span>
                 <ArrowUpRight size={16} strokeWidth={2.8} />
@@ -2339,7 +2339,7 @@ export default function LandingPage() {
               onClick={() => setShowPublicHelp(true)}
               className="h-11 px-6 rounded-xl font-black text-sm flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer border-none shrink-0"
               style={{
-                backgroundColor: appSettings.actionButtonColor || accentColor || '#c8ed69',
+                backgroundColor: appSettings.actionButtonColor || accentColor || '#a3e635',
                 color: primaryColor ? `color-mix(in srgb, ${primaryColor} 90%, #000000)` : '#153f32'
               }}
             >
@@ -2367,7 +2367,7 @@ export default function LandingPage() {
           <button
             type="button"
             onClick={() => setIsLoginModalOpen(true)}
-            style={{ backgroundColor: appSettings.primaryButtonColor || appSettings.primaryColor || '#059669' }}
+            style={{ backgroundColor: appSettings.primaryButtonColor || appSettings.primaryColor || '#064e3b' }}
             className="flex-1 h-[50px] sm:h-[54px] rounded-xl text-white font-extrabold text-sm sm:text-base tracking-wide shadow-md flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer border-none"
           >
             Masuk Sekarang
@@ -2378,7 +2378,7 @@ export default function LandingPage() {
             type="button"
             onClick={() => setShowPublicHelp(true)}
             title="Bantuan & Panduan"
-            style={{ backgroundColor: appSettings.primaryButtonColor || appSettings.primaryColor || '#059669' }}
+            style={{ backgroundColor: appSettings.primaryButtonColor || appSettings.primaryColor || '#064e3b' }}
             className="w-[50px] h-[50px] sm:w-[54px] sm:h-[54px] shrink-0 rounded-xl text-white shadow-md flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer border-none"
           >
             <HelpCircle size={23} strokeWidth={2.3} />

@@ -7,6 +7,7 @@ import HeaderNavbar from './HeaderNavbar.jsx';
 import PublicFooter from './PublicFooter.jsx';
 import { PublicHelpModal } from '../landing/LandingModals.jsx';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.js';
+import { getUiRadiusTokens } from '../../utils/uiRadius.mjs';
 
 
 export default function PublicLayout() {
@@ -67,7 +68,7 @@ export default function PublicLayout() {
       contactPhone: "085117531733",
       heroTitleColor: "#1e293b",
       heroSubtitleColor: "#64748b",
-      heroHighlightColor: "#059669",
+      heroHighlightColor: "#064e3b",
     };
     const loaded = loadInitialState("appSettings", defaults);
     return {
@@ -95,23 +96,20 @@ export default function PublicLayout() {
 
   return (
     <div 
-      className="min-h-screen flex flex-col antialiased relative selection:bg-slate-800 selection:text-white font-sans overflow-x-hidden notranslate bg-[#f8fafc]"
+      className="min-h-screen flex flex-col antialiased relative selection:bg-slate-800 selection:text-white font-sans overflow-x-hidden notranslate bg-[var(--ui-bg)]"
       translate="no"
       style={{
-        "--ui-primary": appSettings.primaryColor || "#059669",
-        "--ui-accent": appSettings.accentColor || "#c8ed69",
-        "--ui-primary-button": appSettings.primaryButtonColor || appSettings.primaryColor || "#059669",
-        "--ui-action": appSettings.actionButtonColor || appSettings.accentColor || "#c8ed69",
-        "--ui-bg": appSettings.bgColor || "#f8fafc",
+        "--ui-primary": appSettings.primaryColor || "#064e3b",
+        "--ui-accent": appSettings.accentColor || "#a3e635",
+        "--ui-primary-button": appSettings.primaryButtonColor || appSettings.primaryColor || "#064e3b",
+        "--ui-action": appSettings.actionButtonColor || appSettings.accentColor || "#a3e635",
+        "--ui-bg": appSettings.bgColor || "#eef2f7",
         "--ui-surface": appSettings.surfaceColor || "#ffffff",
         "--ui-text": appSettings.textColor || "#0f172a",
-        "--ui-radius-card": appSettings.uiRadius === "lg" ? "24px" : appSettings.uiRadius === "md" ? "16px" : appSettings.uiRadius === "full" ? "32px" : "12px",
-        "--ui-radius-control": appSettings.uiRadius === "lg" ? "16px" : appSettings.uiRadius === "md" ? "10px" : appSettings.uiRadius === "full" ? "9999px" : "8px",
-        "--ui-radius-small": appSettings.uiRadius === "lg" ? "12px" : appSettings.uiRadius === "md" ? "8px" : appSettings.uiRadius === "full" ? "9999px" : "6px",
+        ...getUiRadiusTokens(appSettings.uiRadius),
       }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
@@ -165,7 +163,7 @@ export default function PublicLayout() {
               <div className="flex flex-col items-center justify-center text-center px-2 flex-1 min-w-0">
                 <span 
                   className="text-[10px] font-black uppercase tracking-widest leading-none mb-1" 
-                  style={{ color: 'var(--ui-primary, #059669)' }}
+                  style={{ color: 'var(--ui-primary, #064e3b)' }}
                 >
                   {t("Layanan Publik", "Public Service")}
                 </span>
@@ -179,7 +177,7 @@ export default function PublicLayout() {
                 type="button"
                 onClick={() => setIsLoginModalOpen(true)}
                 style={{ 
-                  backgroundColor: appSettings.primaryColor || '#059669',
+                  backgroundColor: appSettings.primaryColor || '#064e3b',
                 }}
                 className="h-9 px-3 rounded-xl text-white font-extrabold text-xs tracking-wide shadow-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer border-none shrink-0"
                 title={t("Masuk ke Aplikasi", "Sign In")}
@@ -204,7 +202,7 @@ export default function PublicLayout() {
             <button
               type="button"
               onClick={() => setIsLoginModalOpen(true)}
-              style={{ backgroundColor: appSettings.primaryColor || '#059669' }}
+              style={{ backgroundColor: appSettings.primaryColor || '#064e3b' }}
               className="flex-1 h-[50px] sm:h-[54px] rounded-xl text-white font-extrabold text-sm sm:text-base tracking-wide shadow-md flex items-center justify-center transition-all active:scale-[0.98] hover:opacity-90 cursor-pointer border-none"
             >
               {t("Masuk Sekarang", "Sign In Now")}
@@ -214,7 +212,7 @@ export default function PublicLayout() {
               type="button"
               onClick={() => setShowPublicHelp(true)}
               title={t("Bantuan & Panduan", "Help & Guide")}
-              style={{ backgroundColor: appSettings.primaryColor || '#059669' }}
+              style={{ backgroundColor: appSettings.primaryColor || '#064e3b' }}
               className="w-[50px] h-[50px] sm:w-[54px] sm:h-[54px] shrink-0 rounded-xl text-white shadow-md flex items-center justify-center transition-all active:scale-[0.98] hover:opacity-90 cursor-pointer border-none"
             >
               <ArrowUpRight size={22} strokeWidth={2.3} />
@@ -246,7 +244,7 @@ export default function PublicLayout() {
               onClick={() => setShowPublicHelp(true)}
               className="font-black text-xs sm:text-sm px-5 py-3 rounded-xl flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer border-none shrink-0"
               style={{
-                backgroundColor: appSettings.accentColor || '#c8ed69',
+                backgroundColor: appSettings.accentColor || '#a3e635',
                 color: appSettings.primaryColor ? `color-mix(in srgb, ${appSettings.primaryColor} 90%, #000000)` : '#153f32'
               }}
             >

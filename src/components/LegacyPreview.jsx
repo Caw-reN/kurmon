@@ -50,7 +50,7 @@ export function LegacyScheduleTable({
   }
 
   return (
-    <div className="w-full bg-white/60 backdrop-blur-md rounded-[1.5rem] shadow-sm border-2 border-slate-100 print:w-full print:overflow-visible print:!border-0 print:!shadow-none print:rounded-none">
+    <div className="w-full bg-white/60 backdrop-blur-md rounded-[var(--ui-radius-card)] shadow-sm border-2 border-slate-100 print:w-full print:overflow-visible print:!border-0 print:!shadow-none print:rounded-none">
       <table className="text-xs border-collapse schedule-print-table" style={{ minWidth:'max-content' }}>
         <thead>
           <tr>

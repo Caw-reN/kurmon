@@ -1,4 +1,5 @@
 import { getSchoolDate } from './utils/schoolDate.js';
+import { getUiRadiusTokens } from './utils/uiRadius.mjs';
 import { useState, useRef, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
 
 import { useAppStore } from './store/useAppStore.js';
@@ -1105,9 +1106,7 @@ export default function App() {
     "--ui-bg": appSettings.bgColor || "#eef2f7",
     "--ui-surface": appSettings.surfaceColor || "#ffffff",
     "--ui-text": appSettings.textColor || "#0f172a",
-    "--ui-radius-card": appSettings.uiRadius === "lg" ? "32px" : appSettings.uiRadius === "sm" ? "16px" : appSettings.uiRadius === "full" ? "32px" : "24px",
-    "--ui-radius-control": appSettings.uiRadius === "lg" ? "16px" : appSettings.uiRadius === "sm" ? "8px" : appSettings.uiRadius === "full" ? "9999px" : "12px",
-    "--ui-radius-small": appSettings.uiRadius === "lg" ? "16px" : appSettings.uiRadius === "sm" ? "8px" : appSettings.uiRadius === "full" ? "9999px" : "12px",
+    ...getUiRadiusTokens(appSettings.uiRadius),
     "--ui-card-bg": appSettings.cardStyle === "flat" ? "#f1f5f9" : "var(--ui-surface, #ffffff)",
     "--ui-card-border": (appSettings.cardStyle || "border") === "border" ? "1px solid var(--ui-border-soft, #e2e8f0)" : "1px solid transparent",
     "--ui-card-border-color": (appSettings.cardStyle || "border") === "border" ? "var(--ui-border-soft, #e2e8f0)" : "transparent",
@@ -4646,7 +4645,7 @@ export default function App() {
   return <div className={`app-shell flex h-screen h-[100dvh] w-full ${uiFontClass} ${accessibilityClass} overflow-hidden print:h-auto print:overflow-visible print:block bg-background`} style={{
     ...uiTheme,
     "--ui-primary": appSettings.primaryColor || "#064e3b",
-    "--ui-accent": appSettings.themeAccentColor || "#f59e0b",
+    "--ui-accent": appSettings.accentColor || "#a3e635",
     color: "var(--ui-text)"
   }}>
     {/* Mobile Sidebar Overlay */}

@@ -22,8 +22,8 @@
       --amber-soft: #fff6e7;
       --rose: #be3753;
       --rose-soft: #fff0f3;
-      --radius-card: 18px;
-      --radius-control: 10px;
+      --radius-card: 8px;
+      --radius-control: 8px;
       font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
     }
     * { box-sizing: border-box; }
@@ -90,7 +90,7 @@
     .radius-row { display: flex; gap: 12px; align-items: end; justify-content: space-between; }
     .radius-box { flex: 1; height: 60px; border: 1px solid #b9dcbc; background: #eaf7e9; }
     .radius-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: var(--muted); }
-    .sample-preview { --sample-primary: #064e3b; --sample-hover: #043c2e; --sample-radius: 24px; margin-top: 15px; padding: 22px; border-radius: 16px; border: 1px solid #dce5ef; background: #eef2f7; }
+    .sample-preview { --sample-primary: #064e3b; --sample-hover: #043c2e; --sample-radius: 8px; margin-top: 15px; padding: 22px; border-radius: var(--radius-card); border: 1px solid #dce5ef; background: #eef2f7; }
     .sample-preview[data-theme="custom"] { --sample-primary: #2563eb; --sample-hover: #1d4ed8; --sample-radius: 16px; }
     .sample-preview .sample-card { background: #fff; border: 1px solid #dce5ef; border-radius: var(--sample-radius); padding: 18px; max-width: 440px; }
     .sample-card strong { display: block; font-size: 15px; }
@@ -98,11 +98,11 @@
     .theme-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
     .theme-buttons button { border: 1px solid #d5dce5; background: #fff; color: var(--ink); border-radius: 9px; min-height: 35px; padding: 7px 12px; font-size: 11px; font-weight: 750; }
     .theme-buttons button[aria-pressed="true"] { border-color: var(--green); color: #1d6429; background: var(--green-soft); }
-    .sample-button { border: 1px solid transparent; border-radius: 9px; background: var(--sample-primary); color: white; padding: 9px 14px; font-size: 12px; font-weight: 750; }
+    .sample-button { border: 1px solid transparent; border-radius: var(--radius-control); background: var(--sample-primary); color: white; padding: 9px 14px; font-size: 12px; font-weight: 750; }
     .sample-button:hover { background: var(--sample-hover); }
     .sample-button.secondary { color: #344256; background: #fff; border-color: #dce5ef; }
     .sample-button.secondary:hover { background: #f3f6f9; }
-    .sample-input { width: min(100%, 250px); min-height: 37px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: var(--ink); font-size: 12px; }
+    .sample-input { width: min(100%, 250px); min-height: 37px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: var(--radius-control); background: #fff; color: var(--ink); font-size: 12px; }
     .sample-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .component-title { color: #334155; font-size: 12px; font-weight: 800; margin-bottom: 11px; }
     .component-description { color: var(--muted); font-size: 11px; margin-top: 12px; }
@@ -190,7 +190,7 @@
             <div><div class="swatch" style="height:38px;background:#064e3b"></div><div class="token-name">Warna utama</div><div class="baseline-value">#064e3b</div><div class="baseline-role">Cadangan tema runtime dan Reset tema</div></div>
             <div><div class="swatch" style="height:38px;background:#a3e635"></div><div class="token-name">Aksen</div><div class="baseline-value">#a3e635</div><div class="baseline-role">Reset tema; bukan warna status</div></div>
             <div><div class="swatch" style="height:38px;background:#eef2f7"></div><div class="token-name">Kanvas</div><div class="baseline-value">#eef2f7</div><div class="baseline-role">Permukaan putih · teks #0f172a</div></div>
-            <div><div class="swatch" style="height:38px;background:#fff;border-radius:24px;border-color:#cbd5e1"></div><div class="token-name">Bentuk dan font</div><div class="baseline-value">24 / 12 px</div><div class="baseline-role">Kartu / kontrol · Plus Jakarta Sans</div></div>
+            <div><div class="swatch" style="height:38px;background:#fff;border-radius:8px;border-color:#cbd5e1"></div><div class="token-name">Bentuk dan font</div><div class="baseline-value">8 / 8 px</div><div class="baseline-role">Kartu / kontrol · Plus Jakarta Sans</div></div>
           </div>
         </div>
         <div class="panel" style="margin-bottom:12px" aria-labelledby="comparison-title"><h3 id="comparison-title">Matriks pembanding layar</h3><p class="component-description" style="margin:0 0 11px">Periksa tiap layar pada lebar mobile 390 px dan desktop 1440 px, tema default dan satu tema kustom.</p><div class="table-wrap"><table><thead><tr><th>Peran</th><th>Layar acuan</th><th>Fokus pembanding</th></tr></thead><tbody><tr><td>Admin</td><td>Dashboard, Pengguna & Keamanan, Tampilan</td><td>Menu, header, filter, tabel, dialog</td></tr><tr><td>Guru</td><td>Dashboard, absensi</td><td>Kartu, grid, filter, detail</td></tr><tr><td>Siswa</td><td>Dashboard, Absensi, Profil, Kartu Pelajar</td><td>Header, kepadatan, kalender, aksi</td></tr><tr><td>Publik</td><td>Landing, layanan akademik</td><td>Navigasi, hero, grid, formulir</td></tr></tbody></table></div><p class="component-description">Tangkapan layar nyata dari halaman yang perlu login belum tersedia. Matriks ini adalah acuan berbasis kode, bukan bukti bahwa tampilan aplikasi saat ini sudah konsisten.</p></div>
@@ -202,7 +202,7 @@
         </div>
         <div class="grid-2" style="margin-top:12px">
           <div class="panel"><h3>Tipografi</h3><p class="component-description" style="margin:0 0 10px">UI: Plus Jakarta Sans dengan cadangan sistem. Times New Roman khusus dokumen surat resmi.</p><div class="type-sample"><span style="font-size:22px;font-weight:750;letter-spacing:-.035em">Judul halaman</span><span>18–20 px standar</span></div><div class="type-sample"><span style="font-size:16px;font-weight:700">Judul bagian</span><span>14–16 px</span></div><div class="type-sample"><span style="font-size:13px;font-weight:500">Isi dan penjelasan yang mudah dibaca.</span><span>12–14 px</span></div><div class="type-sample"><span style="font-size:11px;color:#64748b">Keterangan singkat, bukan data utama.</span><span>11–12 px</span></div></div>
-          <div class="panel"><h3>Radius & jarak</h3><p class="component-description" style="margin:0 0 10px">Bentuk mengikuti <code>--ui-radius-card</code>, <code>--ui-radius-control</code>, dan <code>--ui-radius-small</code>.</p><div class="specimen"><div class="radius-row"><div class="radius-box" style="border-radius:8px"></div><div class="radius-box" style="border-radius:12px"></div><div class="radius-box" style="border-radius:24px"></div></div><div class="radius-labels"><span>Kecil</span><span>Kontrol</span><span>Kartu</span></div></div><p class="component-description">Ritme praktis: 8 px untuk unsur terkait, 12–16 px isi kartu ringkas, 20–24 px antarbagian.</p></div>
+          <div class="panel"><h3>Radius & jarak</h3><p class="component-description" style="margin:0 0 10px">Ketiga token <code>--ui-radius-card</code>, <code>--ui-radius-control</code>, dan <code>--ui-radius-small</code> bernilai 8 px pada tema default.</p><div class="specimen"><div class="radius-row"><div class="radius-box" style="border-radius:8px"></div><div class="radius-box" style="border-radius:8px"></div><div class="radius-box" style="border-radius:8px"></div></div><div class="radius-labels"><span>Kecil</span><span>Kontrol</span><span>Kartu</span></div></div><p class="component-description">Default Seragam 8 px berlaku untuk elemen kecil, kontrol, dan kartu. Admin, halaman publik, serta pratinjau pengaturan membaca pemetaan yang sama. Pengaturan tema yang sudah disimpan tetap berlaku; sudut khusus masih perlu ditinjau.</p></div>
         </div>
         <div class="panel" style="margin-top:12px"><div class="section-heading" style="margin-bottom:0"><div><h3>Bandingkan tema default dan kustom</h3><p>Pratinjau menguji apakah bentuk komponen tetap jelas saat warna dan radius diganti.</p></div><div class="theme-buttons" role="group" aria-label="Tema pratinjau"><button type="button" data-theme-button="default" aria-pressed="true">Default</button><button type="button" data-theme-button="custom" aria-pressed="false">Contoh kustom</button></div></div><div class="sample-preview" id="theme-preview" data-theme="default"><div class="sample-card"><strong>Contoh kartu layanan</strong><p>Struktur, isi, dan interaksi yang sama harus terasa serupa di seluruh peran.</p><div class="sample-stack"><button class="sample-button" type="button">Aksi utama</button><button class="sample-button secondary" type="button">Aksi sekunder</button></div></div></div></div>
       </section>

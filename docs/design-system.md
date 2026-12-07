@@ -11,8 +11,8 @@
 
 | Lapisan | Lokasi | Peran |
 | --- | --- | --- |
-| Token dasar dan kelas permukaan | `src/index.css` | Warna, tipografi, radius, border, fokus, gerak, `.ui-card`, `.ui-control` |
-| Pengaturan tema runtime | `src/AdminApp.jsx` (`uiTheme`) | Nilai pilihan admin untuk warna, radius, kartu, dan bayangan |
+| Token dasar dan kelas permukaan | `src/index.css`, `src/utils/uiRadius.mjs` | Warna, tipografi, pemetaan radius bersama, border, fokus, gerak, `.ui-card`, `.ui-control` |
+| Pengaturan tema runtime | `src/AdminApp.jsx` (`uiTheme`), `src/components/layout/PublicLayout.jsx`, `src/utils/branding.js` | Nilai radius admin dan publik membaca pemetaan yang sama; tema lain mengikuti pengaturan tersimpan |
 | Komponen bersama | `src/components/ui.jsx`, `src/components/monitoring/ui/` | Tombol, dialog, header, badge status, dan keadaan data |
 | Pilihan dengan pencarian | `src/components/CustomSelect.jsx` | Implementasi dropdown utama; `UISelect` mengadaptasi `<option>` lama |
 | Halaman siswa | `src/pages/monitoring/student/` | Memakai `PageHeader` bersama; CSS lokal hanya untuk ukuran pratinjau kartu pelajar |
@@ -32,7 +32,7 @@ Acuan ini menjadi patokan perubahan berikutnya. Nilainya diambil dari cadangan t
 | Aksen | `#a3e635` | Reset tema; hanya aksen, bukan arti status |
 | Kanvas / permukaan / teks | `#eef2f7` / `#ffffff` / `#0f172a` | Reset tema |
 | Font antarmuka | Plus Jakarta Sans | Font yang dimuat dan dipakai CSS aplikasi; surat cetak tetap Times New Roman |
-| Radius default `md` | kartu 24 px; kontrol dan elemen kecil 12 px | Cabang `uiTheme` untuk `uiRadius === "md"` |
+| Radius default `compact` | kartu, kontrol, dan elemen kecil 8 px | Pilihan **Seragam 8 px** pada pengaturan Tampilan; nilai tema sekolah yang sudah tersimpan tetap berlaku |
 | Gaya kartu | `border` sebagai pilihan awal, border keliling tipis | Cadangan pilihan pada pengaturan Tampilan; bayangan mengikuti pilihan tema, bukan dipaksa global |
 | Skala teks | `normal` | Cadangan pilihan pada pengaturan Tampilan; tetap menghormati pengaturan pengguna |
 
@@ -71,6 +71,7 @@ Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin me
 ### Bentuk, jarak, dan elevasi
 
 - Radius kartu: `--ui-radius-card`; kontrol: `--ui-radius-control`; elemen kecil: `--ui-radius-small`. Hindari kombinasi radius literal berbeda pada kartu setara.
+- Pilihan admin **Seragam 8 px** menjadi nilai awal untuk kartu, kontrol, dan elemen kecil. Pilihan lama `sm` tetap berarti kartu 16 px serta kontrol/elemen kecil 8 px. Pengaturan yang telah disimpan tidak diubah otomatis.
 - Jarak pakai kelipatan dasar 4 px; rekomendasi ritme: 8 px antar unsur terkait, 12–16 px di dalam kartu ringkas, 20–24 px antar bagian utama. Pilih kepadatan sesuai isi, bukan padding besar untuk mengisi ruang kosong.
 - Kartu memakai `.ui-card` dan pengaturan `cardStyle`. Jangan menambahkan `shadow-*` atau `border-none` langsung pada setiap layar tanpa kebutuhan khusus.
 - Interaksi memakai `--ui-motion`, fokus yang terlihat, dan perubahan warna yang halus. Status penting tidak boleh disampaikan melalui warna saja.

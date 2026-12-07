@@ -74,7 +74,7 @@ export default function TabAbsensiGuru(props) {
 
         <div className="space-y-5">
           <div
-            className={`rounded-[1.35rem] border p-5 ${activeAttendanceSession ?"bg-[#f4fbf6] border-[var(--ui-primary)]/25" :"bg-amber-50 border-amber-200"}`}
+            className={`rounded-[var(--ui-radius-card)] border p-5 ${activeAttendanceSession ?"bg-[#f4fbf6] border-[var(--ui-primary)]/25" :"bg-amber-50 border-amber-200"}`}
           >
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -239,7 +239,7 @@ export default function TabAbsensiGuru(props) {
                 </div>
               </div>
 
-              <div className="bg-white p-5 rounded-[1.35rem] border-none shadow-sm">
+              <div className="bg-white p-5 rounded-[var(--ui-radius-card)] border-none shadow-sm">
                 <div className="flex items-center gap-2 mb-3">
                   <attendanceMode.icon
                     size={16}

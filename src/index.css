@@ -53,12 +53,12 @@
   --color-teal-900: color-mix(in srgb, var(--ui-accent, #1cb0f6) 55%, #000000);
 
   /* Sistem radius seragam dan proporsional */
-  --radius-sm: var(--ui-radius-small, 6px);
+  --radius-sm: var(--ui-radius-small, 8px);
   --radius-md: var(--ui-radius-control, 8px);
   --radius-lg: var(--ui-radius-control, 8px);
-  --radius-xl: var(--ui-radius-card, 12px);
-  --radius-2xl: var(--ui-radius-card, 12px);
-  --radius-3xl: calc(var(--ui-radius-card, 12px) + 4px);
+  --radius-xl: var(--ui-radius-card, 8px);
+  --radius-2xl: var(--ui-radius-card, 8px);
+  --radius-3xl: var(--ui-radius-card, 8px);
 }
 
 @layer base {
@@ -68,10 +68,10 @@
     --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 78%, #000000);
     --ui-primary-btn: var(--ui-primary);
     --ui-accent: #a3e635;
-    --ui-radius-card: 24px;
-    --ui-radius-control: 12px;
-    --ui-radius-small: 12px;
-    --ui-radius-badge: min(4px, var(--ui-radius-small, 6px));
+    --ui-radius-card: 8px;
+    --ui-radius-control: 8px;
+    --ui-radius-small: 8px;
+    --ui-radius-badge: var(--ui-radius-small, 8px);
     --ui-radius-pill: var(--ui-radius-badge);
 
     /* Soft Off-White Canvas so borderless Pure White boxes stand out cleanly */
@@ -177,9 +177,6 @@
  */
 
 /* 1. Aksesibilitas Touch (Proporsional: hanya memperbesar target kontrol form utama tanpa merusak icon-button, tab, atau pintasan grid) */
-.accessibility-touch-large {
-  --ui-radius-control: 24px !important;
-}
 .accessibility-touch-large input:not([type="checkbox"]):not([type="radio"]),
 .accessibility-touch-large select,
 .accessibility-touch-large textarea,
@@ -331,7 +328,7 @@
   background-color: var(--ui-card-bg, var(--ui-surface, #ffffff));
   border: var(--ui-card-border, 1px solid var(--ui-border-soft));
   box-shadow: var(--ui-card-shadow, var(--ui-shadow-card)) !important;
-  border-radius: var(--ui-radius-card, 24px);
+  border-radius: var(--ui-radius-card, 8px);
   transition: all var(--ui-motion);
 }
 
@@ -621,7 +618,7 @@
 .ui-card {
   background-color: var(--ui-card-bg, #ffffff);
   border: var(--ui-card-border, 1px solid var(--ui-border-soft));
-  border-radius: var(--ui-radius-card, 16px);
+  border-radius: var(--ui-radius-card, 8px);
   box-shadow: none !important;
   transition: border-color var(--ui-motion);
 }
@@ -1205,11 +1202,11 @@ a[class*="active:scale"]:active {
 /* Leaflet map overrides */
 .leaflet-container {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
-  border-radius: 0.75rem;
+  border-radius: var(--ui-radius-card);
   z-index: 0;
 }
 .leaflet-popup-content-wrapper {
-  border-radius: 12px !important;
+  border-radius: var(--ui-radius-card) !important;
   box-shadow: 0 4px 16px 0 rgb(0 0 0 / 0.10) !important;
   border: 1px solid #e5e7eb;
 }
@@ -1396,7 +1393,7 @@ a[class*="active:scale"]:active {
     border: var(--ui-card-border, 1px solid var(--ui-border-soft)) !important;
     box-shadow: none !important;
     outline: none !important;
-    border-radius: var(--ui-radius-card, 16px) !important;
+    border-radius: var(--ui-radius-card, 8px) !important;
     transition: border-color var(--ui-motion);
   }
 
@@ -1546,7 +1543,7 @@ input::-ms-clear {
   font-weight: 700 !important;
   padding: 0.75rem 0.875rem !important;
   font-size: 0.8125rem !important; /* ~13px */
-  border-radius: 12px !important; /* ~var(--ui-radius-small) */
+  border-radius: var(--ui-radius-control) !important;
   transition: all 0.2s ease-in-out !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
 }
@@ -1609,7 +1606,7 @@ input::-ms-clear {
   background: var(--ui-primary-btn, var(--ui-primary, #3b82f6)) !important;
   color: #ffffff !important;
   border: none !important;
-  border-radius: var(--ui-radius-control, 10px) !important;
+  border-radius: var(--ui-radius-control, 8px) !important;
 }
 
 /* FLAT (No Shadow) */
@@ -1625,7 +1622,7 @@ input::-ms-clear {
   background: var(--ui-primary-btn, var(--ui-primary, #3b82f6)) !important;
   color: #ffffff !important;
   border: none !important;
-  border-radius: var(--ui-radius-control, 10px) !important;
+  border-radius: var(--ui-radius-control, 8px) !important;
 }
 
 /* OUTLINE */
@@ -1641,7 +1638,7 @@ input::-ms-clear {
   background: transparent !important;
   color: var(--ui-primary-btn, var(--ui-primary, #3b82f6)) !important;
   border: 2px solid var(--ui-primary-btn, var(--ui-primary, #3b82f6)) !important;
-  border-radius: var(--ui-radius-control, 10px) !important;
+  border-radius: var(--ui-radius-control, 8px) !important;
 }
 .btn-style-outline [data-slot="button"][data-variant="primary"]:hover,
 .btn-style-outline [data-slot="button"][data-variant="default"]:hover,
@@ -1660,7 +1657,7 @@ input::-ms-clear {
   color: #ffffff !important;
   border: none !important;
   box-shadow: 0 8px 20px -4px color-mix(in srgb, var(--ui-primary-btn, var(--ui-primary, #3b82f6)) 45%, transparent) !important;
-  border-radius: var(--ui-radius-control, 10px) !important;
+  border-radius: var(--ui-radius-control, 8px) !important;
   transition: box-shadow 0.2s ease, transform 0.15s ease !important;
 }
 .btn-style-shadow [data-slot="button"][data-variant="primary"]:hover,
@@ -1679,7 +1676,7 @@ input::-ms-clear {
   color: #ffffff !important;
   border: none !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
-  border-radius: var(--ui-radius-control, 10px) !important;
+  border-radius: var(--ui-radius-control, 8px) !important;
   transition: filter 0.2s ease, transform 0.15s ease !important;
 }
 .btn-style-gradient [data-slot="button"][data-variant="primary"]:hover,

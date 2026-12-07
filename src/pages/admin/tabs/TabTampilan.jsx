@@ -3,6 +3,7 @@ import React from'react';
 import { MonitorSmartphone, LayoutTemplate, Palette, GraduationCap, Building2, Grid, Settings, LayoutDashboard, MessageSquare, KeyRound, DatabaseBackup, Navigation, Plus, Link2, ExternalLink, Globe, HelpCircle, Eye, EyeOff, Layers, Check } from'lucide-react';
 import { compressImage } from'../../../utils/imageUtils.js';
 import { applyDocumentBranding } from '../../../utils/branding.js';
+import { getUiRadiusTokens } from '../../../utils/uiRadius.mjs';
 import { Save, RotateCcw, ImageIcon, Send, Trash2, CheckCircle2, ShieldCheck, AlertTriangle } from'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { getMajorAbbreviation } from '../../../utils/constants.js';
@@ -187,7 +188,7 @@ export default function TabTampilan(props) {
       textColor:"#0f172a",
       cardTextColor:"#0f172a",
       fontFamily:"Plus Jakarta Sans",
-      uiRadius:"md",
+      uiRadius:"compact",
       cardStyle:"border",
       shadowIntensity:"default",
       fontSizeScale:"normal"
@@ -435,7 +436,7 @@ export default function TabTampilan(props) {
   };
 
   return (
-    <div className="w-full flex flex-col gap-4 animate-in fade-in duration-300 relative z-10">
+    <div className="w-full flex flex-col gap-4 animate-in fade-in duration-300 relative z-10" style={getUiRadiusTokens(appSettings.uiRadius)}>
             {!props.hideHeader && (
               <PageHeader 
                 title="Kustomisasi Tampilan Web"
@@ -2331,11 +2332,12 @@ export default function TabTampilan(props) {
                         </div>
                         <div>
                           <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Gaya Sudut (Radius)</label>
-                          <UISelect value={appSettings.uiRadius ||"md"} onChange={(e) => setAppSettings({ ...appSettings, uiRadius: e.target.value })} className="w-full">
-                            <option value="sm">Kotak Halus (Small)</option>
-                            <option value="md">Modern (Medium)</option>
-                            <option value="lg">Melengkung (Large)</option>
-                            <option value="full">Pil / Bulat (Full)</option>
+                          <UISelect value={appSettings.uiRadius ||"compact"} onChange={(e) => setAppSettings({ ...appSettings, uiRadius: e.target.value })} className="w-full">
+                            <option value="compact">Seragam 8 px (Default)</option>
+                            <option value="sm">Kecil (Kartu 16 px, Kontrol 8 px)</option>
+                            <option value="md">Sedang (Kartu 24 px, Kontrol 12 px)</option>
+                            <option value="lg">Besar (Kartu 32 px, Kontrol 16 px)</option>
+                            <option value="full">Pil / Bulat</option>
                           </UISelect>
                         </div>
                       </div>
