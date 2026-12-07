@@ -1,0 +1,111 @@
+# Design system dan audit konsistensi UI
+
+**Tanggal audit:** 7 Desember 2026
+**Cakupan:** kode antarmuka admin, guru, siswa, halaman publik, komponen bersama, dan token CSS. Audit ini memeriksa implementasi di repositori; belum mencakup pemeriksaan visual setiap layar pada browser dan perangkat nyata.
+
+## Kesimpulan
+
+**Belum sepenuhnya konsisten.** Aplikasi sudah memiliki fondasi yang dapat dipakai bersama: token warna/radius, font utama, `PageHeader`, `Button`, `Modal`, `UISelect`, dan `CustomSelect`. Namun beberapa halaman masih menetapkan warna, radius, border, serta bayangan sendiri. Nilai awal token di CSS juga tidak seluruhnya sama dengan nilai cadangan tema admin. Karena tema dapat dikustomisasi, konsistensi harus diuji pada beberapa konfigurasi, bukan satu tangkapan layar saja.
+
+## Sumber kebenaran
+
+| Lapisan | Lokasi | Peran |
+| --- | --- | --- |
+| Token dasar dan kelas permukaan | `src/index.css` | Warna, tipografi, radius, border, fokus, gerak, `.ui-card`, `.ui-control` |
+| Pengaturan tema runtime | `src/AdminApp.jsx` (`uiTheme`) | Nilai pilihan admin untuk warna, radius, kartu, dan bayangan |
+| Komponen bersama | `src/components/ui.jsx`, `src/components/monitoring/ui/` | Tombol, dialog, header, dan kontrol |
+| Pilihan dengan pencarian | `src/components/CustomSelect.jsx` | Dropdown dengan pencarian dan menu portal |
+| Halaman siswa | `src/components/monitoring/ui/student-pages.css` | Adaptasi halaman siswa yang tetap memakai token global |
+| Aturan produk | `.agents/AGENTS.md` | Ikon Lucide, responsivitas, badge status, dan batas perubahan UI |
+
+Urutan keputusan untuk UI baru: **semantik komponen → token tema → utilitas layout lokal**. Warna literal dan ukuran lokal hanya untuk artefak cetak, identitas merek resmi, atau visualisasi data yang memiliki alasan khusus.
+
+## Fondasi visual
+
+### Warna
+
+| Tujuan | Token/pola yang dipakai | Aturan |
+| --- | --- | --- |
+| Aksi utama | `--ui-primary`, `--ui-primary-button` | Tombol utama, fokus, navigasi aktif; teks harus tetap terbaca pada tema yang dipilih |
+| Aksen sekunder | `--ui-accent` | Penekanan sekunder; jangan dipakai untuk arti sukses/gagal |
+| Kanvas | `--ui-bg-page` / `--ui-bg` | Latar halaman; permukaan konten harus tetap terpisah jelas |
+| Permukaan | `--ui-surface`, `--ui-card-bg`, `--ui-surface-muted` | Kartu, kontrol, dan area informasi sekunder |
+| Teks | `--ui-text`, `--ui-text-muted` | Judul/isi dan keterangan; jaga kontras di semua tema |
+| Garis | `--ui-border-soft`, `--ui-border-muted`, `--ui-border-strong` | Gunakan ketebalan dan warna sesuai hirarki, bukan nilai hex baru per halaman |
+| Status | success, warning, danger, info, neutral | Badge pastel: latar lembut, teks gelap, border tipis, ikon Lucide bila membantu |
+
+Nilai awal di `src/index.css` adalah hijau `#58cc02`, tetapi `uiTheme` di admin memakai cadangan `#064e3b`. Ini perlu disatukan sebagai **satu set nilai cadangan** agar halaman sebelum dan sesudah tema runtime dimuat tidak berganti karakter warna.
+
+### Tipografi
+
+- Font UI utama: **Plus Jakarta Sans**. Skala teks mengikuti `appSettings.fontSizeScale`; jangan mengunci ukuran elemen penting ke piksel yang mengabaikan pengaturan ini.
+- Hirarki rekomendasi: judul halaman 18–20 px, judul bagian 14–16 px, isi 12–14 px, keterangan 11–12 px. Teks 9–10 px hanya untuk label pendek yang bukan informasi utama.
+- Berat huruf: 700 untuk judul, 600 untuk label/aksi, 400–500 untuk isi. Hindari `font-black` di seluruh isi tabel atau paragraf karena menghilangkan hirarki.
+- **Times New Roman** pada surat resmi dan font pada dokumen cetak adalah pengecualian konten, bukan font antarmuka aplikasi.
+
+### Bentuk, jarak, dan elevasi
+
+- Radius kartu: `--ui-radius-card`; kontrol: `--ui-radius-control`; elemen kecil: `--ui-radius-small`. Hindari kombinasi radius literal berbeda pada kartu setara.
+- Jarak pakai kelipatan dasar 4 px; rekomendasi ritme: 8 px antar unsur terkait, 12–16 px di dalam kartu ringkas, 20–24 px antar bagian utama. Pilih kepadatan sesuai isi, bukan padding besar untuk mengisi ruang kosong.
+- Kartu memakai `.ui-card` dan pengaturan `cardStyle`. Jangan menambahkan `shadow-*` atau `border-none` langsung pada setiap layar tanpa kebutuhan khusus.
+- Interaksi memakai `--ui-motion`, fokus yang terlihat, dan perubahan warna yang halus. Status penting tidak boleh disampaikan melalui warna saja.
+
+## Pola komponen
+
+| Kebutuhan | Komponen/pola utama | Aturan penggunaan |
+| --- | --- | --- |
+| Header halaman | `PageHeader`; `StudentPageHeader` untuk halaman siswa | Satu judul, deskripsi singkat bila perlu, aksi utama di tempat konsisten; jangan menggandakan header global dan header konten |
+| Tombol | `Button` bersama dengan varian primary, outline/secondary, ghost, danger | Satu aksi utama per area; ukuran dan keadaan loading/disabled konsisten |
+| Dropdown | `CustomSelect` atau `UISelect` yang sudah ada | Pilih satu API baku saat konsolidasi; pada pekerjaan baru jangan menambah `<select>` polos |
+| Form | Label eksplisit + `.ui-control`/kontrol bersama | Error di dekat bidang, format dan contoh singkat, fokus terlihat, target sentuh nyaman |
+| Kartu | `.ui-card` | Judul dan isi ringkas; border keliling seragam; tidak memakai strip aksen di tepi atas |
+| Tabel | Header, filter, urut, pagination | Default urut jelas; kolom yang bisa diurutkan berupa tombol dengan `aria-sort`; sediakan ringkasan/card di mobile |
+| Badge status | Kapsul pastel dengan teks/ikon | Istilah sama di semua modul, misalnya Hadir, Terlambat, Izin, Sakit, Alpa, Libur |
+| Dialog | `Modal` bersama | Desktop di tengah; mobile muncul dari bawah; judul dan aksi tetap mudah dijangkau |
+| Keadaan kosong/error | `.ui-empty-state` atau pola bersama | Jelaskan kondisi dan tindakan berikutnya, tidak hanya ilustrasi atau tanda `-` |
+| Ikon | `lucide-react` | Ukuran umum 14–20 px, teks pendamping untuk aksi yang tidak jelas, tanpa emoji mentah |
+
+### Responsif
+
+- Desain dimulai dari lebar mobile. Kartu, filter, dan aksi menumpuk dengan jarak tetap; tabel lebar mendapat ringkasan mobile atau gulir horizontal yang jelas.
+- Modal tugas di mobile berupa lembar dari bawah, dengan area gulir dan tombol yang tetap dapat dijangkau.
+- Fungsi yang ada di desktop harus tetap tersedia di mobile, termasuk filter, sort, detail, dan ekspor jika relevan.
+- Hindari ruang kosong tinggi yang tidak memberi informasi. Lebar konten dan kepadatan disesuaikan dengan jumlah data.
+
+### Aksesibilitas dan perilaku
+
+- Setiap input mempunyai label yang terbaca pembaca layar; placeholder bukan pengganti label.
+- Tombol ikon memiliki nama aksesibel. Elemen interaktif dapat dipakai dengan keyboard dan fokusnya terlihat.
+- Target sentuh aksi utama sekitar 40–44 px bila ruang memungkinkan; teks status tidak bergantung pada warna.
+- Loading, sukses, kosong, dan gagal punya tampilan serta pesan yang berbeda. Data yang belum dimuat tidak boleh tampil seolah-olah nilainya nol.
+
+## Temuan audit konsistensi
+
+| Prioritas | Temuan terverifikasi | Dampak | Arah perbaikan |
+| --- | --- | --- | --- |
+| Tinggi | `src/index.css` memberi `.ui-card` `box-shadow: none !important`, sementara `uiTheme` menyediakan `--ui-card-shadow` dan halaman siswa menggunakannya. | Pilihan bayangan dapat tidak tampak sama pada modul yang berbeda. | Tetapkan satu cara penerapan `cardStyle` dan hilangkan override global yang menonaktifkan pilihan tema. |
+| Tinggi | `.agents/AGENTS.md` meminta shadow kartu modern, tetapi token dasar CSS saat ini mendefinisikan bayangan kartu sebagai `none`. | Panduan perubahan dan tampilan aktual saling bertentangan. | Putuskan gaya dasar pada level tema, lalu selaraskan aturan repo dan CSS dalam satu perubahan teruji. |
+| Tinggi | Nilai cadangan warna/radius di `src/index.css` berbeda dari `src/AdminApp.jsx`. | Tampilan awal dan tampilan bertema dapat berbeda. | Satukan nilai default token dan uji saat tema belum serta sudah dimuat. |
+| Sedang | Ada `UISelect` dan `CustomSelect` dengan API dan perilaku berbeda; audit menemukan 14 pemakaian `<select>` native di 8 file JSX. | Bentuk, pencarian, keyboard, dan perilaku menu tidak seragam. | Tentukan satu komponen pilihan resmi; migrasi layar secara bertahap. |
+| Sedang | Ada dua implementasi tombol bersama: `src/components/ui.jsx` dan `src/components/monitoring/ui/Button.jsx`. | Ukuran, varian, serta keadaan loading dapat berbeda. | Satukan kontrak varian/ukuran dan buat satu implementasi utama. |
+| Sedang | Pencarian statis menemukan 362 pemakaian pola warna hex langsung di JSX; laporan absensi mempunyai banyak warna status khusus. | Tema kustom dan status dapat tampak berbeda antarhalaman. | Pindahkan warna status yang berulang ke token semantik/komponen badge; pertahankan warna khusus untuk cetak atau makna data yang jelas. |
+| Sedang | Halaman siswa memakai `StudentPageHeader`/CSS tersendiri, sedangkan admin/guru sering memakai `PageHeader`. | Hirarki judul, jarak, dan aksi bisa berubah saat berpindah peran. | Samakan kontrak judul, deskripsi, ikon, dan aksi; izinkan tata letak responsif berbeda. |
+| Rendah | Kombinasi `rounded-*`, `shadow-*`, dan kelas kartu lokal masih tersebar. | Halaman baru mudah menambah variasi visual. | Terapkan checklist review dan contoh komponen sebelum mengubah layar lama. |
+
+Angka pencarian adalah indikator kode, bukan jumlah bug visual: satu pola bisa muncul berkali-kali pada komponen yang memang memerlukan variasi status.
+
+## Urutan penyelarasan
+
+1. **Samakan token dasar** di CSS dan tema runtime, lalu uji pengaturan `cardStyle`, radius, ukuran font, serta warna kustom.
+2. **Konsolidasikan kontrol bersama**: tombol, dropdown, badge status, dan kartu. Sediakan contoh untuk layar admin, guru, siswa, serta publik.
+3. **Migrasi layar dengan dampak paling terlihat**: tabel/filter dan dialog yang dipakai harian; pertahankan alur data dan izin pengguna.
+4. **Uji tampilan nyata** pada mobile dan desktop untuk tema default dan tema kustom, termasuk fokus keyboard, teks panjang, keadaan kosong, dan error.
+
+## Checklist perubahan UI berikutnya
+
+- [ ] Menggunakan token tema dan komponen bersama; tidak menambah warna/radius literal tanpa alasan.
+- [ ] Layout mobile dan desktop menyajikan fungsi yang sama dengan kepadatan yang nyaman.
+- [ ] Status, loading, kosong, dan error dapat dibedakan dengan teks dan ikon.
+- [ ] Form memiliki label, pesan validasi, fokus keyboard, dan target sentuh yang cukup.
+- [ ] Tabel dengan banyak data mempunyai pencarian/filter, urutan yang jelas, pagination, dan tampilan mobile.
+- [ ] Perubahan diuji pada tema default dan satu tema kustom tanpa mengubah kontrak data atau hak akses.
