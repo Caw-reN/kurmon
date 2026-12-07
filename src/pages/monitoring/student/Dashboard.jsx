@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
-import { ArrowRight, CalendarDays, GraduationCap } from 'lucide-react';
 import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
+import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 import { attendanceStatus } from './attendanceStatus.mjs';
 
@@ -174,8 +174,8 @@ const StudentDashboard = () => {
             <p className="mt-1 line-clamp-2 text-xs text-white/90 sm:hidden">{attendanceEnabled ? attendancePresentation.headline : 'Semangat belajar hari ini'}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>
-              <span className="inline-flex rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold"><GraduationCap size={13} className="mr-1" /> {studentClass}</span>
-              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold"><CalendarDays size={12} className="mr-1" />{dateFormatted}</span>
+              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold"><img src={publicIcons.education} alt="" className="mr-1 h-[13px] w-[13px] object-contain brightness-0 invert" /> {studentClass}</span>
+              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold"><img src={publicIcons.calendar} alt="" className="mr-1 h-3 w-3 object-contain brightness-0 invert" />{dateFormatted}</span>
             </div>
           </div>
           <img src={attendanceEnabled ? '/maskot/05-Ekspresi/' + attendancePresentation.mascot : '/maskot/05-Ekspresi/kara-antusias.svg'} alt="" className="order-last h-20 w-20 shrink-0 object-contain sm:order-first sm:h-16 sm:w-16" onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }} />
@@ -199,7 +199,7 @@ const StudentDashboard = () => {
               <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">{attendanceRecord?.timeOut || '--:--'}</p>
             </div>
           </div>
-          <button type="button" onClick={() => navigate('/student/absensi')} className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] px-3 py-2 text-xs font-bold text-white hover:opacity-90">Detail absensi <ArrowRight size={13} /></button>
+          <button type="button" onClick={() => navigate('/student/absensi')} className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] px-3 py-2 text-xs font-bold text-white hover:opacity-90">Detail absensi <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] brightness-0 invert" /></button>
         </section>}
 
         <section aria-label="Menu utama siswa" className={attendanceEnabled ? (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-6' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-9') : (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-8' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-12')}>
@@ -221,7 +221,7 @@ const StudentDashboard = () => {
             <p className="mt-2 truncate text-sm font-semibold text-slate-800" title={pklLocationName}>{loading ? 'Memuat penempatan…' : pklLocationName}</p>
             <p className="mt-1 text-xs text-slate-500">{isPklActive ? 'Aktif' : 'Belum aktif'}{pklData?.teacher_name ? ' · ' + pklData.teacher_name : ''}</p>
             {pklData?.start_date && pklData?.end_date && <p className="mt-1 text-xs text-slate-500">{formatPklDate(pklData.start_date)} – {formatPklDate(pklData.end_date)}</p>}
-            <button type="button" onClick={() => navigate('/student/lokasi')} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat lokasi <ArrowRight size={13} /></button>
+            <button type="button" onClick={() => navigate('/student/lokasi')} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat lokasi <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] object-contain" /></button>
           </section>}
 
           {isFiturAktif('jurnal') && <section aria-label="Ringkasan jurnal PKL" className="ui-card min-w-0 bg-white p-3.5">
@@ -235,7 +235,7 @@ const StudentDashboard = () => {
       {attendanceEnabled && <section aria-label="Ringkasan kehadiran bulan ini" className="ui-card bg-white p-3.5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.rekap} alt="" className="h-4 w-4 object-contain" /> Kehadiran Bulan Ini</h2>
-          <button type="button" onClick={() => navigate('/student/riwayat')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Riwayat lengkap <ArrowRight size={13} /></button>
+          <button type="button" onClick={() => navigate('/student/riwayat')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Riwayat lengkap <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] object-contain" /></button>
         </div>
         {attendanceLoading || attendanceError || attendanceSummary.total === 0 ? (
           <p className="mt-2 text-xs text-slate-500">{attendanceLoading ? 'Memuat rekap kehadiran…' : attendanceError ? 'Rekap belum dapat dimuat.' : 'Belum ada catatan kehadiran bulan ini.'}</p>

@@ -90,7 +90,7 @@ Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin me
 | Dialog | `Modal` bersama | Desktop di tengah; mobile muncul dari bawah; judul dan aksi tetap mudah dijangkau |
 | Keadaan kosong/error | `DataStateNotice` atau `.ui-empty-state` | Bedakan loading, kosong, dan error; pada error sediakan tindakan coba lagi bila relevan |
 | Ikon layanan | SVG `public/icons` | Menu dan header memakai aset yang sama; menu siswa dipetakan di `studentIcons.js`. Selalu tampilkan label menu. |
-| Ikon aksi dan status | `lucide-react` | Ukuran umum 14–20 px, nama aksesibel untuk tombol ikon, tanpa emoji mentah. |
+| Ikon aksi dan status | SVG `public/icons` | Ikon baru mengikuti bentuk dan palet aset yang ada. Tombol ikon wajib punya nama aksesibel; ikon dekoratif memakai `alt=""`. Migrasi dari Lucide dilakukan per modul. |
 
 ### Responsif
 

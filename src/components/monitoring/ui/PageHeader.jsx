@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { HelpCircle } from 'lucide-react';
+import { publicIcons } from './publicIcons.js';
 import Button from './Button.jsx';
 
 export default function PageHeader({
@@ -162,7 +162,7 @@ export default function PageHeader({
                   title={guideText || "Panduan"}
                   className="shrink-0 rounded-xl w-9 h-9 flex items-center justify-center transition-colors border text-slate-500 hover:text-slate-900 hover:bg-slate-100 border-slate-200/80"
                 >
-                  <HelpCircle size={15} />
+                  <img src={publicIcons.help} alt="" className="h-[15px] w-[15px] object-contain" />
                 </Button>
               )}
             </div>

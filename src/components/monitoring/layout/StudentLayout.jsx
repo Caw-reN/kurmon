@@ -5,10 +5,7 @@ import useFiturStore from '../../../store/monitoring/fiturStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { writeSessionUser } from '../../../utils/adminHelpers.js';
 import { studentIcons } from '../ui/studentIcons.js';
-import { 
-  GraduationCap, LogOut,
-  Lock, Bell, X, SlidersHorizontal, Layers, User
-} from 'lucide-react';
+import { publicIcons } from '../ui/publicIcons.js';
 
 /**
  * StudentLayout.jsx — 100% Matched with User Reference Screenshot
@@ -168,7 +165,7 @@ const StudentLayout = () => {
         <div className="flex min-h-16 items-center gap-3 border-b border-[var(--ui-border-soft)] px-4 py-3">
           {(appSettings.sidebarLogoMode || 'both') !== 'text' && (
             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] p-1 text-white">
-              {schoolLogo ? <img src={schoolLogo} alt="Logo sekolah" className="h-full w-full object-contain" /> : <GraduationCap size={19} />}
+              {schoolLogo ? <img src={schoolLogo} alt="Logo sekolah" className="h-full w-full object-contain" /> : <img src={publicIcons.education} alt="" className="h-5 w-5 object-contain brightness-0 invert" />}
             </div>
           )}
           {(appSettings.sidebarLogoMode || 'both') !== 'logo' && (
@@ -199,7 +196,7 @@ const StudentLayout = () => {
         </nav>
         <div className="border-t border-[var(--ui-border-soft)] p-3">
           <button type="button" onClick={handleLogout} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--ui-radius-small)] border border-rose-100 bg-rose-50 px-3 text-sm font-semibold text-rose-800 hover:bg-rose-100">
-            <LogOut size={16} /> Keluar
+            <img src={publicIcons.logout} alt="" className="h-4 w-4 object-contain" /> Keluar
           </button>
         </div>
       </aside>
@@ -212,7 +209,7 @@ const StudentLayout = () => {
           <div className="flex min-w-0 items-center gap-2">
             <details key={location.pathname} className="relative">
               <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                <Bell size={18} aria-hidden="true" />
+                <img src={publicIcons.notification} alt="" className="h-[18px] w-[18px] object-contain" />
               </summary>
               <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--ui-radius-card)] border border-[var(--ui-border-soft)] bg-white p-4 shadow-lg">
                 <h2 className="text-sm font-semibold text-slate-900">Notifikasi</h2>
@@ -341,7 +338,7 @@ const StudentLayout = () => {
                       : 'bg-slate-100/80 border-slate-200 text-slate-500'
                   }`}
                 >
-                  <Layers size={14} /> Mengambang
+                  <img src={publicIcons.discover} alt="" className="h-3.5 w-3.5 object-contain" /> Mengambang
                 </button>
                 <button
                   type="button"
@@ -352,7 +349,7 @@ const StudentLayout = () => {
                       : 'bg-slate-100/80 border-slate-200 text-slate-500'
                   }`}
                 >
-                  <SlidersHorizontal size={14} /> Menempel
+                  <img src={publicIcons.settings} alt="" className="h-3.5 w-3.5 object-contain" /> Menempel
                 </button>
               </div>
             </div>
@@ -367,7 +364,7 @@ const StudentLayout = () => {
                 }}
                 className="w-full py-3 px-4 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
               >
-                <User size={15} /> Edit Profil &amp; Kata Sandi
+                <img src={publicIcons.account} alt="" className="h-[15px] w-[15px] object-contain" /> Edit Profil &amp; Kata Sandi
               </button>
 
               <button
@@ -378,7 +375,7 @@ const StudentLayout = () => {
                 }}
                 className="w-full py-3 px-4 rounded-[var(--ui-radius-small)] border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
               >
-                <LogOut size={15} /> Keluar Akun (Logout)
+                <img src={publicIcons.logout} alt="" className="h-[15px] w-[15px] object-contain" /> Keluar Akun (Logout)
               </button>
             </div>
           </div>
@@ -392,7 +389,7 @@ const StudentLayout = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200">
-                  <Lock size={18} />
+                  <img src={publicIcons.lock} alt="" className="h-[18px] w-[18px] object-contain" />
                 </div>
                 <div>
                   <h2 className="font-extrabold text-slate-800 text-sm">Ganti Password Akun</h2>
@@ -404,7 +401,7 @@ const StudentLayout = () => {
                 onClick={() => setShowPasswordModal(false)}
                 className="w-7 h-7 rounded-[var(--ui-radius-small)] bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer"
               >
-                <X size={15} />
+                <img src={publicIcons.close} alt="" className="h-[15px] w-[15px] object-contain" />
               </button>}
             </div>
 
