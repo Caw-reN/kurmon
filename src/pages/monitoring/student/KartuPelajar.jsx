@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
+import './student-card-preview.css';
 import { useAppStore } from '../../../store/useAppStore.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
-import { 
-  CreditCard, Printer, Download, RefreshCw, CheckCircle2, 
-  Clock, AlertCircle, FileText, UserCheck, ShieldCheck, Sparkles, 
-  ChevronRight, ArrowLeftRight, Search, CheckCircle, Info, QrCode, Calendar, Building, X, User,
-  Camera, Upload, Eye, Check, AlertTriangle, Image as ImageIcon
+import {
+  CreditCard, Printer, Download, RefreshCw, CheckCircle2,
+  Clock, UserCheck, Sparkles, ChevronRight, ArrowLeftRight, Info, X, User,
+  Camera, Upload
 } from 'lucide-react';
 import { StudentCard } from '../../admin/pengaturan/KartuPelajar.jsx';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
@@ -67,7 +68,6 @@ const KartuPelajarSiswa = () => {
   const [requestReason, setRequestReason] = useState('Pembaruan Foto & Data Diri');
   const [customReason, setCustomReason] = useState('');
   const [toast, setToast] = useState(null);
-  const [activeDetailModal, setActiveDetailModal] = useState(null);
 
   // Live Synchronized Student Master Data State
   const [studentProfile, setStudentProfile] = useState(null);
@@ -379,7 +379,7 @@ const KartuPelajarSiswa = () => {
   const hasApprovedRequest = cardRequests.some(r => r.status === 'disetujui' || r.status === 'selesai');
 
   return (
-    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -394,12 +394,12 @@ const KartuPelajarSiswa = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <StudentPageHeader title="Kartu Pelajar">
+      <PageHeader showOnMobile title="Kartu Pelajar" icon={CreditCard}>
         <button type="button" onClick={() => setShowModalForm(true)}
           className="rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-3 py-2 font-semibold text-white">
           Kelola kartu
         </button>
-      </StudentPageHeader>
+      </PageHeader>
 
       {hasApprovedRequest && (
         <div className="p-4 rounded-[var(--ui-radius-card,20px)] bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
@@ -554,21 +554,9 @@ const KartuPelajarSiswa = () => {
             </div>
 
             {loadingRequests ? (
-              <div className="p-6 text-center text-slate-600">
-                <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-emerald-600" />
-                <p className="text-xs font-semibold">Memuat riwayat pengajuan...</p>
-              </div>
+              <DataStateNotice state="loading" title="Memuat riwayat pengajuan" />
             ) : cardRequests.length === 0 ? (
-              <div className="rounded-[var(--ui-radius-control)] bg-slate-50 p-3 text-center text-slate-600">
-                <p className="text-xs font-semibold">Belum ada riwayat permohonan data/kartu.</p>
-                <button
-                  type="button"
-                  onClick={() => setShowModalForm(true)}
-                  className="mt-2 inline-flex cursor-pointer items-center gap-1 border-none bg-transparent text-xs font-bold text-[var(--ui-primary)] hover:underline"
-                >
-                  Ajukan Pembaruan Data &rarr;
-                </button>
-              </div>
+              <DataStateNotice state="empty" title="Belum ada riwayat permohonan" description="Permohonan pembaruan data atau kartu akan tampil di sini." onAction={() => setShowModalForm(true)} actionLabel="Ajukan pembaruan data" />
             ) : (
               <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                 {cardRequests.map((req) => {

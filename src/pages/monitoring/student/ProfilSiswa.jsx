@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import { User, GraduationCap, Shield, Building, Building2, MapPin, Fingerprint, Phone, BookOpen, Loader2, Lock, X, Pencil, CalendarDays } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
 
@@ -116,8 +116,8 @@ const ProfilSiswa = () => {
   const pembimbing = pklData?.teacher_name || pklData?.teacher_code || 'Belum ditugaskan';
 
   return (
-    <div className="student-page student-profile w-full min-w-0 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <StudentPageHeader title="Profil" />
+    <div className="w-full min-w-0 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <PageHeader showOnMobile title="Profil" icon={User} />
       <section className="ui-card flex min-w-0 items-center gap-3 bg-white p-3.5 sm:p-4" aria-label="Identitas akun">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-control)] bg-slate-100 text-lg font-semibold text-[var(--ui-primary)] sm:h-16 sm:w-16">
           {loading ? <Loader2 size={22} className="animate-spin" aria-label="Memuat foto" />
@@ -133,7 +133,7 @@ const ProfilSiswa = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Identitas Akun */}
         <div className="ui-card overflow-hidden">
-          <div className="student-section-heading px-4 py-3 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+          <div className="flex items-center gap-2 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] px-4 py-3 text-[var(--ui-text)]">
             <User size={16} className="text-slate-500" />
             <h3 className="text-sm font-semibold leading-snug text-slate-800">Identitas Siswa</h3>
           </div>
@@ -175,7 +175,7 @@ const ProfilSiswa = () => {
 
         {/* Status PKL & Perusahaan */}
         <div className="ui-card overflow-hidden">
-          <div className="student-section-heading px-4 py-3 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+          <div className="flex items-center gap-2 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] px-4 py-3 text-[var(--ui-text)]">
             <Building size={16} className="text-slate-500" />
             <h3 className="text-sm font-semibold leading-snug text-slate-800">Penempatan PKL</h3>
           </div>
@@ -232,7 +232,7 @@ const ProfilSiswa = () => {
 
       {/* ── KEAMANAN AKUN ─────────────────────────────────────── */}
       <div className="ui-card overflow-hidden">
-        <div className="student-section-heading flex items-center gap-2 border-b border-[var(--ui-border-muted)] px-4 py-3">
+        <div className="flex items-center gap-2 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] px-4 py-3 text-[var(--ui-text)]">
           <Lock size={16} className="text-slate-500" />
           <h3 className="text-sm font-semibold leading-snug text-slate-800">Keamanan Akun</h3>
         </div>

@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Circle, Popup } from 'react-leaflet';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { CheckCircle2, AlertCircle, Info, Navigation, MapPin, RefreshCw, Crosshair, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Navigation, MapPin, RefreshCw, Crosshair, X } from 'lucide-react';
 
 /**
  * student/LokasiPKL.jsx
@@ -247,7 +248,7 @@ const LokasiPKL = () => {
       : lokasiAktif?.isPlotted ? 'Belum aktif' : 'Belum ada penempatan';
 
   return (
-    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -260,7 +261,7 @@ const LokasiPKL = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <StudentPageHeader title="Lokasi PKL" />
+      <PageHeader showOnMobile title="Lokasi PKL" icon={MapPin} />
       <section className="ui-card space-y-2 bg-white p-3.5 sm:p-4" aria-label="Penempatan PKL">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -283,12 +284,9 @@ const LokasiPKL = () => {
       </section>
 
       {loading ? (
-        <div className="ui-card p-8 text-center text-slate-600">
-          <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-600" />
-          <p className="text-xs font-semibold">Memuat lokasi tempat PKL...</p>
-        </div>
+        <DataStateNotice state="loading" title="Memuat lokasi PKL" />
       ) : loadError ? (
-        <div className="ui-card flex items-center gap-3 p-3.5 text-xs text-rose-700"><AlertCircle size={17} className="shrink-0" /> Data lokasi gagal dimuat. Coba muat ulang halaman.</div>
+        <DataStateNotice state="error" title="Lokasi PKL gagal dimuat" description="Coba muat ulang data lokasi." onRetry={fetchLokasi} />
       ) : hasValidLocationCoordinates ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
 
@@ -411,7 +409,7 @@ const LokasiPKL = () => {
 
         </div>
       ) : (
-        <div className="ui-card flex items-start gap-3 bg-white p-3.5 text-xs text-slate-600"><Info size={17} className="shrink-0 text-[var(--ui-primary)]" /><div><p className="font-semibold text-slate-800">{lokasiAktif?.isPlotted ? 'Koordinat lokasi belum tersedia' : 'Lokasi PKL belum ditetapkan'}</p><p className="mt-0.5">{lokasiAktif?.isPlotted ? 'Hubungi pembimbing atau Hubin untuk melengkapi titik lokasi.' : 'Ajukan lokasi bila sudah mendapat tempat PKL. Peta dan cek jarak muncul setelah koordinat tersedia.'}</p></div></div>
+        <DataStateNotice state="empty" title={lokasiAktif?.isPlotted ? 'Koordinat lokasi belum tersedia' : 'Lokasi PKL belum ditetapkan'} description={lokasiAktif?.isPlotted ? 'Hubungi pembimbing atau Hubin untuk melengkapi titik lokasi.' : 'Ajukan lokasi bila sudah mendapat tempat PKL. Peta dan cek jarak muncul setelah koordinat tersedia.'} />
       )}
 
       {/* Modal Form Permohonan Pembaruan Lokasi Mandiri */}

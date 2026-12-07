@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { Plus, FileText, Trash2, Building2, ArrowLeftRight, CheckCircle2, X } from 'lucide-react';
 
@@ -214,7 +215,7 @@ const AdministrasiSiswa = () => {
   };
 
   return (
-    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toast && (
@@ -227,7 +228,7 @@ const AdministrasiSiswa = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <StudentPageHeader title="Administrasi PKL" />
+      <PageHeader showOnMobile title="Administrasi PKL" icon={FileText} />
       <div className="ui-card flex gap-1 overflow-x-auto p-1.5" role="tablist" aria-label="Layanan administrasi PKL">
         {[
           ['surat', 'Surat pengantar', FileText],
@@ -260,10 +261,7 @@ const AdministrasiSiswa = () => {
           </div>
 
           {suratList.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-3.5 shadow-[var(--ui-shadow-card)]">
-              <FileText size={20} className="shrink-0 text-slate-400" />
-              <div><p className="text-xs font-bold text-slate-700">Belum ada surat pengantar</p><p className="mt-0.5 text-xs text-slate-500">Gunakan tombol di atas untuk mengajukan surat.</p></div>
-            </div>
+            <DataStateNotice state="empty" title="Belum ada surat pengantar" description="Gunakan tombol di atas untuk mengajukan surat." />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {suratList.map((item) => (
@@ -327,11 +325,7 @@ const AdministrasiSiswa = () => {
           </div>
 
           {mutasiList.length === 0 ? (
-            <div className="ui-card flex items-start gap-3 p-3.5">
-              <ArrowLeftRight size={20} className="shrink-0 text-slate-400" />
-              <div><p className="text-xs font-semibold text-slate-800">Belum ada pengajuan pindah PKL</p>
-              <p className="mt-0.5 text-xs text-slate-600">Ajukan setelah mendapat persetujuan dari sekolah.</p></div>
-            </div>
+            <DataStateNotice state="empty" title="Belum ada pengajuan pindah PKL" description="Ajukan setelah mendapat persetujuan dari sekolah." />
           ) : (
             <div className="space-y-3">
               {mutasiList.map((item) => (

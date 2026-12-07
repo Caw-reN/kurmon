@@ -1,7 +1,6 @@
 import { cn } from '@/lib/utils';
 import { HelpCircle } from 'lucide-react';
 import Button from './Button.jsx';
-import { useAppStore } from '../../../store/useAppStore.js';
 
 export default function PageHeader({
   icon: Icon,
@@ -17,10 +16,9 @@ export default function PageHeader({
   actions,
   children,
   className,
-  compact = false
+  compact = false,
+  showOnMobile = false
 }) {
-  const appSettings = useAppStore((state) => state.appSettings) || {};
-
   const mappedTabs = tabs.map(tab => ({
     ...tab,
     isActive: tab.isActive !== undefined ? tab.isActive : tab.id === activeTab,
@@ -32,14 +30,14 @@ export default function PageHeader({
   return (
     <div className={cn("relative z-20 flex flex-col", compact ? "gap-1.5" : "gap-2.5", isPlain ? '-mb-2' : '')}>
       {/* Mobile Actions Bar (Only if actions exist, without duplicating header title/icon with AdminHeader) */}
-      {!isPlain && actions && (
+      {!isPlain && !showOnMobile && actions && (
         <div className="sm:hidden flex items-center justify-end gap-2 px-1 py-0.5">
           {actions}
         </div>
       )}
 
       {/* Mobile Sub-Nav Tabs (Shown on Mobile screens when not plain and mappedTabs has more than 1 item) */}
-      {!isPlain && mappedTabs.length > 1 && (
+      {!isPlain && !showOnMobile && mappedTabs.length > 1 && (
         <div className="sm:hidden w-full pt-1 mb-2">
           <div 
             role="tablist" 
@@ -79,13 +77,13 @@ export default function PageHeader({
         className={cn(
           !isPlain 
             ? compact
-              ? 'hidden sm:flex ui-card flex-col md:flex-row items-start md:items-center justify-between gap-3 relative rounded-[var(--ui-radius-card,12px)] w-full py-2 px-3.5 border-none bg-white text-[var(--ui-text,#4b4b4b)] transition-colors'
-              : 'hidden sm:flex ui-card flex-col md:flex-row items-start md:items-center justify-between gap-4 relative rounded-[var(--ui-radius-card,12px)] w-full p-4 sm:p-5 border-none bg-white text-[var(--ui-text,#4b4b4b)] transition-colors'
+              ? cn(showOnMobile ? 'flex' : 'hidden sm:flex', showOnMobile ? 'flex-row flex-wrap' : 'flex-col md:flex-row', 'ui-card items-start md:items-center justify-between gap-3 relative rounded-[var(--ui-radius-card)] w-full py-2 px-3.5 bg-white text-[var(--ui-text)] transition-colors')
+              : cn(showOnMobile ? 'flex' : 'hidden sm:flex', showOnMobile ? 'flex-row flex-wrap' : 'flex-col md:flex-row', 'ui-card items-start md:items-center justify-between gap-3 sm:gap-4 relative rounded-[var(--ui-radius-card)] w-full p-3.5 sm:p-5 bg-white text-[var(--ui-text)] transition-colors')
             : 'flex flex-col md:flex-row items-start md:items-center justify-between gap-3 relative rounded-lg w-full p-0',
           className
         )}
       >
-        <div className="flex items-center gap-2.5 sm:gap-3 relative z-10 w-full md:w-auto min-w-0">
+        <div className={cn('flex items-center gap-2.5 sm:gap-3 relative z-10 min-w-0', showOnMobile ? 'flex-1' : 'w-full md:w-auto')}>
           {Icon && (
             <div 
               className={cn(
@@ -98,14 +96,14 @@ export default function PageHeader({
           )}
           <div className="min-w-0 flex-1">
             <h1 className={cn(
-              "font-bold tracking-tight leading-tight truncate text-[#4b4b4b]",
+              "font-bold tracking-tight leading-tight break-words text-[var(--ui-text)]",
               compact ? "text-sm" : "text-base md:text-lg"
             )}>
               {title}
             </h1>
             {description && (
               <p className={cn(
-                "font-medium leading-tight text-[#777777]",
+                "font-medium leading-tight text-[var(--ui-text-muted)]",
                 compact ? "text-[11px] mt-0.5 line-clamp-1" : "text-xs mt-0.5 line-clamp-2 md:line-clamp-none"
               )}>
                 {description}
@@ -116,7 +114,7 @@ export default function PageHeader({
 
         {/* Actions or Tabs */}
         {(mappedTabs.length > 1 || actions || children) && (
-          <div className="overflow-x-auto w-full md:w-auto scrollbar-none relative z-10 shrink-0">
+          <div className={cn('overflow-x-auto scrollbar-none relative z-10 shrink-0', showOnMobile ? 'w-auto max-w-full' : 'w-full md:w-auto')}>
             <div 
               role={mappedTabs.length > 1 ? "tablist" : undefined}
               aria-label={title || "Navigasi Sub-Tab"}

@@ -1,12 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
-import useAuthStore from '../../../store/monitoring/authStore';
+import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { 
   Lock, CheckCircle2, BookOpen, Calendar, Clock, AlertCircle, Loader2,
-  PenTool, FileText, Check, ShieldAlert, Sparkles, UserCheck, Trash2, Plus, ArrowRight, ShieldCheck, RefreshCw 
+  FileText, ShieldAlert, RefreshCw
 } from 'lucide-react';
-import { Button } from '../../../components/ui.jsx';
 
 /**
  * student/Logbook.jsx
@@ -15,7 +14,6 @@ import { Button } from '../../../components/ui.jsx';
  */
 
 const Logbook = () => {
-  const { user } = useAuthStore();
   const { isFiturAktif } = useFiturStore();
   const today = new Date();
   const todayStr = today.toLocaleDateString('en-CA');
@@ -130,10 +128,10 @@ const Logbook = () => {
   }
 
   return (
-    <div className="student-page min-w-0 space-y-3 sm:space-y-4">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
-      <StudentPageHeader title="Jurnal PKL" />
+      <PageHeader showOnMobile title="Jurnal PKL" icon={BookOpen} />
       <div className="ui-card grid grid-cols-2 gap-1.5 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
         {[
           ['write', 'Tulis jurnal'],
@@ -348,27 +346,9 @@ const Logbook = () => {
           </div>
 
           {loadingHistory ? (
-            <div className="p-12 text-center text-slate-400 font-bold flex flex-col items-center justify-center gap-3">
-              <Loader2 className="animate-spin text-[var(--ui-primary,#064e3b)]" size={32} />
-              <span className="text-xs font-semibold text-slate-500">Memuat riwayat jurnal harian...</span>
-            </div>
+            <DataStateNotice state="loading" title="Memuat riwayat jurnal" />
           ) : historyList.length === 0 ? (
-            <div className="ui-card p-10 text-center flex flex-col items-center justify-center border border-slate-200/80">
-              <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-emerald-50 text-[var(--ui-primary,#064e3b)] flex items-center justify-center mb-3 border border-emerald-100">
-                <BookOpen size={32} />
-              </div>
-              <h3 className="font-black text-slate-800 text-base mb-1">Belum Ada Riwayat Jurnal</h3>
-              <p className="text-slate-500 text-xs max-w-sm mb-4">
-                Anda belum pernah mengirimkan logbook jurnal kegiatan harian.
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveSubTab('write')}
-                className="px-4 py-2.5 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black border-none cursor-pointer shadow-xs"
-              >
-                + Tulis Jurnal Sekarang
-              </button>
-            </div>
+            <DataStateNotice state="empty" title="Belum ada riwayat jurnal" description="Jurnal kegiatan harian yang dikirim akan tampil di sini." onAction={() => setActiveSubTab('write')} actionLabel="Tulis jurnal" />
           ) : (
             <div className="space-y-3">
               {historyList.map((item) => (

@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import { attendanceStatus } from './attendanceStatus.mjs';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import { getAttendanceStatusVisual } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 import { 
-  CheckCircle2, XCircle, Clock, Calendar, CalendarDays, Search, Sparkles
+  CheckCircle2, XCircle, Clock, Calendar, CalendarDays, Search, Sparkles, PieChart
 } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -85,11 +85,11 @@ const RiwayatAbsensi = () => {
   });
 
   return (
-    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* ── 1. HEADER TITLE & HERO REKAP CARD ── */}
-      <StudentPageHeader title="Riwayat" />
-      <section className="ui-card student-surface-primary flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-label="Rekap kehadiran">
+      <PageHeader showOnMobile title="Riwayat" icon={PieChart} />
+      <section className="ui-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-label="Rekap kehadiran">
         <div className="min-w-0">
           <h2 className="text-base font-semibold leading-snug break-words">{studentName}</h2>
           <p className="mt-1 text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
@@ -151,7 +151,7 @@ const RiwayatAbsensi = () => {
                 : '-';
 
               return (
-                <div key={item.id || idx} className="student-history-row p-3 flex flex-wrap items-center justify-between gap-3 transition-colors rounded-[var(--ui-radius-small)]">
+                <div key={item.id || idx} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--ui-radius-small)] border border-[var(--ui-border-soft)] bg-[var(--ui-card-bg)] p-3 transition-colors hover:bg-[var(--ui-surface-muted)]">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border ${cfg.surface}`}>
                       <IconComp size={18} className={cfg.text} />

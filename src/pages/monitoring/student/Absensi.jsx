@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
+import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import { isAcademicWeekend } from '../../../utils/academicCalendar.js';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
@@ -336,7 +336,7 @@ const StudentAbsensi = () => {
   const attendanceMode = data?.attendanceMode;
 
   return (
-    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
+    <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* Toast Notification */}
       {toastMsg && (
@@ -353,7 +353,7 @@ const StudentAbsensi = () => {
 
       {/* ── 1. HEADER & TOP BANNER (MATCHES THEME SETTINGS) ── */}
       <div className="space-y-2">
-        <StudentPageHeader title="Absensi" />
+        <PageHeader showOnMobile title="Absensi" icon={Fingerprint} />
         <section className="ui-card min-w-0 space-y-2 bg-white p-3.5 sm:p-4" aria-label="Presensi hari ini">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">

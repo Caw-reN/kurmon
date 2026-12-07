@@ -5,7 +5,7 @@
 
 ## Kesimpulan
 
-**Belum sepenuhnya konsisten.** Token warna/radius dan gaya kartu sudah diselaraskan pada tahap 2. Tahap 3 menyatukan implementasi tombol dan dropdown; `UISelect` sekarang menjadi adaptor kompatibilitas untuk `CustomSelect`. Tahap 4 menyediakan badge status dan keadaan data bersama pada layar absensi utama. Halaman lain masih memiliki gaya lokal yang perlu dimigrasi serta diuji pada beberapa konfigurasi tema.
+**Belum sepenuhnya konsisten.** Token warna/radius dan gaya kartu sudah diselaraskan pada tahap 2. Tahap 3 menyatukan implementasi tombol dan dropdown; `UISelect` sekarang menjadi adaptor kompatibilitas untuk `CustomSelect`. Tahap 4 menyediakan badge status dan keadaan data bersama pada layar absensi utama. Tahap 5 menyatukan header halaman siswa dengan komponen admin/guru dan menghapus CSS siswa yang tidak terpakai. Halaman lain masih memiliki gaya lokal yang perlu dimigrasi serta diuji pada beberapa konfigurasi tema.
 
 ## Sumber kebenaran
 
@@ -15,7 +15,7 @@
 | Pengaturan tema runtime | `src/AdminApp.jsx` (`uiTheme`) | Nilai pilihan admin untuk warna, radius, kartu, dan bayangan |
 | Komponen bersama | `src/components/ui.jsx`, `src/components/monitoring/ui/` | Tombol, dialog, header, badge status, dan keadaan data |
 | Pilihan dengan pencarian | `src/components/CustomSelect.jsx` | Implementasi dropdown utama; `UISelect` mengadaptasi `<option>` lama |
-| Halaman siswa | `src/components/monitoring/ui/student-pages.css` | Adaptasi halaman siswa yang tetap memakai token global |
+| Halaman siswa | `src/pages/monitoring/student/` | Memakai `PageHeader` bersama; CSS lokal hanya untuk ukuran pratinjau kartu pelajar |
 | Aturan produk | `.agents/AGENTS.md` | Ikon Lucide, responsivitas, badge status, dan batas perubahan UI |
 
 Urutan keputusan untuk UI baru: **semantik komponen → token tema → utilitas layout lokal**. Warna literal dan ukuran lokal hanya untuk artefak cetak, identitas merek resmi, atau visualisasi data yang memiliki alasan khusus.
@@ -79,7 +79,7 @@ Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin me
 
 | Kebutuhan | Komponen/pola utama | Aturan penggunaan |
 | --- | --- | --- |
-| Header halaman | `PageHeader`; `StudentPageHeader` untuk halaman siswa | Satu judul, deskripsi singkat bila perlu, aksi utama di tempat konsisten; jangan menggandakan header global dan header konten |
+| Header halaman | `PageHeader`; `showOnMobile` untuk halaman siswa | Satu judul, deskripsi singkat bila perlu, aksi utama di tempat konsisten; jangan menggandakan header global dan header konten |
 | Tombol | `Button` bersama dengan varian primary, outline/secondary, ghost, danger | Satu aksi utama per area; ukuran dan keadaan loading/disabled konsisten |
 | Dropdown | `CustomSelect` | API baru memakai `options` dan `onChange(value)`; `UISelect` hanya untuk kompatibilitas pemanggil lama dengan `onChange(event)`; jangan menambah `<select>` polos |
 | Form | Label eksplisit + `.ui-control`/kontrol bersama | Error di dekat bidang, format dan contoh singkat, fokus terlihat, target sentuh nyaman |
@@ -115,7 +115,7 @@ Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin me
 | Selesai tahap 3 | Dua ekspor `Button` kini memakai implementasi yang sama di `src/components/monitoring/ui/Button.jsx`. | Varian, fokus, disabled, dan loading tidak lagi memiliki dua implementasi. | Pemanggil lama tetap didukung. |
 | Dalam migrasi tahap 4 | Badge status bersama dipakai di riwayat/kalender siswa dan daftar izin guru/staf; `DataStateNotice` dipakai di riwayat siswa. | Laporan matriks dan layar lain masih punya warna/istilah lokal. | Migrasi per modul tanpa mengubah perhitungan absensi. |
 | Sedang | Nilai warna hex langsung masih tersebar di JSX; sebagian status laporan absensi masih mempunyai gaya khusus. | Tema kustom dan status dapat tampak berbeda antarhalaman. | Migrasi warna status berulang ke token/komponen badge; pertahankan warna khusus untuk cetak atau makna data yang jelas. |
-| Sedang | Halaman siswa memakai `StudentPageHeader`/CSS tersendiri, sedangkan admin/guru sering memakai `PageHeader`. | Hirarki judul, jarak, dan aksi bisa berubah saat berpindah peran. | Samakan kontrak judul, deskripsi, ikon, dan aksi; izinkan tata letak responsif berbeda. |
+| Selesai di kode tahap 5 | Tujuh halaman siswa sebelumnya memakai `StudentPageHeader` dan CSS umum tersendiri. | Header dan permukaan kartu dapat berbeda dari admin/guru. | Sekarang memakai `PageHeader` bersama dengan judul terlihat di mobile; CSS umum lama dihapus, CSS ukuran kartu tetap lokal. Pemeriksaan visual perangkat nyata masih diperlukan. |
 | Rendah | Kombinasi `rounded-*`, `shadow-*`, dan kelas kartu lokal masih tersebar. | Halaman baru mudah menambah variasi visual. | Terapkan checklist review dan contoh komponen sebelum mengubah layar lama. |
 
 Jumlah select native adalah inventaris elemen yang perlu ditinjau, bukan jumlah bug visual.
@@ -130,7 +130,7 @@ Urutan ini adalah rencana implementasi. Selesaikan satu tahap dan uji layar terd
 | 2 | P0 | **Selaraskan token dan kartu.** Fallback CSS, tema admin, branding, dan publik telah disatukan; `.ui-card` kini membaca bayangan tema. | Token `--ui-*`, `.ui-card`, `.card-*` | Implementasi kode selesai; pemeriksaan visual layar terautentikasi dan tema kustom masih diperlukan. |
 | 3 | P1 | **Satukan komponen dasar.** Tombol dan implementasi dropdown sudah tunggal; adaptor `UISelect` menjaga formulir lama. Sisa select native dimigrasi bertahap. | `src/components/ui.jsx`, `src/components/monitoring/ui/Button.jsx`, `src/components/CustomSelect.jsx` | Interaksi bersama tersedia; 13 select native masih perlu migrasi saat modulnya dikerjakan. |
 | 4 | P1 | **Satukan status dan pola data.** Badge bersama memisahkan Izin/Sakit, Alpa/Libur; riwayat siswa membedakan loading, kosong, dan error. | Absensi siswa dan izin guru/staf; laporan Hikvision lain menyusul | Pola dan pemetaan status tersedia; pemakaian pada seluruh laporan belum selesai. |
-| 5 | P2 | **Samakan kerangka halaman.** Satukan kontrak header, judul, deskripsi, ikon, aksi, jarak, dan kepadatan. Pertahankan konten khusus tiap peran. | `PageHeader`, `StudentPageHeader`, layout admin/guru/siswa/publik | Navigasi dan hirarki informasi terasa sama di mobile dan desktop tanpa ruang kosong berlebihan. |
+| 5 | P2 | **Samakan kerangka halaman.** Tujuh halaman siswa kini memakai `PageHeader` bersama; keadaan kosong utama memakai `DataStateNotice`. Konten dan alur siswa tetap mengikuti data admin. | `PageHeader`, halaman siswa, layout admin/guru/siswa/publik | Migrasi kode siswa selesai; tinjauan visual mobile/desktop dan tema kustom masih diperlukan. |
 | 6 | P2 | **Rapikan layar dengan frekuensi pakai tinggi.** Mulai dari akun & keamanan, absensi, PKL, surat, dan landing. Ganti nilai lokal yang berulang dengan komponen/token; pertahankan data, hak akses, dan alur yang sudah berjalan. | Halaman prioritas per modul | Filter, sort, aksi, dialog mobile, dan keadaan data konsisten; tidak ada regresi fungsi. |
 | 7 | P0 gate | **Verifikasi lintas tema/perangkat.** Tinjau layar nyata, aksesibilitas, teks panjang, data kosong, loading, error, dan cetak. Jalankan tes serta build. | Tema default + satu tema kustom; mobile + desktop | Perbedaan yang tersisa tercatat sebagai pengecualian sah; tes dan build lulus. |
 
