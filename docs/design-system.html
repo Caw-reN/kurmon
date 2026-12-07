@@ -69,6 +69,8 @@
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .baseline-value { margin-top: 4px; font-size: 17px; font-weight: 800; letter-spacing: -.025em; }
+    .baseline-role { margin-top: 5px; color: var(--muted); font-size: 11px; }
     .panel { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
     .metric { min-height: 125px; }
     .metric .value { font-size: 27px; font-weight: 800; letter-spacing: -.05em; line-height: 1.1; }
@@ -181,6 +183,15 @@
         </div>
       </section>
       <section id="fondasi" class="section" aria-labelledby="foundations-title"><div class="section-heading"><div><span class="eyebrow">01 · Foundations</span><h2 id="foundations-title">Fondasi visual</h2><p>Gunakan token tema sebagai sumber keputusan warna, bentuk, dan permukaan.</p></div></div>
+        <div class="panel" style="margin-bottom:12px" aria-labelledby="baseline-title"><div class="section-heading"><div><h3 id="baseline-title">Acuan visual v1 · tahap 1</h3><p>Default untuk pengaturan yang belum tersedia; tema sekolah yang tersimpan tetap berlaku. Implementasi CSS dan runtime diselaraskan pada tahap 2.</p></div><span class="status info">Acuan ditetapkan</span></div>
+          <div class="grid-4">
+            <div><div class="swatch" style="height:38px;background:#064e3b"></div><div class="token-name">Warna utama</div><div class="baseline-value">#064e3b</div><div class="baseline-role">Cadangan tema runtime dan Reset tema</div></div>
+            <div><div class="swatch" style="height:38px;background:#a3e635"></div><div class="token-name">Aksen</div><div class="baseline-value">#a3e635</div><div class="baseline-role">Reset tema; bukan warna status</div></div>
+            <div><div class="swatch" style="height:38px;background:#eef2f7"></div><div class="token-name">Kanvas</div><div class="baseline-value">#eef2f7</div><div class="baseline-role">Permukaan putih · teks #0f172a</div></div>
+            <div><div class="swatch" style="height:38px;background:#fff;border-radius:24px;border-color:#cbd5e1"></div><div class="token-name">Bentuk dan font</div><div class="baseline-value">24 / 12 px</div><div class="baseline-role">Kartu / kontrol · Plus Jakarta Sans</div></div>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:12px" aria-labelledby="comparison-title"><h3 id="comparison-title">Matriks pembanding layar</h3><p class="component-description" style="margin:0 0 11px">Periksa tiap layar pada lebar mobile 390 px dan desktop 1440 px, tema default dan satu tema kustom.</p><div class="table-wrap"><table><thead><tr><th>Peran</th><th>Layar acuan</th><th>Fokus pembanding</th></tr></thead><tbody><tr><td>Admin</td><td>Dashboard, Pengguna & Keamanan, Tampilan</td><td>Menu, header, filter, tabel, dialog</td></tr><tr><td>Guru</td><td>Dashboard, absensi</td><td>Kartu, grid, filter, detail</td></tr><tr><td>Siswa</td><td>Dashboard, Absensi, Profil, Kartu Pelajar</td><td>Header, kepadatan, kalender, aksi</td></tr><tr><td>Publik</td><td>Landing, layanan akademik</td><td>Navigasi, hero, grid, formulir</td></tr></tbody></table></div><p class="component-description">Tangkapan layar nyata dari halaman yang perlu login belum tersedia. Matriks ini adalah acuan berbasis kode, bukan bukti bahwa tampilan aplikasi saat ini sudah konsisten.</p></div>
         <div class="grid-4">
           <div class="panel"><div class="swatch" style="background:#58cc02"></div><div class="token-name">Warna utama CSS</div><div class="token-value">--ui-primary · #58cc02</div><p class="token-hint">Nilai awal pada <code>src/index.css</code>.</p></div>
           <div class="panel"><div class="swatch" style="background:#064e3b"></div><div class="token-name">Cadangan tema admin</div><div class="token-value">--ui-primary · #064e3b</div><p class="token-hint">Nilai cadangan pada <code>src/AdminApp.jsx</code>.</p></div>

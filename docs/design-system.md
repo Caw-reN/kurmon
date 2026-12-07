@@ -22,6 +22,31 @@ Urutan keputusan untuk UI baru: **semantik komponen → token tema → utilitas 
 
 ## Fondasi visual
 
+### Acuan visual v1 (tahap 1)
+
+Acuan ini menjadi patokan perubahan berikutnya. Nilainya diambil dari cadangan tema runtime dan fungsi **Reset tema** pada pengaturan Tampilan. Nilai tema yang sudah disimpan sekolah tetap harus dihormati; acuan ini berlaku ketika pengaturan belum tersedia. Tahap 2 akan menyelaraskan implementasi CSS/runtime dengan acuan ini.
+
+| Elemen | Acuan default | Dasar keputusan |
+| --- | --- | --- |
+| Warna utama dan tombol utama | `#064e3b` | Cadangan `uiTheme` dan Reset tema |
+| Aksen | `#a3e635` | Reset tema; hanya aksen, bukan arti status |
+| Kanvas / permukaan / teks | `#eef2f7` / `#ffffff` / `#0f172a` | Reset tema |
+| Font antarmuka | Plus Jakarta Sans | Font yang dimuat dan dipakai CSS aplikasi; surat cetak tetap Times New Roman |
+| Radius default `md` | kartu 24 px; kontrol dan elemen kecil 12 px | Cabang `uiTheme` untuk `uiRadius === "md"` |
+| Gaya kartu | `border` sebagai pilihan awal, border keliling tipis | Cadangan pilihan pada pengaturan Tampilan; bayangan mengikuti pilihan tema, bukan dipaksa global |
+| Skala teks | `normal` | Cadangan pilihan pada pengaturan Tampilan; tetap menghormati pengaturan pengguna |
+
+**Pembanding layar untuk setiap perubahan UI:**
+
+| Peran | Layar acuan | Mobile 390 px | Desktop 1440 px | Hal yang diperiksa |
+| --- | --- | --- | --- | --- |
+| Admin | Dashboard, Pengguna & Keamanan, pengaturan Tampilan | Menu, header, filter, aksi, kartu | Navigasi, kepadatan tabel, dialog | Tema dan hak akses; tindakan utama terlihat |
+| Guru | Dashboard dan absensi | Menu, kartu ringkas, detail absensi | Grid dashboard, filter, tabel | Data yang sama pada dua ukuran; tanpa ruang kosong berlebihan |
+| Siswa | Dashboard, Absensi, Profil, Kartu Pelajar | Header, kartu, kalender, aksi | Kepadatan konten dan grid | Konten sesuai siswa; tidak ada header ganda |
+| Publik | Landing dan layanan akademik | Navigasi, layanan, formulir | Hero, navigasi, grid layanan | Akses layanan jelas tanpa login |
+
+Untuk setiap layar, bandingkan tema default dan satu tema kustom; ambil keadaan normal, loading, kosong, dan error bila tersedia. Simpan tangkapan layar dengan nama `peran-layar-viewport-tema-keadaan` sebelum dan sesudah perubahan. Saat audit tahap 1 ini, pembanding masih berupa **matriks acuan berbasis kode**: tangkapan layar aplikasi terautentikasi belum diambil, sehingga penilaian visual nyata belum dapat dinyatakan selesai.
+
 ### Warna
 
 | Tujuan | Token/pola yang dipakai | Aturan |
@@ -34,7 +59,7 @@ Urutan keputusan untuk UI baru: **semantik komponen → token tema → utilitas 
 | Garis | `--ui-border-soft`, `--ui-border-muted`, `--ui-border-strong` | Gunakan ketebalan dan warna sesuai hirarki, bukan nilai hex baru per halaman |
 | Status | success, warning, danger, info, neutral | Badge pastel: latar lembut, teks gelap, border tipis, ikon Lucide bila membantu |
 
-Nilai awal di `src/index.css` adalah hijau `#58cc02`, tetapi `uiTheme` di admin memakai cadangan `#064e3b`. Ini perlu disatukan sebagai **satu set nilai cadangan** agar halaman sebelum dan sesudah tema runtime dimuat tidak berganti karakter warna.
+Nilai awal di `src/index.css` adalah hijau `#58cc02`, tetapi `uiTheme` di admin memakai cadangan `#064e3b`. Acuan v1 memilih `#064e3b`; keduanya perlu disatukan sebagai **satu set nilai cadangan** agar halaman sebelum dan sesudah tema runtime dimuat tidak berganti karakter warna.
 
 ### Tipografi
 
