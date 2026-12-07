@@ -134,17 +134,8 @@ export function rankDiligentClasses(students, year, month, schoolDate = getSchoo
       rate(b.hadir, b.eligibleDays) - rate(a.hadir, a.eligibleDays) ||
       rate(b.tepatWaktu, b.eligibleDays) - rate(a.tepatWaktu, a.eligibleDays) ||
       rate(a.alpa, a.eligibleDays) - rate(b.alpa, b.eligibleDays) ||
+      b.completedSchoolDays - a.completedSchoolDays ||
       String(a.class_name).localeCompare(String(b.class_name), 'id')
     );
-  let lastRank = 0;
-  return ranked.map((group, index) => {
-    if (!group.canRank) return { ...group, rank: null };
-    const previous = ranked[index - 1];
-    const tied = previous?.canRank &&
-      group.hadir * previous.eligibleDays === previous.hadir * group.eligibleDays &&
-      group.tepatWaktu * previous.eligibleDays === previous.tepatWaktu * group.eligibleDays &&
-      group.alpa * previous.eligibleDays === previous.alpa * group.eligibleDays;
-    if (!tied) lastRank = index + 1;
-    return { ...group, rank: lastRank };
-  });
+  return ranked.map((group, index) => ({ ...group, rank: group.canRank ? index + 1 : null }));
 }

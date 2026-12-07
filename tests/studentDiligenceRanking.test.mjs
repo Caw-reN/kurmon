@@ -60,7 +60,7 @@ test('class ranking waits for five completed school days without penalizing a sm
   assert.equal(final[1].attendancePct, 93.3);
 });
 
-test('mutated student contributes only before exit date and true score ties share a rank', () => {
+test('mutated student contributes only before exit date and score ties have unique ranks', () => {
   const present = { status: 'Hadir', in: '06:30', taps: ['06:30:00'] };
   const students = [
     { class_name: 'XI A', is_mutasi: true, tanggal_keluar: '2026-11-06', days: { 2: present, 3: present, 4: present, 5: present, 6: present } },
@@ -75,7 +75,17 @@ test('mutated student contributes only before exit date and true score ties shar
     { class_name: 'XI A', days: { 2: present, 3: present, 4: present, 5: present, 6: present } },
     { class_name: 'XI B', days: { 2: present, 3: present, 4: present, 5: present, 6: present } },
   ], 2026, 11, '2026-11-07');
-  assert.deepEqual(tied.map(group => group.rank), [1, 1]);
+  assert.deepEqual(tied.map(group => [group.class_name, group.rank]), [['XI A', 1], ['XI B', 2]]);
+});
+
+test('extra completed school day breaks equal attendance and punctuality rates', () => {
+  const present = { status: 'Hadir', in: '06:30', taps: ['06:30:00'] };
+  const fiveDays = { 2: present, 3: present, 4: present, 5: present, 6: present };
+  const result = rankDiligentClasses([
+    { class_name: 'X MP 1', days: fiveDays },
+    { class_name: 'X MP 2', days: { ...fiveDays, 9: present } },
+  ], 2026, 11, '2026-11-11');
+  assert.deepEqual(result.map(group => [group.class_name, group.rank]), [['X MP 2', 1], ['X MP 1', 2]]);
 });
 
 test('class with only one of five pupils evaluated stays unranked even after five days', () => {

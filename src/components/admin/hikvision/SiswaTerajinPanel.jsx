@@ -139,7 +139,7 @@ export default function SiswaTerajinPanel({
 
       if (rankingMode === 'class') {
         sheet.addRow([`PERINGKAT KELAS TERAJIN BULAN ${monthName.toUpperCase()} ${filter.year}`]).font = { bold: true, size: 13 };
-        sheet.addRow([`Status: ${isProvisional ? 'Sementara' : 'Periode selesai'} | Hanya hari sekolah yang selesai. Izin/sakit resmi, PKL, dan libur dikeluarkan dari penyebut; mutasi dihitung sebelum tanggal keluar. Nomor peringkat: minimal 5 hari dan 80% siswa dinilai.`]);
+        sheet.addRow([`Status: ${isProvisional ? 'Sementara' : 'Periode selesai'} | Hanya hari sekolah yang selesai. Izin/sakit resmi, PKL, dan libur dikeluarkan dari penyebut; mutasi dihitung sebelum tanggal keluar. Nomor peringkat: minimal 5 hari dan 80% siswa dinilai. Seri diurutkan menurut tepat waktu, rasio alpa, jumlah hari, lalu nama kelas.`]);
         sheet.addRow([]);
         sheet.addRow(['Peringkat', 'Kelas', 'Siswa Terdaftar', 'Siswa Dinilai', 'Hari Selesai', 'Kesempatan Hadir', 'Scan Sah', 'Tepat Waktu', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Tanpa Scan Sah', 'Kehadiran (%)', 'Tepat Waktu (%)', 'Rata-rata Jam Masuk']).font = { bold: true };
         filteredRanked.forEach(group => sheet.addRow([
@@ -232,7 +232,7 @@ export default function SiswaTerajinPanel({
         <div className="flex w-fit gap-1 rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Jenis peringkat">
           {[{ id: 'student', label: 'Siswa' }, { id: 'class', label: 'Kelas' }].map(option => <button key={option.id} type="button" onClick={() => setRankingMode(option.id)} aria-pressed={rankingMode === option.id} className={`rounded-[var(--ui-radius-small)] px-3 py-1.5 text-xs font-semibold transition-colors ${rankingMode === option.id ? 'bg-white text-[var(--ui-primary)] shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>{option.label}</button>)}
         </div>
-        {rankingMode === 'class' && <p className="text-xs text-slate-500">Rumus: scan masuk sah ÷ kesempatan hadir pada hari sekolah yang sudah selesai. Izin/sakit resmi, libur, dan PKL dikecualikan; alpa serta hadir tanpa scan sah tetap dihitung. Nomor peringkat muncul setelah 5 hari selesai dan sedikitnya 80% siswa punya hari yang dinilai. Rata-rata jam masuk hanya untuk pemeriksaan.</p>}
+        {rankingMode === 'class' && <p className="text-xs text-slate-500">Rumus: scan masuk sah ÷ kesempatan hadir pada hari sekolah yang sudah selesai. Izin/sakit resmi, libur, dan PKL dikecualikan; alpa serta hadir tanpa scan sah tetap dihitung. Nomor peringkat muncul setelah 5 hari selesai dan sedikitnya 80% siswa dinilai. Jika sama, urutan ditentukan oleh tepat waktu, rasio alpa, jumlah hari, lalu nama kelas. Rata-rata jam masuk hanya untuk pemeriksaan.</p>}
 
         <div className={`grid grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-3 border-t border-slate-100 items-center`}>
           {/* Search */}
