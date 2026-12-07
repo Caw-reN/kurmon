@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
-import { ArrowRight, BookOpenCheck, Building2, Clock3, CreditCard, Fingerprint, PieChart } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Building2, CalendarDays, CreditCard, Fingerprint, GraduationCap, PieChart } from 'lucide-react';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 
 const StudentDashboard = () => {
@@ -113,10 +113,10 @@ const StudentDashboard = () => {
   }, [user, attendanceEnabled]);
 
   const quickActionModules = [
-    { label: 'Absensi', Icon: Fingerprint, route: '/student/absensi', fiturKey: 'absensi', tone: 'bg-emerald-50 text-emerald-700' },
-    { label: 'Riwayat', Icon: PieChart, route: '/student/riwayat', fiturKey: 'absensi', tone: 'bg-amber-50 text-amber-700' },
-    { label: 'Kartu Pelajar', Icon: CreditCard, route: '/student/kartu-pelajar', fiturKey: 'kartu_pelajar', tone: 'bg-indigo-50 text-indigo-700' },
-    { label: 'Jurnal PKL', Icon: BookOpenCheck, route: '/student/logbook', fiturKey: 'jurnal', tone: 'bg-violet-50 text-violet-700' },
+    { label: 'Absensi', Icon: Fingerprint, route: '/student/absensi', fiturKey: 'absensi' },
+    { label: 'Riwayat', Icon: PieChart, route: '/student/riwayat', fiturKey: 'absensi' },
+    { label: 'Kartu Pelajar', Icon: CreditCard, route: '/student/kartu-pelajar', fiturKey: 'kartu_pelajar' },
+    { label: 'Jurnal PKL', Icon: BookOpenCheck, route: '/student/logbook', fiturKey: 'jurnal' },
   ].filter(item => !item.fiturKey || isFiturAktif(item.fiturKey));
 
   const rawName = studentProfile?.name || studentProfile?.nama || user?.name || user?.nama || user?.username || 'Siswa';
@@ -142,52 +142,89 @@ const StudentDashboard = () => {
     approved: logbooks.filter(item => item.status === 'approved').length,
     pending: logbooks.filter(item => item.status === 'pending').length,
   }), [logbooks]);
+  const sidePanelsEnabled = isFiturAktif('lokasi_pkl') || isFiturAktif('jurnal');
 
   return (
-    <div className="w-full space-y-3 pt-1 text-slate-800 sm:space-y-4">
+    <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-4 pb-6 text-slate-800">
       {loadError && <div role="alert" className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{loadError}</div>}
 
-      <section aria-label="Sapaan dan kehadiran siswa" className="relative overflow-hidden rounded-[var(--ui-radius-card)] p-4 text-white shadow-[var(--ui-shadow-card)] sm:p-5" style={{ backgroundColor: 'var(--ui-primary, #064e3b)' }}>
-        <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
-        <div className="relative flex items-center gap-3 sm:gap-6">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-white/80">{dateFormatted}</p>
-            <h1 className="mt-1 text-xl font-bold leading-tight sm:text-2xl">Halo, {firstName}!</h1>
-            <p className="mt-0.5 text-xs text-white/80">Kelas {studentClass} · NIS {studentNis}</p>
-            <p className="mt-2 text-sm font-semibold">{attendanceEnabled ? attendancePresentation.headline : 'Semangat belajar hari ini'}</p>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/85 sm:text-sm">{attendanceEnabled ? attendancePresentation.detail : 'Lihat informasi sekolah dan kegiatanmu dari halaman ini.'}</p>
-            {attendanceEnabled && <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              <span className={attendancePresentation.tone === 'late' ? 'rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-950' : 'rounded-full bg-white/20 px-2.5 py-1 font-semibold'}>{attendancePresentation.label}</span>
-              {attendanceRecord?.timeIn && <span className="rounded-full bg-white/15 px-2.5 py-1">Masuk {attendanceRecord.timeIn}</span>}
-              {attendanceRecord?.timeOut && <span className="rounded-full bg-white/15 px-2.5 py-1">Pulang {attendanceRecord.timeOut}</span>}
-            </div>}
-            {attendanceEnabled && <button type="button" onClick={() => navigate('/student/absensi')} className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--ui-radius-control)] bg-white px-3 py-2 text-xs font-bold text-[var(--ui-primary)] hover:bg-white/90">Lihat absensi <ArrowRight size={14} /></button>}
+      <div className="flex items-center gap-3 pr-20 pt-1 sm:hidden">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] text-xs font-bold text-white">{firstName.slice(0, 2).toUpperCase()}</span>
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-bold text-slate-900">Hai, {rawName}</h1>
+          <p className="truncate text-xs text-slate-500">Kelas {studentClass} · NIS {studentNis}</p>
+        </div>
+      </div>
+
+      <section aria-label="Sapaan dan status siswa" className="relative overflow-hidden rounded-[var(--ui-radius-card)] bg-[var(--ui-primary)] p-4 text-white sm:px-5">
+        <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/15" />
+        <div className="pointer-events-none absolute bottom-0 right-16 h-20 w-20 translate-y-1/2 rounded-full bg-white/10" />
+        <div className="relative flex items-center gap-3 sm:gap-4">
+          <div className="min-w-0 flex-1 sm:order-2">
+            <h2 className="text-lg font-bold leading-tight sm:hidden">{attendanceEnabled ? attendancePresentation.headline : 'Semangat belajar hari ini'}</h2>
+            <h2 className="hidden truncate text-lg font-bold leading-tight sm:block">Selamat Datang, {rawName}!</h2>
+            <p className="mt-1 line-clamp-2 text-xs text-white/85 sm:hidden">{attendanceEnabled ? attendancePresentation.detail : 'Lihat kegiatan sekolah dan PKL dari dashboardmu.'}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>
+              <span className="hidden rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold sm:inline-flex"><GraduationCap size={13} className="mr-1" /> Kelas {studentClass}</span>
+              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold"><CalendarDays size={12} className="mr-1" />{dateFormatted}</span>
+            </div>
           </div>
-          <img src={attendanceEnabled ? '/maskot/05-Ekspresi/' + attendancePresentation.mascot : '/maskot/05-Ekspresi/kara-antusias.svg'} alt="" className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24" onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }} />
+          <img src={attendanceEnabled ? '/maskot/05-Ekspresi/' + attendancePresentation.mascot : '/maskot/05-Ekspresi/kara-antusias.svg'} alt="" className="order-last h-20 w-20 shrink-0 object-contain sm:order-first sm:h-16 sm:w-16" onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }} />
+          {attendanceEnabled && <button type="button" onClick={() => navigate('/student/absensi')} className="relative order-3 hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--ui-radius-control)] border border-white/25 bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 sm:inline-flex">Lihat absensi <ArrowRight size={14} /></button>}
         </div>
       </section>
 
-      {quickActionModules.length > 0 && <section aria-label="Pintasan siswa" className="ui-card p-3 sm:p-4">
-        <h2 className="mb-3 text-sm font-bold text-slate-900">Menu siswa</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-          {quickActionModules.map(({ label, Icon, route, tone }) => <button key={route} type="button" onClick={() => navigate(route)} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-[var(--ui-radius-control)] border border-slate-200 bg-white p-2 text-left transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)]"><span className={'flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] ' + tone}><Icon size={17} aria-hidden="true" /></span><span className="min-w-0 text-xs font-semibold leading-tight text-slate-800 sm:text-sm">{label}</span></button>)}
-        </div>
-      </section>}
-
-      {(isFiturAktif('lokasi_pkl') || isFiturAktif('jurnal')) && <div className="grid gap-3 lg:grid-cols-2">
-        {isFiturAktif('lokasi_pkl') && <section aria-label="Penempatan PKL" className="ui-card min-w-0 p-3 sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-bold text-slate-900">Penempatan PKL</h2><span className={isPklActive ? 'rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700' : 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600'}>{isPklActive ? 'Aktif' : 'Belum aktif'}</span></div>
-          <div className="flex items-start gap-3"><span className="rounded-[var(--ui-radius-control)] bg-sky-50 p-2 text-sky-700"><Building2 size={18} /></span><div className="min-w-0 text-sm"><p className="font-bold text-slate-900">{loading ? 'Memuat penempatan…' : pklLocationName}</p>{pklData && <p className="mt-1 text-slate-600">Pembimbing: {pklData.teacher_name || pklData.teacher_code || 'Belum ditetapkan'}</p>}{pklData?.start_date && pklData?.end_date && <p className="mt-1 text-xs text-slate-500">{formatPklDate(pklData.start_date)} – {formatPklDate(pklData.end_date)}</p>}</div></div>
-          <button type="button" onClick={() => navigate('/student/lokasi')} className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat penempatan <ArrowRight size={14} /></button>
+      <div className="grid gap-3 lg:grid-cols-12 lg:gap-4">
+        {attendanceEnabled && <section aria-label="Kehadiran hari ini" className="ui-card min-w-0 bg-white p-3.5 lg:col-span-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><Fingerprint size={16} className="text-[var(--ui-primary)]" /> Kehadiran Hari Ini</h2>
+          </div>
+          <p className="hidden text-xs font-semibold text-slate-700 sm:block">{attendancePresentation.headline}</p>
+          <p className="mt-1 hidden text-xs leading-snug text-slate-500 sm:block">{attendancePresentation.detail}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 p-2">
+              <p className="text-[11px] text-slate-500">Masuk</p>
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">{attendanceRecord?.timeIn || '--:--'}</p>
+            </div>
+            <div className="rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 p-2">
+              <p className="text-[11px] text-slate-500">Pulang</p>
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">{attendanceRecord?.timeOut || '--:--'}</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => navigate('/student/absensi')} className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] px-3 py-2 text-xs font-bold text-white hover:opacity-90">Detail absensi <ArrowRight size={13} /></button>
         </section>}
 
-      {isFiturAktif('jurnal') && <section aria-label="Ringkasan jurnal PKL" className="ui-card p-3 sm:p-4">
-        <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-bold text-slate-900">Jurnal PKL</h2><button type="button" onClick={() => navigate('/student/logbook')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat semua <ArrowRight size={14} /></button></div>
-        <div className="grid grid-cols-3 gap-2">
-          {[{ label: 'Total', value: journalStats.total, Icon: BookOpenCheck, tone: 'text-slate-700' }, { label: 'Disetujui', value: journalStats.approved, Icon: BookOpenCheck, tone: 'text-emerald-700' }, { label: 'Menunggu', value: journalStats.pending, Icon: Clock3, tone: 'text-amber-700' }].map(({ label, value, Icon, tone }) => <div key={label} className="rounded-[var(--ui-radius-control)] bg-slate-50 p-2.5"><div className="flex items-center gap-1.5"><Icon size={14} className={tone} aria-hidden="true" /><p className="text-base font-bold text-slate-900">{value}</p></div><p className="mt-1 text-xs text-slate-600">{label}</p></div>)}
-        </div>
-      </section>}
-      </div>}
+        <section aria-label="Menu utama siswa" className={attendanceEnabled ? (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-6' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-9') : (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-8' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-12')}>
+          <h2 className="mb-3 text-sm font-bold text-slate-900">Menu Utama</h2>
+          <div className="grid grid-cols-4 gap-2">
+            {quickActionModules.map(({ label, Icon, route }) => (
+              <button key={route} type="button" onClick={() => navigate(route)} className="group flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[var(--ui-radius-small)] p-1 text-center transition active:scale-95 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-[var(--ui-radius-control)] border border-slate-200 bg-[color-mix(in_srgb,var(--ui-primary)_8%,white)] text-[var(--ui-primary)]"><Icon size={20} aria-hidden="true" /></span>
+                <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-slate-700">{label}</span>
+              </button>
+            ))}
+          </div>
+          {quickActionModules.length === 0 && <p className="text-xs text-slate-500">Menu belum tersedia.</p>}
+        </section>
+
+        {sidePanelsEnabled && <div className={attendanceEnabled ? 'flex min-w-0 flex-col gap-3 lg:col-span-3' : 'flex min-w-0 flex-col gap-3 lg:col-span-4'}>
+          {isFiturAktif('lokasi_pkl') && <section aria-label="Penempatan PKL" className="ui-card min-w-0 bg-white p-3.5">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><Building2 size={16} className="text-sky-600" /> Penempatan PKL</h2>
+            <p className="mt-2 truncate text-sm font-semibold text-slate-800" title={pklLocationName}>{loading ? 'Memuat penempatan…' : pklLocationName}</p>
+            <p className="mt-1 text-xs text-slate-500">{isPklActive ? 'Aktif' : 'Belum aktif'}{pklData?.teacher_name ? ' · ' + pklData.teacher_name : ''}</p>
+            {pklData?.start_date && pklData?.end_date && <p className="mt-1 text-xs text-slate-500">{formatPklDate(pklData.start_date)} – {formatPklDate(pklData.end_date)}</p>}
+            <button type="button" onClick={() => navigate('/student/lokasi')} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat lokasi <ArrowRight size={13} /></button>
+          </section>}
+
+          {isFiturAktif('jurnal') && <section aria-label="Ringkasan jurnal PKL" className="ui-card min-w-0 bg-white p-3.5">
+            <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><BookOpenCheck size={16} className="text-violet-600" /> Jurnal PKL</h2><button type="button" onClick={() => navigate('/student/logbook')} className="cursor-pointer text-xs font-bold text-[var(--ui-primary)] hover:underline">Buka</button></div>
+            <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
+              {[['Total', journalStats.total], ['Disetujui', journalStats.approved], ['Menunggu', journalStats.pending]].map(([label, value]) => <div key={label} className="rounded-[var(--ui-radius-small)] bg-slate-50 px-1 py-2"><p className="text-sm font-bold text-slate-900">{value}</p><p className="text-[10px] text-slate-500">{label}</p></div>)}
+            </div>
+          </section>}
+        </div>}
+      </div>
     </div>
   );
 };
