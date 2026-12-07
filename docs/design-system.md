@@ -89,7 +89,8 @@ Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin me
 | Badge status | `AttendanceStatusBadge` | Istilah dan warna sama: Hadir, Terlambat, Izin, Sakit, Alpa, Libur; detail status tetap dapat ditampilkan di teks pendamping |
 | Dialog | `Modal` bersama | Desktop di tengah; mobile muncul dari bawah; judul dan aksi tetap mudah dijangkau |
 | Keadaan kosong/error | `DataStateNotice` atau `.ui-empty-state` | Bedakan loading, kosong, dan error; pada error sediakan tindakan coba lagi bila relevan |
-| Ikon | `lucide-react` | Ukuran umum 14–20 px, teks pendamping untuk aksi yang tidak jelas, tanpa emoji mentah |
+| Ikon layanan | SVG `public/icons` | Menu dan header memakai aset yang sama; menu siswa dipetakan di `studentIcons.js`. Selalu tampilkan label menu. |
+| Ikon aksi dan status | `lucide-react` | Ukuran umum 14–20 px, nama aksesibel untuk tombol ikon, tanpa emoji mentah. |
 
 ### Responsif
 

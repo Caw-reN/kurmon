@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { Plus, FileText, Trash2, Building2, ArrowLeftRight, CheckCircle2, X } from 'lucide-react';
@@ -228,7 +229,7 @@ const AdministrasiSiswa = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <PageHeader showOnMobile title="Administrasi PKL" icon={FileText} />
+      <PageHeader showOnMobile title="Administrasi PKL" iconSrc={studentIcons.administrasi} />
       <div className="ui-card flex gap-1 overflow-x-auto p-1.5" role="tablist" aria-label="Layanan administrasi PKL">
         {[
           ['surat', 'Surat pengantar', FileText],

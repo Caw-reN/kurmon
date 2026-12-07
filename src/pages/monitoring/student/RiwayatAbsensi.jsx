@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import { attendanceStatus } from './attendanceStatus.mjs';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import { getAttendanceStatusVisual } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 import { 
-  CheckCircle2, XCircle, Clock, Calendar, CalendarDays, Search, Sparkles, PieChart
+  CheckCircle2, XCircle, Clock, Calendar, CalendarDays, Search, Sparkles
 } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -88,7 +89,7 @@ const RiwayatAbsensi = () => {
     <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* ── 1. HEADER TITLE & HERO REKAP CARD ── */}
-      <PageHeader showOnMobile title="Riwayat" icon={PieChart} />
+      <PageHeader showOnMobile title="Riwayat" iconSrc={studentIcons.riwayat} />
       <section className="ui-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-label="Rekap kehadiran">
         <div className="min-w-0">
           <h2 className="text-base font-semibold leading-snug break-words">{studentName}</h2>

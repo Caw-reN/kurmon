@@ -4,6 +4,7 @@ import Button from './Button.jsx';
 
 export default function PageHeader({
   icon: Icon,
+  iconSrc,
   title,
   description,
   tabs = [],
@@ -84,14 +85,14 @@ export default function PageHeader({
         )}
       >
         <div className={cn('flex items-center gap-2.5 sm:gap-3 relative z-10 min-w-0', showOnMobile ? 'flex-1' : 'w-full md:w-auto')}>
-          {Icon && (
+          {(Icon || iconSrc) && (
             <div 
               className={cn(
                 "rounded-lg flex items-center justify-center shrink-0 border border-[var(--ui-border-soft,#e5e5e5)] bg-[var(--ui-surface-muted,#f7f7f7)] text-[var(--ui-primary,#58cc02)]",
                 compact ? "w-8 h-8" : "w-10 h-10"
               )}
             >
-              <Icon size={compact ? 16 : 19} className="shrink-0" strokeWidth={2} />
+              {iconSrc ? <img src={iconSrc} alt="" className={compact ? 'h-4 w-4 shrink-0 object-contain' : 'h-5 w-5 shrink-0 object-contain'} /> : <Icon size={compact ? 16 : 19} className="shrink-0" strokeWidth={2} />}
             </div>
           )}
           <div className="min-w-0 flex-1">

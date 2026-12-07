@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { 
@@ -131,7 +132,7 @@ const Logbook = () => {
     <div className="min-w-0 space-y-3 sm:space-y-4">
       
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
-      <PageHeader showOnMobile title="Jurnal PKL" icon={BookOpen} />
+      <PageHeader showOnMobile title="Jurnal PKL" iconSrc={studentIcons.jurnal} />
       <div className="ui-card grid grid-cols-2 gap-1.5 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
         {[
           ['write', 'Tulis jurnal'],

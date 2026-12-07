@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -261,7 +262,7 @@ const LokasiPKL = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <PageHeader showOnMobile title="Lokasi PKL" icon={MapPin} />
+      <PageHeader showOnMobile title="Lokasi PKL" iconSrc={studentIcons.lokasi} />
       <section className="ui-card space-y-2 bg-white p-3.5 sm:p-4" aria-label="Penempatan PKL">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">

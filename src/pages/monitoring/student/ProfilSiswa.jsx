@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import { User, GraduationCap, Shield, Building, Building2, MapPin, Fingerprint, Phone, BookOpen, Loader2, Lock, X, Pencil, CalendarDays } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
 
@@ -117,7 +118,7 @@ const ProfilSiswa = () => {
 
   return (
     <div className="w-full min-w-0 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <PageHeader showOnMobile title="Profil" icon={User} />
+      <PageHeader showOnMobile title="Profil" iconSrc={studentIcons.profil} />
       <section className="ui-card flex min-w-0 items-center gap-3 bg-white p-3.5 sm:p-4" aria-label="Identitas akun">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-control)] bg-slate-100 text-lg font-semibold text-[var(--ui-primary)] sm:h-16 sm:w-16">
           {loading ? <Loader2 size={22} className="animate-spin" aria-label="Memuat foto" />

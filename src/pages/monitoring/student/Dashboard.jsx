@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
-import { ArrowRight, BookOpenCheck, Building2, CalendarDays, CreditCard, Fingerprint, GraduationCap, PieChart } from 'lucide-react';
+import { ArrowRight, CalendarDays, GraduationCap } from 'lucide-react';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 import { attendanceStatus } from './attendanceStatus.mjs';
 
@@ -118,10 +119,10 @@ const StudentDashboard = () => {
   }, [user, attendanceEnabled]);
 
   const quickActionModules = [
-    { label: 'Absensi', Icon: Fingerprint, route: '/student/absensi', fiturKey: 'absensi' },
-    { label: 'Riwayat', Icon: PieChart, route: '/student/riwayat', fiturKey: 'absensi' },
-    { label: 'Kartu Pelajar', Icon: CreditCard, route: '/student/kartu-pelajar', fiturKey: 'kartu_pelajar' },
-    { label: 'Jurnal PKL', Icon: BookOpenCheck, route: '/student/logbook', fiturKey: 'jurnal' },
+    { label: 'Absensi', iconSrc: studentIcons.absensi, route: '/student/absensi', fiturKey: 'absensi' },
+    { label: 'Riwayat', iconSrc: studentIcons.riwayat, route: '/student/riwayat', fiturKey: 'absensi' },
+    { label: 'Kartu Pelajar', iconSrc: studentIcons.kartu, route: '/student/kartu-pelajar', fiturKey: 'kartu_pelajar' },
+    { label: 'Jurnal PKL', iconSrc: studentIcons.jurnal, route: '/student/logbook', fiturKey: 'jurnal' },
   ].filter(item => !item.fiturKey || isFiturAktif(item.fiturKey));
 
   const rawName = studentProfile?.name || studentProfile?.nama || user?.name || user?.nama || user?.username || 'Siswa';
@@ -184,7 +185,7 @@ const StudentDashboard = () => {
       <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-4">
         {attendanceEnabled && <section aria-label="Kehadiran hari ini" className="ui-card min-w-0 bg-white p-3.5 lg:col-span-3">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><Fingerprint size={16} className="text-[var(--ui-primary)]" /> Kehadiran Hari Ini</h2>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.absensi} alt="" className="h-4 w-4 object-contain" /> Kehadiran Hari Ini</h2>
           </div>
           <p className="hidden text-xs font-semibold text-slate-700 sm:block">{attendancePresentation.headline}</p>
           <p className="mt-1 hidden text-xs leading-snug text-slate-500 sm:block">{attendancePresentation.detail}</p>
@@ -204,9 +205,9 @@ const StudentDashboard = () => {
         <section aria-label="Menu utama siswa" className={attendanceEnabled ? (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-6' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-9') : (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-8' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-12')}>
           <h2 className="mb-3 text-sm font-bold text-slate-900">Menu Utama</h2>
           <div className={quickActionModules.length === 1 ? 'grid grid-cols-1 gap-2' : quickActionModules.length === 2 ? 'grid grid-cols-2 gap-2' : quickActionModules.length === 3 ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-4 gap-2'}>
-            {quickActionModules.map(({ label, Icon, route }) => (
+            {quickActionModules.map(({ label, iconSrc, route }) => (
               <button key={route} type="button" onClick={() => navigate(route)} className="group flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[var(--ui-radius-small)] p-1 text-center transition active:scale-95 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)]">
-                <span className="flex h-11 w-11 items-center justify-center rounded-[var(--ui-radius-control)] border border-slate-200 bg-[color-mix(in_srgb,var(--ui-primary)_8%,white)] text-[var(--ui-primary)]"><Icon size={20} aria-hidden="true" /></span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50"><img src={iconSrc} alt="" className="h-6 w-6 object-contain" /></span>
                 <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-slate-700">{label}</span>
               </button>
             ))}
@@ -216,7 +217,7 @@ const StudentDashboard = () => {
 
         {sidePanelsEnabled && <div className={attendanceEnabled ? 'flex min-w-0 flex-col gap-3 lg:col-span-3' : 'flex min-w-0 flex-col gap-3 lg:col-span-4'}>
           {isFiturAktif('lokasi_pkl') && <section aria-label="Penempatan PKL" className="ui-card min-w-0 bg-white p-3.5">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><Building2 size={16} className="text-sky-600" /> Penempatan PKL</h2>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.pkl} alt="" className="h-4 w-4 object-contain" /> Penempatan PKL</h2>
             <p className="mt-2 truncate text-sm font-semibold text-slate-800" title={pklLocationName}>{loading ? 'Memuat penempatan…' : pklLocationName}</p>
             <p className="mt-1 text-xs text-slate-500">{isPklActive ? 'Aktif' : 'Belum aktif'}{pklData?.teacher_name ? ' · ' + pklData.teacher_name : ''}</p>
             {pklData?.start_date && pklData?.end_date && <p className="mt-1 text-xs text-slate-500">{formatPklDate(pklData.start_date)} – {formatPklDate(pklData.end_date)}</p>}
@@ -224,7 +225,7 @@ const StudentDashboard = () => {
           </section>}
 
           {isFiturAktif('jurnal') && <section aria-label="Ringkasan jurnal PKL" className="ui-card min-w-0 bg-white p-3.5">
-            <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><BookOpenCheck size={16} className="text-violet-600" /> Jurnal PKL</h2><button type="button" onClick={() => navigate('/student/logbook')} className="cursor-pointer text-xs font-bold text-[var(--ui-primary)] hover:underline">Buka</button></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.jurnal} alt="" className="h-4 w-4 object-contain" /> Jurnal PKL</h2><button type="button" onClick={() => navigate('/student/logbook')} className="cursor-pointer text-xs font-bold text-[var(--ui-primary)] hover:underline">Buka</button></div>
             <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
               {[['Total', journalStats.total], ['Disetujui', journalStats.approved], ['Menunggu', journalStats.pending]].map(([label, value]) => <div key={label} className="rounded-[var(--ui-radius-small)] bg-slate-50 px-1 py-2"><p className="text-sm font-bold text-slate-900">{value}</p><p className="text-[10px] text-slate-500">{label}</p></div>)}
             </div>
@@ -233,7 +234,7 @@ const StudentDashboard = () => {
       </div>
       {attendanceEnabled && <section aria-label="Ringkasan kehadiran bulan ini" className="ui-card bg-white p-3.5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><PieChart size={16} className="text-[var(--ui-primary)]" /> Kehadiran Bulan Ini</h2>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.rekap} alt="" className="h-4 w-4 object-contain" /> Kehadiran Bulan Ini</h2>
           <button type="button" onClick={() => navigate('/student/riwayat')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Riwayat lengkap <ArrowRight size={13} /></button>
         </div>
         {attendanceLoading || attendanceError || attendanceSummary.total === 0 ? (

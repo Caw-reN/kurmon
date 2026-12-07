@@ -4,10 +4,10 @@ import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { writeSessionUser } from '../../../utils/adminHelpers.js';
+import { studentIcons } from '../ui/studentIcons.js';
 import { 
-  GraduationCap, LogOut, Home, Fingerprint, BookCheck, 
-  MapPin, FolderOpen, User,
-  Lock, Bell, X, SlidersHorizontal, Layers, PieChart, CreditCard
+  GraduationCap, LogOut,
+  Lock, Bell, X, SlidersHorizontal, Layers, User
 } from 'lucide-react';
 
 /**
@@ -15,14 +15,14 @@ import {
  */
 
 const navItems = [
-  { to: '/student',               label: 'Beranda',          Icon: Home,        end: true, fiturKey: null },
-  { to: '/student/absensi',       label: 'Absensi',          Icon: Fingerprint, fiturKey: 'absensi' },
-  { to: '/student/riwayat',       label: 'Riwayat',          Icon: PieChart,    fiturKey: 'absensi' },
-  { to: '/student/logbook',       label: 'Jurnal',           Icon: BookCheck,   fiturKey: 'jurnal' },
-  { to: '/student/lokasi',        label: 'Lokasi PKL',       Icon: MapPin,      fiturKey: 'lokasi_pkl' },
-  { to: '/student/administrasi',  label: 'Administrasi',     Icon: FolderOpen,  fiturKey: 'administrasi_pkl' },
-  { to: '/student/kartu-pelajar', label: 'Kartu Pelajar',    Icon: CreditCard,  fiturKey: 'kartu_pelajar' },
-  { to: '/student/profil',        label: 'Profil',          Icon: User,        fiturKey: 'profil_siswa' },
+  { to: '/student',               label: 'Beranda',          iconSrc: studentIcons.beranda,       end: true, fiturKey: null },
+  { to: '/student/absensi',       label: 'Absensi',          iconSrc: studentIcons.absensi,       fiturKey: 'absensi' },
+  { to: '/student/riwayat',       label: 'Riwayat',          iconSrc: studentIcons.riwayat,       fiturKey: 'absensi' },
+  { to: '/student/logbook',       label: 'Jurnal',           iconSrc: studentIcons.jurnal,        fiturKey: 'jurnal' },
+  { to: '/student/lokasi',        label: 'Lokasi PKL',       iconSrc: studentIcons.lokasi,        fiturKey: 'lokasi_pkl' },
+  { to: '/student/administrasi',  label: 'Administrasi',     iconSrc: studentIcons.administrasi, fiturKey: 'administrasi_pkl' },
+  { to: '/student/kartu-pelajar', label: 'Kartu Pelajar',    iconSrc: studentIcons.kartu,         fiturKey: 'kartu_pelajar' },
+  { to: '/student/profil',        label: 'Profil',          iconSrc: studentIcons.profil,        fiturKey: 'profil_siswa' },
 ];
 
 const studentNavGroups = [
@@ -184,12 +184,12 @@ const StudentLayout = () => {
             return links.length ? (
               <div key={label} className="space-y-1">
                 <p className="px-3 py-1 text-xs font-semibold text-slate-600">{label}</p>
-                {links.map(({ to, label: name, Icon, end }) => (
+                {links.map(({ to, label: name, iconSrc, end }) => (
                   <NavLink key={to} to={to} end={end}
                     className={({ isActive }) => `flex min-h-10 items-center gap-2.5 rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold transition-colors ${isActive
                       ? 'bg-[color-mix(in_srgb,var(--ui-primary)_10%,white)] text-[var(--ui-primary)]'
                       : 'text-slate-700 hover:bg-[var(--ui-surface-muted,#f7f7f7)]'}`}>
-                    <Icon size={17} className="shrink-0" aria-hidden="true" />
+                    <img src={iconSrc} alt="" className="h-[17px] w-[17px] shrink-0 object-contain" />
                     {name}
                   </NavLink>
                 ))}
@@ -245,7 +245,7 @@ const StudentLayout = () => {
           }`}
         >
           <div className="flex items-center justify-around">
-            {filteredMobileNavItems.map(({ to, label, Icon, end }) => (
+            {filteredMobileNavItems.map(({ to, label, iconSrc, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -258,11 +258,7 @@ const StudentLayout = () => {
                 {({ isActive }) => (
                   <>
                     <div className="h-6 w-6 flex items-center justify-center">
-                      <Icon 
-                        size={21} 
-                        strokeWidth={isActive ? 2.2 : 1.85}
-                        className={isActive ? 'text-[var(--ui-primary)]' : 'text-slate-500'}
-                      />
+                      <img src={iconSrc} alt="" className={`h-[21px] w-[21px] object-contain ${isActive ? '' : 'opacity-65'}`} />
                     </div>
                     <span className={`mt-1 block text-center text-[11px] leading-tight tracking-tight ${
                       isActive ? 'text-slate-900 font-extrabold' : 'text-slate-500 font-medium'
@@ -276,14 +272,14 @@ const StudentLayout = () => {
             {moreNavItems.length > 0 && (
               <details key={location.pathname} className="relative flex-1 text-center">
                 <summary className={`flex cursor-pointer list-none flex-col items-center gap-1 py-1 text-[11px] font-semibold [&::-webkit-details-marker]:hidden ${isMoreRouteActive ? 'text-[var(--ui-primary)]' : 'text-slate-700'}`}>
-                  <Layers size={21} />
+                  <img src={studentIcons.lainnya} alt="" className="h-[21px] w-[21px] object-contain" />
                   Lainnya
                 </summary>
                 <div className="absolute bottom-full right-0 mb-3 w-44 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-1.5 text-left shadow-lg">
-                  {moreNavItems.map(({ to, label, Icon }) => (
+                  {moreNavItems.map(({ to, label, iconSrc }) => (
                     <NavLink key={to} to={to} className={({ isActive }) =>
                       `flex items-center gap-2 rounded-[var(--ui-radius-small)] px-3 py-2.5 text-xs font-semibold ${isActive ? 'text-[var(--ui-primary)] bg-slate-100' : 'text-slate-700'}`}>
-                      <Icon size={15} />{label}
+                      <img src={iconSrc} alt="" className="h-[15px] w-[15px] shrink-0 object-contain" />{label}
                     </NavLink>
                   ))}
                 </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import { isAcademicWeekend } from '../../../utils/academicCalendar.js';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
@@ -353,7 +354,7 @@ const StudentAbsensi = () => {
 
       {/* ── 1. HEADER & TOP BANNER (MATCHES THEME SETTINGS) ── */}
       <div className="space-y-2">
-        <PageHeader showOnMobile title="Absensi" icon={Fingerprint} />
+        <PageHeader showOnMobile title="Absensi" iconSrc={studentIcons.absensi} />
         <section className="ui-card min-w-0 bg-white p-3.5 sm:p-4" aria-label="Presensi hari ini">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] md:items-center">
             <div className="min-w-0">

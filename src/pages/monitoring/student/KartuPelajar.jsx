@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import './student-card-preview.css';
 import { useAppStore } from '../../../store/useAppStore.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import {
-  CreditCard, Printer, Download, RefreshCw, CheckCircle2,
+  Printer, Download, RefreshCw, CheckCircle2,
   Clock, UserCheck, Sparkles, ChevronRight, ArrowLeftRight, Info, X, User,
   Camera, Upload
 } from 'lucide-react';
@@ -394,7 +395,7 @@ const KartuPelajarSiswa = () => {
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <PageHeader showOnMobile title="Kartu Pelajar" icon={CreditCard}>
+      <PageHeader showOnMobile title="Kartu Pelajar" iconSrc={studentIcons.kartu}>
         <button type="button" onClick={() => setShowModalForm(true)}
           className="rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-3 py-2 font-semibold text-white">
           Kelola kartu
