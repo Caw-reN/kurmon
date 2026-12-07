@@ -1,27 +1,27 @@
-import { CalendarDays, CheckCircle2, CircleHelp, Clock3, FileText, HeartPulse, ShieldAlert, Sparkles, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { attendanceStatusKey, getAttendanceStatusVisual } from './attendanceStatusVisuals.mjs';
+import { publicIcons } from './publicIcons.js';
 
 const ICONS = {
-  hadir: CheckCircle2,
-  terlambat: Clock3,
-  izin: FileText,
-  sakit: HeartPulse,
-  alpa: XCircle,
-  libur: CalendarDays,
-  khusus: Sparkles,
-  dinas: FileText,
-  cuti: CalendarDays,
-  pending: Clock3,
-  approved: CheckCircle2,
-  rejected: XCircle,
-  unknown: CircleHelp,
+  hadir: publicIcons.statusSuccess,
+  terlambat: publicIcons.statusLate,
+  izin: publicIcons.statusInfo,
+  sakit: publicIcons.statusSick,
+  alpa: publicIcons.statusDanger,
+  libur: publicIcons.statusHoliday,
+  khusus: '/icons/034-star.svg',
+  dinas: publicIcons.statusInfo,
+  cuti: publicIcons.statusHoliday,
+  pending: publicIcons.statusLate,
+  approved: publicIcons.statusSuccess,
+  rejected: publicIcons.statusDanger,
+  unknown: publicIcons.help,
 };
 
 export default function AttendanceStatusBadge({ status, label, className = '', compact = false }) {
   const key = attendanceStatusKey(status);
   const visual = getAttendanceStatusVisual(status);
-  const Icon = ICONS[key] || ShieldAlert;
+  const iconSrc = ICONS[key] || publicIcons.statusDanger;
 
   return (
     <span className={cn(
@@ -30,7 +30,7 @@ export default function AttendanceStatusBadge({ status, label, className = '', c
       visual.badge,
       className,
     )}>
-      <Icon size={compact ? 11 : 13} aria-hidden="true" className="shrink-0" />
+      <img src={iconSrc} alt="" className={cn('shrink-0 object-contain', compact ? 'h-[11px] w-[11px]' : 'h-[13px] w-[13px]')} />
       <span className="truncate">{label || visual.label}</span>
     </span>
   );

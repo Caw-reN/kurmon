@@ -1,4 +1,4 @@
-import { Inbox } from'lucide-react';
+import { publicIcons } from './publicIcons.js';
 
 /**
  * EmptyState.jsx — Empty data placeholder component
@@ -12,7 +12,7 @@ import { Inbox } from'lucide-react';
  * @param {React.ReactNode} props.action - tombol CTA
  */
 const EmptyState = ({
-  icon: Icon = Inbox,
+  icon: Icon,
   title ='Tidak ada data',
   description ='',
   action,
@@ -23,7 +23,7 @@ const EmptyState = ({
       className={`flex flex-col items-center justify-center py-16 px-8 text-center ${className}`}
     >
       <div className="w-16 h-16 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 flex items-center justify-center mb-4">
-        <Icon size={32} className="text-[var(--ui-primary)]" />
+        {Icon ? <Icon size={32} className="text-[var(--ui-primary)]" /> : <img src={publicIcons.inbox} alt="" className="h-8 w-8 object-contain" />}
       </div>
       <h3 className="font-bold text-slate-800 mb-1">{title}</h3>
       {description && <p className="text-sm text-slate-400 max-w-xs">{description}</p>}

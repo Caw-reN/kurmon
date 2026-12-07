@@ -1,6 +1,6 @@
 import React, { forwardRef } from'react';
-import { Loader2 } from'lucide-react';
 import { cn } from '@/lib/utils';
+import { publicIcons } from './publicIcons.js';
 
 const variantStyles = {
   primary: 'bg-[var(--ui-primary-btn,var(--ui-primary,#064e3b))] hover:brightness-105 text-white border border-black/10 active:scale-[0.98]',
@@ -60,7 +60,7 @@ const Button = forwardRef(({
       {...props}
     >
       {loading ? (
-        <Loader2 size={16} className="animate-spin mr-2 shrink-0" />
+        <img src={publicIcons.loading} alt="" className={cn('mr-2 h-4 w-4 shrink-0 animate-spin object-contain', ['primary', 'default', 'danger', 'destructive'].includes(variant) && 'brightness-0 invert')} />
       ) : (
         Icon && iconPosition ==='left' && <Icon size={16} className="mr-2 shrink-0" />
       )}

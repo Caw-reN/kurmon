@@ -1,28 +1,31 @@
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
+import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import { attendanceStatus } from './attendanceStatus.mjs';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import { getAttendanceStatusVisual } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
-import { 
-  CheckCircle2, XCircle, Clock, Calendar, CalendarDays, Search, Sparkles
-} from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { useAppStore } from '../../../store/useAppStore.js';
 
 /**
  * student/RiwayatAbsensi.jsx — Overhauled Attendance History & Analytics.
  * Ultra-clean, modern, responsive mobile UI with full theme color & database sync.
  */
 
-const STATUS_ICONS = { libur: CalendarDays, unknown: Clock, hadir: CheckCircle2, terlambat: Clock, izin: Calendar, sakit: Calendar, alpa: XCircle, khusus: Sparkles };
+const STATUS_ICONS = {
+  libur: publicIcons.statusHoliday,
+  unknown: publicIcons.help,
+  hadir: publicIcons.statusSuccess,
+  terlambat: publicIcons.statusLate,
+  izin: publicIcons.statusInfo,
+  sakit: publicIcons.statusSick,
+  alpa: publicIcons.statusDanger,
+  khusus: publicIcons.star,
+};
 
 const RiwayatAbsensi = () => {
   const { user } = useAuthStore();
-  const appSettings = useAppStore((state) => state.appSettings) || {};
-  const primaryColor = appSettings.primaryColor || appSettings.themeColor || 'var(--ui-primary, #059669)';
-  const themeColorCSS = primaryColor.startsWith('var') ? 'var(--ui-primary, #059669)' : primaryColor;
 
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -100,13 +103,13 @@ const RiwayatAbsensi = () => {
 
       <section aria-label="Rekap status kehadiran" className="ui-card grid grid-cols-4 bg-white p-2">
         {[
-          { label: 'Hadir', value: counts.hadir, Icon: CheckCircle2, color: 'text-emerald-700' },
-          { label: 'Terlambat', value: counts.terlambat, Icon: Clock, color: 'text-amber-700' },
-          { label: 'Izin/Sakit', value: counts.izin, Icon: Calendar, color: 'text-sky-700' },
-          { label: 'Alpa', value: counts.absen, Icon: XCircle, color: 'text-rose-700' },
-        ].map(({ label, value, Icon, color }, index) => (
+          { label: 'Hadir', value: counts.hadir, iconSrc: publicIcons.statusSuccess, color: 'text-emerald-700' },
+          { label: 'Terlambat', value: counts.terlambat, iconSrc: publicIcons.statusLate, color: 'text-amber-700' },
+          { label: 'Izin/Sakit', value: counts.izin, iconSrc: publicIcons.statusInfo, color: 'text-sky-700' },
+          { label: 'Alpa', value: counts.absen, iconSrc: publicIcons.statusDanger, color: 'text-rose-700' },
+        ].map(({ label, value, iconSrc, color }, index) => (
           <div key={label} className={index === 3 ? 'min-w-0 px-2 py-1' : 'min-w-0 border-r border-slate-100 px-2 py-1'}>
-            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><Icon size={13} aria-hidden="true" />{label}</p>
+            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><img src={iconSrc} alt="" className="h-[13px] w-[13px] object-contain" />{label}</p>
             <p className="mt-1 text-lg font-bold leading-none tabular-nums text-slate-900">{loading ? '…' : loadError ? '—' : value}</p>
           </div>
         ))}
@@ -116,12 +119,12 @@ const RiwayatAbsensi = () => {
       <div className="ui-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-            <Clock size={16} style={{ color: themeColorCSS }} /> Histori Absensi Harian
+            <img src={publicIcons.clock} alt="" className="h-4 w-4 object-contain" /> Histori Absensi Harian
           </h2>
 
           {/* Search Box */}
           <div className="relative w-full sm:w-56">
-            <Search size={14} className="absolute left-3 top-2.5 text-slate-600" />
+            <img src={publicIcons.search} alt="" className="absolute left-3 top-2.5 h-3.5 w-3.5 object-contain" />
             <input
               type="text"
               placeholder="Cari tanggal atau status..."
@@ -144,7 +147,7 @@ const RiwayatAbsensi = () => {
               const cfgKey = attendanceStatus(item);
               const visualKey = cfgKey === 'absen' ? 'alpa' : cfgKey === 'izin' && /sakit/i.test(item.status || '') ? 'sakit' : cfgKey;
               const cfg = getAttendanceStatusVisual(visualKey);
-              const IconComp = STATUS_ICONS[visualKey] || Clock;
+              const iconSrc = STATUS_ICONS[visualKey] || publicIcons.clock;
 
               const dateVal = item.date || item.timestamp || item.created_at;
               const dateDisplay = dateVal 
@@ -155,7 +158,7 @@ const RiwayatAbsensi = () => {
                 <div key={item.id || idx} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--ui-radius-small)] border border-[var(--ui-border-soft)] bg-[var(--ui-card-bg)] p-3 transition-colors hover:bg-[var(--ui-surface-muted)]">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border ${cfg.surface}`}>
-                      <IconComp size={18} className={cfg.text} />
+                      <img src={iconSrc} alt="" className="h-[18px] w-[18px] object-contain" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900">{dateDisplay}</p>

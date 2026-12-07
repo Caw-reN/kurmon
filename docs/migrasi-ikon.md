@@ -6,7 +6,8 @@ Keputusan desain: ikon UI memakai SVG dari `public/icons`. Ikon yang belum ada d
 
 - Awal audit: 155 file di `src` mengimpor `lucide-react`.
 - Tahap 1: `StudentLayout`, dashboard siswa, dan `PageHeader` bersama tidak lagi mengimpor Lucide. Dua aset baru ditambahkan untuk panah kanan dan tutup.
-- Sisa setelah tahap 1: 152 file (100 halaman, 48 komponen, 2 utilitas, `AdminApp.jsx`, dan `App.jsx`). Ini bukan klaim bahwa seluruh aplikasi sudah selesai dimigrasi.
+- Tahap 2: `Absensi` dan `RiwayatAbsensi` siswa, serta `AttendanceStatusBadge`, `DataStateNotice`, `Button`, dan `EmptyState` bersama memakai SVG publik. Ikon status khusus menjaga pembedaan warna hadir, terlambat, izin, sakit, alpa, dan libur.
+- Sisa setelah tahap 2: 146 file (98 halaman, 44 komponen, 2 utilitas, `AdminApp.jsx`, dan `App.jsx`). Ini bukan klaim bahwa seluruh aplikasi sudah selesai dimigrasi.
 
 ## Urutan migrasi
 
