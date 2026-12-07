@@ -6,7 +6,8 @@ import {
   Users, ShieldCheck, Key, History, Shield, Edit2, Search, 
   Plus, Activity, Trash2, Lock, Sparkles, CheckCircle2, 
   AlertCircle, RefreshCw, Smartphone, UserPlus, Building2, 
-  BookOpen, Briefcase, GraduationCap, Copy, Check, KeyRound, AlertTriangle, LayoutDashboard
+  BookOpen, Briefcase, GraduationCap, Copy, Check, KeyRound, AlertTriangle, LayoutDashboard,
+  ArrowUp, ArrowDown, ArrowUpDown
 } from 'lucide-react';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { hashPassword } from '../../../utils/auth.js';
@@ -43,6 +44,8 @@ export default function TabPengaturanUser(props) {
   const [filterPasswordStatus, setFilterPasswordStatus] = useState('semua'); // 'semua' | 'changed' | 'default'
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
+  const [sortBy, setSortBy] = useState('code');
+  const [sortDirection, setSortDirection] = useState('asc');
   const [updatingAccountIds, setUpdatingAccountIds] = useState(new Set());
 
   const storeRolePermissions = useAppStore((state) => state.rolePermissions);
@@ -51,7 +54,19 @@ export default function TabPengaturanUser(props) {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, filterRole, filterSource, filterPasswordStatus]);
+  }, [search, filterRole, filterSource, filterPasswordStatus, sortBy, sortDirection]);
+
+  const toggleSort = (key) => {
+    if (sortBy === key) setSortDirection(direction => direction === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(key); setSortDirection('asc'); }
+  };
+
+  const sortableHeader = (key, label, align = 'left') => {
+    const Icon = sortBy === key ? (sortDirection === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return <button type="button" onClick={() => toggleSort(key)} aria-label={`Urutkan ${label} ${sortBy === key && sortDirection === 'asc' ? 'menurun' : 'menaik'}`} className={`inline-flex w-full items-center gap-1.5 rounded-[var(--ui-radius-small)] py-1 hover:text-[var(--ui-primary)] focus-visible:outline-2 focus-visible:outline-[var(--ui-primary)] ${align === 'center' ? 'justify-center' : 'justify-start'}`}>
+      <span>{label}</span><Icon size={12} aria-hidden="true" />
+    </button>;
+  };
 
   // Admin Direct Reset Password Modal
   const [resetModalUser, setResetModalUser] = useState(null);
@@ -108,6 +123,18 @@ export default function TabPengaturanUser(props) {
 
   // Filtered users
   const filteredUsers = useMemo(() => {
+    const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
+    const sortValue = user => {
+      if (sortBy === 'name') return user.name;
+      if (sortBy === 'source') return user.sourceLabel;
+      if (sortBy === 'role') {
+        const roleKey = user.subrole || (user.role === 'waka' && user.division ? `waka_${user.division}` : user.role);
+        return rolePermissions?.[roleKey]?.__label || getRoleKeyLabel(roleKey).label || roleKey;
+      }
+      if (sortBy === 'password') return user.hasChangedPassword ? 'Sudah Ganti' : 'Perlu Ganti';
+      if (sortBy === 'account') return user.isActive !== false ? 'Aktif' : 'Nonaktif';
+      return user.code;
+    };
     return allUsers.filter(user => {
       // Search match
       const query = normalizeText(search);
@@ -143,8 +170,12 @@ export default function TabPengaturanUser(props) {
       if (filterPasswordStatus === 'default') matchPass = !user.hasChangedPassword;
 
       return matchSearch && matchRole && matchSource && matchPass;
-    }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' }));
-  }, [allUsers, search, filterRole, filterSource, filterPasswordStatus]);
+    }).sort((a, b) => {
+      const primary = collator.compare(String(sortValue(a) || ''), String(sortValue(b) || ''));
+      if (primary) return sortDirection === 'asc' ? primary : -primary;
+      return collator.compare(String(a.code || ''), String(b.code || '')) || collator.compare(a._source, b._source);
+    });
+  }, [allUsers, search, filterRole, filterSource, filterPasswordStatus, sortBy, sortDirection, rolePermissions]);
 
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
@@ -495,6 +526,20 @@ export default function TabPengaturanUser(props) {
           </div>
         </div>
 
+        <div className="flex items-center gap-2 md:hidden">
+          <UISelect value={sortBy} onChange={event => { setSortBy(event.target.value); setSortDirection('asc'); }} className="min-w-0 flex-1 text-xs" aria-label="Urutkan pengguna berdasarkan">
+            <option value="code">Urutkan: Kode</option>
+            <option value="name">Urutkan: Nama</option>
+            <option value="source">Urutkan: Kategori</option>
+            <option value="role">Urutkan: Role</option>
+            <option value="password">Urutkan: Status Sandi</option>
+            <option value="account">Urutkan: Status Akun</option>
+          </UISelect>
+          <Button type="button" size="sm" variant="outline" onClick={() => setSortDirection(direction => direction === 'asc' ? 'desc' : 'asc')} aria-label={sortDirection === 'asc' ? 'Urutan menaik, ubah ke menurun' : 'Urutan menurun, ubah ke menaik'}>
+            {sortDirection === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+          </Button>
+        </div>
+
         {/* Table */}
         <div className="overflow-x-auto rounded-[var(--ui-radius-small)] border border-slate-200/80">
           <div className="space-y-2 p-3 md:hidden">
@@ -517,12 +562,12 @@ export default function TabPengaturanUser(props) {
             <thead className="bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200/80">
               <tr>
                 <th className="px-3 py-2.5 text-center w-12">No</th>
-                <th className="px-3 py-2.5 w-16 text-center">Kode</th>
-                <th className="px-4 py-2.5">Nama Pengguna</th>
-                <th className="px-3 py-2.5 text-center">Kategori</th>
-                <th className="px-4 py-2.5">Role / Hak Akses</th>
-                <th className="px-3 py-2.5 text-center">Status Sandi</th>
-                <th className="px-3 py-2.5 text-center">Status Akun</th>
+                <th className="px-3 py-2.5 w-16 text-center" aria-sort={sortBy === 'code' ? sortDirection === 'asc' ? 'ascending' : 'descending' : 'none'}>{sortableHeader('code', 'Kode', 'center')}</th>
+                <th className="px-4 py-2.5" aria-sort={sortBy === 'name' ? sortDirection === 'asc' ? 'ascending' : 'descending' : 'none'}>{sortableHeader('name', 'Nama Pengguna')}</th>
+                <th className="px-3 py-2.5 text-center" aria-sort={sortBy === 'source' ? sortDirection === 'asc' ? 'ascending' : 'descending' : 'none'}>{sortableHeader('source', 'Kategori', 'center')}</th>
+                <th className="px-4 py-2.5" aria-sort={sortBy === 'role' ? sortDirection === 'asc' ? 'ascending' : 'descending' : 'none'}>{sortableHeader('role', 'Role / Hak Akses')}</th>
+                <th className="px-3 py-2.5 text-center" aria-sort={sortBy === 'password' ? sortDirection === 'asc' ? 'ascending' : 'descending' : 'none'}>{sortableHeader('password', 'Status Sandi', 'center')}</th>
+                <th className="px-3 py-2.5 text-center" aria-sort={sortBy === 'account' ? sortDirection === 'asc' ? 'ascending' : 'descending' : 'none'}>{sortableHeader('account', 'Status Akun', 'center')}</th>
                 <th className="px-4 py-2.5 text-right w-36">Aksi</th>
               </tr>
             </thead>
