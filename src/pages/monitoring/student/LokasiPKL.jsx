@@ -4,10 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Circle, Popup } from 'react-leaflet';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { 
-  CheckCircle2, AlertCircle, Info, Navigation, Calendar, Clock,
-  MapPin, Building2, UserCheck, ShieldAlert, Sparkles, RefreshCw, Crosshair, Phone, Mail, Building, User, X, Check
-} from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info, Navigation, MapPin, RefreshCw, Crosshair, X } from 'lucide-react';
 
 /**
  * student/LokasiPKL.jsx
@@ -45,6 +42,7 @@ const LokasiPKL = () => {
   const [lokasiAktif, setLokasiAktif] = useState(null);
   const [pklRecord, setPklRecord] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [radiusMeters, setRadiusMeters] = useState(150);
 
   // Live GPS Distance State
@@ -69,6 +67,7 @@ const LokasiPKL = () => {
 
   const fetchLokasi = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const sessionData = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}');
       const authToken = sessionData?.authToken;
@@ -76,8 +75,10 @@ const LokasiPKL = () => {
         headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
       });
       const data = await res.json();
+      if (!res.ok || !data.ok || !Array.isArray(data.data)) throw new Error('Gagal memuat lokasi PKL');
       if (data.ok && Array.isArray(data.data)) {
-        const me = data.data.find(s => s.nis === user?.username || s.nis === user?.nis);
+        const nis = String(user?.nis || user?.username || '').trim();
+        const me = nis ? data.data.find(s => String(s.nis || '').trim() === nis) : null;
         if (me) {
           setPklRecord(me);
 
@@ -120,6 +121,7 @@ const LokasiPKL = () => {
         }
       }
     } catch {
+      setLoadError(true);
       setLokasiAktif({
         namaLokasi: 'Belum Diplot Perusahaan',
         lat: null,
@@ -193,6 +195,12 @@ const LokasiPKL = () => {
 
   const handleSaveMandiri = async (e) => {
     e.preventDefault();
+    const lat = Number(formLat);
+    const lng = Number(formLng);
+    if (!formLat.trim() || !formLng.trim() || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      showToast('Koordinat GPS tidak valid. Periksa latitude dan longitude.', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
@@ -205,8 +213,8 @@ const LokasiPKL = () => {
         body: JSON.stringify({
           namaLokasi: formNamaLokasi,
           alamat: formAlamat,
-          lat: parseFloat(formLat),
-          lng: parseFloat(formLng)
+          lat,
+          lng
         })
       });
       const data = await res.json();
@@ -256,20 +264,19 @@ const LokasiPKL = () => {
       <section className="ui-card space-y-2 bg-white p-3.5 sm:p-4" aria-label="Penempatan PKL">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold leading-snug break-words">{lokasiAktif?.namaLokasi || 'Belum ada penempatan'}</h2>
-            <p className="text-xs text-slate-600">{placementLabel}</p>
+            <p className="mb-1 text-xs font-semibold text-slate-500">Tempat PKL saya</p>
+            <h2 className="text-base font-semibold leading-snug break-words">{loading ? 'Memuat penempatan...' : loadError ? 'Penempatan belum dapat dimuat' : lokasiAktif?.isPlotted ? lokasiAktif.namaLokasi : 'Belum ada penempatan'}</h2>
+            {!loading && !loadError && <p className="mt-1 text-xs text-slate-600">{placementLabel}</p>}
           </div>
-          <button type="button" className="rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-2 text-xs font-semibold text-[var(--ui-primary)]" onClick={() => {
-            if (lokasiAktif) {
-              setFormNamaLokasi(lokasiAktif.namaLokasi);
-              setFormAlamat(lokasiAktif.alamat);
-              setFormLat(String(lokasiAktif.lat));
-              setFormLng(String(lokasiAktif.lng));
-            }
+          {!loading && !loadError && <button type="button" className="rounded-[var(--ui-radius-control)] border border-slate-200 px-3 py-2 text-xs font-semibold text-[var(--ui-primary)]" onClick={() => {
+            setFormNamaLokasi(lokasiAktif?.isPlotted ? lokasiAktif.namaLokasi : '');
+            setFormAlamat(lokasiAktif?.isPlotted ? lokasiAktif.alamat : '');
+            setFormLat(Number.isFinite(lokasiAktif?.lat) ? String(lokasiAktif.lat) : '');
+            setFormLng(Number.isFinite(lokasiAktif?.lng) ? String(lokasiAktif.lng) : '');
             setShowUpdateModal(true);
-          }}>Ajukan perubahan</button>
+          }}>{lokasiAktif?.isPlotted ? 'Ajukan perubahan' : 'Ajukan lokasi'}</button>}
         </div>
-        {lokasiAktif && <>
+        {!loading && !loadError && lokasiAktif?.isPlotted && <>
           <p className="break-words text-sm text-slate-600">{lokasiAktif.alamat}</p>
           <p className="text-xs text-slate-600">Pembimbing: {lokasiAktif.pembimbing || 'Belum ditugaskan'} · Radius: {lokasiAktif.radius || radiusMeters} m</p>
         </>}
@@ -280,17 +287,19 @@ const LokasiPKL = () => {
           <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-600" />
           <p className="text-xs font-semibold">Memuat lokasi tempat PKL...</p>
         </div>
-      ) : lokasiAktif ? (
+      ) : loadError ? (
+        <div className="ui-card flex items-center gap-3 p-3.5 text-xs text-rose-700"><AlertCircle size={17} className="shrink-0" /> Data lokasi gagal dimuat. Coba muat ulang halaman.</div>
+      ) : hasValidLocationCoordinates ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
 
           {/* Left Column: GPS Distance Meter (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5">
             
             {/* GPS Distance Tester Card */}
-            <div className="ui-card p-4 sm:p-5 space-y-4">
+            <div className="ui-card space-y-3 p-3.5 sm:p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                  <Crosshair size={16} className="text-emerald-600" /> Meteran Jarak GPS Real-time
+                  <Crosshair size={16} className="text-[var(--ui-primary)]" /> Jarak ke lokasi PKL
                 </h3>
 
                 <button
@@ -337,28 +346,17 @@ const LokasiPKL = () => {
               )}
             </div>
 
-            {/* Information Card */}
-            <div className="ui-card student-surface-accent p-4 sm:p-5 space-y-3">
-              <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                <Info size={16} className="text-emerald-600" /> Informasi Penting Presensi
-              </h3>
-
-              <ul className="text-xs font-semibold text-slate-600 space-y-2 list-disc pl-4">
-                <li>Presensi GPS PKL wajib dilakukan saat berada di dalam radius perusahaan.</li>
-                <li>Jika koordinat perusahaan tidak sesuai, silakan ajukan perubahan lokasi ke Guru Pembimbing.</li>
-                <li>Izin akses lokasi GPS pada browser HP harus dalam posisi diizinkan (*Allowed*).</li>
-              </ul>
-            </div>
+            <p className="mt-2 px-1 text-xs text-slate-600">Aktifkan izin lokasi browser untuk cek jarak. Jika titik perusahaan keliru, ajukan perubahan lokasi.</p>
 
           </div>
 
           {/* Right Column: Interactive Leaflet Map (7 cols) */}
-          <div className="lg:col-span-7 ui-card student-surface-accent p-4 sm:p-5 space-y-3 flex flex-col justify-between">
+          <div className="lg:col-span-7 ui-card flex flex-col justify-between space-y-3 p-3.5 sm:p-4">
             <div className="flex items-center justify-between px-1 pt-1">
               <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                <MapPin size={16} className="text-emerald-600" /> Peta Interaktif Tempat PKL
+                <MapPin size={16} className="text-[var(--ui-primary)]" /> Peta lokasi
               </h2>
-              <span className="text-xs font-extrabold text-slate-600">Peta Satelit / OpenStreetMap</span>
+              <span className="text-xs text-slate-500">OpenStreetMap</span>
             </div>
 
             {/* Map Canvas */}
@@ -413,13 +411,13 @@ const LokasiPKL = () => {
 
         </div>
       ) : (
-        <div className="ui-card flex items-center gap-3 bg-white p-3.5 text-xs text-slate-600"><Info size={17} className="shrink-0 text-[var(--ui-primary)]" /> Peta dan pengukuran jarak tersedia setelah sekolah menetapkan lokasi PKL.</div>
+        <div className="ui-card flex items-start gap-3 bg-white p-3.5 text-xs text-slate-600"><Info size={17} className="shrink-0 text-[var(--ui-primary)]" /><div><p className="font-semibold text-slate-800">{lokasiAktif?.isPlotted ? 'Koordinat lokasi belum tersedia' : 'Lokasi PKL belum ditetapkan'}</p><p className="mt-0.5">{lokasiAktif?.isPlotted ? 'Hubungi pembimbing atau Hubin untuk melengkapi titik lokasi.' : 'Ajukan lokasi bila sudah mendapat tempat PKL. Peta dan cek jarak muncul setelah koordinat tersedia.'}</p></div></div>
       )}
 
       {/* Modal Form Permohonan Pembaruan Lokasi Mandiri */}
       {showUpdateModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowUpdateModal(false)}>
-          <div className="bg-white w-full max-w-md rounded-[var(--ui-radius-card,24px)] p-6 space-y-5 shadow-[var(--ui-shadow-modal)] border border-slate-100" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-xs sm:items-center sm:p-4" onClick={() => setShowUpdateModal(false)}>
+          <div className="max-h-[90dvh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-[var(--ui-radius-card)] border border-slate-100 bg-white p-4 shadow-[var(--ui-shadow-modal)] sm:rounded-[var(--ui-radius-card)] sm:p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 <RefreshCw size={18} className="text-emerald-600" /> Permohonan Perubahan Lokasi PKL
