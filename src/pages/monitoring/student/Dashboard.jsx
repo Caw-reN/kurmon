@@ -126,7 +126,6 @@ const StudentDashboard = () => {
 
   const rawName = studentProfile?.name || studentProfile?.nama || user?.name || user?.nama || user?.username || 'Siswa';
   const firstName = rawName.split(' ')[0] || 'Siswa';
-  const studentNis = studentProfile?.nis || user?.nis || user?.username || '-';
   const studentClass = studentProfile?.class_name || studentProfile?.kelas || user?.class_name || user?.kelas || '-';
   const pklLocationName = pklData?.company_name || pklData?.nama_perusahaan || 'Belum ada penempatan PKL';
   const isPklActive = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
@@ -156,7 +155,7 @@ const StudentDashboard = () => {
       .sort((a, b) => b.date.localeCompare(a.date));
     recent.forEach(item => { counts[item.status] += 1; });
     const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
-    return { counts, total, recent: recent.slice(0, 3) };
+    return { counts, total };
   }, [attendanceRecords, todayKey]);
   const sidePanelsEnabled = isFiturAktif('lokasi_pkl') || isFiturAktif('jurnal');
 
@@ -164,30 +163,21 @@ const StudentDashboard = () => {
     <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-4 pb-6 text-slate-800">
       {loadError && <div role="alert" className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{loadError}</div>}
 
-      <div className="flex items-center gap-3 pr-20 pt-1 sm:hidden">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] text-xs font-bold text-white">{firstName.slice(0, 2).toUpperCase()}</span>
-        <div className="min-w-0">
-          <h1 className="truncate text-sm font-bold text-slate-900">Hai, {rawName}</h1>
-          <p className="truncate text-xs text-slate-500">Kelas {studentClass} · NIS {studentNis}</p>
-        </div>
-      </div>
-
       <section aria-label="Sapaan dan status siswa" className="relative overflow-hidden rounded-[var(--ui-radius-card)] bg-[var(--ui-primary)] p-4 text-white sm:px-5">
         <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/15" />
         <div className="pointer-events-none absolute bottom-0 right-16 h-20 w-20 translate-y-1/2 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3 sm:gap-4">
           <div className="min-w-0 flex-1 sm:order-2">
-            <h2 className="text-lg font-bold leading-tight sm:hidden">{attendanceEnabled ? attendancePresentation.headline : 'Semangat belajar hari ini'}</h2>
+            <h1 className="truncate text-base font-bold leading-tight sm:hidden">Hai, {firstName}!</h1>
             <h2 className="hidden truncate text-lg font-bold leading-tight sm:block">Selamat Datang, {rawName}!</h2>
-            <p className="mt-1 line-clamp-2 text-xs text-white/85 sm:hidden">{attendanceEnabled ? attendancePresentation.detail : 'Lihat kegiatan sekolah dan PKL dari dashboardmu.'}</p>
+            <p className="mt-1 line-clamp-2 text-xs text-white/90 sm:hidden">{attendanceEnabled ? attendancePresentation.headline : 'Semangat belajar hari ini'}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>
-              <span className="hidden rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold sm:inline-flex"><GraduationCap size={13} className="mr-1" /> Kelas {studentClass}</span>
+              <span className="inline-flex rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold"><GraduationCap size={13} className="mr-1" /> {studentClass}</span>
               <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold"><CalendarDays size={12} className="mr-1" />{dateFormatted}</span>
             </div>
           </div>
           <img src={attendanceEnabled ? '/maskot/05-Ekspresi/' + attendancePresentation.mascot : '/maskot/05-Ekspresi/kara-antusias.svg'} alt="" className="order-last h-20 w-20 shrink-0 object-contain sm:order-first sm:h-16 sm:w-16" onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }} />
-          {attendanceEnabled && <button type="button" onClick={() => navigate('/student/absensi')} className="relative order-3 hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--ui-radius-control)] border border-white/25 bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 sm:inline-flex">Lihat absensi <ArrowRight size={14} /></button>}
         </div>
       </section>
 
@@ -256,9 +246,6 @@ const StudentDashboard = () => {
               ['Izin', attendanceSummary.counts.izin, 'text-sky-700'],
               ['Alpa', attendanceSummary.counts.absen, 'text-rose-700'],
             ].map(([label, value, color]) => <div key={label} className="rounded-[var(--ui-radius-small)] bg-slate-50 p-2"><p className="text-[11px] text-slate-500">{label}</p><p className={'mt-0.5 text-base font-bold tabular-nums ' + color}>{value}</p></div>)}
-          </div>
-          <div className="mt-3 hidden grid-cols-3 gap-2 border-t border-slate-100 pt-3 sm:grid">
-            {attendanceSummary.recent.map(({ date, status }) => <div key={date} className="flex min-w-0 items-center justify-between gap-2 rounded-[var(--ui-radius-small)] border border-slate-100 px-2.5 py-2 text-xs"><span className="truncate text-slate-600">{new Date(date + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span><span className="shrink-0 font-semibold capitalize text-slate-800">{status}</span></div>)}
           </div>
         </>}
       </section>}

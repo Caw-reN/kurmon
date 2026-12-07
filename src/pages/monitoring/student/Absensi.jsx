@@ -354,25 +354,25 @@ const StudentAbsensi = () => {
       {/* ── 1. HEADER & TOP BANNER (MATCHES THEME SETTINGS) ── */}
       <div className="space-y-2">
         <PageHeader showOnMobile title="Absensi" icon={Fingerprint} />
-        <section className="ui-card min-w-0 space-y-2 bg-white p-3.5 sm:p-4" aria-label="Presensi hari ini">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+        <section className="ui-card min-w-0 bg-white p-3.5 sm:p-4" aria-label="Presensi hari ini">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] md:items-center">
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold leading-snug break-words text-slate-900">{studentName}</h3>
-              <p className="text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
+              <h2 className="text-sm font-semibold leading-snug break-words text-slate-900">{studentName}</h2>
+              <p className="mt-0.5 text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
+              <p className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-700">
+                <Fingerprint size={15} className="shrink-0 text-[var(--ui-primary)]" />
+                {attendanceMode === 'pkl' ? companyName : attendanceMode === 'school' ? 'Fingerprint sekolah' : 'Sumber presensi belum tersedia'}
+              </p>
             </div>
-          </div>
-          <p className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-            <Fingerprint size={15} className="shrink-0 text-[var(--ui-primary)]" />
-            {attendanceMode === 'pkl' ? companyName : attendanceMode === 'school' ? 'Fingerprint sekolah' : 'Sumber presensi belum tersedia'}
-          </p>
-          <dl className="grid grid-cols-2 gap-2">
+            <dl className="grid grid-cols-2 gap-2">
             {[['Masuk', todayStatus?.timeIn], ['Pulang', todayStatus?.timeOut]].map(([label, time]) => (
-              <div key={label} className="min-w-0 rounded-[var(--ui-radius-small)] bg-slate-50 px-3 py-2">
+              <div key={label} className="min-w-0 rounded-[var(--ui-radius-small)] border border-slate-100 bg-slate-50 px-3 py-2">
                 <dt className="text-xs text-slate-600">{label}</dt>
-                <dd className="text-base font-semibold tabular-nums text-slate-900">{time || (loading ? 'Memuat…' : loadError ? 'Tidak tersedia' : todayStatus?.isLibur ? 'Libur' : 'Belum tercatat')}</dd>
+                <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">{time || (loading ? 'Memuat…' : loadError ? 'Tidak tersedia' : todayStatus?.isLibur ? 'Libur' : 'Belum tercatat')}</dd>
               </div>
             ))}
-          </dl>
+            </dl>
+          </div>
           {attendanceMode === 'pkl' && (
             <p className="text-xs text-slate-600">
               Radius presensi {allowedRadius} m{userCoords && distanceMeters !== null ? ` · Jarak ${distanceMeters} m (${withinRadius ? 'dalam radius' : 'di luar radius'})` : ''}
@@ -386,12 +386,11 @@ const StudentAbsensi = () => {
               if (!userCoords) getLiveLocation();
               setShowFormModal(true);
             }}
-            className="w-full bg-white hover:bg-slate-50 text-[var(--ui-primary,#064e3b)] rounded-[var(--ui-radius-control)] py-3.5 px-4 text-xs sm:text-sm font-black flex items-center justify-center gap-2.5 shadow-sm cursor-pointer border-none transition-all active:scale-[0.99] group relative z-10 disabled:opacity-60 disabled:cursor-not-allowed"
-            style={{ color: themeColorCSS }}
+            className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
           >
-            <Fingerprint size={20} className="transition-transform group-hover:scale-110" />
+            <Fingerprint size={17} />
             <span>{isPklActive ? 'Presensi Sekarang' : 'Penempatan PKL belum aktif'}</span>
-            <ArrowRight size={16} className="ml-auto text-slate-600 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight size={15} />
           </button> : null}
         </section>
       </div>
@@ -426,28 +425,27 @@ const StudentAbsensi = () => {
       {/* ── 3. CALENDAR & HISTORY GRID CONTAINER ── */}
       <div className="ui-card space-y-3 p-3.5 sm:p-4">
         {/* Header & Filter Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex flex-col gap-2 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-base font-semibold leading-snug text-slate-900">
               Absensi {months.find(m => m.value === filter.month)?.label || ''} {filter.year}
             </h3>
-            <p className="text-xs text-slate-600 font-medium">Rekapitulasi riwayat presensi harian siswa</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <CustomSelect
               options={months}
               value={filter.month}
               onChange={(val) => setFilter(f => ({ ...f, month: Number(val) }))}
               placeholder="Bulan"
-              className="w-32"
+              className="min-w-0 flex-1 sm:w-32 sm:flex-none"
             />
             <CustomSelect
               options={years}
               value={filter.year}
               onChange={(val) => setFilter(f => ({ ...f, year: Number(val) }))}
               placeholder="Tahun"
-              className="w-28"
+              className="min-w-0 flex-1 sm:w-28 sm:flex-none"
             />
           </div>
         </div>
