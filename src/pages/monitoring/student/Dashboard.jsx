@@ -3,7 +3,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
-import { BookOpenCheck, Building2, CheckCircle2, Clock3 } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Building2, CheckCircle2, Clock3 } from 'lucide-react';
+import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 
 /**
  * student/Dashboard.jsx
@@ -16,6 +17,7 @@ import { BookOpenCheck, Building2, CheckCircle2, Clock3 } from 'lucide-react';
 const StudentDashboard = () => {
   const { user } = useAuthStore();
   const { isFiturAktif } = useFiturStore();
+  const attendanceEnabled = isFiturAktif('absensi');
   const navigate = useNavigate();
 
   const [pklData, setPklData] = useState(null);
@@ -23,10 +25,13 @@ const StudentDashboard = () => {
   const [logbooks, setLogbooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [attendanceRecord, setAttendanceRecord] = useState(null);
+  const [attendanceLoading, setAttendanceLoading] = useState(true);
+  const [attendanceError, setAttendanceError] = useState(false);
 
   const todayDate = new Date();
-  const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
-  const tanggal = todayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' });
+  const tanggal = todayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
   const dateFormatted = `${hari}, ${tanggal}`;
 
   useEffect(() => {
@@ -78,6 +83,43 @@ const StudentDashboard = () => {
     });
   }, [user]);
 
+  useEffect(() => {
+    if (!user || !attendanceEnabled) return;
+    const controller = new AbortController();
+    let token = user?.authToken;
+    try {
+      token ||= JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    } catch { /* Token dari user tetap digunakan jika sesi browser tidak valid. */ }
+    if (!token) {
+      setAttendanceError(true);
+      setAttendanceLoading(false);
+      return;
+    }
+    const today = new Date();
+    const dateKey = today.toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+    const [year, month] = dateKey.split('-');
+    setAttendanceLoading(true);
+    setAttendanceError(false);
+    setAttendanceRecord(null);
+    fetch(`/api/monitoring/absensi/siswa?month=${month}&year=${year}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      signal: controller.signal,
+    }).then(async response => {
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) throw new Error(payload.error || 'Absensi belum tersedia.');
+      setAttendanceRecord(payload.data?.records?.[dateKey] || null);
+    }).catch(error => {
+      if (error.name !== 'AbortError') {
+        setAttendanceRecord(null);
+        setAttendanceError(true);
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) setAttendanceLoading(false);
+    });
+    return () => controller.abort();
+  }, [user, attendanceEnabled]);
+
   // Pintasan Cepat Modules Grid
   const quickActionModules = [
     { label: 'Absensi', iconSrc: '/icons/084-fingerprint scan.svg', route: '/student/absensi', fiturKey: 'absensi', bg: 'bg-emerald-50 border-emerald-100/80' },
@@ -96,6 +138,15 @@ const StudentDashboard = () => {
   const studentPhoto = studentProfile?.photo || studentProfile?.foto || user?.photo || user?.foto || pklData?.photo_url || null;
   const pklLocationName = pklData?.company_name || pklData?.nama_perusahaan || 'Belum ada penempatan PKL';
   const isPklActive = ['aktif', 'active'].includes(String(pklData?.status || '').toLowerCase());
+  const todayKey = todayDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+  const isPklAttendanceToday = isPklActive &&
+    (!pklData?.start_date || todayKey >= String(pklData.start_date).slice(0, 10)) &&
+    (!pklData?.end_date || todayKey <= String(pklData.end_date).slice(0, 10));
+  const attendancePresentation = getStudentDashboardAttendance(attendanceRecord, {
+    loading: attendanceLoading,
+    error: attendanceError,
+    isPklActive: isPklAttendanceToday,
+  });
   const hasPklCoordinates = pklData?.lat !== null && pklData?.lat !== undefined && pklData?.lat !== ''
     && pklData?.lng !== null && pklData?.lng !== undefined && pklData?.lng !== ''
     && Number.isFinite(Number(pklData.lat)) && Number.isFinite(Number(pklData.lng));
@@ -119,7 +170,7 @@ const StudentDashboard = () => {
             Halo, {firstName}! 
             <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
               <img 
-                src="/maskot/05-Ekspresi/kara-antusias.svg" 
+                src={`/maskot/05-Ekspresi/${attendanceEnabled ? attendancePresentation.mascot : 'kara-antusias.svg'}`}
                 alt="" 
                 className="w-6 h-6 object-contain select-none" 
                 onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
@@ -135,6 +186,52 @@ const StudentDashboard = () => {
         <div className="rounded-[var(--ui-radius-control)] border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
           {loadError}
         </div>
+      )}
+
+      {attendanceEnabled && (
+        <section
+          aria-label="Kehadiran hari ini"
+          className="relative overflow-hidden rounded-[var(--ui-radius-card)] p-4 sm:p-5 text-white"
+          style={{ backgroundColor: 'var(--ui-primary, #064e3b)' }}
+        >
+          <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/15 pointer-events-none" />
+          <div className="absolute right-16 -bottom-10 h-24 w-24 rounded-full bg-white/10 pointer-events-none" />
+          <div className="relative z-10 flex items-center gap-3 sm:gap-5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-black uppercase tracking-widest text-white/80">Kehadiran Hari Ini</p>
+              <h2 className="mt-1 text-lg sm:text-xl font-black leading-tight">{attendancePresentation.headline}</h2>
+              <p className="mt-1 text-xs sm:text-sm text-white/90 leading-snug">{attendancePresentation.detail}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className={`inline-flex items-center rounded-[var(--ui-radius-small)] border px-2.5 py-1 text-[11px] font-bold ${attendancePresentation.tone === 'late' ? 'border-amber-200 bg-amber-100 text-amber-950' : 'border-white/25 bg-white/20 text-white'}`}>
+                  {attendancePresentation.label}
+                </span>
+                {attendanceRecord?.timeIn && (
+                  <span className="inline-flex items-center gap-1 rounded-[var(--ui-radius-small)] border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
+                    <Clock3 size={12} /> Masuk {attendanceRecord.timeIn}
+                  </span>
+                )}
+                {attendanceRecord?.timeOut && (
+                  <span className="inline-flex items-center gap-1 rounded-[var(--ui-radius-small)] border border-white/20 bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
+                    <Clock3 size={12} /> Pulang {attendanceRecord.timeOut}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/student/absensi')}
+                className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-white underline underline-offset-4 hover:text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
+              >
+                Lihat absensi <ArrowRight size={13} />
+              </button>
+            </div>
+            <img
+              src={`/maskot/05-Ekspresi/${attendancePresentation.mascot}`}
+              alt=""
+              className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 object-contain select-none"
+              onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }}
+            />
+          </div>
+        </section>
       )}
 
       {/* ── 2. SECTION HEADING & COMPACT HERO CARD (DYNAMICALY MATCHED TO WEB APPEARANCE SETTINGS) ── */}
