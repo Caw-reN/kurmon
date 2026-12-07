@@ -6,6 +6,7 @@ import {
 import { CustomSelect } from '../../CustomSelect.jsx';
 import { PaginationControls } from '../../ui/PaginationControls.jsx';
 import { rankDiligentStudents, rankDiligentClasses } from '../../../utils/studentDiligenceRanking.mjs';
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 
 const MONTH_NAMES = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -69,7 +70,10 @@ export default function SiswaTerajinPanel({
   }, [classes, majorFilter]);
 
   const monthName = MONTH_NAMES[(Number(filter?.month || 1) - 1)] || "";
-  const currentYear = new Date().getFullYear();
+  const schoolToday = getSchoolDate();
+  const currentYear = Number(schoolToday.slice(0, 4));
+  const periodKey = `${filter?.year || currentYear}-${String(filter?.month || 1).padStart(2, '0')}`;
+  const isProvisional = periodKey >= schoolToday.slice(0, 7);
   const yearOptions = useMemo(() => {
     const yrs = [];
     for (let y = currentYear - 2; y <= currentYear + 1; y++) yrs.push(y);
@@ -78,7 +82,6 @@ export default function SiswaTerajinPanel({
 
   const eligibleStudents = useMemo(() => (data || [])
       .filter(d => {
-        if (d.is_mutasi) return false;
         if (isWalasOnly && user?.walasClass) {
           return String(d.class_name || '').trim().toLowerCase() === String(user.walasClass).trim().toLowerCase();
         }
@@ -89,7 +92,7 @@ export default function SiswaTerajinPanel({
       }), [data, isWalasOnly, user?.walasClass, majorFilter]);
 
   const rankedStudents = useMemo(() => rankDiligentStudents(
-    eligibleStudents, Number(filter?.year || currentYear), Number(filter?.month || new Date().getMonth() + 1)
+    eligibleStudents.filter(student => !student.is_mutasi), Number(filter?.year || currentYear), Number(filter?.month || new Date().getMonth() + 1)
   ), [eligibleStudents, filter?.month, filter?.year]);
   const rankedClasses = useMemo(() => rankDiligentClasses(
     eligibleStudents, Number(filter?.year || currentYear), Number(filter?.month || new Date().getMonth() + 1)
@@ -136,11 +139,11 @@ export default function SiswaTerajinPanel({
 
       if (rankingMode === 'class') {
         sheet.addRow([`PERINGKAT KELAS TERAJIN BULAN ${monthName.toUpperCase()} ${filter.year}`]).font = { bold: true, size: 13 };
-        sheet.addRow(['Persentase = scan masuk sah / kesempatan hadir seluruh siswa. PKL, libur, dan mutasi tidak dihitung.']);
+        sheet.addRow([`Status: ${isProvisional ? 'Sementara' : 'Periode selesai'} | Hanya hari sekolah yang selesai. Izin/sakit resmi, PKL, dan libur dikeluarkan dari penyebut; mutasi dihitung sebelum tanggal keluar. Nomor peringkat: minimal 5 hari dan 80% siswa dinilai.`]);
         sheet.addRow([]);
-        sheet.addRow(['Peringkat', 'Kelas', 'Siswa Terdaftar', 'Siswa Dinilai', 'Kesempatan Hadir', 'Scan Sah', 'Tepat Waktu', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Tanpa Scan Sah', 'Kehadiran (%)', 'Tepat Waktu (%)', 'Rata-rata Jam Masuk']).font = { bold: true };
+        sheet.addRow(['Peringkat', 'Kelas', 'Siswa Terdaftar', 'Siswa Dinilai', 'Hari Selesai', 'Kesempatan Hadir', 'Scan Sah', 'Tepat Waktu', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Tanpa Scan Sah', 'Kehadiran (%)', 'Tepat Waktu (%)', 'Rata-rata Jam Masuk']).font = { bold: true };
         filteredRanked.forEach(group => sheet.addRow([
-          group.rank, group.class_name, group.studentCount, group.activeStudents,
+          group.rank ?? 'Data belum cukup', group.class_name, group.studentCount, group.activeStudents, group.completedSchoolDays,
           group.eligibleDays, group.hadir, group.tepatWaktu, group.terlambat,
           group.izin, group.sakit, group.alpa, group.tanpaScan,
           group.attendancePct, group.onTimePct, group.avgArrivalTime,
@@ -211,6 +214,7 @@ export default function SiswaTerajinPanel({
                 Peringkat {rankingMode === 'class' ? 'Kelas' : 'Siswa'} Terajin — {monthName} {filter?.year}
               </h3>
               <p className="mt-1 text-sm text-slate-600">{rankingMode === 'class' ? 'Kehadiran dinilai per kesempatan hadir agar jumlah siswa berbeda tetap sebanding. PKL dan libur dikecualikan.' : 'Peringkat dari scan biometrik masuk yang valid, Senin–Jumat. PKL dan hari libur tidak menambah poin.'}</p>
+              {rankingMode === 'class' && <span className="mt-2 inline-flex rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{isProvisional ? 'Peringkat sementara' : 'Periode selesai'}</span>}
             </div>
           </div>
 
@@ -228,7 +232,7 @@ export default function SiswaTerajinPanel({
         <div className="flex w-fit gap-1 rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Jenis peringkat">
           {[{ id: 'student', label: 'Siswa' }, { id: 'class', label: 'Kelas' }].map(option => <button key={option.id} type="button" onClick={() => setRankingMode(option.id)} aria-pressed={rankingMode === option.id} className={`rounded-[var(--ui-radius-small)] px-3 py-1.5 text-xs font-semibold transition-colors ${rankingMode === option.id ? 'bg-white text-[var(--ui-primary)] shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>{option.label}</button>)}
         </div>
-        {rankingMode === 'class' && <p className="text-xs text-slate-500">Rumus: scan masuk sah ÷ kesempatan hadir. Izin, sakit, alpa, dan hadir tanpa scan sah masuk penyebut; hari libur dan PKL dikecualikan. Tepat waktu mengikuti batas jam kelas pada hari tersebut.</p>}
+        {rankingMode === 'class' && <p className="text-xs text-slate-500">Rumus: scan masuk sah ÷ kesempatan hadir pada hari sekolah yang sudah selesai. Izin/sakit resmi, libur, dan PKL dikecualikan; alpa serta hadir tanpa scan sah tetap dihitung. Nomor peringkat muncul setelah 5 hari selesai dan sedikitnya 80% siswa punya hari yang dinilai. Rata-rata jam masuk hanya untuk pemeriksaan.</p>}
 
         <div className={`grid grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-3 border-t border-slate-100 items-center`}>
           {/* Search */}
@@ -331,10 +335,10 @@ export default function SiswaTerajinPanel({
                     </tr></thead>
                     <tbody className="divide-y divide-slate-100">
                       {paginatedRanked.map(group => <tr key={group.class_name} className="hover:bg-slate-50/80">
-                        <td className="px-4 py-3 text-center font-bold text-slate-700">#{group.rank}</td>
-                        <td className="px-4 py-3"><span className="font-semibold text-slate-900">{group.class_name}</span><span className="block text-xs text-slate-500">{group.studentCount} siswa terdaftar</span></td>
+                        <td className="px-4 py-3 text-center font-bold text-slate-700">{group.rank ? `#${group.rank}` : '—'}</td>
+                        <td className="px-4 py-3"><span className="font-semibold text-slate-900">{group.class_name}</span><span className="block text-xs text-slate-500">{group.studentCount} siswa · {group.completedSchoolDays} hari selesai</span>{!group.canRank && <span className="block text-[11px] font-semibold text-amber-700">Data belum cukup</span>}</td>
                         <td className="px-4 py-3 text-center text-slate-700">{group.activeStudents}/{group.studentCount}</td>
-                        <td className="px-4 py-3 text-center text-slate-700">{group.hadir}/{group.eligibleDays} hari-siswa</td>
+                        <td className="px-4 py-3 text-center text-slate-700">{group.hadir}/{group.eligibleDays} hari-siswa <span className="block text-[11px] text-slate-500">Izin {group.izin} · Sakit {group.sakit} · Alpa {group.alpa}</span></td>
                         <td className="px-4 py-3 text-center text-slate-700">{group.tepatWaktu} hari-siswa <span className="block text-xs text-slate-500">{group.onTimePct}%</span></td>
                         <td className="px-4 py-3 text-center font-mono text-slate-700">{group.avgArrivalTime}</td>
                         <td className="px-4 py-3 text-right font-bold text-[var(--ui-primary)]">{group.attendancePct}%</td>
@@ -345,8 +349,8 @@ export default function SiswaTerajinPanel({
                 </div>
                 <div className="md:hidden divide-y divide-slate-100">
                   {paginatedRanked.map(group => <button type="button" key={group.class_name} onClick={() => openClassDetails(group.class_name)} className="flex w-full items-center gap-3 p-3.5 text-left hover:bg-slate-50">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">#{group.rank}</span>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{group.class_name}</p><p className="text-xs text-slate-500">{group.activeStudents}/{group.studentCount} siswa · {group.hadir}/{group.eligibleDays} hari-siswa</p><p className="text-xs text-slate-500">Rata-rata masuk {group.avgArrivalTime} · Tepat waktu {group.onTimePct}%</p></div>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">{group.rank ? `#${group.rank}` : '—'}</span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{group.class_name}</p><p className="text-xs text-slate-500">{group.activeStudents}/{group.studentCount} siswa · {group.completedSchoolDays} hari selesai</p><p className="text-xs text-slate-500">{group.hadir}/{group.eligibleDays} scan sah · Masuk {group.avgArrivalTime}</p><p className="text-[11px] text-slate-500">Izin {group.izin} · Sakit {group.sakit} · Alpa {group.alpa}</p>{!group.canRank && <p className="text-[11px] font-semibold text-amber-700">Data belum cukup</p>}</div>
                     <span className="shrink-0 text-right"><span className="block text-sm font-bold text-[var(--ui-primary)]">{group.attendancePct}%</span><span className="text-[10px] text-slate-500">Lihat siswa</span></span>
                   </button>)}
                 </div>

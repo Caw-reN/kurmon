@@ -32,11 +32,66 @@ test('class ranking excludes holiday and PKL days and gives approved absence pre
       6: { status: 'Hadir', in: '06:30' },
     },
   }], 2026, 11);
-  assert.equal(result[0].eligibleDays, 3);
+  assert.equal(result[0].eligibleDays, 2);
   assert.equal(result[0].hadir, 1);
   assert.equal(result[0].izin, 1);
   assert.equal(result[0].tanpaScan, 1);
-  assert.equal(result[0].attendancePct, 33.3);
+  assert.equal(result[0].attendancePct, 50);
+});
+
+test('class ranking waits for five completed school days without penalizing a small class', () => {
+  const present = { status: 'Hadir', in: '06:30', taps: ['06:30:00'] };
+  const absent = { status: 'Alpa' };
+  const makeDays = values => Object.fromEntries([2, 3, 4, 5, 6].map((day, index) => [day, values[index]]));
+  const students = [
+    { class_name: 'Kecil', days: makeDays([present, present, present, present, present]) },
+    { class_name: 'Kecil', days: makeDays([present, present, present, present, present]) },
+    { class_name: 'Besar', days: makeDays([present, present, present, present, present]) },
+    { class_name: 'Besar', days: makeDays([present, present, present, present, present]) },
+    { class_name: 'Besar', days: makeDays([present, present, present, present, absent]) },
+  ];
+  const beforeDayEnds = rankDiligentClasses(students, 2026, 11, '2026-11-06');
+  assert.equal(beforeDayEnds[0].completedSchoolDays, 4);
+  assert.equal(beforeDayEnds[0].rank, null);
+  const final = rankDiligentClasses(students, 2026, 11, '2026-11-07');
+  assert.deepEqual(final.map(group => [group.class_name, group.rank]), [['Kecil', 1], ['Besar', 2]]);
+  assert.equal(final[0].studentCount, 2);
+  assert.equal(final[0].attendancePct, 100);
+  assert.equal(final[1].attendancePct, 93.3);
+});
+
+test('mutated student contributes only before exit date and true score ties share a rank', () => {
+  const present = { status: 'Hadir', in: '06:30', taps: ['06:30:00'] };
+  const students = [
+    { class_name: 'XI A', is_mutasi: true, tanggal_keluar: '2026-11-06', days: { 2: present, 3: present, 4: present, 5: present, 6: present } },
+    { class_name: 'XI B', days: { 2: present, 3: present, 4: present, 5: present, 6: { status: 'Libur', isHoliday: true } } },
+  ];
+  const result = rankDiligentClasses(students, 2026, 11, '2026-11-07');
+  assert.equal(result[0].hadir, 4);
+  assert.equal(result[0].eligibleDays, 4);
+  assert.equal(result[0].rank, null);
+  assert.equal(result[1].rank, null);
+  const tied = rankDiligentClasses([
+    { class_name: 'XI A', days: { 2: present, 3: present, 4: present, 5: present, 6: present } },
+    { class_name: 'XI B', days: { 2: present, 3: present, 4: present, 5: present, 6: present } },
+  ], 2026, 11, '2026-11-07');
+  assert.deepEqual(tied.map(group => group.rank), [1, 1]);
+});
+
+test('class with only one of five pupils evaluated stays unranked even after five days', () => {
+  const present = { status: 'Hadir', in: '06:30', taps: ['06:30:00'] };
+  const pkl = { status: 'PKL', isPkl: true };
+  const days = [2, 3, 4, 5, 6];
+  const students = [
+    { class_name: 'X TKJ 1', days: Object.fromEntries(days.map(day => [day, present])) },
+    ...Array.from({ length: 4 }, () => ({ class_name: 'X  TKJ 1', days: Object.fromEntries(days.map(day => [day, pkl])) })),
+  ];
+  const [group] = rankDiligentClasses(students, 2026, 11, '2026-11-07');
+  assert.equal(group.studentCount, 5);
+  assert.equal(group.activeStudents, 1);
+  assert.equal(group.attendancePct, 100);
+  assert.equal(group.canRank, false);
+  assert.equal(group.rank, null);
 });
 
 test('class arrival time weights every verified check-in and punctuality breaks attendance ties', () => {
