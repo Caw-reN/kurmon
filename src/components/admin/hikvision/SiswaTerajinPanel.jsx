@@ -115,6 +115,12 @@ export default function SiswaTerajinPanel({
     return filteredRanked.slice(start, start + itemsPerPage);
   }, [filteredRanked, currentPage, itemsPerPage]);
 
+  const openClassDetails = className => {
+    setSearchQuery('');
+    setFilter(previous => ({ ...previous, class_name: className }));
+    setRankingMode('student');
+  };
+
   const handleExportExcel = async () => {
     if (isExporting) return;
     if (filteredRanked.length === 0) {
@@ -132,12 +138,12 @@ export default function SiswaTerajinPanel({
         sheet.addRow([`PERINGKAT KELAS TERAJIN BULAN ${monthName.toUpperCase()} ${filter.year}`]).font = { bold: true, size: 13 };
         sheet.addRow(['Persentase = scan masuk sah / kesempatan hadir seluruh siswa. PKL, libur, dan mutasi tidak dihitung.']);
         sheet.addRow([]);
-        sheet.addRow(['Peringkat', 'Kelas', 'Siswa Terdaftar', 'Siswa Dinilai', 'Kesempatan Hadir', 'Scan Sah', 'Tepat Waktu', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Tanpa Scan Sah', 'Kehadiran (%)', 'Tepat Waktu (%)']).font = { bold: true };
+        sheet.addRow(['Peringkat', 'Kelas', 'Siswa Terdaftar', 'Siswa Dinilai', 'Kesempatan Hadir', 'Scan Sah', 'Tepat Waktu', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Tanpa Scan Sah', 'Kehadiran (%)', 'Tepat Waktu (%)', 'Rata-rata Jam Masuk']).font = { bold: true };
         filteredRanked.forEach(group => sheet.addRow([
           group.rank, group.class_name, group.studentCount, group.activeStudents,
           group.eligibleDays, group.hadir, group.tepatWaktu, group.terlambat,
           group.izin, group.sakit, group.alpa, group.tanpaScan,
-          group.attendancePct, group.onTimePct,
+          group.attendancePct, group.onTimePct, group.avgArrivalTime,
         ]));
         sheet.columns.forEach(col => { col.width = 19; });
         sheet.getColumn(2).width = 24;
@@ -222,7 +228,7 @@ export default function SiswaTerajinPanel({
         <div className="flex w-fit gap-1 rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Jenis peringkat">
           {[{ id: 'student', label: 'Siswa' }, { id: 'class', label: 'Kelas' }].map(option => <button key={option.id} type="button" onClick={() => setRankingMode(option.id)} aria-pressed={rankingMode === option.id} className={`rounded-[var(--ui-radius-small)] px-3 py-1.5 text-xs font-semibold transition-colors ${rankingMode === option.id ? 'bg-white text-[var(--ui-primary)] shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>{option.label}</button>)}
         </div>
-        {rankingMode === 'class' && <p className="text-xs text-slate-500">Rumus: scan masuk sah ÷ kesempatan hadir. Izin, sakit, alpa, dan hadir tanpa scan sah masuk penyebut; hari libur dan PKL dikecualikan.</p>}
+        {rankingMode === 'class' && <p className="text-xs text-slate-500">Rumus: scan masuk sah ÷ kesempatan hadir. Izin, sakit, alpa, dan hadir tanpa scan sah masuk penyebut; hari libur dan PKL dikecualikan. Tepat waktu mengikuti batas jam kelas pada hari tersebut.</p>}
 
         <div className={`grid grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-3 border-t border-slate-100 items-center`}>
           {/* Search */}
@@ -319,7 +325,9 @@ export default function SiswaTerajinPanel({
                       <th className="px-4 py-3 text-center">Siswa dinilai</th>
                       <th className="px-4 py-3 text-center">Scan sah</th>
                       <th className="px-4 py-3 text-center">Tepat waktu</th>
+                      <th className="px-4 py-3 text-center">Rata-rata masuk</th>
                       <th className="px-4 py-3 text-right">Kehadiran</th>
+                      <th className="px-4 py-3 text-right">Rincian</th>
                     </tr></thead>
                     <tbody className="divide-y divide-slate-100">
                       {paginatedRanked.map(group => <tr key={group.class_name} className="hover:bg-slate-50/80">
@@ -327,18 +335,20 @@ export default function SiswaTerajinPanel({
                         <td className="px-4 py-3"><span className="font-semibold text-slate-900">{group.class_name}</span><span className="block text-xs text-slate-500">{group.studentCount} siswa terdaftar</span></td>
                         <td className="px-4 py-3 text-center text-slate-700">{group.activeStudents}/{group.studentCount}</td>
                         <td className="px-4 py-3 text-center text-slate-700">{group.hadir}/{group.eligibleDays} hari-siswa</td>
-                        <td className="px-4 py-3 text-center text-slate-700">{group.tepatWaktu} hari-siswa</td>
+                        <td className="px-4 py-3 text-center text-slate-700">{group.tepatWaktu} hari-siswa <span className="block text-xs text-slate-500">{group.onTimePct}%</span></td>
+                        <td className="px-4 py-3 text-center font-mono text-slate-700">{group.avgArrivalTime}</td>
                         <td className="px-4 py-3 text-right font-bold text-[var(--ui-primary)]">{group.attendancePct}%</td>
+                        <td className="px-4 py-3 text-right"><button type="button" onClick={() => openClassDetails(group.class_name)} className="rounded-[var(--ui-radius-small)] border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Lihat siswa</button></td>
                       </tr>)}
                     </tbody>
                   </table>
                 </div>
                 <div className="md:hidden divide-y divide-slate-100">
-                  {paginatedRanked.map(group => <div key={group.class_name} className="flex items-center gap-3 p-3.5">
+                  {paginatedRanked.map(group => <button type="button" key={group.class_name} onClick={() => openClassDetails(group.class_name)} className="flex w-full items-center gap-3 p-3.5 text-left hover:bg-slate-50">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">#{group.rank}</span>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{group.class_name}</p><p className="text-xs text-slate-500">{group.activeStudents}/{group.studentCount} siswa · {group.hadir}/{group.eligibleDays} hari-siswa</p></div>
-                    <span className="shrink-0 text-sm font-bold text-[var(--ui-primary)]">{group.attendancePct}%</span>
-                  </div>)}
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{group.class_name}</p><p className="text-xs text-slate-500">{group.activeStudents}/{group.studentCount} siswa · {group.hadir}/{group.eligibleDays} hari-siswa</p><p className="text-xs text-slate-500">Rata-rata masuk {group.avgArrivalTime} · Tepat waktu {group.onTimePct}%</p></div>
+                    <span className="shrink-0 text-right"><span className="block text-sm font-bold text-[var(--ui-primary)]">{group.attendancePct}%</span><span className="text-[10px] text-slate-500">Lihat siswa</span></span>
+                  </button>)}
                 </div>
               </>
             ) : (

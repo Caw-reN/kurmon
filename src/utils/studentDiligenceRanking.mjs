@@ -23,6 +23,12 @@ function verifiedCheckInSeconds(dayData) {
   return matchingTap ?? null;
 }
 
+function formatAverageTime(totalSeconds, count) {
+  if (!count) return '--:--';
+  const roundedMinutes = Math.round(totalSeconds / count / 60);
+  return `${String(Math.floor(roundedMinutes / 60)).padStart(2, '0')}:${String(roundedMinutes % 60).padStart(2, '0')}`;
+}
+
 function summarizeStudent(student, year, month) {
     let hadir = 0;
     let terlambat = 0;
@@ -55,13 +61,12 @@ function summarizeStudent(student, year, month) {
     const tepatWaktu = hadir - terlambat;
     const scoredDays = hadir + izin + sakit + alpa + tanpaScan;
     const averageSeconds = hadir ? sumSeconds / hadir : null;
-    const roundedMinutes = averageSeconds === null ? null : Math.round(averageSeconds / 60);
     return {
       ...student, hadir, terlambat, izin, sakit, alpa, tanpaScan, tepatWaktu,
       attendancePct: scoredDays ? Math.round(hadir / scoredDays * 100) : 0,
       onTimePct: hadir ? Math.round(tepatWaktu / hadir * 100) : 0,
       avgArrivalSeconds: averageSeconds,
-      avgArrivalTime: roundedMinutes === null ? '--:--' : `${String(Math.floor(roundedMinutes / 60)).padStart(2, '0')}:${String(roundedMinutes % 60).padStart(2, '0')}`,
+      avgArrivalTime: formatAverageTime(sumSeconds, hadir),
     };
 }
 
@@ -87,7 +92,7 @@ export function rankDiligentClasses(students, year, month) {
     if (!classes.has(key)) classes.set(key, {
       class_name: className, studentCount: 0, activeStudents: 0,
       eligibleDays: 0, hadir: 0, tepatWaktu: 0, terlambat: 0,
-      izin: 0, sakit: 0, alpa: 0, tanpaScan: 0,
+      izin: 0, sakit: 0, alpa: 0, tanpaScan: 0, sumArrivalSeconds: 0,
     });
     const group = classes.get(key);
     group.studentCount++;
@@ -95,6 +100,7 @@ export function rankDiligentClasses(students, year, month) {
     const eligibleDays = summary.hadir + summary.izin + summary.sakit + summary.alpa + summary.tanpaScan;
     if (eligibleDays > 0) group.activeStudents++;
     group.eligibleDays += eligibleDays;
+    group.sumArrivalSeconds += summary.hadir * (summary.avgArrivalSeconds || 0);
     for (const field of ['hadir', 'tepatWaktu', 'terlambat', 'izin', 'sakit', 'alpa', 'tanpaScan']) {
       group[field] += summary[field];
     }
@@ -106,6 +112,7 @@ export function rankDiligentClasses(students, year, month) {
       ...group,
       attendancePct: Math.round(group.hadir / group.eligibleDays * 1000) / 10,
       onTimePct: Math.round(group.tepatWaktu / group.eligibleDays * 1000) / 10,
+      avgArrivalTime: formatAverageTime(group.sumArrivalSeconds, group.hadir),
     }))
     .sort((a, b) =>
       b.hadir / b.eligibleDays - a.hadir / a.eligibleDays ||

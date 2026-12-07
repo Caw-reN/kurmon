@@ -39,6 +39,18 @@ test('class ranking excludes holiday and PKL days and gives approved absence pre
   assert.equal(result[0].attendancePct, 33.3);
 });
 
+test('class arrival time weights every verified check-in and punctuality breaks attendance ties', () => {
+  const result = rankDiligentClasses([
+    { class_name: 'X A', days: { 2: { status: 'Hadir', in: '06:00', taps: ['06:00:00'] }, 3: { status: 'Terlambat', in: '08:00', taps: ['08:00:00'], isLate: true } } },
+    { class_name: 'X B', days: { 2: { status: 'Hadir', in: '06:30', taps: ['06:30:00'] }, 3: { status: 'Hadir', in: '06:30', taps: ['06:30:00'] } } },
+  ], 2026, 11);
+  assert.deepEqual(result.map(group => group.class_name), ['X B', 'X A']);
+  assert.equal(result[0].onTimePct, 100);
+  assert.equal(result[0].avgArrivalTime, '06:30');
+  assert.equal(result[1].onTimePct, 50);
+  assert.equal(result[1].avgArrivalTime, '07:00');
+});
+
 test('PKL and hadir without a matching biometric check-in do not earn diligent ranking points', () => {
   const pklDays = Object.fromEntries(Array.from({ length: 31 }, (_, index) => [index + 1, {
     status: 'PKL (Hadir)', in: 'PKL (Hadir)', isPkl: true,
