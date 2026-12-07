@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { Fragment, useState, useRef, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Search, Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 
 export function CustomSelect({ 
@@ -9,13 +10,21 @@ export function CustomSelect({
   options = [], 
   placeholder = "Pilih...", 
   className = "",
+  triggerClassName = "",
   searchable = true,
   disabled = false,
+  required = false,
+  prefix = "",
+  menuMinWidth = 0,
+  ariaLabel,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const inputRef = useRef(null);
+  const menuId = useId();
   const [dropdownStyle, setDropdownStyle] = useState({});
 
   const handleOpen = () => {
@@ -31,10 +40,11 @@ export function CustomSelect({
       const spaceAbove = rect.top;
       const menuHeight = Math.min(260, options.length * 44 + (searchable ? 52 : 0));
       const showAbove = spaceBelow < menuHeight && spaceAbove > spaceBelow;
+      const menuWidth = Math.min(Math.max(rect.width, menuMinWidth), window.innerWidth - 16);
       setDropdownStyle({
-        top: showAbove ? rect.top - menuHeight - 6 : rect.bottom + 6,
-        left: rect.left,
-        width: rect.width,
+        top: showAbove ? Math.max(8, rect.top - menuHeight - 6) : rect.bottom + 6,
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8)),
+        width: menuWidth,
       });
     }
     setIsOpen(true);
@@ -53,7 +63,7 @@ export function CustomSelect({
       }
     }
     function handleScroll(e) {
-      if (isOpen && !e.target.closest('.custom-select-portal')) {
+      if (isOpen && !e.target.closest?.('.custom-select-portal')) {
         setIsOpen(false);
       }
     }
@@ -68,15 +78,17 @@ export function CustomSelect({
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return undefined;
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         setIsOpen(false);
         setSearchTerm("");
+        triggerRef.current?.focus();
       }
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && searchable && inputRef.current) {
@@ -84,35 +96,65 @@ export function CustomSelect({
     }
   }, [isOpen, searchable]);
 
-  const selectedOption = (options || []).find(opt => opt && opt.value === value) || null;
+  const handleMenuKeyDown = (event) => {
+    if (event.key === 'Enter' && event.target === inputRef.current) {
+      const firstEnabled = filteredOptions.find(option => !option.disabled);
+      if (firstEnabled) {
+        event.preventDefault();
+        onChange?.(firstEnabled.value);
+        setIsOpen(false);
+        setSearchTerm('');
+        triggerRef.current?.focus();
+      }
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const buttons = Array.from(menuRef.current?.querySelectorAll('[role="option"]:not(:disabled)') || []);
+    if (!buttons.length) return;
+    const current = buttons.indexOf(document.activeElement);
+    const next = (current + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next].focus();
+  };
+
+  const selectedOption = (options || []).find(opt => opt && String(opt.value) === String(value)) || null;
   const displayLabel = selectedOption?.label ?? placeholder;
   const hasValue = selectedOption !== null;
 
   const filteredOptions = searchable 
-    ? (options || []).filter(opt => opt && String(opt.searchText ?? opt.label ?? opt.value ?? "").toLowerCase().includes(String(searchTerm || "").toLowerCase()))
+    ? (options || []).filter(opt => opt && String(opt.searchText ?? `${opt.label ?? ''} ${opt.group ?? ''} ${opt.value ?? ''}`).toLowerCase().includes(String(searchTerm || "").toLowerCase()))
     : (options || []);
 
   return (
-    <div className={`relative min-w-0 ${className}`} ref={dropdownRef}>
+    <div className={cn('relative min-w-0', className)} ref={dropdownRef}>
       {/* Trigger Button */}
       <button
+        ref={triggerRef}
         data-slot="select-trigger"
         type="button"
         onClick={handleOpen}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!isOpen) handleOpen();
+            else menuRef.current?.querySelector('[role="option"]:not(:disabled)')?.focus();
+          }
+        }}
+        role="combobox"
+        aria-expanded={isOpen}
+        aria-controls={menuId}
+        aria-haspopup="listbox"
+        aria-required={required || undefined}
+        aria-label={ariaLabel}
         disabled={disabled}
-        className={`
-          flex h-9 w-full items-center justify-between gap-2
-          px-3 text-xs font-semibold whitespace-nowrap
-          bg-white border border-[#e5e5e5]
-          rounded-[var(--ui-radius-control,8px)]
-          transition-colors
-          focus:outline-none focus:border-[var(--ui-primary,#58cc02)]
-          disabled:opacity-50 disabled:cursor-not-allowed
-          ${isOpen ? 'border-[var(--ui-primary,#58cc02)]' : 'hover:border-[#d4d4d4]'}
-        `}
+        className={cn(
+          'flex h-9 w-full items-center justify-between gap-2 px-3 text-xs font-semibold whitespace-nowrap bg-[var(--ui-surface)] border border-[var(--ui-border-soft)] rounded-[var(--ui-radius-control)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] disabled:opacity-50 disabled:cursor-not-allowed',
+          isOpen ? 'border-[var(--ui-primary)]' : 'hover:border-[var(--ui-primary)]/40',
+          triggerClassName,
+        )}
       >
-        <span className={`truncate ${hasValue ? 'text-[#4b4b4b]' : 'text-[#afafaf]'}`}>
-          {displayLabel}
+        <span className={`truncate ${hasValue ? 'text-[var(--ui-text)]' : 'text-[var(--ui-text-muted)]'}`}>
+          {prefix}{displayLabel}
         </span>
         <ChevronDown 
           size={14} 
@@ -124,7 +166,9 @@ export function CustomSelect({
       {/* Dropdown Portal */}
       {isOpen && createPortal(
         <div 
-          className="custom-select-portal fixed z-[99999] flex flex-col bg-white border border-[#e5e5e5] rounded-[var(--ui-radius-control,8px)] overflow-hidden"
+          ref={menuRef}
+          onKeyDown={handleMenuKeyDown}
+          className="custom-select-portal fixed z-[99999] flex flex-col bg-[var(--ui-surface)] border border-[var(--ui-border-soft)] rounded-[var(--ui-radius-control)] overflow-hidden"
           style={{ 
             ...dropdownStyle,
             maxHeight: '260px',
@@ -160,24 +204,31 @@ export function CustomSelect({
             </div>
           )}
 
-          <div className="overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+          <div id={menuId} role="listbox" className="overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
             {filteredOptions.length === 0 ? (
               <div className="px-4 py-5 text-xs font-semibold text-slate-400 text-center">
                 Tidak ada pilihan ditemukan
               </div>
             ) : (
-              filteredOptions.map((opt) => {
-                const isSelected = opt.value === value;
+              filteredOptions.map((opt, index) => {
+                const isSelected = String(opt.value) === String(value);
+                const showGroup = opt.group && (index === 0 || filteredOptions[index - 1]?.group !== opt.group);
                 return (
-                  <button
-                    key={opt.value ?? opt.label}
+                  <Fragment key={`${opt.group ?? ''}-${opt.value ?? ''}-${index}`}>
+                    {showGroup && <div role="presentation" className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wide text-[var(--ui-text-muted)]">{opt.group}</div>}
+                    <button
                     type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    disabled={opt.disabled}
                     onClick={() => {
-                      onChange(opt.value);
+                      if (opt.disabled) return;
+                      onChange?.(opt.value);
                       setIsOpen(false);
                       setSearchTerm("");
+                      triggerRef.current?.focus();
                     }}
-                    className={`cs-opt w-full text-left flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold border-none transition-colors cursor-pointer ${
+                    className={`cs-opt w-full text-left flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold border-none transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ui-primary)] disabled:opacity-50 disabled:cursor-not-allowed ${
                       isSelected 
                         ? 'bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,transparent)] text-[var(--ui-primary,#064e3b)] font-black' 
                         : 'text-slate-600'
@@ -187,7 +238,8 @@ export function CustomSelect({
                     {isSelected && (
                       <Check size={13} className="shrink-0 text-[var(--ui-primary,#064e3b)]" strokeWidth={3} />
                     )}
-                  </button>
+                    </button>
+                  </Fragment>
                 );
               })
             )}

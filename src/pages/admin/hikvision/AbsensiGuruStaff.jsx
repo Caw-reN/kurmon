@@ -30,6 +30,8 @@ import { useDataStore } from '../../../store/useDataStore';
 import { Button, TablePagination } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
+import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
+import { attendanceStatusKey } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 
 import { saveAs } from 'file-saver';
 import { compressImageFromFile } from '../../../utils/imageUtils.js';
@@ -508,23 +510,6 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     { value: 2027, label: '2027' }
   ];
 
-  const getStatusBadgeStyle = (status) => {
-    switch (status) {
-      case 'Sakit':
-        return 'bg-rose-100 text-rose-800 border-rose-200';
-      case 'Dinas Luar':
-      case 'Dinas':
-        return 'bg-amber-100 text-amber-800 border-amber-200';
-      case 'Cuti':
-        return 'bg-purple-100 text-purple-800 border-purple-200';
-      case 'Alpa':
-      case 'Alpha':
-        return 'bg-red-100 text-red-800 border-red-200';
-      default:
-        return 'bg-indigo-100 text-indigo-800 border-indigo-200';
-    }
-  };
-
   return (
     <div className="flex flex-col w-full gap-4 animate-in fade-in duration-300 relative z-10 pb-10">
       <PageHeader
@@ -926,9 +911,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-center">
-                        <span className={`inline-block px-2.5 py-1 rounded-[var(--ui-radius-pill)] text-[10px] font-black uppercase tracking-wider border shadow-2xs ${getStatusBadgeStyle(item.status)}`}>
-                          {item.status}
-                        </span>
+                        <AttendanceStatusBadge status={item.status} label={attendanceStatusKey(item.status) === 'unknown' ? item.status : undefined} />
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col gap-1 items-start">
@@ -1076,9 +1059,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                     <span className="text-xs font-black text-slate-800">
                       {new Date(item.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
                     </span>
-                    <span className={`inline-flex px-2.5 py-0.5 rounded-[var(--ui-radius-pill)] text-[9.5px] font-black uppercase border ${getStatusBadgeStyle(item.status)}`}>
-                      {item.status}
-                    </span>
+                    <AttendanceStatusBadge status={item.status} label={attendanceStatusKey(item.status) === 'unknown' ? item.status : undefined} compact />
                   </div>
 
                   <div>

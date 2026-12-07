@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import { attendanceStatus } from './attendanceStatus.mjs';
+import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
+import { getAttendanceStatusVisual } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 import { 
-  CheckCircle2, XCircle, Clock, AlertTriangle, Calendar, CalendarDays, Loader2, 
-  Search, Filter, MapPin, Fingerprint, RefreshCw, UserCheck, ShieldCheck, ArrowUpRight, ShieldAlert, Sparkles
+  CheckCircle2, XCircle, Clock, Calendar, CalendarDays, Search, Sparkles
 } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -13,15 +15,7 @@ import { useAppStore } from '../../../store/useAppStore.js';
  * Ultra-clean, modern, responsive mobile UI with full theme color & database sync.
  */
 
-const STATUS_CONFIG = {
-  libur: { label: 'Libur', icon: CalendarDays, color: 'text-slate-600', bg: 'bg-slate-50 border-slate-200', badge: 'bg-slate-100 text-slate-700 border-slate-200' },
-  unknown: { label: 'Belum tercatat', icon: Clock, color: 'text-slate-600', bg: 'bg-slate-50 border-slate-200', badge: 'bg-slate-100 text-slate-700 border-slate-200' },
-  hadir:     { label: 'Tepat Waktu', icon: CheckCircle2, color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200/80', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-  terlambat: { label: 'Terlambat',   icon: Clock,        color: 'text-amber-700',   bg: 'bg-amber-50/80 border-amber-200/80', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
-  izin:      { label: 'Izin / Sakit', icon: Calendar,     color: 'text-sky-700',     bg: 'bg-sky-50/80 border-sky-200/80', badge: 'bg-sky-100 text-sky-800 border-sky-300' },
-  absen:     { label: 'Alpa / Absen', icon: XCircle,      color: 'text-rose-700',    bg: 'bg-rose-50/80 border-rose-200/80', badge: 'bg-rose-100 text-rose-800 border-rose-300' },
-  khusus:    { label: 'Kegiatan / Ujian', icon: Sparkles,  color: 'text-indigo-700',  bg: 'bg-indigo-50 border-indigo-200/80', badge: 'bg-indigo-100 text-indigo-800 border-indigo-300' },
-};
+const STATUS_ICONS = { libur: CalendarDays, unknown: Clock, hadir: CheckCircle2, terlambat: Clock, izin: Calendar, sakit: Calendar, alpa: XCircle, khusus: Sparkles };
 
 const RiwayatAbsensi = () => {
   const { user } = useAuthStore();
@@ -100,28 +94,22 @@ const RiwayatAbsensi = () => {
           <h2 className="text-base font-semibold leading-snug break-words">{studentName}</h2>
           <p className="mt-1 text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
         </div>
-        <p className="text-xs text-slate-600">Kehadiran <strong className="ml-1 text-base text-[var(--ui-primary)]">{attendanceRate}%</strong></p>
+        <p className="text-xs text-slate-600">Kehadiran <strong className="ml-1 text-base text-[var(--ui-primary)]">{loading ? '…' : loadError ? '—' : `${attendanceRate}%`}</strong></p>
       </section>
 
       <section aria-label="Rekap status kehadiran" className="ui-card grid grid-cols-4 bg-white p-2">
         {[
-          { label: 'Tepat', value: counts.hadir, Icon: CheckCircle2, color: 'text-emerald-700' },
-          { label: 'Telat', value: counts.terlambat, Icon: Clock, color: 'text-amber-700' },
-          { label: 'Izin', value: counts.izin, Icon: Calendar, color: 'text-sky-700' },
+          { label: 'Hadir', value: counts.hadir, Icon: CheckCircle2, color: 'text-emerald-700' },
+          { label: 'Terlambat', value: counts.terlambat, Icon: Clock, color: 'text-amber-700' },
+          { label: 'Izin/Sakit', value: counts.izin, Icon: Calendar, color: 'text-sky-700' },
           { label: 'Alpa', value: counts.absen, Icon: XCircle, color: 'text-rose-700' },
         ].map(({ label, value, Icon, color }, index) => (
           <div key={label} className={index === 3 ? 'min-w-0 px-2 py-1' : 'min-w-0 border-r border-slate-100 px-2 py-1'}>
             <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><Icon size={13} aria-hidden="true" />{label}</p>
-            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-slate-900">{value}</p>
+            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-slate-900">{loading ? '…' : loadError ? '—' : value}</p>
           </div>
         ))}
       </section>
-      {loadError && (
-        <div className="ui-card p-4 border-rose-200 bg-rose-50 text-rose-800 flex items-start gap-2 text-xs font-semibold" role="alert">
-          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-          <span>{loadError} Coba muat ulang setelah koneksi tersedia.</span>
-        </div>
-      )}
 
       {/* ── 3. ATTENDANCE HISTORY LOG LIST & FILTER SEARCH ── */}
       <div className="ui-card p-4 sm:p-5 space-y-4">
@@ -144,23 +132,18 @@ const RiwayatAbsensi = () => {
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-slate-600 space-y-2">
-            <Loader2 size={24} className="animate-spin mx-auto text-emerald-600" />
-            <p className="text-xs font-semibold">Memuat catatan riwayat absensi...</p>
-          </div>
+          <DataStateNotice state="loading" title="Memuat riwayat absensi" />
+        ) : loadError ? (
+          <DataStateNotice state="error" description={loadError} onRetry={fetchAttendanceHistory} />
         ) : filteredAttendance.length === 0 ? (
-          <div className="p-8 text-center text-slate-600 bg-slate-50 border border-dashed border-slate-200 rounded-[var(--ui-radius-card)] space-y-2">
-            <CalendarDays size={32} className="mx-auto text-slate-300" />
-            <p className="font-extrabold text-xs text-slate-700">Belum ada catatan riwayat absensi.</p>
-            <p className="text-xs text-slate-600">Absensi harian via Sharelok GPS atau Mesin Tap akan otomatis dicatat di sini.</p>
-          </div>
+          <DataStateNotice state="empty" title={searchTerm ? 'Tidak ada hasil pencarian' : 'Belum ada catatan riwayat absensi'} description={searchTerm ? 'Coba kata kunci tanggal atau status lain.' : 'Catatan absensi harian akan tampil di sini setelah tersedia.'} />
         ) : (
           <div className="space-y-3">
             {[...filteredAttendance].reverse().map((item, idx) => {
               const cfgKey = attendanceStatus(item);
-
-              const cfg = STATUS_CONFIG[cfgKey];
-              const IconComp = cfg.icon;
+              const visualKey = cfgKey === 'absen' ? 'alpa' : cfgKey === 'izin' && /sakit/i.test(item.status || '') ? 'sakit' : cfgKey;
+              const cfg = getAttendanceStatusVisual(visualKey);
+              const IconComp = STATUS_ICONS[visualKey] || Clock;
 
               const dateVal = item.date || item.timestamp || item.created_at;
               const dateDisplay = dateVal 
@@ -170,8 +153,8 @@ const RiwayatAbsensi = () => {
               return (
                 <div key={item.id || idx} className="student-history-row p-3 flex flex-wrap items-center justify-between gap-3 transition-colors rounded-[var(--ui-radius-small)]">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border ${cfg.bg}`}>
-                      <IconComp size={18} className={cfg.color} />
+                    <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border ${cfg.surface}`}>
+                      <IconComp size={18} className={cfg.text} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900">{dateDisplay}</p>
@@ -182,9 +165,7 @@ const RiwayatAbsensi = () => {
                     </div>
                   </div>
 
-                  <span className={`px-2.5 py-1 rounded-[var(--ui-radius-small)] text-xs font-semibold shrink-0 border ${cfg.badge}`}>
-                    {cfg.label}
-                  </span>
+                  <AttendanceStatusBadge status={visualKey} className="shrink-0" />
                 </div>
               );
             })}

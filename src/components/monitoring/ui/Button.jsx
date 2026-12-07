@@ -1,10 +1,12 @@
 import React, { forwardRef } from'react';
 import { Loader2 } from'lucide-react';
+import { cn } from '@/lib/utils';
 
 const variantStyles = {
-  primary: 'bg-[var(--ui-primary-btn,var(--ui-primary,#58cc02))] hover:brightness-105 text-white border border-black/10 active:scale-[0.98]',
-  default: 'bg-[var(--ui-primary-btn,var(--ui-primary,#58cc02))] hover:brightness-105 text-white border border-black/10 active:scale-[0.98]',
-  outline: 'border border-[var(--ui-border-soft,#e5e5e5)] bg-white text-[var(--ui-text,#4b4b4b)] hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:border-[var(--ui-primary,#58cc02)]/40 active:scale-[0.98]',
+  primary: 'bg-[var(--ui-primary-btn,var(--ui-primary,#064e3b))] hover:brightness-105 text-white border border-black/10 active:scale-[0.98]',
+  default: 'bg-[var(--ui-primary-btn,var(--ui-primary,#064e3b))] hover:brightness-105 text-white border border-black/10 active:scale-[0.98]',
+  outline: 'border border-[var(--ui-border-soft,#e5e5e5)] bg-white text-[var(--ui-text,#0f172a)] hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:border-[var(--ui-primary,#064e3b)]/40 active:scale-[0.98]',
+  accent: 'bg-[var(--ui-accent,#a3e635)] text-slate-900 hover:brightness-95 border border-black/10 active:scale-[0.98]',
   secondary: 'bg-[var(--ui-surface-muted,#f7f7f7)] text-[var(--ui-text,#4b4b4b)] hover:bg-[#efefef] border border-[var(--ui-border-soft,#e5e5e5)] active:scale-[0.98]',
   ghost: 'bg-transparent hover:bg-[var(--ui-surface-muted,#f7f7f7)] text-[#777777] hover:text-[var(--ui-text,#4b4b4b)]',
   danger: 'bg-rose-600 text-white hover:bg-rose-700 border border-rose-700/20 active:scale-[0.98]',
@@ -23,7 +25,7 @@ const sizeStyles = {
   'icon-lg': 'w-10 h-10 p-2 flex-shrink-0 rounded-[var(--ui-radius-control,8px)] flex items-center justify-center',
 };
 
-const baseStyles = 'inline-flex items-center justify-center transition-all duration-200 outline-none select-none disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap cursor-pointer';
+const baseStyles = 'inline-flex items-center justify-center transition-all duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-[var(--ui-primary)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap cursor-pointer';
 
 const Button = forwardRef(({
   children,
@@ -44,13 +46,16 @@ const Button = forwardRef(({
   const sizeClass = sizeStyles[size] || sizeStyles.md;
   const widthClass = fullWidth ?'w-full' :'';
 
-  const finalClassName = `${baseStyles} ${variantClass} ${sizeClass} ${widthClass} ${className}`.trim();
+  const finalClassName = cn(baseStyles, variantClass, sizeClass, widthClass, className);
 
   return (
     <button
       ref={ref}
       type={type}
       disabled={isDisabled}
+      data-slot="button"
+      data-variant={variant}
+      aria-busy={loading || undefined}
       className={finalClassName}
       {...props}
     >

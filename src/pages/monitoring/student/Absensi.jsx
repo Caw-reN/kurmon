@@ -6,11 +6,12 @@ import useAbsensiStore from '../../../store/monitoring/absensiStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { 
   CheckCircle2, Clock, Calendar, AlertCircle, Fingerprint, MapPin, Camera, 
-  Crosshair, ArrowRight, Check, X, RefreshCw,
-  History, Target, ShieldAlert, HelpCircle, Loader2 
+  Crosshair, ArrowRight, X, RefreshCw, HelpCircle
 } from 'lucide-react';
 import { compressImage } from '../../../utils/imageUtils.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
+import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
+import { attendanceStatusKey, getAttendanceRecordVisualStatus } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 
 /**
  * student/Absensi.jsx
@@ -467,24 +468,13 @@ const StudentAbsensi = () => {
         <details className="text-xs text-slate-600">
           <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[var(--ui-primary)]"><HelpCircle size={14} /> Keterangan warna kalender</summary>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-700 border border-emerald-100">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Tepat Waktu
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-700 border border-amber-100">
-            <span className="w-2 h-2 rounded-full bg-amber-500" /> Terlambat
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-700 border border-sky-100">
-            <span className="w-2 h-2 rounded-full bg-sky-500" /> Izin / Sakit
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-700 border border-rose-100">
-            <span className="w-2 h-2 rounded-full bg-rose-500" /> Alpa
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-700 border border-indigo-100">
-            <span className="w-2 h-2 rounded-full bg-indigo-500" /> Ujian / Khusus
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-900 border border-rose-200">
-            <span className="w-2 h-2 rounded-full bg-rose-700" /> Libur (tanggal merah)
-          </span>
+          <AttendanceStatusBadge status="hadir" />
+          <AttendanceStatusBadge status="terlambat" />
+          <AttendanceStatusBadge status="izin" />
+          <AttendanceStatusBadge status="sakit" />
+          <AttendanceStatusBadge status="alpa" />
+          <AttendanceStatusBadge status="khusus" />
+          <AttendanceStatusBadge status="libur" />
           </div>
         </details>
 
@@ -511,21 +501,16 @@ const StudentAbsensi = () => {
           )}
           <ul className="divide-y divide-slate-200">
             {Object.entries(records).sort(([a], [b]) => b.localeCompare(a)).map(([date, record]) => {
-              const statusStyle = record.isLibur ? 'bg-rose-50 text-rose-900'
-                : record.isLate ? 'bg-amber-100 text-amber-900'
-                : record.isHadir ? 'bg-emerald-100 text-emerald-950'
-                : record.isIzin ? 'bg-sky-100 text-sky-900'
-                : record.isAlpa ? 'bg-rose-100 text-rose-900'
-                : 'bg-slate-100 text-slate-800';
+              const visualStatus = getAttendanceRecordVisualStatus(record);
               return (
                 <li key={date} className="space-y-2 py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <time dateTime={date} className="text-sm font-semibold text-slate-900">
                       {new Date(`${date}T00:00:00Z`).toLocaleDateString('id-ID', { dateStyle: 'full', timeZone: 'UTC' })}
                     </time>
-                    <span className={`max-w-full break-words rounded-[var(--ui-radius-small)] px-2 py-1 text-xs font-semibold ${statusStyle}`}>{record.status}</span>
+                    <AttendanceStatusBadge status={visualStatus} />
                   </div>
-                  {!record.isLibur && (record.timeIn || record.timeOut) && (
+                  {attendanceStatusKey(visualStatus) !== 'libur' && (record.timeIn || record.timeOut) && (
                     <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
                       <div><dt className="text-slate-600">Masuk</dt><dd className="font-semibold">{record.timeIn || 'Belum tercatat'}</dd></div>
                       <div><dt className="text-slate-600">Pulang</dt><dd className="font-semibold">{record.timeOut || 'Belum tercatat'}</dd></div>
@@ -552,28 +537,32 @@ const StudentAbsensi = () => {
           {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
             const dateStr = `${filter.year}-${String(filter.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const record = records[dateStr];
-            const isClosed = record ? Boolean(record.isLibur) : isAcademicWeekend(dateStr);
+            const isClosed = record ? Boolean(record.isLibur) || (!record.isHadir && attendanceStatusKey(record.status) === 'libur') : isAcademicWeekend(dateStr);
             const isToday = todayDate.getDate() === day && todayDate.getMonth() + 1 === filter.month && todayDate.getFullYear() === filter.year;
+            const visualStatus = getAttendanceRecordVisualStatus(record, isClosed);
+            const visualKey = attendanceStatusKey(visualStatus);
 
             let tileStyle = "bg-white border-slate-200/80 hover:border-slate-300";
-            if (isClosed) {
-              tileStyle = "bg-rose-50 border-rose-200";
-            } else if (record?.isHadir) {
+            if (visualKey === 'libur') {
+              tileStyle = "bg-slate-50 border-slate-200";
+            } else if (visualKey === 'hadir') {
               tileStyle = "bg-emerald-50/60 border-emerald-200/80";
-            } else if (record?.isLate) {
+            } else if (visualKey === 'terlambat') {
               tileStyle = "bg-amber-50/60 border-amber-200/80";
-            } else if (record?.isIzin) {
+            } else if (visualKey === 'izin') {
               tileStyle = "bg-sky-50/60 border-sky-200/80";
-            } else if (record?.isAlpa) {
+            } else if (visualKey === 'sakit') {
+              tileStyle = "bg-violet-50/60 border-violet-200/80";
+            } else if (visualKey === 'alpa') {
               tileStyle = "bg-rose-50/60 border-rose-200/80";
-            } else if (record?.isExempt) {
+            } else if (visualKey === 'khusus') {
               tileStyle = "bg-indigo-50/70 border-indigo-200/90 shadow-2xs";
             }
 
             return (
               <button
                 key={day} type="button" aria-pressed={selectedDate === dateStr}
-                aria-label={`${day} ${months.find(m => m.value === filter.month)?.label}, ${record?.status || (isClosed ? 'libur akhir pekan' : 'hari masuk, belum tercatat')}`}
+                aria-label={`${day} ${months.find(m => m.value === filter.month)?.label}, ${isClosed ? 'Libur' : record?.status || 'hari masuk, belum tercatat'}`}
                 onClick={() => setSelectedCalendarDate(dateStr)}
                 className={`flex min-h-10 min-w-0 flex-col justify-between rounded-[var(--ui-radius-small)] border p-1 text-left lg:min-h-[88px] lg:p-2 ${tileStyle} ${isToday ? 'ring-1 ring-inset ring-[var(--ui-primary)]' : ''} ${selectedDate === dateStr ? 'outline-2 outline-[var(--ui-primary)]' : ''}`}
               >
@@ -586,42 +575,13 @@ const StudentAbsensi = () => {
                       Hari Ini
                     </span>
                   )}
-                  {!isToday && record?.isHadir && <CheckCircle2 size={14} className="hidden shrink-0 text-emerald-600 lg:block" />}
-                  {!isToday && record?.isLate && <Clock size={14} className="hidden shrink-0 text-amber-600 lg:block" />}
+                  {!isToday && visualKey === 'hadir' && <CheckCircle2 size={14} className="hidden shrink-0 text-emerald-600 lg:block" />}
+                  {!isToday && visualKey === 'terlambat' && <Clock size={14} className="hidden shrink-0 text-amber-600 lg:block" />}
                 </div>
 
                 <div className="mt-1 hidden max-w-full lg:block">
-                  {record?.isHadir && (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 sm:px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-emerald-200/60 truncate max-w-full">
-                      Hadir
-                    </span>
-                  )}
-                  {record?.isLate && (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-amber-700 bg-amber-100/80 px-1.5 sm:px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-amber-200/60 truncate max-w-full">
-                      Terlambat
-                    </span>
-                  )}
-                  {record?.isIzin && (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-sky-700 bg-sky-100/80 px-1.5 sm:px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-sky-200/60 truncate max-w-full">
-                      Izin/Sakit
-                    </span>
-                  )}
-                  {record?.isAlpa && (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-rose-700 bg-rose-100/80 px-1.5 sm:px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-rose-200/60 truncate max-w-full">
-                      Alpa
-                    </span>
-                  )}
-                  {record?.isExempt && (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold text-indigo-700 bg-indigo-100/90 px-1.5 sm:px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-indigo-200/80 truncate max-w-full" title={record.keterangan || record.status}>
-                      {record.status || 'Khusus'}
-                    </span>
-                  )}
-                  {record?.isLibur && !record?.isExempt && (
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-tight block truncate" title={record.keterangan || record.status}>
-                      {record.status || 'Libur'}
-                    </span>
-                  )}
-                  {record && !record.isLibur && (record.timeIn || record.timeOut) && (
+                  {visualStatus && <AttendanceStatusBadge status={visualStatus} compact className="max-w-full" />}
+                  {record && visualKey !== 'libur' && (record.timeIn || record.timeOut) && (
                     <div className="mt-1 text-[8px] sm:text-[9px] font-semibold text-slate-500 leading-tight">
                       <span>Masuk {record.timeIn || '-'}</span>
                       <span className="block">Pulang {record.timeOut || '-'}</span>

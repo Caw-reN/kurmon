@@ -1,4 +1,4 @@
-import { Button } from '../../../components/ui.jsx';
+import { Button, UISelect } from '../../../components/ui.jsx';
 import { useState, useEffect } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { compressImage } from '../../../utils/imageUtils.js';
@@ -171,7 +171,8 @@ export default function KunjunganPKL() {
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
               1. Pilih Mitra Perusahaan (DUDI)
             </label>
-            <select
+            <UISelect
+              ariaLabel="Mitra Perusahaan"
               value={selectedCompanyId}
               onChange={e => setSelectedCompanyId(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control)] text-sm font-semibold text-slate-800 focus:outline-none focus:border-[var(--ui-primary)]"
@@ -181,7 +182,7 @@ export default function KunjunganPKL() {
                   {c.nama_perusahaan} ({c.kota || 'Bekasi'} - {c.jurusan || 'Umum'})
                 </option>
               ))}
-            </select>
+            </UISelect>
           </div>
 
           {/* GPS Section */}
