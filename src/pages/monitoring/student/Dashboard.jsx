@@ -5,6 +5,7 @@ import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
 import { ArrowRight, BookOpenCheck, Building2, CalendarDays, CreditCard, Fingerprint, GraduationCap, PieChart } from 'lucide-react';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
+import { attendanceStatus } from './attendanceStatus.mjs';
 
 const StudentDashboard = () => {
   const { user } = useAuthStore();
@@ -18,6 +19,7 @@ const StudentDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [attendanceRecord, setAttendanceRecord] = useState(null);
+  const [attendanceRecords, setAttendanceRecords] = useState({});
   const [attendanceLoading, setAttendanceLoading] = useState(true);
   const [attendanceError, setAttendanceError] = useState(false);
 
@@ -93,6 +95,7 @@ const StudentDashboard = () => {
     setAttendanceLoading(true);
     setAttendanceError(false);
     setAttendanceRecord(null);
+    setAttendanceRecords({});
     fetch(`/api/monitoring/absensi/siswa?month=${month}&year=${year}`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
@@ -100,10 +103,13 @@ const StudentDashboard = () => {
     }).then(async response => {
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || 'Absensi belum tersedia.');
-      setAttendanceRecord(payload.data?.records?.[dateKey] || null);
+      const records = payload.data?.records && typeof payload.data.records === 'object' ? payload.data.records : {};
+      setAttendanceRecords(records);
+      setAttendanceRecord(records[dateKey] || null);
     }).catch(error => {
       if (error.name !== 'AbortError') {
         setAttendanceRecord(null);
+        setAttendanceRecords({});
         setAttendanceError(true);
       }
     }).finally(() => {
@@ -142,6 +148,17 @@ const StudentDashboard = () => {
     approved: logbooks.filter(item => item.status === 'approved').length,
     pending: logbooks.filter(item => item.status === 'pending').length,
   }), [logbooks]);
+  const attendanceSummary = useMemo(() => {
+    const counts = { hadir: 0, terlambat: 0, izin: 0, absen: 0 };
+    const recent = Object.entries(attendanceRecords)
+      .filter(([date, record]) => date <= todayKey && record && typeof record === 'object')
+      .map(([date, record]) => ({ date, status: attendanceStatus(record) }))
+      .filter(item => Object.hasOwn(counts, item.status))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    recent.forEach(item => { counts[item.status] += 1; });
+    const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+    return { counts, total, recent: recent.slice(0, 3) };
+  }, [attendanceRecords, todayKey]);
   const sidePanelsEnabled = isFiturAktif('lokasi_pkl') || isFiturAktif('jurnal');
 
   return (
@@ -175,7 +192,7 @@ const StudentDashboard = () => {
         </div>
       </section>
 
-      <div className="grid gap-3 lg:grid-cols-12 lg:gap-4">
+      <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-4">
         {attendanceEnabled && <section aria-label="Kehadiran hari ini" className="ui-card min-w-0 bg-white p-3.5 lg:col-span-3">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><Fingerprint size={16} className="text-[var(--ui-primary)]" /> Kehadiran Hari Ini</h2>
@@ -197,7 +214,7 @@ const StudentDashboard = () => {
 
         <section aria-label="Menu utama siswa" className={attendanceEnabled ? (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-6' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-9') : (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-8' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-12')}>
           <h2 className="mb-3 text-sm font-bold text-slate-900">Menu Utama</h2>
-          <div className="grid grid-cols-4 gap-2">
+          <div className={quickActionModules.length === 1 ? 'grid grid-cols-1 gap-2' : quickActionModules.length === 2 ? 'grid grid-cols-2 gap-2' : quickActionModules.length === 3 ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-4 gap-2'}>
             {quickActionModules.map(({ label, Icon, route }) => (
               <button key={route} type="button" onClick={() => navigate(route)} className="group flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-[var(--ui-radius-small)] p-1 text-center transition active:scale-95 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)]">
                 <span className="flex h-11 w-11 items-center justify-center rounded-[var(--ui-radius-control)] border border-slate-200 bg-[color-mix(in_srgb,var(--ui-primary)_8%,white)] text-[var(--ui-primary)]"><Icon size={20} aria-hidden="true" /></span>
@@ -225,6 +242,27 @@ const StudentDashboard = () => {
           </section>}
         </div>}
       </div>
+      {attendanceEnabled && <section aria-label="Ringkasan kehadiran bulan ini" className="ui-card bg-white p-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><PieChart size={16} className="text-[var(--ui-primary)]" /> Kehadiran Bulan Ini</h2>
+          <button type="button" onClick={() => navigate('/student/riwayat')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Riwayat lengkap <ArrowRight size={13} /></button>
+        </div>
+        {attendanceLoading || attendanceError || attendanceSummary.total === 0 ? (
+          <p className="mt-2 text-xs text-slate-500">{attendanceLoading ? 'Memuat rekap kehadiran…' : attendanceError ? 'Rekap belum dapat dimuat.' : 'Belum ada catatan kehadiran bulan ini.'}</p>
+        ) : <>
+          <div className="mt-3 grid grid-cols-4 gap-2">
+            {[
+              ['Tepat', attendanceSummary.counts.hadir, 'text-emerald-700'],
+              ['Telat', attendanceSummary.counts.terlambat, 'text-amber-700'],
+              ['Izin', attendanceSummary.counts.izin, 'text-sky-700'],
+              ['Alpa', attendanceSummary.counts.absen, 'text-rose-700'],
+            ].map(([label, value, color]) => <div key={label} className="rounded-[var(--ui-radius-small)] bg-slate-50 p-2"><p className="text-[11px] text-slate-500">{label}</p><p className={'mt-0.5 text-base font-bold tabular-nums ' + color}>{value}</p></div>)}
+          </div>
+          <div className="mt-3 hidden grid-cols-3 gap-2 border-t border-slate-100 pt-3 sm:grid">
+            {attendanceSummary.recent.map(({ date, status }) => <div key={date} className="flex min-w-0 items-center justify-between gap-2 rounded-[var(--ui-radius-small)] border border-slate-100 px-2.5 py-2 text-xs"><span className="truncate text-slate-600">{new Date(date + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span><span className="shrink-0 font-semibold capitalize text-slate-800">{status}</span></div>)}
+          </div>
+        </>}
+      </section>}
     </div>
   );
 };

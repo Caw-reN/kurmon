@@ -12,6 +12,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 56px;
   padding: 11px 14px;
   border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius-card);
@@ -65,8 +66,8 @@
   border-color: color-mix(in srgb, var(--ui-accent) 22%, white) !important;
 }
 .student-page .student-section-heading {
-  background: var(--student-accent-soft);
-  color: var(--student-accent-ink);
+  background: var(--ui-surface-muted, #f8fafc);
+  color: var(--ui-text, #334155);
 }
 .student-page .student-stat {
   background-color: var(--ui-card-bg, white) !important;
@@ -95,6 +96,7 @@
   border: 1px solid color-mix(in srgb, var(--ui-primary) 25%, white);
 }
 @media (min-width: 768px) {
+  .student-page-heading { min-height: 0; }
   .student-page-heading h1 { font-size: 20px; }
 }
 .student-page .student-history-row {
@@ -102,3 +104,9 @@
   background: var(--ui-card-bg, white);
 }
 .student-page .student-history-row:hover { background: var(--student-accent-soft); }
+.student-card-preview > .student-card-wrapper { width: 100%; }
+.student-card-preview > .student-card-wrapper .student-card-face {
+  width: min(320px, 100%);
+  height: auto;
+  aspect-ratio: 8 / 5;
+}

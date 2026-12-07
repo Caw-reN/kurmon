@@ -253,7 +253,7 @@ const LokasiPKL = () => {
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
       <StudentPageHeader title="Lokasi PKL" />
-      <section className="ui-card student-surface-primary space-y-3 p-4 sm:p-5" aria-label="Penempatan PKL">
+      <section className="ui-card space-y-2 bg-white p-3.5 sm:p-4" aria-label="Penempatan PKL">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-base font-semibold leading-snug break-words">{lokasiAktif?.namaLokasi || 'Belum ada penempatan'}</h2>
@@ -280,8 +280,8 @@ const LokasiPKL = () => {
           <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-emerald-600" />
           <p className="text-xs font-semibold">Memuat lokasi tempat PKL...</p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      ) : lokasiAktif ? (
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
 
           {/* Left Column: GPS Distance Meter (5 cols) */}
           <div className="lg:col-span-5 space-y-4">
@@ -362,7 +362,7 @@ const LokasiPKL = () => {
             </div>
 
             {/* Map Canvas */}
-            <div className="w-full h-[380px] rounded-[var(--ui-radius-control,16px)] overflow-hidden border border-slate-200 relative z-0 shadow-inner">
+            <div className={hasValidLocationCoordinates ? 'relative z-0 h-[260px] w-full overflow-hidden rounded-[var(--ui-radius-control)] border border-slate-200 sm:h-[340px]' : 'relative z-0 w-full overflow-hidden rounded-[var(--ui-radius-control)] border border-slate-200'}>
               {hasValidLocationCoordinates ? (
                 <MapContainer
                   center={[lokasiAktif.lat, lokasiAktif.lng]}
@@ -400,7 +400,7 @@ const LokasiPKL = () => {
                   )}
                 </MapContainer>
               ) : (
-                <div className="h-full flex items-center justify-center p-6 text-center bg-slate-50">
+                <div className="flex items-center justify-center bg-slate-50 p-4 text-center">
                   <div>
                     <MapPin size={28} className="mx-auto text-slate-300 mb-2" />
                     <p className="text-xs font-bold text-slate-600">Koordinat lokasi PKL belum tersedia</p>
@@ -412,6 +412,8 @@ const LokasiPKL = () => {
           </div>
 
         </div>
+      ) : (
+        <div className="ui-card flex items-center gap-3 bg-white p-3.5 text-xs text-slate-600"><Info size={17} className="shrink-0 text-[var(--ui-primary)]" /> Peta dan pengukuran jarak tersedia setelah sekolah menetapkan lokasi PKL.</div>
       )}
 
       {/* Modal Form Permohonan Pembaruan Lokasi Mandiri */}

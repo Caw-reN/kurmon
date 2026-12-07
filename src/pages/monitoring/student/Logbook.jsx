@@ -185,9 +185,9 @@ const Logbook = () => {
 
       {/* ── WRITE JOURNAL FORM ───────────────────────────────────────── */}
       {!submitDone && activeSubTab === 'write' && (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-4">
           {/* Waktu & Tanggal Card */}
-          <div className="ui-card p-5 md:p-6 space-y-4 border border-slate-200/80">
+          <div className="ui-card space-y-3 border border-slate-200/80 p-3.5 sm:p-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
               <Calendar size={18} className="text-[var(--ui-primary,#064e3b)]" />
               <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Waktu &amp; Tanggal Kegiatan PKL</h2>
@@ -237,7 +237,7 @@ const Logbook = () => {
           </div>
 
           {/* Form Content Cards */}
-          <div className="ui-card p-5 md:p-6 space-y-5 border border-slate-200/80">
+          <div className="ui-card space-y-4 border border-slate-200/80 p-3.5 sm:p-4">
             {/* Deskripsi */}
             <div className="space-y-1.5">
               <label className="text-xs font-black text-slate-800 flex items-center gap-1">

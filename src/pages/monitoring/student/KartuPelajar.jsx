@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
@@ -79,7 +80,6 @@ const KartuPelajarSiswa = () => {
 
   const studentName = currentStudent.name || currentStudent.nama || currentStudent.namaSiswa || user?.name || user?.username || 'Siswa';
   const studentNis = currentStudent.nis || currentStudent.username || user?.username || user?.nis || '-';
-  const studentNisn = currentStudent.nisn || user?.nisn || '-';
   const studentClass = currentStudent.class_name || currentStudent.kelas || user?.class_name || user?.kelas || '-';
   const studentMajor = currentStudent.jurusan || currentStudent.major || user?.jurusan || user?.major || '-';
   const studentPhoto = currentStudent.photo || currentStudent.foto || user?.photo || user?.foto || null;
@@ -427,14 +427,14 @@ const KartuPelajarSiswa = () => {
       )}
 
       {/* ── 2. MAIN GRID: CARD PREVIEW & REQUEST HISTORY ── */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
 
         {/* Left Column: Interactive Digital Student Card Preview (7 cols) */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="space-y-3 lg:col-span-6">
           
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-              <Sparkles size={16} style={{ color: themeColorCSS }} /> Pratinjau Kartu Digital Resmi
+            <h2 className="flex items-center gap-2 text-sm font-semibold leading-snug text-slate-900">
+              <Sparkles size={16} style={{ color: themeColorCSS }} /> Pratinjau Kartu
             </h2>
 
             {/* Toggle Card Flip Side */}
@@ -457,7 +457,7 @@ const KartuPelajarSiswa = () => {
           </div>
 
           {/* Card Frame Container Rendering Exact Admin StudentCard Component */}
-          <div className="bg-slate-900/5 p-6 rounded-[var(--ui-radius-card,24px)] border border-slate-200 flex flex-col items-center justify-center min-h-[300px] relative overflow-hidden shadow-[var(--ui-shadow-card)]">
+          <div className="student-card-preview relative flex flex-col items-center justify-center overflow-hidden rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-3 shadow-[var(--ui-shadow-card)] sm:p-4">
             
             <StudentCard
               student={studentObjectForCard}
@@ -490,14 +490,14 @@ const KartuPelajarSiswa = () => {
             </div>
 
             {/* Quick Card Flip, Download PDF & Print Controls */}
-            <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setCardSide(prev => prev === 'front' ? 'back' : 'front')}
                 className="px-3.5 py-2 rounded-[var(--ui-radius-control,16px)] bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold border border-slate-200 shadow-xs flex items-center gap-2 cursor-pointer transition-all active:scale-98"
               >
                 <ArrowLeftRight size={14} />
-                <span>Putar Kartu ({cardSide === 'front' ? 'Ke Sisi Belakang' : 'Ke Sisi Depan'})</span>
+                <span>Putar kartu</span>
               </button>
 
               <button
@@ -525,59 +525,21 @@ const KartuPelajarSiswa = () => {
         </div>
 
         {/* Right Column: Status Pengajuan & Informasi Identitas (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="space-y-3 lg:col-span-6">
           
-          {/* Identitas Ringkas Card */}
-          <div className="ui-card student-surface-accent p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                <UserCheck size={16} style={{ color: themeColorCSS }} /> Data Identitas Terverifikasi
-              </h3>
-              <button
-                type="button"
-                onClick={reloadStudentProfile}
-                disabled={loadingProfile}
-                title="Refresh Profil"
-                className="text-slate-600 hover:text-emerald-600 border-none bg-transparent cursor-pointer p-1"
-              >
-                <RefreshCw size={14} className={loadingProfile ? 'animate-spin text-emerald-600' : ''} />
-              </button>
+          <section aria-label="Data kartu pelajar" className="ui-card bg-white p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><UserCheck size={16} className="text-[var(--ui-primary)]" /> Data Kartu</h3>
+              <button type="button" onClick={reloadStudentProfile} disabled={loadingProfile} title="Muat ulang data kartu" className="cursor-pointer rounded-[var(--ui-radius-small)] p-1 text-slate-500 hover:bg-slate-50"><RefreshCw size={15} className={loadingProfile ? 'animate-spin' : ''} /></button>
             </div>
-
-            <div className="divide-y divide-slate-100 text-xs">
-              <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-600 font-semibold">Nama Lengkap</span>
-                <span className="font-black text-slate-900 text-right uppercase">{studentName}</span>
-              </div>
-              <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-600 font-semibold">NIS / Nomor Induk</span>
-                <span className="font-extrabold text-slate-800 font-mono">{studentNis}</span>
-              </div>
-              <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-600 font-semibold">NISN</span>
-                <span className="font-extrabold text-slate-800 font-mono">{studentNisn}</span>
-              </div>
-              <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-600 font-semibold">Tempat, Tgl Lahir</span>
-                <span className="font-extrabold text-slate-800">{studentTtl}</span>
-              </div>
-              <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-600 font-semibold">Kelas</span>
-                <span className="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[var(--ui-radius-small,12px)] border border-emerald-200">
-                  {studentClass}
-                </span>
-              </div>
-              <div className="py-2 flex justify-between items-center">
-                <span className="text-slate-600 font-semibold">Jurusan</span>
-                <span className="font-extrabold text-slate-800 text-right">{studentMajor}</span>
-              </div>
-            </div>
-          </div>
-
+            <p className="mt-2 truncate text-sm font-bold text-slate-900" title={studentName}>{studentName}</p>
+            <p className="text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
+            <Link to="/student/profil" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ui-primary)] hover:underline">Lihat data lengkap <ChevronRight size={13} /></Link>
+          </section>
           {/* History / Status Pengajuan Cetak Card */}
-          <div className="ui-card student-surface-accent p-4 sm:p-5 space-y-3">
+          <div className="ui-card space-y-2 bg-white p-3.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-semibold leading-snug text-slate-900">
                 <Clock size={16} style={{ color: themeColorCSS }} /> Riwayat Pengajuan ({cardRequests.length})
               </h3>
               <button
@@ -597,12 +559,12 @@ const KartuPelajarSiswa = () => {
                 <p className="text-xs font-semibold">Memuat riwayat pengajuan...</p>
               </div>
             ) : cardRequests.length === 0 ? (
-              <div className="p-6 text-center text-slate-600 bg-slate-50/50 rounded-[var(--ui-radius-control,16px)] border border-dashed border-slate-200">
+              <div className="rounded-[var(--ui-radius-control)] bg-slate-50 p-3 text-center text-slate-600">
                 <p className="text-xs font-semibold">Belum ada riwayat permohonan data/kartu.</p>
                 <button
                   type="button"
                   onClick={() => setShowModalForm(true)}
-                  className="mt-2 text-xs font-black text-emerald-600 hover:underline inline-flex items-center gap-1 cursor-pointer bg-transparent border-none"
+                  className="mt-2 inline-flex cursor-pointer items-center gap-1 border-none bg-transparent text-xs font-bold text-[var(--ui-primary)] hover:underline"
                 >
                   Ajukan Pembaruan Data &rarr;
                 </button>

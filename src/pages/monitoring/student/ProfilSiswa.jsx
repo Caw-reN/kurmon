@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import StudentPageHeader from '../../../components/monitoring/ui/StudentPageHeader.jsx';
-import { User, GraduationCap, Shield, CheckCircle2, Building, Building2, MapPin, Fingerprint, Phone, BookOpen, Loader2, Lock, X, Pencil, CalendarDays } from 'lucide-react';
+import { User, GraduationCap, Shield, Building, Building2, MapPin, Fingerprint, Phone, BookOpen, Loader2, Lock, X, Pencil, CalendarDays } from 'lucide-react';
 import useAuthStore from '../../../store/monitoring/authStore';
 
 /**
@@ -114,12 +114,11 @@ const ProfilSiswa = () => {
   };
 
   const pembimbing = pklData?.teacher_name || pklData?.teacher_code || 'Belum ditugaskan';
-  const statusPKL = pklData?.status || 'Belum ada penempatan PKL';
 
   return (
-    <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="student-page student-profile w-full min-w-0 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
       <StudentPageHeader title="Profil" />
-      <section className="ui-card student-surface-primary flex min-w-0 items-center gap-4 p-4 sm:p-5" aria-label="Identitas akun">
+      <section className="ui-card flex min-w-0 items-center gap-3 bg-white p-3.5 sm:p-4" aria-label="Identitas akun">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-control)] bg-slate-100 text-lg font-semibold text-[var(--ui-primary)] sm:h-16 sm:w-16">
           {loading ? <Loader2 size={22} className="animate-spin" aria-label="Memuat foto" />
             : photoUrl ? <img src={photoUrl} alt="Foto siswa" className="h-full w-full object-cover" /> : initials}
@@ -134,11 +133,11 @@ const ProfilSiswa = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Identitas Akun */}
         <div className="ui-card overflow-hidden">
-          <div className="student-section-heading px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+          <div className="student-section-heading px-4 py-3 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
             <User size={16} className="text-slate-500" />
-            <h3 className="text-base font-semibold leading-snug text-slate-800">Identitas Siswa Terverifikasi</h3>
+            <h3 className="text-sm font-semibold leading-snug text-slate-800">Identitas Siswa</h3>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="grid grid-cols-2 gap-2 p-3">
             {[
               { label: 'NIS / Nomor Induk', value: nis, Icon: Shield, color: 'text-indigo-500', bg: 'bg-indigo-50 border-indigo-200' },
               { label: 'NISN', value: nisn, Icon: Shield, color: 'text-sky-500', bg: 'bg-sky-50 border-sky-200' },
@@ -146,15 +145,14 @@ const ProfilSiswa = () => {
               { label: 'Tempat, Tanggal Lahir', value: ttl, Icon: BookOpen, color: 'text-amber-500', bg: 'bg-amber-50 border-amber-200', editable: true },
               { label: 'Kelas', value: kelas, Icon: GraduationCap, color: 'text-cyan-500', bg: 'bg-cyan-50 border-cyan-200' },
               { label: 'Jurusan', value: jurusan, Icon: BookOpen, color: 'text-purple-500', bg: 'bg-purple-50 border-purple-200' },
-              { label: 'Status Siswa', value: statusPKL, Icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-50 border-emerald-200' },
             ].map(({ label, value, Icon, color, bg, editable }) => (
-              <div key={label} className="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50/60 transition-colors">
-                <div className={`w-9 h-9 rounded-[var(--ui-radius-small)] ${bg} border flex items-center justify-center shrink-0`}>
-                  <Icon size={16} className={color} />
+              <div key={label} className={label === 'Nama Lengkap' || editable ? 'col-span-2 flex min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] bg-slate-50 p-2.5' : 'flex min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] bg-slate-50 p-2.5'}>
+                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] border ${bg}`}>
+                  <Icon size={15} className={color} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-slate-600 font-black uppercase tracking-wider mb-0.5">{label}</p>
-                  <p className="text-sm font-bold text-slate-800 leading-snug truncate">{value}</p>
+                  <p className="text-[10px] font-semibold text-slate-500">{label}</p>
+                  <p className="truncate text-xs font-bold leading-snug text-slate-800" title={String(value)}>{value}</p>
                 </div>
                 {editable && (
                   <button
@@ -165,7 +163,7 @@ const ProfilSiswa = () => {
                       setTtlForm(previous => ({ ...previous, tempat_lahir: hasTtl ? String(ttl).split(',')[0].trim() : '' }));
                       setShowTtlModal(true);
                     }}
-                    className="shrink-0 px-3 h-8 rounded-[var(--ui-radius-small)] border border-[color-mix(in_srgb,var(--ui-primary,#064e3b)_25%,transparent)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_8%,white)] text-[var(--ui-primary,#064e3b)] text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                    className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[var(--ui-radius-small)] border border-[color-mix(in_srgb,var(--ui-primary,#064e3b)_25%,transparent)] bg-white px-2 text-[11px] font-semibold text-[var(--ui-primary,#064e3b)]"
                   >
                     <Pencil size={12} /> {hasTtl ? 'Ajukan Perubahan' : 'Isi Data'}
                   </button>
@@ -177,11 +175,11 @@ const ProfilSiswa = () => {
 
         {/* Status PKL & Perusahaan */}
         <div className="ui-card overflow-hidden">
-          <div className="student-section-heading px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+          <div className="student-section-heading px-4 py-3 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
             <Building size={16} className="text-slate-500" />
-            <h3 className="text-base font-semibold leading-snug text-slate-800">Status PKL & Penempatan</h3>
+            <h3 className="text-sm font-semibold leading-snug text-slate-800">Penempatan PKL</h3>
           </div>
-          <div className="p-5 space-y-4">
+          <div className="space-y-3 p-3.5">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-600">
                 <Loader2 size={24} className="animate-spin" />
@@ -218,13 +216,13 @@ const ProfilSiswa = () => {
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
-                <div className="w-14 h-14 rounded-[var(--ui-radius-card)] bg-slate-100 border border-slate-200 flex items-center justify-center">
-                  <Building size={26} className="text-slate-300" />
+              <div className="flex items-center gap-3 rounded-[var(--ui-radius-small)] bg-slate-50 p-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-white text-slate-400">
+                  <Building size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-black text-slate-700">Belum Ada Penempatan PKL</p>
-                  <p className="text-xs text-slate-600 font-medium mt-1">Data penempatan PKL belum diatur oleh pihak sekolah.</p>
+                  <p className="text-xs font-bold text-slate-700">Belum ada penempatan PKL</p>
+                  <p className="mt-0.5 text-xs text-slate-500">Data belum diatur oleh sekolah.</p>
                 </div>
               </div>
             )}
@@ -234,19 +232,19 @@ const ProfilSiswa = () => {
 
       {/* ── KEAMANAN AKUN ─────────────────────────────────────── */}
       <div className="ui-card overflow-hidden">
-        <div className="student-section-heading px-5 py-4 border-b border-[var(--ui-border-muted)] bg-slate-50/50 flex items-center gap-2">
+        <div className="student-section-heading flex items-center gap-2 border-b border-[var(--ui-border-muted)] px-4 py-3">
           <Lock size={16} className="text-slate-500" />
-          <h3 className="text-base font-semibold leading-snug text-slate-800">Keamanan Akun</h3>
+          <h3 className="text-sm font-semibold leading-snug text-slate-800">Keamanan Akun</h3>
         </div>
-        <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col justify-between gap-2 p-3.5 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-bold text-slate-800">Ganti Kata Sandi</p>
-            <p className="text-xs text-slate-600 font-medium mt-0.5">Perbarui kata sandi Anda secara berkala demi keamanan akun.</p>
+            <p className="mt-0.5 text-xs text-slate-600">Gunakan kata sandi yang kuat dan unik.</p>
           </div>
           <button
             type="button"
             onClick={() => setShowPasswordModal(true)}
-            className="w-full sm:w-auto px-5 h-10 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black hover:opacity-95 transition-opacity cursor-pointer border-none shadow-xs shrink-0 flex items-center justify-center gap-2"
+            className="flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--ui-radius-control)] border-none bg-[var(--ui-primary,#064e3b)] px-4 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-95 sm:w-auto"
           >
             <Lock size={14} /> Ubah Password
           </button>

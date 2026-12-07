@@ -34,11 +34,6 @@ const RiwayatAbsensi = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [loadError, setLoadError] = useState('');
 
-  const todayDate = new Date();
-  const hari = todayDate.toLocaleDateString('id-ID', { weekday: 'long' });
-  const tanggal = todayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-  const currentMonth = todayDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-
   const studentName = user?.name || user?.nama || user?.username || 'Siswa';
   const studentNis = user?.username || user?.nis || '-';
   const studentClass = user?.class_name || user?.kelas || '-';
@@ -99,7 +94,7 @@ const RiwayatAbsensi = () => {
     <div className="student-page w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* ── 1. HEADER TITLE & HERO REKAP CARD ── */}
-      <StudentPageHeader title="Riwayat"><span>{currentMonth}</span></StudentPageHeader>
+      <StudentPageHeader title="Riwayat" />
       <section className="ui-card student-surface-primary flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-label="Rekap kehadiran">
         <div className="min-w-0">
           <h2 className="text-base font-semibold leading-snug break-words">{studentName}</h2>
@@ -108,48 +103,19 @@ const RiwayatAbsensi = () => {
         <p className="text-xs text-slate-600">Kehadiran <strong className="ml-1 text-base text-[var(--ui-primary)]">{attendanceRate}%</strong></p>
       </section>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="student-stat student-stat-present ui-card p-3 flex flex-col justify-between gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Hadir Tepat</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shrink-0">
-              <CheckCircle2 size={16} />
-            </div>
+      <section aria-label="Rekap status kehadiran" className="ui-card grid grid-cols-4 bg-white p-2">
+        {[
+          { label: 'Tepat', value: counts.hadir, Icon: CheckCircle2, color: 'text-emerald-700' },
+          { label: 'Telat', value: counts.terlambat, Icon: Clock, color: 'text-amber-700' },
+          { label: 'Izin', value: counts.izin, Icon: Calendar, color: 'text-sky-700' },
+          { label: 'Alpa', value: counts.absen, Icon: XCircle, color: 'text-rose-700' },
+        ].map(({ label, value, Icon, color }, index) => (
+          <div key={label} className={index === 3 ? 'min-w-0 px-2 py-1' : 'min-w-0 border-r border-slate-100 px-2 py-1'}>
+            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><Icon size={13} aria-hidden="true" />{label}</p>
+            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-slate-900">{value}</p>
           </div>
-          <p className="text-2xl font-black text-emerald-700 leading-none">{counts.hadir}</p>
-        </div>
-
-        <div className="student-stat student-stat-late ui-card p-3 flex flex-col justify-between gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Terlambat</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
-              <Clock size={16} />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-amber-700 leading-none">{counts.terlambat}</p>
-        </div>
-
-        <div className="student-stat student-stat-permission ui-card p-3 flex flex-col justify-between gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Izin / Sakit</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100 shrink-0">
-              <Calendar size={16} />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-sky-700 leading-none">{counts.izin}</p>
-        </div>
-
-        <div className="student-stat student-stat-absent ui-card p-3 flex flex-col justify-between gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Alpa / Absen</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100 shrink-0">
-              <XCircle size={16} />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-rose-700 leading-none">{counts.absen}</p>
-        </div>
-      </div>
-
+        ))}
+      </section>
       {loadError && (
         <div className="ui-card p-4 border-rose-200 bg-rose-50 text-rose-800 flex items-start gap-2 text-xs font-semibold" role="alert">
           <AlertTriangle size={16} className="shrink-0 mt-0.5" />

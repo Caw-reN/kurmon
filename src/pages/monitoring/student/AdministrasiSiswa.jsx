@@ -246,7 +246,7 @@ const AdministrasiSiswa = () => {
       </div>
 
       {activeTab === 'surat' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
               <FileText size={16} className="text-emerald-600" /> Pengajuan surat pengantar
@@ -263,10 +263,9 @@ const AdministrasiSiswa = () => {
           </div>
 
           {suratList.length === 0 ? (
-            <div className="p-8 rounded-[var(--ui-radius-card,24px)] bg-white border border-dashed border-slate-200 text-center space-y-2 shadow-[var(--ui-shadow-card)]">
-              <FileText size={32} className="mx-auto text-slate-300" />
-              <p className="text-xs font-bold text-slate-600">Belum Ada Pengajuan Surat Pengantar</p>
-              <p className="text-xs text-slate-600">Klik tombol "Buat Surat Pengantar" di atas untuk mengajukan ke perusahaan tempat PKL.</p>
+            <div className="flex items-center gap-3 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-3.5 shadow-[var(--ui-shadow-card)]">
+              <FileText size={20} className="shrink-0 text-slate-400" />
+              <div><p className="text-xs font-bold text-slate-700">Belum ada surat pengantar</p><p className="mt-0.5 text-xs text-slate-500">Gunakan tombol di atas untuk mengajukan surat.</p></div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

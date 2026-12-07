@@ -77,10 +77,6 @@ const StudentAbsensi = () => {
   const [loadError, setLoadError] = useState('');
 
   const todayDate = new Date();
-  const dateFormatted = todayDate.toLocaleDateString('id-ID', {
-    timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
-  });
-
   const months = [
     { value: 1, label: "Januari" },
     { value: 2, label: "Februari" },
@@ -355,12 +351,12 @@ const StudentAbsensi = () => {
       )}
 
       {/* ── 1. HEADER & TOP BANNER (MATCHES THEME SETTINGS) ── */}
-      <div className="space-y-3">
-        <StudentPageHeader title="Absensi"><span>{dateFormatted}</span></StudentPageHeader>
-        <section className="ui-card student-surface-primary min-w-0 space-y-3 p-4 sm:p-5" aria-label="Presensi hari ini">
+      <div className="space-y-2">
+        <StudentPageHeader title="Absensi" />
+        <section className="ui-card min-w-0 space-y-2 bg-white p-3.5 sm:p-4" aria-label="Presensi hari ini">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="text-base font-semibold leading-snug break-words text-slate-900">{studentName}</h3>
+              <h3 className="text-sm font-semibold leading-snug break-words text-slate-900">{studentName}</h3>
               <p className="text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
             </div>
           </div>
@@ -413,50 +409,21 @@ const StudentAbsensi = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <div className="student-stat student-stat-present ui-card p-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Tepat Waktu</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-              <CheckCircle2 size={16} />
-            </div>
+      <section aria-label="Rekap kehadiran bulan ini" className="ui-card grid grid-cols-4 gap-0 bg-white p-2">
+        {[
+          { label: 'Tepat', value: totalHadir, Icon: CheckCircle2, color: 'text-emerald-700' },
+          { label: 'Telat', value: totalTerlambat, Icon: Clock, color: 'text-amber-700' },
+          { label: 'Izin', value: totalIzinSakit, Icon: Calendar, color: 'text-sky-700' },
+          { label: 'Alpa', value: totalAlpa, Icon: AlertCircle, color: 'text-rose-700' },
+        ].map(({ label, value, Icon, color }, index) => (
+          <div key={label} className={index === 3 ? 'min-w-0 px-2 py-1' : 'min-w-0 border-r border-slate-100 px-2 py-1'}>
+            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><Icon size={13} aria-hidden="true" />{label}</p>
+            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-slate-900">{value}</p>
           </div>
-          <h4 className="text-xl font-bold tabular-nums text-emerald-700 leading-none">{totalHadir} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
-        </div>
-
-        <div className="student-stat student-stat-late ui-card p-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Terlambat</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
-              <Clock size={16} />
-            </div>
-          </div>
-          <h4 className="text-xl font-bold tabular-nums text-amber-700 leading-none">{totalTerlambat} <span className="text-xs font-bold text-slate-600">Kali</span></h4>
-        </div>
-
-        <div className="student-stat student-stat-permission ui-card p-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Izin / Sakit</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
-              <Calendar size={16} />
-            </div>
-          </div>
-          <h4 className="text-xl font-bold tabular-nums text-sky-700 leading-none">{totalIzinSakit} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
-        </div>
-
-        <div className="student-stat student-stat-absent ui-card p-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Alpa</span>
-            <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
-              <AlertCircle size={16} />
-            </div>
-          </div>
-          <h4 className="text-xl font-bold tabular-nums text-rose-700 leading-none">{totalAlpa} <span className="text-xs font-bold text-slate-600">Hari</span></h4>
-        </div>
-      </div>
-
+        ))}
+      </section>
       {/* ── 3. CALENDAR & HISTORY GRID CONTAINER ── */}
-      <div className="ui-card p-4 sm:p-5 space-y-4">
+      <div className="ui-card space-y-3 p-3.5 sm:p-4">
         {/* Header & Filter Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
@@ -497,7 +464,9 @@ const StudentAbsensi = () => {
         </div>
 
         {/* Legend Badges */}
-        <div className="flex items-center gap-2 sm:gap-3 flex-wrap text-xs font-bold text-slate-600 pb-2">
+        <details className="text-xs text-slate-600">
+          <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[var(--ui-primary)]"><HelpCircle size={14} /> Keterangan warna kalender</summary>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-700 border border-emerald-100">
             <span className="w-2 h-2 rounded-full bg-emerald-500" /> Tepat Waktu
           </span>
@@ -516,7 +485,8 @@ const StudentAbsensi = () => {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-900 border border-rose-200">
             <span className="w-2 h-2 rounded-full bg-rose-700" /> Libur (tanggal merah)
           </span>
-        </div>
+          </div>
+        </details>
 
         {/* Weekday Columns Header */}
         <div className={`${attendanceView === 'calendar' ? 'grid' : 'hidden'} grid-cols-7 gap-1 border-b border-slate-100 pb-2.5 text-center`}>
