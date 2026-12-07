@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Design System & Audit UI — KG2 School</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --canvas: #f4f6f9;
+      --surface: #fff;
+      --green: #2d8b36;
+      --green-deep: #064e3b;
+      --green-soft: #eaf7e9;
+      --blue: #1cb0f6;
+      --blue-soft: #eaf7ff;
+      --amber: #b76a10;
+      --amber-soft: #fff6e7;
+      --rose: #be3753;
+      --rose-soft: #fff0f3;
+      --radius-card: 18px;
+      --radius-control: 10px;
+      font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.55; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .layout { display: grid; grid-template-columns: 246px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; padding: 25px 17px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 24px; }
+    .brand { display: flex; gap: 11px; align-items: center; padding: 3px 8px; }
+    .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--green-deep); color: #fff; font-weight: 800; letter-spacing: -.04em; }
+    .brand strong { display: block; font-size: 13px; line-height: 1.2; }
+    .brand small { color: var(--muted); font-size: 11px; }
+    .sidebar-label { padding: 0 12px; margin: 0 0 7px; color: #94a3b8; text-transform: uppercase; letter-spacing: .13em; font-size: 10px; font-weight: 800; }
+    .nav { display: grid; gap: 3px; }
+    .nav a { display: flex; align-items: center; gap: 9px; min-height: 39px; padding: 8px 12px; border-radius: 9px; text-decoration: none; font-size: 12px; font-weight: 650; color: #475569; }
+    .nav a:hover, .nav a:focus-visible { background: var(--green-soft); color: #176329; }
+    .nav svg { width: 15px; height: 15px; stroke-width: 1.9; }
+    .side-note { margin-top: auto; padding: 13px; border: 1px solid #dcead9; background: #f7fbf5; border-radius: 12px; font-size: 11px; color: #486448; }
+    .side-note strong { display: block; color: #1c592b; margin-bottom: 4px; }
+    main { width: min(1280px, 100%); padding: 34px clamp(18px, 4vw, 56px) 70px; margin: 0 auto; }
+    .crumb { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; color: var(--green); font-weight: 800; }
+    .hero { position: relative; overflow: hidden; margin-top: 14px; padding: 34px clamp(22px, 3vw, 42px); border-radius: 23px; background: #fff; border: 1px solid var(--line); }
+    .hero::after { content: ""; position: absolute; width: 320px; height: 320px; right: -100px; top: -110px; border-radius: 50%; background: radial-gradient(circle, #dff8d8 0, #eff9e9 52%, transparent 72%); pointer-events: none; }
+    .hero-content { position: relative; z-index: 1; max-width: 790px; }
+    h1 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.12; letter-spacing: -.045em; margin: 9px 0 13px; }
+    h2 { font-size: clamp(20px, 2vw, 26px); letter-spacing: -.035em; line-height: 1.2; margin: 0; }
+    h3 { font-size: 15px; margin: 0 0 9px; }
+    p { margin: 0; }
+    .lead { font-size: 14px; color: #526176; max-width: 690px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 11px; font-weight: 700; }
+    .pill.warn { background: var(--amber-soft); border-color: #f5d9ae; color: #8b520e; }
+    .pill.good { background: var(--green-soft); border-color: #cbe9c7; color: #23702c; }
+    .pill.info { background: var(--blue-soft); border-color: #c7eafa; color: #126889; }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .section { margin-top: 34px; scroll-margin-top: 24px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin-bottom: 14px; }
+    .section-heading p { margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .eyebrow { display: block; color: var(--green); font-size: 10px; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 5px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .panel { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+    .metric { min-height: 125px; }
+    .metric .value { font-size: 27px; font-weight: 800; letter-spacing: -.05em; line-height: 1.1; }
+    .metric .label { margin-top: 8px; font-size: 12px; font-weight: 800; }
+    .metric .detail { margin-top: 3px; font-size: 11px; color: var(--muted); }
+    .metric svg { color: var(--green); width: 19px; height: 19px; margin-bottom: 10px; }
+    .note { border: 1px solid #f0dfbd; background: #fffaf0; color: #735824; border-radius: 13px; padding: 13px 15px; font-size: 12px; }
+    .note strong { color: #6a460c; }
+    .swatch { height: 70px; border-radius: 10px; border: 1px solid rgba(0,0,0,.07); margin-bottom: 12px; }
+    .token-name { font-size: 12px; font-weight: 800; }
+    .token-value { margin-top: 3px; font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted); overflow-wrap: anywhere; }
+    .token-hint { margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .specimen { background: #f8fafc; border: 1px dashed #d8e1eb; border-radius: 13px; padding: 15px; margin-top: 13px; }
+    .type-sample { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #edf1f5; }
+    .type-sample:last-child { border: 0; }
+    .type-sample span:last-child { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .radius-row { display: flex; gap: 12px; align-items: end; justify-content: space-between; }
+    .radius-box { flex: 1; height: 60px; border: 1px solid #b9dcbc; background: #eaf7e9; }
+    .radius-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: var(--muted); }
+    .sample-preview { --sample-primary: #58cc02; --sample-hover: #46a302; --sample-radius: 12px; margin-top: 15px; padding: 22px; border-radius: 16px; border: 1px solid #dce5ef; background: #f5f7fa; }
+    .sample-preview[data-theme="admin"] { --sample-primary: #064e3b; --sample-hover: #043c2e; --sample-radius: 24px; }
+    .sample-preview .sample-card { background: #fff; border: 1px solid #dce5ef; border-radius: var(--sample-radius); padding: 18px; max-width: 440px; }
+    .sample-card strong { display: block; font-size: 15px; }
+    .sample-card p { color: var(--muted); font-size: 12px; margin: 5px 0 15px; }
+    .theme-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .theme-buttons button { border: 1px solid #d5dce5; background: #fff; color: var(--ink); border-radius: 9px; min-height: 35px; padding: 7px 12px; font-size: 11px; font-weight: 750; }
+    .theme-buttons button[aria-pressed="true"] { border-color: var(--green); color: #1d6429; background: var(--green-soft); }
+    .sample-button { border: 1px solid transparent; border-radius: 9px; background: var(--sample-primary); color: white; padding: 9px 14px; font-size: 12px; font-weight: 750; }
+    .sample-button:hover { background: var(--sample-hover); }
+    .sample-button.secondary { color: #344256; background: #fff; border-color: #dce5ef; }
+    .sample-button.secondary:hover { background: #f3f6f9; }
+    .sample-input { width: min(100%, 250px); min-height: 37px; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: var(--ink); font-size: 12px; }
+    .sample-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .component-title { color: #334155; font-size: 12px; font-weight: 800; margin-bottom: 11px; }
+    .component-description { color: var(--muted); font-size: 11px; margin-top: 12px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th { background: #f7f9fb; color: #617085; text-transform: uppercase; letter-spacing: .055em; font-size: 10px; font-weight: 800; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid #e9eef3; vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    code { font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; background: #f3f6f9; padding: 2px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+    .status { display: inline-flex; padding: 4px 8px; border-radius: 7px; border: 1px solid; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .status.good { color: #236b35; background: #eaf7e9; border-color: #c8e7cb; }
+    .status.warn { color: #8e5b0e; background: #fff6e7; border-color: #f0d8b0; }
+    .status.bad { color: #ab2747; background: #fff0f3; border-color: #f2cbd4; }
+    .status.info { color: #126889; background: #eaf7ff; border-color: #c7eafa; }
+    .audit-list { display: grid; gap: 10px; }
+    .audit-item { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px; border: 1px solid var(--line); background: #fff; border-radius: 13px; }
+    .audit-item h3 { margin: 1px 0 5px; }
+    .audit-item p { font-size: 12px; color: #526176; }
+    .audit-item small { display: block; margin-top: 8px; font-size: 10px; color: #718198; overflow-wrap: anywhere; }
+    .step { display: flex; gap: 13px; }
+    .step-num { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--green-soft); color: #26702c; font-size: 12px; font-weight: 850; }
+    .step strong { font-size: 13px; }
+    .step p { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .footer a { color: var(--green-deep); font-weight: 700; }
+    @media (max-width: 1040px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 760px) {
+      .layout { display: block; }
+      .sidebar { position: static; height: auto; padding: 13px 16px; border-right: 0; border-bottom: 1px solid var(--line); gap: 10px; }
+      .brand { padding: 0; }
+      .sidebar-label, .side-note { display: none; }
+      .nav { display: flex; gap: 3px; overflow-x: auto; }
+      .nav a { white-space: nowrap; min-height: 33px; padding: 6px 9px; }
+      .nav svg { display: none; }
+      main { padding: 20px 14px 50px; }
+      .hero { padding: 25px 20px; }
+      .section { margin-top: 28px; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .audit-item { grid-template-columns: 1fr; gap: 8px; }
+    }
+    @media (max-width: 420px) { .grid-4 { grid-template-columns: 1fr; } .hero-meta { gap: 6px; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+    @media print { .sidebar, .theme-buttons { display: none; } .layout { display: block; } main { width: 100%; padding: 0; } .hero, .panel, .audit-item { break-inside: avoid; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="icon-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-2 2c0 2.2-1 4-2 4z"/></symbol>
+    <symbol id="icon-box" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="10"/></symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24"><path d="m10.3 3.9-8.1 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8.1-14a2 2 0 0 0-3.3 0zM12 9v4m0 4h.01"/></symbol>
+  </svg>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Navigasi design system">
+      <div class="brand"><div class="brand-mark">KG2</div><div><strong>KG2 School</strong><small>Design system</small></div></div>
+      <div><p class="sidebar-label">Isi halaman</p><nav class="nav">
+        <a href="#ringkasan"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-grid"/></svg>Ringkasan</a>
+        <a href="#fondasi"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-palette"/></svg>Fondasi</a>
+        <a href="#komponen"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-box"/></svg>Komponen</a>
+        <a href="#audit"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-alert"/></svg>Audit</a>
+        <a href="#prioritas"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-check"/></svg>Prioritas</a>
+      </nav></div>
+      <div class="side-note"><strong>Dokumen lokal</strong>Buka file ini langsung di browser. Pratinjau tema di bawah bekerja tanpa koneksi internet.</div>
+    </aside>
+    <main>
+      <section id="ringkasan" class="hero" aria-labelledby="title">
+        <div class="hero-content"><span class="crumb">Produk digital sekolah · Audit UI</span><h1 id="title">Satu bahasa visual untuk seluruh aplikasi.</h1><p class="lead">Peta komponen, token, dan aturan tampilan KG2 School berdasarkan kode yang berjalan saat ini. Gunakan halaman ini untuk menilai konsistensi sebelum merapikan layar admin, guru, siswa, dan publik.</p>
+          <div class="hero-meta"><span class="pill warn"><span class="dot"></span>Belum sepenuhnya konsisten</span><span class="pill good"><span class="dot"></span>Fondasi token sudah ada</span><span class="pill info">Audit kode · 7 Desember 2026</span></div>
+        </div>
+      </section>
+      <section class="section" aria-labelledby="quick-title"><div class="section-heading"><div><span class="eyebrow">Temuan cepat</span><h2 id="quick-title">Kondisi saat ini</h2><p>Indikator dari pencarian kode, bukan jumlah bug visual.</p></div></div>
+        <div class="grid-4">
+          <div class="panel metric"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-palette"/></svg><div class="value">2</div><div class="label">Default warna utama</div><div class="detail">CSS dasar dan tema admin belum sama.</div></div>
+          <div class="panel metric"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-box"/></svg><div class="value">2 + 2</div><div class="label">Tombol & dropdown</div><div class="detail">Dua implementasi bersama untuk masing-masing.</div></div>
+          <div class="panel metric"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-grid"/></svg><div class="value">14</div><div class="label">Select native</div><div class="detail">Tersebar di 8 file JSX.</div></div>
+          <div class="panel metric"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-alert"/></svg><div class="value">362</div><div class="label">Pola hex langsung</div><div class="detail">Pemakaian pola warna literal di JSX.</div></div>
+        </div>
+      </section>
+      <section id="fondasi" class="section" aria-labelledby="foundations-title"><div class="section-heading"><div><span class="eyebrow">01 · Foundations</span><h2 id="foundations-title">Fondasi visual</h2><p>Gunakan token tema sebagai sumber keputusan warna, bentuk, dan permukaan.</p></div></div>
+        <div class="grid-4">
+          <div class="panel"><div class="swatch" style="background:#58cc02"></div><div class="token-name">Warna utama CSS</div><div class="token-value">--ui-primary · #58cc02</div><p class="token-hint">Nilai awal pada <code>src/index.css</code>.</p></div>
+          <div class="panel"><div class="swatch" style="background:#064e3b"></div><div class="token-name">Cadangan tema admin</div><div class="token-value">--ui-primary · #064e3b</div><p class="token-hint">Nilai cadangan pada <code>src/AdminApp.jsx</code>.</p></div>
+          <div class="panel"><div class="swatch" style="background:#f4f6f9"></div><div class="token-name">Kanvas</div><div class="token-value">--ui-bg-page · #f4f6f9</div><p class="token-hint">Latar halaman di belakang permukaan konten.</p></div>
+          <div class="panel"><div class="swatch" style="background:#fff;border-color:#dbe2ea"></div><div class="token-name">Permukaan</div><div class="token-value">--ui-surface · #ffffff</div><p class="token-hint">Kartu, dialog, dan kontrol utama.</p></div>
+        </div>
+        <div class="grid-2" style="margin-top:12px">
+          <div class="panel"><h3>Tipografi</h3><p class="component-description" style="margin:0 0 10px">UI: Plus Jakarta Sans dengan cadangan sistem. Times New Roman khusus dokumen surat resmi.</p><div class="type-sample"><span style="font-size:22px;font-weight:750;letter-spacing:-.035em">Judul halaman</span><span>18–20 px standar</span></div><div class="type-sample"><span style="font-size:16px;font-weight:700">Judul bagian</span><span>14–16 px</span></div><div class="type-sample"><span style="font-size:13px;font-weight:500">Isi dan penjelasan yang mudah dibaca.</span><span>12–14 px</span></div><div class="type-sample"><span style="font-size:11px;color:#64748b">Keterangan singkat, bukan data utama.</span><span>11–12 px</span></div></div>
+          <div class="panel"><h3>Radius & jarak</h3><p class="component-description" style="margin:0 0 10px">Bentuk mengikuti <code>--ui-radius-card</code>, <code>--ui-radius-control</code>, dan <code>--ui-radius-small</code>.</p><div class="specimen"><div class="radius-row"><div class="radius-box" style="border-radius:8px"></div><div class="radius-box" style="border-radius:12px"></div><div class="radius-box" style="border-radius:24px"></div></div><div class="radius-labels"><span>Kecil</span><span>Kontrol</span><span>Kartu</span></div></div><p class="component-description">Ritme praktis: 8 px untuk unsur terkait, 12–16 px isi kartu ringkas, 20–24 px antarbagian.</p></div>
+        </div>
+        <div class="panel" style="margin-top:12px"><div class="section-heading" style="margin-bottom:0"><div><h3>Bandingkan nilai awal tema</h3><p>Pratinjau menunjukkan perbedaan warna dan radius yang perlu disatukan.</p></div><div class="theme-buttons" role="group" aria-label="Tema pratinjau"><button type="button" data-theme-button="css" aria-pressed="true">Default CSS</button><button type="button" data-theme-button="admin" aria-pressed="false">Cadangan admin</button></div></div><div class="sample-preview" id="theme-preview" data-theme="css"><div class="sample-card"><strong>Contoh kartu layanan</strong><p>Struktur, isi, dan interaksi yang sama harus terasa serupa di seluruh peran.</p><div class="sample-stack"><button class="sample-button" type="button">Aksi utama</button><button class="sample-button secondary" type="button">Aksi sekunder</button></div></div></div></div>
+      </section>
+      <section id="komponen" class="section" aria-labelledby="components-title"><div class="section-heading"><div><span class="eyebrow">02 · Components</span><h2 id="components-title">Pola komponen</h2><p>Contoh kecil untuk memeriksa konsistensi visual dan istilah.</p></div></div>
+        <div class="grid-3">
+          <div class="panel"><div class="component-title">Tombol & aksi</div><div class="sample-stack"><button type="button" class="sample-button" style="--sample-primary:#2d8b36">Simpan</button><button type="button" class="sample-button secondary">Batal</button><button type="button" class="sample-button" style="--sample-primary:#be3753">Hapus</button></div><p class="component-description">Satu aksi utama per area. Varian danger dipakai hanya untuk tindakan berisiko.</p></div>
+          <div class="panel"><div class="component-title">Form & fokus</div><label for="sample-search" style="display:block;font-size:11px;font-weight:800;margin-bottom:6px">Cari pengguna</label><input id="sample-search" class="sample-input" placeholder="Nama atau kode" type="search"><p class="component-description">Label tetap terlihat; placeholder hanya contoh. Coba fokus dengan keyboard.</p></div>
+          <div class="panel"><div class="component-title">Status semantik</div><div class="sample-stack"><span class="status good">Hadir</span><span class="status warn">Terlambat</span><span class="status info">Izin</span><span class="status bad">Alpa</span></div><p class="component-description">Teks tetap menjelaskan arti status saat warna tidak terlihat.</p></div>
+        </div>
+        <div class="grid-2" style="margin-top:12px"><div class="panel"><h3>Header halaman</h3><div class="specimen" style="border-style:solid;background:#fff"><div style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:#eaf7e9;color:#24732d;font-size:18px;font-weight:800">A</span><div><strong style="font-size:14px">Absensi</strong><p style="font-size:11px;color:#64748b">Lihat catatan dan tindakan utama dalam satu tempat.</p></div></div></div><p class="component-description">Admin/guru menggunakan PageHeader; siswa memakai StudentPageHeader. Kontrak judul, ikon, dan aksi perlu disejajarkan.</p></div><div class="panel"><h3>Tabel & data</h3><div class="table-wrap" style="margin-top:11px"><table><thead><tr><th>Kode</th><th>Pengguna</th><th>Status</th></tr></thead><tbody><tr><td>K2</td><td>Pengguna contoh</td><td><span class="status good">Aktif</span></td></tr><tr><td>K10</td><td>Pengguna kedua</td><td><span class="status info">Tinjau</span></td></tr></tbody></table></div><p class="component-description">Filter, urut, pagination, dan ringkasan mobile mengikuti fungsi yang sama.</p></div></div>
+      </section>
+      <section id="audit" class="section" aria-labelledby="audit-title"><div class="section-heading"><div><span class="eyebrow">03 · Audit</span><h2 id="audit-title">Di mana belum konsisten?</h2><p>Temuan yang dapat ditelusuri ke kode saat audit.</p></div></div>
+        <div class="audit-list">
+          <div class="audit-item"><span class="status bad">Prioritas tinggi</span><div><h3>Bayangan kartu dan aturan repo bertentangan</h3><p><code>.ui-card</code> dipaksa tanpa bayangan, sementara tema admin memiliki token bayangan dan aturan repo meminta bayangan kartu modern. Pilihan tema dapat tidak terlihat pada semua modul.</p><small>src/index.css · src/AdminApp.jsx · .agents/AGENTS.md</small></div></div>
+          <div class="audit-item"><span class="status bad">Prioritas tinggi</span><div><h3>Nilai cadangan tema berbeda</h3><p>CSS dasar memakai hijau terang dan radius 12 px; cadangan tema admin memakai hijau gelap dan radius kartu 24 px. Ini membuat keadaan sebelum dan setelah tema dimuat bisa berubah.</p><small>src/index.css · src/AdminApp.jsx</small></div></div>
+          <div class="audit-item"><span class="status warn">Prioritas sedang</span><div><h3>Komponen interaksi belum tunggal</h3><p>Ada dua tombol bersama dan dua dropdown dengan API berbeda. Sebagian layar masih memakai select native. Kontrak visual dan keyboard perlu disatukan secara bertahap.</p><small>src/components/ui.jsx · src/components/monitoring/ui/Button.jsx · src/components/CustomSelect.jsx</small></div></div>
+          <div class="audit-item"><span class="status warn">Prioritas sedang</span><div><h3>Warna literal tersebar</h3><p>Pencarian kode menemukan 362 pemakaian pola hex langsung di JSX. Sebagian valid untuk warna data atau cetak, tetapi status berulang perlu token semantik agar tema kustom tetap selaras.</p><small>Contoh: src/pages/admin/hikvision/HikvisionStudentReport.jsx</small></div></div>
+          <div class="audit-item"><span class="status info">Perlu pemeriksaan visual</span><div><h3>Header dan kepadatan antarperan</h3><p>Halaman siswa mempunyai CSS dan header khusus, sementara admin/guru memakai header bersama. Struktur ini boleh berbeda, tetapi hirarki judul, jarak, aksi, dan keadaan kosong harus diperiksa pada mobile dan desktop.</p><small>src/components/monitoring/ui/StudentPageHeader.jsx · src/components/monitoring/ui/PageHeader.jsx</small></div></div>
+        </div>
+        <div class="note" style="margin-top:12px"><strong>Batas audit:</strong> halaman ini memeriksa pola kode. Penilaian akhir tetap memerlukan tinjauan layar nyata pada tema default dan kustom, ukuran mobile dan desktop, serta keadaan loading, kosong, dan error.</div>
+      </section>
+      <section id="prioritas" class="section" aria-labelledby="next-title"><div class="section-heading"><div><span class="eyebrow">04 · Arah kerja</span><h2 id="next-title">Urutan penyelarasan</h2><p>Mulai dari fondasi agar perubahan layar berikutnya tidak menambah variasi baru.</p></div></div>
+        <div class="grid-2"><div class="panel step"><span class="step-num">1</span><div><strong>Satukan token dasar</strong><p>Selaraskan nilai awal CSS dan tema runtime, termasuk warna, radius, dan cardStyle.</p></div></div><div class="panel step"><span class="step-num">2</span><div><strong>Satukan komponen bersama</strong><p>Kontrak tombol, dropdown, badge status, dan kartu menjadi acuan tunggal.</p></div></div><div class="panel step"><span class="step-num">3</span><div><strong>Rapikan layar yang sering dipakai</strong><p>Mulai dari tabel, filter, dialog, serta header admin, guru, dan siswa.</p></div></div><div class="panel step"><span class="step-num">4</span><div><strong>Uji tampilan nyata</strong><p>Periksa mobile, desktop, tema kustom, fokus keyboard, teks panjang, dan data kosong.</p></div></div></div>
+      </section>
+      <div class="footer">Versi HTML dari <a href="design-system.md">dokumen design system</a>. Halaman ini adalah panduan dan audit; pratinjau tema tidak mengubah pengaturan aplikasi.</div>
+    </main>
+  </div>
+  <script>
+    const preview = document.getElementById('theme-preview');
+    document.querySelectorAll('[data-theme-button]').forEach(button => {
+      button.addEventListener('click', () => {
+        preview.dataset.theme = button.dataset.themeButton;
+        document.querySelectorAll('[data-theme-button]').forEach(item => {
+          item.setAttribute('aria-pressed', String(item === button));
+        });
+      });
+    });
+  </script>
+</body>
+</html>
