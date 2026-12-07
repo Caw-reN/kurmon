@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getRoleTimeConfig, groupStudentBiometricLogs } from '../server/utils/attendanceTimeConfig.mjs';
+import { getRoleTimeConfig, groupStudentBiometricLogs, isSecurityStaff } from '../server/utils/attendanceTimeConfig.mjs';
+
+test('only staff in security divisions are exempt from the ordinary late rule', () => {
+  for (const division of ['Satpam', 'Petugas Keamanan', 'Security', 'satpam - malam']) {
+    assert.equal(isSecurityStaff({ division }), true, division);
+  }
+  for (const division of ['Tata Usaha', 'Kebersihan', 'Toolman', '', 'Keuangan']) {
+    assert.equal(isSecurityStaff({ division }), false, division);
+  }
+  assert.equal(isSecurityStaff(null), false);
+});
 
 test('student lateness and Friday departure cutoff use the same campus schedule as the matrix', () => {
   const friday = '2026-12-04';

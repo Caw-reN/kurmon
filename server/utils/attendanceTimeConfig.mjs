@@ -63,6 +63,12 @@ export const getRoleTimeConfig = (conf, role, dateStr, campusHint) => {
   return { masuk_open, masuk_late, masuk_close, pulang_open, pulang_close, dayKey, campusKey };
 };
 
+export function isSecurityStaff(staff) {
+  if (!staff || typeof staff !== 'object') return false;
+  const division = String(staff.division || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  return /\b(satpam|security|keamanan)\b/.test(division);
+}
+
 export function groupStudentBiometricLogs(logs, config, studentClass) {
   const days = {};
   for (const log of logs) {

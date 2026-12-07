@@ -373,6 +373,7 @@ export default function CrudModals({
                     className="w-full border-none bg-slate-50 p-3 rounded-[var(--ui-radius-small)] text-xs font-bold focus:bg-white focus:outline-[var(--ui-primary)]"
                     placeholder="Contoh: Kebersihan, Keamanan, Administrasi, dll."
                   />
+                  {['karyawan', 'Karyawan'].includes(modalConfig.type) && <p className="mt-1.5 ml-1 text-[11px] text-slate-500">Isi Satpam atau Keamanan untuk petugas keamanan. Scan tetap tercatat tanpa hitungan terlambat.</p>}
                 </div>
               )}
 

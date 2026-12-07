@@ -331,7 +331,7 @@ const MasterDataKaryawan = memo(function MasterDataKaryawan({
               </td>
               <td className="px-3 py-2.5 font-bold text-slate-700 text-xs">
                 {quickEditKaryawanCode === item.code ? (
-                  <input type="text" value={quickKaryawanForm.division ||""} onChange={(e) => setQuickKaryawanForm({ ...quickKaryawanForm, division: e.target.value })} className="w-full border border-slate-200 bg-white px-2 py-1 rounded-[var(--ui-radius-small)] text-xs font-bold" placeholder="Contoh: Kebersihan" />
+                  <div><input type="text" value={quickKaryawanForm.division ||""} onChange={(e) => setQuickKaryawanForm({ ...quickKaryawanForm, division: e.target.value })} className="w-full border border-slate-200 bg-white px-2 py-1 rounded-[var(--ui-radius-small)] text-xs font-bold" placeholder="Contoh: Satpam" /><span className="mt-1 block text-[10px] font-normal text-slate-500">Satpam/Keamanan: tanpa hitungan terlambat</span></div>
                 ) : (
                   <span className="px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-700 text-xs">
                     {item.division ||"-"}

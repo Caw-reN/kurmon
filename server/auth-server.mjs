@@ -1,5 +1,5 @@
 import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
-import { groupStudentBiometricLogs } from './utils/attendanceTimeConfig.mjs';
+import { groupStudentBiometricLogs, isSecurityStaff } from './utils/attendanceTimeConfig.mjs';
 import { formatEsuratNumber, parseEsuratIssueDate } from './utils/esuratNumbering.mjs';
 import { isActivePklAttendanceDate, usesPklAttendanceOnDate } from './utils/studentAttendanceSource.mjs';
 import { calendarEventAppliesToClass, classifyAcademicEvent, isAcademicWeekend } from '../src/utils/academicCalendar.js';
@@ -422,9 +422,11 @@ async function autoSyncGuruAttendanceToAppData() {
 
     const staffsRes = await dbPool.query("SELECT id, payload FROM mst_staffs");
     const staffToCode = {};
+    const securityStaffCodes = new Set();
     staffsRes.rows.forEach(r => {
       const s = r.payload;
       const code = s.staff_code || s.code || r.id;
+      if (isSecurityStaff(s)) securityStaffCodes.add(String(code).trim().toLowerCase());
       if (r.id) staffToCode[String(r.id).trim().toLowerCase()] = code;
       if (s.staff_code) staffToCode[String(s.staff_code).trim().toLowerCase()] = code;
       if (s.code) staffToCode[String(s.code).trim().toLowerCase()] = code;
@@ -490,7 +492,10 @@ async function autoSyncGuruAttendanceToAppData() {
         const dayOfWeek = new Date(date + "T12:00:00Z").getUTCDay();
         const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
-        if (isWeekend) {
+        if (securityStaffCodes.has(String(teacherCode).trim().toLowerCase())) {
+          sessionName = 'Masuk Shift';
+          status = 'Hadir';
+        } else if (isWeekend) {
           // Pada hari libur / weekend, kehadiran guru dan staf selalu diakui Hadir (tanpa penalti terlambat)
           sessionName = timeMin < toMinutes('12:00') ? 'Masuk Pagi' : 'Kegiatan / Hadir';
           status = 'Hadir';

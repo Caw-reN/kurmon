@@ -1,5 +1,5 @@
 import { createNisResolver } from '../utils/studentNis.mjs';
-import { getRoleTimeConfig } from '../utils/attendanceTimeConfig.mjs';
+import { getRoleTimeConfig, isSecurityStaff } from '../utils/attendanceTimeConfig.mjs';
 import { hasConfirmedPklParticipation } from '../utils/studentAttendanceSource.mjs';
 import { encryptPassword, decryptPassword, HikvisionAPI } from '../hikvision-api.mjs';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -681,9 +681,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         const staffsRes = await dbPool.query("SELECT id, payload FROM mst_staffs");
         const staffToCode = {};
+        const securityStaffCodes = new Set();
         staffsRes.rows.forEach(r => {
           const s = r.payload;
           const code = s.staff_code || s.code || r.id;
+          if (isSecurityStaff(s)) securityStaffCodes.add(String(code).trim().toLowerCase());
           if (r.id) staffToCode[String(r.id).trim().toLowerCase()] = code;
           if (s.staff_code) staffToCode[String(s.staff_code).trim().toLowerCase()] = code;
           if (s.code) staffToCode[String(s.code).trim().toLowerCase()] = code;
@@ -956,7 +958,10 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           let status = "";
 
           const isWeekendHoliday = isHolidayDateSync(date);
-          if (isWeekendHoliday) {
+          if (securityStaffCodes.has(String(nipToCode[empKey] || staffToCode[empKey] || '').trim().toLowerCase())) {
+            sessionName = "Masuk Shift";
+            status = "Hadir";
+          } else if (isWeekendHoliday) {
             sessionName = time < "12:00" ? "Masuk Pagi" : "Kegiatan / Hadir";
             status = "Hadir";
           } else if (time >= roleConf.masuk_open && time <= (roleConf.masuk_close || roleConf.pulang_open)) {
@@ -2256,16 +2261,17 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 SELECT 
                   COALESCE(payload->>'staff_code', payload->>'code', payload->>'nip', id) as nis, 
                   'karyawan' as class_name, 
-                  COALESCE(payload->>'name', payload->>'nama', id) as name 
+                  COALESCE(payload->>'name', payload->>'nama', id) as name,
+                  payload->>'division' as division
                 FROM mst_staffs
               )
               SELECT * FROM all_karyawan
             `;
           } else {
             studentsQueryStr = `
-              SELECT COALESCE(payload->>'code', payload->>'nip', id) as nis, 'guru' as class_name, COALESCE(payload->>'name', payload->>'nama', id) as name FROM mst_teachers
+              SELECT COALESCE(payload->>'code', payload->>'nip', id) as nis, 'guru' as class_name, COALESCE(payload->>'name', payload->>'nama', id) as name, NULL as division FROM mst_teachers
               UNION ALL
-              SELECT COALESCE(payload->>'staff_code', id) as nis, 'karyawan' as class_name, COALESCE(payload->>'name', payload->>'nama', id) as name FROM mst_staffs
+              SELECT COALESCE(payload->>'staff_code', id) as nis, 'karyawan' as class_name, COALESCE(payload->>'name', payload->>'nama', id) as name, payload->>'division' as division FROM mst_staffs
             `;
           }
         }
@@ -2394,6 +2400,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         // Process matrix in memory
         const daysInMonth = new Date(year, month, 0).getDate();
         const matrix = {};
+        const securityStaffIds = new Set(studentsQuery.rows.filter(isSecurityStaff).map(s => String(s.nis).trim().toLowerCase()));
         
         // Fetch mutasi keluar students to mark indicator and avoid artificial Alpa
         const mutasiMap = new Map();
@@ -2527,6 +2534,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 if (!matrix[nis].days[day].note) {
                     matrix[nis].days[day].note = "Hadir (Hari Libur / Weekend)";
                 }
+            } else if (securityStaffIds.has(String(nis).trim().toLowerCase())) {
+                const shiftTaps = matrix[nis].days[day].taps;
+                matrix[nis].days[day].in = shiftTaps[0].substring(0, 5);
+                matrix[nis].days[day].out = shiftTaps.length > 1 ? shiftTaps[shiftTaps.length - 1].substring(0, 5) : null;
+                matrix[nis].days[day].isLate = false;
             } else {
                 matrix[nis].days[day].in = morningTaps.length > 0 ? morningTaps[0].substring(0, 5) : null;
                 if (morningTaps.length > 0) {
@@ -2573,7 +2585,10 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           const recCode = String(rec.teacherCode || '').trim().toLowerCase();
           const matchedNis = codeToNis[recCode] || resolveReportNis(recCode) || rec.teacherCode;
           if (matrix[matchedNis]) {
-            const status = rec.status;
+            if (securityStaffIds.has(String(matchedNis).trim().toLowerCase()) &&
+                /^(Dari mesin|Mesin)/.test(String(rec.note || '')) &&
+                matrix[matchedNis].days[day]?.taps?.length > 0) return;
+            const status = securityStaffIds.has(String(matchedNis).trim().toLowerCase()) && rec.status === 'Terlambat' ? 'Hadir' : rec.status;
             
             if (rec.approvalStatus === 'pending') {
               if (!matrix[matchedNis].days[day]) matrix[matchedNis].days[day] = {};
@@ -2602,7 +2617,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 const rawTime = String(rec.time || '').trim();
                 const isValidTime = /^\d{1,2}:\d{2}/.test(rawTime);
                 const recTime = isValidTime ? rawTime.substring(0, 5) : "07:00";
-                const isPulang = (rec.sessionName && rec.sessionName.toLowerCase().includes('pulang')) || (isValidTime && rawTime >= "12:00");
+                const isShiftCheckIn = securityStaffIds.has(String(matchedNis).trim().toLowerCase()) && rec.sessionName === 'Masuk Shift';
+                const isPulang = (rec.sessionName && rec.sessionName.toLowerCase().includes('pulang')) || (!isShiftCheckIn && isValidTime && rawTime >= "12:00");
                 
                 if (isPulang) {
                   matrix[matchedNis].days[day].out = recTime;
@@ -2960,6 +2976,12 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         // Recount lates and presence properly
         Object.values(matrix).forEach(item => {
+            if (securityStaffIds.has(String(item.nis).trim().toLowerCase())) {
+              Object.values(item.days).forEach(dayData => {
+                dayData.isLate = false;
+                if (dayData.status === 'Terlambat') dayData.status = 'Hadir';
+              });
+            }
             let totalHadir = 0;
             let totalTerlambat = 0;
             let totalIzin = 0;
