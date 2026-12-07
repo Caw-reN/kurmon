@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
+import { getPublicHeroAsset, publicHeroUrl } from '../utils/publicHeroAsset.mjs';
 
 export async function handleDataRoutes(req, res, url, ctx) {
   const {
@@ -17,6 +18,38 @@ export async function handleDataRoutes(req, res, url, ctx) {
     normalizeServerRole,
     logAudit
   } = ctx;
+
+  if (req.method === "GET" && url.pathname === "/api/data/public-hero") {
+    try {
+      const payload = (await readMainPayload()) || {};
+      const asset = getPublicHeroAsset(payload.appSettings?.heroImage);
+      if (!asset) {
+        send(req, res, 404, { ok: false, error: "Gambar hero tidak tersedia." });
+        return true;
+      }
+      if (url.searchParams.get('v') !== asset.version) {
+        res.writeHead(302, {
+          Location: `/api/data/public-hero?v=${asset.version}`,
+          'Cache-Control': 'no-store',
+        });
+        res.end();
+        return true;
+      }
+      res.writeHead(200, {
+        'Content-Type': asset.contentType,
+        'Content-Length': asset.bytes.length,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+        ...(asset.contentType === 'image/svg+xml'
+          ? { 'Content-Security-Policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:" }
+          : {}),
+      });
+      res.end(asset.bytes);
+    } catch (err) {
+      sendDatabaseError(req, res, err);
+    }
+    return true;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/data/public") {
     try {
@@ -52,7 +85,14 @@ export async function handleDataRoutes(req, res, url, ctx) {
         throw e;
       }
 
-      send(req, res, 200, { ok: true, payload: payload ? toPublicPayload(payload) : null });
+      const publicPayload = payload ? toPublicPayload(payload) : null;
+      if (publicPayload?.appSettings?.heroImage) {
+        publicPayload.appSettings = {
+          ...publicPayload.appSettings,
+          heroImage: publicHeroUrl(publicPayload.appSettings.heroImage),
+        };
+      }
+      send(req, res, 200, { ok: true, payload: publicPayload });
     } catch (err) {
       console.error("Load Data Error:", err);
       sendDatabaseError(req, res, err);
