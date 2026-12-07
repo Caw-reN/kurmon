@@ -1,6 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankDiligentStudents } from '../src/utils/studentDiligenceRanking.mjs';
+import { rankDiligentStudents, rankDiligentClasses } from '../src/utils/studentDiligenceRanking.mjs';
+
+test('class ranking compares verified attendance per student-day across different class sizes', () => {
+  const present = { status: 'Hadir', in: '06:30', taps: ['06:30:10'] };
+  const absent = { status: 'Alpa' };
+  const students = [
+    { class_name: 'X A', days: { 2: present, 3: present } },
+    { class_name: 'X A', days: { 2: present, 3: absent } },
+    { class_name: 'X B', days: { 2: present, 3: present } },
+    { class_name: 'X B', days: { 2: present, 3: present } },
+    { class_name: 'X B', days: { 2: present, 3: absent } },
+    { class_name: 'X C', days: { 2: { status: 'PKL', isPkl: true } } },
+  ];
+  const result = rankDiligentClasses(students, 2026, 11);
+  assert.deepEqual(result.map(group => group.class_name), ['X B', 'X A']);
+  assert.equal(result[0].studentCount, 3);
+  assert.equal(result[0].eligibleDays, 6);
+  assert.equal(result[0].attendancePct, 83.3);
+  assert.equal(result[1].studentCount, 2);
+  assert.equal(result[1].attendancePct, 75);
+});
+
+test('class ranking excludes holiday and PKL days and gives approved absence precedence over scans', () => {
+  const result = rankDiligentClasses([{
+    class_name: 'XI A', days: {
+      2: { status: 'Hadir', in: '06:30', taps: ['06:30:00'] },
+      3: { status: 'Izin', in: '06:30', taps: ['06:30:00'] },
+      4: { status: 'Hadir', in: '06:30', taps: ['06:30:00'], isHoliday: true },
+      5: { status: 'PKL', isPkl: true },
+      6: { status: 'Hadir', in: '06:30' },
+    },
+  }], 2026, 11);
+  assert.equal(result[0].eligibleDays, 3);
+  assert.equal(result[0].hadir, 1);
+  assert.equal(result[0].izin, 1);
+  assert.equal(result[0].tanpaScan, 1);
+  assert.equal(result[0].attendancePct, 33.3);
+});
 
 test('PKL and hadir without a matching biometric check-in do not earn diligent ranking points', () => {
   const pklDays = Object.fromEntries(Array.from({ length: 31 }, (_, index) => [index + 1, {

@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { CustomSelect } from '../../CustomSelect.jsx';
 import { PaginationControls } from '../../ui/PaginationControls.jsx';
-import { rankDiligentStudents } from '../../../utils/studentDiligenceRanking.mjs';
+import { rankDiligentStudents, rankDiligentClasses } from '../../../utils/studentDiligenceRanking.mjs';
 
 const MONTH_NAMES = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -44,6 +44,7 @@ export default function SiswaTerajinPanel({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isExporting, setIsExporting] = useState(false);
+  const [rankingMode, setRankingMode] = useState('student');
 
   const isWalasOnly = Boolean((isWalasReport || (user?.isWalas && user?.walasClass)) && !isKesiswaanOrAdmin);
 
@@ -75,12 +76,7 @@ export default function SiswaTerajinPanel({
     return yrs;
   }, [currentYear]);
 
-  // Hitung peringkat siswa terajin bulanan HANYA pada hari biasa (Senin-Jumat; Sabtu & Minggu tidak dihitung)
-  const rankedStudents = useMemo(() => {
-    const targetMonth = Number(filter?.month || (new Date().getMonth() + 1));
-    const targetYear = Number(filter?.year || new Date().getFullYear());
-
-    const eligibleStudents = (data || [])
+  const eligibleStudents = useMemo(() => (data || [])
       .filter(d => {
         if (d.is_mutasi) return false;
         if (isWalasOnly && user?.walasClass) {
@@ -90,23 +86,29 @@ export default function SiswaTerajinPanel({
           return false;
         }
         return true;
-      });
-    return rankDiligentStudents(eligibleStudents, targetYear, targetMonth);
-  }, [data, filter?.month, filter?.year, isWalasOnly, user?.walasClass, majorFilter]);
+      }), [data, isWalasOnly, user?.walasClass, majorFilter]);
+
+  const rankedStudents = useMemo(() => rankDiligentStudents(
+    eligibleStudents, Number(filter?.year || currentYear), Number(filter?.month || new Date().getMonth() + 1)
+  ), [eligibleStudents, filter?.month, filter?.year]);
+  const rankedClasses = useMemo(() => rankDiligentClasses(
+    eligibleStudents, Number(filter?.year || currentYear), Number(filter?.month || new Date().getMonth() + 1)
+  ), [eligibleStudents, filter?.month, filter?.year]);
 
   const filteredRanked = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return rankedStudents;
-    return rankedStudents.filter(item =>
+    const ranking = rankingMode === 'class' ? rankedClasses : rankedStudents;
+    if (!q) return ranking;
+    return ranking.filter(item =>
       String(item.name || '').toLowerCase().includes(q) ||
       String(item.nis || '').toLowerCase().includes(q) ||
       String(item.class_name || '').toLowerCase().includes(q)
     );
-  }, [rankedStudents, searchQuery]);
+  }, [rankedStudents, rankedClasses, rankingMode, searchQuery]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, majorFilter, filter?.month, filter?.year, filter?.class_name]);
+  }, [searchQuery, majorFilter, filter?.month, filter?.year, filter?.class_name, rankingMode]);
 
   const paginatedRanked = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
@@ -124,7 +126,26 @@ export default function SiswaTerajinPanel({
       const ExcelJS = (await import('exceljs')).default;
       const { saveAs } = await import('file-saver');
       const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet('Siswa Terajin');
+      const sheet = workbook.addWorksheet(rankingMode === 'class' ? 'Kelas Terajin' : 'Siswa Terajin');
+
+      if (rankingMode === 'class') {
+        sheet.addRow([`PERINGKAT KELAS TERAJIN BULAN ${monthName.toUpperCase()} ${filter.year}`]).font = { bold: true, size: 13 };
+        sheet.addRow(['Persentase = scan masuk sah / kesempatan hadir seluruh siswa. PKL, libur, dan mutasi tidak dihitung.']);
+        sheet.addRow([]);
+        sheet.addRow(['Peringkat', 'Kelas', 'Siswa Terdaftar', 'Siswa Dinilai', 'Kesempatan Hadir', 'Scan Sah', 'Tepat Waktu', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Tanpa Scan Sah', 'Kehadiran (%)', 'Tepat Waktu (%)']).font = { bold: true };
+        filteredRanked.forEach(group => sheet.addRow([
+          group.rank, group.class_name, group.studentCount, group.activeStudents,
+          group.eligibleDays, group.hadir, group.tepatWaktu, group.terlambat,
+          group.izin, group.sakit, group.alpa, group.tanpaScan,
+          group.attendancePct, group.onTimePct,
+        ]));
+        sheet.columns.forEach(col => { col.width = 19; });
+        sheet.getColumn(2).width = 24;
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Kelas_Terajin_${monthName}_${filter.year}.xlsx`);
+        showToast?.('Peringkat kelas terajin berhasil diunduh.', 'success');
+        return;
+      }
 
       sheet.addRow([`PERINGKAT SISWA TERAJIN BULAN ${monthName.toUpperCase()} ${filter.year}`]).font = { bold: true, size: 13 };
       sheet.addRow([`Kelas: ${filter.class_name === 'all' ? 'Semua Kelas' : filter.class_name} | Poin hanya dari scan biometrik masuk yang valid pada Senin-Jumat; PKL dan libur tidak dihitung`]);
@@ -181,9 +202,9 @@ export default function SiswaTerajinPanel({
             </div>
             <div className="min-w-0">
               <h3 className="text-base font-bold text-slate-900 leading-snug">
-                Peringkat Siswa Terajin — {monthName} {filter?.year}
+                Peringkat {rankingMode === 'class' ? 'Kelas' : 'Siswa'} Terajin — {monthName} {filter?.year}
               </h3>
-              <p className="mt-1 text-sm text-slate-600">Peringkat dari scan biometrik masuk yang valid, Senin–Jumat. PKL dan hari libur tidak menambah poin.</p>
+              <p className="mt-1 text-sm text-slate-600">{rankingMode === 'class' ? 'Kehadiran dinilai per kesempatan hadir agar jumlah siswa berbeda tetap sebanding. PKL dan libur dikecualikan.' : 'Peringkat dari scan biometrik masuk yang valid, Senin–Jumat. PKL dan hari libur tidak menambah poin.'}</p>
             </div>
           </div>
 
@@ -198,13 +219,18 @@ export default function SiswaTerajinPanel({
           </button>
         </div>
 
+        <div className="flex w-fit gap-1 rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Jenis peringkat">
+          {[{ id: 'student', label: 'Siswa' }, { id: 'class', label: 'Kelas' }].map(option => <button key={option.id} type="button" onClick={() => setRankingMode(option.id)} aria-pressed={rankingMode === option.id} className={`rounded-[var(--ui-radius-small)] px-3 py-1.5 text-xs font-semibold transition-colors ${rankingMode === option.id ? 'bg-white text-[var(--ui-primary)] shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>{option.label}</button>)}
+        </div>
+        {rankingMode === 'class' && <p className="text-xs text-slate-500">Rumus: scan masuk sah ÷ kesempatan hadir. Izin, sakit, alpa, dan hadir tanpa scan sah masuk penyebut; hari libur dan PKL dikecualikan.</p>}
+
         <div className={`grid grid-cols-2 ${isWalasOnly ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5 pt-3 border-t border-slate-100 items-center`}>
           {/* Search */}
           <div className="relative col-span-2 lg:col-span-1">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Cari siswa, NIS, atau kelas"
+              placeholder={rankingMode === 'class' ? 'Cari kelas' : 'Cari siswa, NIS, atau kelas'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full min-h-10 pl-9 pr-3 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-[var(--ui-primary)] transition-all"
@@ -273,7 +299,7 @@ export default function SiswaTerajinPanel({
       <div className="ui-card border border-[var(--ui-card-border-color,transparent)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))] rounded-[var(--ui-radius-card)] bg-white overflow-hidden">
         {loading ? (
           <div className="p-10 text-center text-xs font-bold text-slate-400 animate-pulse">
-            Menghitung peringkat siswa terajin bulan {monthName}...
+            Menghitung peringkat {rankingMode === 'class' ? 'kelas' : 'siswa'} terajin bulan {monthName}...
           </div>
         ) : paginatedRanked.length === 0 ? (
           <div className="p-10 text-center text-slate-400 space-y-2">
@@ -283,6 +309,40 @@ export default function SiswaTerajinPanel({
           </div>
         ) : (
           <>
+            {rankingMode === 'class' ? (
+              <>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-slate-50 text-xs text-slate-600 border-b border-slate-200/80"><tr>
+                      <th className="px-4 py-3 w-16 text-center">Peringkat</th>
+                      <th className="px-4 py-3">Kelas</th>
+                      <th className="px-4 py-3 text-center">Siswa dinilai</th>
+                      <th className="px-4 py-3 text-center">Scan sah</th>
+                      <th className="px-4 py-3 text-center">Tepat waktu</th>
+                      <th className="px-4 py-3 text-right">Kehadiran</th>
+                    </tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {paginatedRanked.map(group => <tr key={group.class_name} className="hover:bg-slate-50/80">
+                        <td className="px-4 py-3 text-center font-bold text-slate-700">#{group.rank}</td>
+                        <td className="px-4 py-3"><span className="font-semibold text-slate-900">{group.class_name}</span><span className="block text-xs text-slate-500">{group.studentCount} siswa terdaftar</span></td>
+                        <td className="px-4 py-3 text-center text-slate-700">{group.activeStudents}/{group.studentCount}</td>
+                        <td className="px-4 py-3 text-center text-slate-700">{group.hadir}/{group.eligibleDays} hari-siswa</td>
+                        <td className="px-4 py-3 text-center text-slate-700">{group.tepatWaktu} hari-siswa</td>
+                        <td className="px-4 py-3 text-right font-bold text-[var(--ui-primary)]">{group.attendancePct}%</td>
+                      </tr>)}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="md:hidden divide-y divide-slate-100">
+                  {paginatedRanked.map(group => <div key={group.class_name} className="flex items-center gap-3 p-3.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">#{group.rank}</span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{group.class_name}</p><p className="text-xs text-slate-500">{group.activeStudents}/{group.studentCount} siswa · {group.hadir}/{group.eligibleDays} hari-siswa</p></div>
+                    <span className="shrink-0 text-sm font-bold text-[var(--ui-primary)]">{group.attendancePct}%</span>
+                  </div>)}
+                </div>
+              </>
+            ) : (
+              <>
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
@@ -366,6 +426,8 @@ export default function SiswaTerajinPanel({
                 </button>
               ))}
             </div>
+              </>
+            )}
 
             <PaginationControls
               currentPage={currentPage}

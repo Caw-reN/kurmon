@@ -23,8 +23,7 @@ function verifiedCheckInSeconds(dayData) {
   return matchingTap ?? null;
 }
 
-export function rankDiligentStudents(students, year, month) {
-  return students.map(student => {
+function summarizeStudent(student, year, month) {
     let hadir = 0;
     let terlambat = 0;
     let izin = 0;
@@ -64,7 +63,10 @@ export function rankDiligentStudents(students, year, month) {
       avgArrivalSeconds: averageSeconds,
       avgArrivalTime: roundedMinutes === null ? '--:--' : `${String(Math.floor(roundedMinutes / 60)).padStart(2, '0')}:${String(roundedMinutes % 60).padStart(2, '0')}`,
     };
-  }).filter(student => student.hadir > 0).sort((a, b) =>
+}
+
+export function rankDiligentStudents(students, year, month) {
+  return students.map(student => summarizeStudent(student, year, month)).filter(student => student.hadir > 0).sort((a, b) =>
     b.tepatWaktu - a.tepatWaktu ||
     a.alpa - b.alpa ||
     a.terlambat - b.terlambat ||
@@ -73,4 +75,43 @@ export function rankDiligentStudents(students, year, month) {
     a.avgArrivalSeconds - b.avgArrivalSeconds ||
     String(a.name || '').localeCompare(String(b.name || ''), 'id')
   ).map((student, index) => ({ ...student, rank: index + 1 }));
+}
+
+export function rankDiligentClasses(students, year, month) {
+  const classes = new Map();
+  students.forEach(student => {
+    if (student.is_mutasi) return;
+    const className = String(student.class_name || '').trim();
+    if (!className) return;
+    const key = className.toLocaleLowerCase('id');
+    if (!classes.has(key)) classes.set(key, {
+      class_name: className, studentCount: 0, activeStudents: 0,
+      eligibleDays: 0, hadir: 0, tepatWaktu: 0, terlambat: 0,
+      izin: 0, sakit: 0, alpa: 0, tanpaScan: 0,
+    });
+    const group = classes.get(key);
+    group.studentCount++;
+    const summary = summarizeStudent(student, year, month);
+    const eligibleDays = summary.hadir + summary.izin + summary.sakit + summary.alpa + summary.tanpaScan;
+    if (eligibleDays > 0) group.activeStudents++;
+    group.eligibleDays += eligibleDays;
+    for (const field of ['hadir', 'tepatWaktu', 'terlambat', 'izin', 'sakit', 'alpa', 'tanpaScan']) {
+      group[field] += summary[field];
+    }
+  });
+
+  return [...classes.values()]
+    .filter(group => group.eligibleDays > 0)
+    .map(group => ({
+      ...group,
+      attendancePct: Math.round(group.hadir / group.eligibleDays * 1000) / 10,
+      onTimePct: Math.round(group.tepatWaktu / group.eligibleDays * 1000) / 10,
+    }))
+    .sort((a, b) =>
+      b.hadir / b.eligibleDays - a.hadir / a.eligibleDays ||
+      b.tepatWaktu / b.eligibleDays - a.tepatWaktu / a.eligibleDays ||
+      a.alpa / a.eligibleDays - b.alpa / b.eligibleDays ||
+      String(a.class_name).localeCompare(String(b.class_name), 'id')
+    )
+    .map((group, index) => ({ ...group, rank: index + 1 }));
 }
