@@ -7,6 +7,9 @@ import { useAuthToken } from '../../../hooks/useAuthToken.js';
 import { FileText, UserX, FileSpreadsheet, Search, UserCheck, AlertTriangle, X, CheckCircle2, ChevronLeft, ChevronRight, PieChart, Users, Wand2, ArrowUpDown, Printer, Calendar, Edit2, ExternalLink, Clock, Eye, Trash2, RefreshCw, Zap, AlertCircle, Award, Trophy, Settings2, Sparkles, Info, Shield, ShieldAlert, Filter, LayoutGrid, Table, Activity, Check, Sunrise, Mail, PlusCircle, BookOpen, Briefcase, Bell, FileCheck, Minus } from 'lucide-react';
 import { useAppStore } from '../../../store/useAppStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
+import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
+import { getAttendanceStatusVisual } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { UISelect, Button, TablePagination, Modal } from '../../../components/ui.jsx';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
@@ -21,6 +24,7 @@ import SuperAdminAttendanceOverrideModal from '../../../components/admin/SuperAd
 
 const KeteranganMasalAbsensi = React.lazy(() => import('../../KeteranganMasalAbsensi.jsx'));
 const SiswaTerajinPanel = React.lazy(() => import('../../../components/admin/hikvision/SiswaTerajinPanel.jsx'));
+const modalAttendanceStatus = (type) => ({ holiday: 'libur', weekend: 'libur', dispensasi: 'khusus', pkl: 'khusus', empty: 'unknown' })[type] || type;
 
 export default function HikvisionStudentReport({ classes = [], students = [], isNested = false, activeTab: routeTab = "" }) {
   const { authToken, user: tokenUser } = useAuthToken();
@@ -47,6 +51,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
   };
   const [daysInMonth, setDaysInMonth] = useState(31);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState("");
 
   const roleStr = String(user?.role || '').toLowerCase();
@@ -539,8 +544,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
     if (isExplicitHoliday || isScheduledHoliday) {
       const explicitReason = (cleanNote && !cleanNote.toLowerCase().startsWith("hadir") && !cleanNote.toLowerCase().startsWith("mesin")) ? cleanNote : (holidayInfo?.reason || (dayData.title ? `Diliburkan karena ${dayData.title}` : "Libur Kalender Akademik"));
       return {
-        className: "bg-[#F3E8FF] text-[#6B21A8] font-bold border border-[#6B21A8]/20",
-        style: { color: "#6B21A8" },
+        className: `${getAttendanceStatusVisual('libur').surface} ${getAttendanceStatusVisual('libur').text} font-bold border`,
         isHoliday: true,
         hasCustomNote: Boolean(cleanNote || holidayInfo),
         noteText: explicitReason
@@ -603,32 +607,28 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
     }
     if (status === "Alpa") {
       return {
-        className: "bg-[#FEE2E2] text-[#991B1B] font-bold border border-[#991B1B]/20",
-        style: { color: "#991B1B", backgroundColor: "#FEE2E2" },
+        className: `${getAttendanceStatusVisual('alpa').surface} ${getAttendanceStatusVisual('alpa').text} font-bold border`,
         hasCustomNote: Boolean(cleanNote),
         noteText: cleanNote
       };
     }
     if (status === "Sakit") {
       return {
-        className: "bg-[#FEF9C3] text-[#854D0E] font-bold border border-[#854D0E]/20",
-        style: { color: "#854D0E" },
+        className: `${getAttendanceStatusVisual('sakit').surface} ${getAttendanceStatusVisual('sakit').text} font-bold border`,
         hasCustomNote: Boolean(cleanNote),
         noteText: cleanNote
       };
     }
     if (status === "Izin") {
       return {
-        className: "bg-[#DBEAFE] text-[#1E40AF] font-bold border border-[#1E40AF]/20",
-        style: { color: "#1E40AF" },
+        className: `${getAttendanceStatusVisual('izin').surface} ${getAttendanceStatusVisual('izin').text} font-bold border`,
         hasCustomNote: Boolean(cleanNote),
         noteText: cleanNote
       };
     }
     if (status === "Terlambat" || dayData.isLate) {
       return {
-        className: "bg-[#FFEDD5] text-[#9A3412] font-bold border border-[#9A3412]/20",
-        style: { color: "#9A3412" },
+        className: `${getAttendanceStatusVisual('terlambat').surface} ${getAttendanceStatusVisual('terlambat').text} font-bold border`,
         hasCustomNote: Boolean(cleanNote),
         noteText: cleanNote
       };
@@ -650,8 +650,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       };
     }
     return {
-      className: "bg-[#DCFCE7] text-[#166534] font-bold border border-[#166534]/20",
-      style: { color: "#166534" },
+      className: `${getAttendanceStatusVisual('hadir').surface} ${getAttendanceStatusVisual('hadir').text} font-bold border`,
       hasCustomNote: false,
       noteText: ""
     };
@@ -661,6 +660,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
     const request = ++reportRequest.current;
     setLoadedReport(null);
     setLoading(true);
+    setLoadError('');
     try {
       const targetClass = (!filter.class_name || filter.class_name === 'none') ? (user?.walasClass || 'all') : filter.class_name;
       const res = await fetch("/api/hikvision/report/matrix", {
@@ -682,12 +682,15 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
           showToast("Data matriks kehadiran siswa berhasil diperbarui!", "success");
         }
       } else {
-        showToast(json.error || "Gagal memuat laporan matrix", "error");
+        const message = json.error || 'Gagal memuat laporan matriks';
+        setLoadError(message);
+        showToast(message, 'error');
       }
     } catch (err) {
       if (request !== reportRequest.current) return;
       console.error(err);
-      showToast("Terjadi kesalahan jaringan.", "error");
+      setLoadError('Terjadi kesalahan jaringan.');
+      showToast('Terjadi kesalahan jaringan.', 'error');
     }
     setLoading(false);
   }, [authToken, filter, user?.walasClass]);
@@ -2392,22 +2395,15 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                           <div className="flex items-center gap-2 shrink-0">
                             {dailyDetailModal === 'present' && (
                               (!dayData.in && dayData.out) ? (
-                                <span className="px-2 py-0.5 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border shadow-xs bg-orange-50 text-orange-900 border-orange-300">
-                                  Tdk Absen Pagi (Plg {formatAttendanceTime(dayData.out) || '--:--'})
-                                </span>
+                                <AttendanceStatusBadge status="unknown" label={`Tdk Absen Pagi (Plg ${formatAttendanceTime(dayData.out) || '--:--'})`} compact />
                               ) : (
-                                <span className={`px-2 py-0.5 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border shadow-xs ${isLate ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  }`}>
-                                  {formatAttendanceTime(dayData.in) || "Hadir"} {isLate && "(T)"}
-                                </span>
+                                <AttendanceStatusBadge status={isLate ? 'terlambat' : 'hadir'} label={`${formatAttendanceTime(dayData.in) || 'Hadir'}${isLate ? ' (T)' : ''}`} compact />
                               )
                             )}
 
                             {dailyDetailModal === 'late' && (
                               <>
-                                <span className="px-2 py-0.5 bg-amber-50 text-amber-700 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border border-amber-200 shadow-xs">
-                                  {formatAttendanceTime(dayData.in) || "Terlambat"}
-                                </span>
+                                <AttendanceStatusBadge status="terlambat" label={formatAttendanceTime(dayData.in) || 'Terlambat'} compact />
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -2425,12 +2421,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
                             {dailyDetailModal === 'absent' && (
                               <>
-                                <span className={`px-2 py-0.5 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border shadow-xs ${status === "Sakit" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                                  status === "Izin" ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
-                                    "bg-rose-50 text-rose-700 border-rose-200"
-                                  }`}>
-                                  {status === "Alpa" ? "Belum Scan" : status}
-                                </span>
+                                <AttendanceStatusBadge status={status === 'Belum Scan' ? 'alpa' : status} label={status === 'Alpa' ? 'Belum Scan' : status} compact />
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -2883,24 +2874,12 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                 </div>
               </div>
               <div className={`${mobileViewMode === 'card' ? 'hidden xl:flex' : 'flex'} items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 whitespace-nowrap xl:flex-wrap xl:overflow-visible`}>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#DCFCE7] text-[#166534] font-bold text-[9.5px] border border-[#166534]/20 shadow-2xs shrink-0">
-                  <Check size={10} strokeWidth={2.6} className="shrink-0" /> Hadir Normal
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FFEDD5] text-[#9A3412] font-bold text-[9.5px] border border-[#9A3412]/20 shadow-2xs shrink-0">
-                  <Clock size={10} strokeWidth={2.5} className="shrink-0" /> Terlambat (TLT)
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#DBEAFE] text-[#1E40AF] font-bold text-[9.5px] border border-[#1E40AF]/20 shadow-2xs shrink-0">
-                  <Mail size={10} strokeWidth={2.5} className="shrink-0" /> Izin (IZN)
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FEF9C3] text-[#854D0E] font-bold text-[9.5px] border border-[#854D0E]/20 shadow-2xs shrink-0">
-                  <PlusCircle size={10} strokeWidth={2.5} className="shrink-0" /> Sakit (SKT)
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FEE2E2] text-[#991B1B] font-bold text-[9.5px] border border-[#991B1B]/20 shadow-2xs shrink-0">
-                  <X size={10} strokeWidth={2.6} className="shrink-0" /> Alpa (ALP)
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#F3E8FF] text-[#6B21A8] font-bold text-[9.5px] border border-[#6B21A8]/20 shadow-2xs shrink-0">
-                  <Calendar size={10} strokeWidth={2.5} className="shrink-0" /> Libur
-                </span>
+                <AttendanceStatusBadge status="hadir" label="Hadir Normal" compact />
+                <AttendanceStatusBadge status="terlambat" label="Terlambat (TLT)" compact />
+                <AttendanceStatusBadge status="izin" label="Izin (IZN)" compact />
+                <AttendanceStatusBadge status="sakit" label="Sakit (SKT)" compact />
+                <AttendanceStatusBadge status="alpa" label="Alpa (ALP)" compact />
+                <AttendanceStatusBadge status="libur" compact />
 
                 {showAllLegend && (
                   <>
@@ -2963,13 +2942,11 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
                 <div className="p-2 sm:p-2.5 space-y-2">
                   {loading ? (
-                    <div className="py-12 text-center text-slate-500 font-bold text-xs bg-white rounded-xl border border-slate-200">
-                      Memuat data absen...
-                    </div>
+                    <DataStateNotice state="loading" title="Memuat absensi siswa" />
+                  ) : loadError ? (
+                    <DataStateNotice state="error" title="Absensi siswa gagal dimuat" description={loadError} onRetry={() => fetchData(true)} />
                   ) : cardPaginatedData.length === 0 ? (
-                    <div className="py-12 text-center text-slate-500 font-bold text-xs bg-white rounded-xl border border-slate-200">
-                      Tidak ada data siswa untuk filter ini.
-                    </div>
+                    <DataStateNotice state="empty" title="Tidak ada siswa untuk filter ini" description="Coba ubah kelas, periode, atau pencarian." />
                   ) : (
                     cardPaginatedData.map((d, idx) => {
                       const v = checkViolation(d, daysToRender);
@@ -3029,29 +3006,11 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                             {/* Hero Status Hari Ini (Kanan Atas) */}
                             {todaySummary && (
                               <div className="shrink-0 flex flex-col items-end">
-                                <div className={`px-2 py-0.5 rounded-lg border font-black text-[10.5px] flex items-center gap-1 shadow-2xs ${
-                                  todaySummary.type === 'hadir' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
-                                  todaySummary.type === 'terlambat' ? 'bg-amber-50 text-amber-800 border-amber-300' :
-                                  todaySummary.type === 'sakit' ? 'bg-sky-50 text-sky-800 border-sky-200' :
-                                  todaySummary.type === 'izin' ? 'bg-indigo-50 text-indigo-800 border-indigo-200' :
-                                  todaySummary.type === 'dispensasi' || todaySummary.type === 'pkl' ? 'bg-teal-50 text-teal-800 border-teal-200' :
-                                  todaySummary.type === 'holiday' ? 'bg-slate-100 text-slate-700 border-slate-200' :
-                                  'bg-rose-50 text-rose-700 border-rose-200'
-                                }`}>
-                                  {todaySummary.type === 'hadir' && <CheckCircle2 size={12} strokeWidth={2.5} className="text-emerald-600 shrink-0" />}
-                                  {todaySummary.type === 'terlambat' && <Clock size={12} strokeWidth={2.5} className="text-amber-600 shrink-0" />}
-                                  {todaySummary.type === 'sakit' && <Activity size={12} strokeWidth={2.5} className="text-sky-600 shrink-0" />}
-                                  {todaySummary.type === 'izin' && <FileText size={12} strokeWidth={2.5} className="text-indigo-600 shrink-0" />}
-                                  {(todaySummary.type === 'dispensasi' || todaySummary.type === 'pkl') && <Zap size={12} strokeWidth={2.5} className="text-teal-600 shrink-0" />}
-                                  {todaySummary.type === 'holiday' && <Calendar size={12} strokeWidth={2.5} className="text-slate-500 shrink-0" />}
-                                  {todaySummary.type === 'absent' && <UserX size={12} strokeWidth={2.5} className="text-rose-600 shrink-0" />}
-
-                                  <span className="truncate max-w-[125px]">
-                                    {todaySummary.type === 'hadir' ? (todaySummary.inTime ? `Hadir ${todaySummary.inTime}` : 'Hadir Tepat') :
-                                     todaySummary.type === 'terlambat' ? (todaySummary.inTime ? `Telat ${todaySummary.inTime}` : 'Terlambat') :
-                                     todaySummary.badgeText}
-                                  </span>
-                                </div>
+                                <AttendanceStatusBadge
+                                  status={{ holiday: 'libur', absent: 'alpa', dispensasi: 'khusus', pkl: 'khusus' }[todaySummary.type] || todaySummary.type}
+                                  label={todaySummary.type === 'hadir' ? (todaySummary.inTime ? `Hadir ${todaySummary.inTime}` : 'Hadir Tepat') : todaySummary.type === 'terlambat' ? (todaySummary.inTime ? `Telat ${todaySummary.inTime}` : 'Terlambat') : todaySummary.badgeText}
+                                  compact
+                                />
                                 <span className="text-[8px] font-bold text-slate-400 mt-0.5 truncate max-w-[125px]">
                                   {todaySummary.type === 'hadir' ? 'Tepat Waktu' :
                                    todaySummary.type === 'terlambat' ? 'Terlambat Masuk' :
@@ -3122,11 +3081,15 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                 <tbody className="text-sm font-medium text-slate-700">
                   {loading ? (
                     <tr>
-                      <td colSpan={7 + daysToRender.length} className="px-6 py-12 text-center text-slate-500 font-bold">Memuat data absen...</td>
+                      <td colSpan={7 + daysToRender.length} className="p-3"><DataStateNotice state="loading" title="Memuat absensi siswa" /></td>
+                    </tr>
+                  ) : loadError ? (
+                    <tr>
+                      <td colSpan={7 + daysToRender.length} className="p-3"><DataStateNotice state="error" title="Absensi siswa gagal dimuat" description={loadError} onRetry={() => fetchData(true)} /></td>
                     </tr>
                   ) : paginatedData.length === 0 ? (
                     <tr>
-                      <td colSpan={7 + daysToRender.length} className="px-6 py-12 text-center text-slate-500 font-bold">Tidak ada data untuk filter ini.</td>
+                      <td colSpan={7 + daysToRender.length} className="p-3"><DataStateNotice state="empty" title="Tidak ada siswa untuk filter ini" description="Coba ubah kelas, periode, atau pencarian." /></td>
                     </tr>
                   ) : (
                     paginatedData.map((d, idx) => {
@@ -3220,7 +3183,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                                   <div className={`text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] relative ${cellColors.className}`} style={cellColors.style}>
                                     {cellColors.isHoliday || dayData.status === "Libur" || dayData.isHoliday ? (
                                       <div className="py-1 flex flex-col items-center justify-center min-h-[34px]" title="Libur">
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--ui-radius-pill)] bg-rose-200/90 text-rose-900 text-[7px] font-black uppercase tracking-tight shadow-2xs border border-rose-300">
+                                        <span className="inline-flex items-center rounded-[var(--ui-radius-pill)] border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-tight text-slate-700 shadow-2xs">
                                           <span>LIBUR</span>
                                         </span>
                                       </div>
@@ -3739,68 +3702,57 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
           let type = 'empty';
           let label = '-';
-          let badgeColor = 'bg-slate-100 text-slate-500 border-slate-200';
           let dotColor = 'bg-slate-300';
           let bgCell = 'bg-slate-50/70 border-slate-200/70 text-slate-400';
 
           if (isHoliday) {
             type = 'holiday';
             label = 'Libur';
-            badgeColor = 'bg-rose-100 text-rose-800 border-rose-200';
-            dotColor = 'bg-rose-500';
-            bgCell = 'bg-rose-50 text-rose-800 border-rose-200';
+            dotColor = 'bg-slate-500';
+            bgCell = `${getAttendanceStatusVisual('libur').surface} ${getAttendanceStatusVisual('libur').text}`;
           } else if (isWeekend && !inTime && !outTime) {
             type = 'weekend';
             label = dayIndex === 0 ? 'Libur Akhir Pekan (Minggu)' : 'Libur Akhir Pekan (Sabtu)';
-            badgeColor = 'bg-slate-100 text-slate-600 border-slate-200';
             dotColor = 'bg-slate-300';
             bgCell = 'bg-slate-100/70 text-slate-400 border-slate-200/60';
           } else if (status === 'Sakit') {
             type = 'sakit';
             label = 'Sakit';
-            badgeColor = 'bg-sky-50 text-sky-800 border-sky-200';
-            dotColor = 'bg-sky-500';
-            bgCell = 'bg-sky-50 text-sky-800 border-sky-200';
+            dotColor = 'bg-violet-500';
+            bgCell = `${getAttendanceStatusVisual('sakit').surface} ${getAttendanceStatusVisual('sakit').text}`;
           } else if (status === 'Izin') {
             type = 'izin';
             label = 'Izin';
-            badgeColor = 'bg-indigo-50 text-indigo-800 border-indigo-200';
-            dotColor = 'bg-indigo-500';
-            bgCell = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+            dotColor = 'bg-sky-500';
+            bgCell = `${getAttendanceStatusVisual('izin').surface} ${getAttendanceStatusVisual('izin').text}`;
           } else if (status === 'Dispensasi' || String(note).toLowerCase().includes('dispensasi')) {
             type = 'dispensasi';
             label = 'Dispensasi';
-            badgeColor = 'bg-teal-50 text-teal-800 border-teal-200';
             dotColor = 'bg-teal-500';
             bgCell = 'bg-teal-50 text-teal-800 border-teal-200';
           } else if (status === 'PKL' || status === 'PraPKL' || dayData?.isPkl) {
             type = 'pkl';
             label = status === 'PraPKL' ? 'Pra-PKL' : 'PKL';
-            badgeColor = 'bg-teal-50 text-teal-800 border-teal-200';
             dotColor = 'bg-teal-500';
             bgCell = 'bg-teal-50 text-teal-800 border-teal-200';
           } else if (status === 'Alpa' || dayData?.in === 'Alpa') {
             type = 'alpa';
             label = 'Alpa (Tidak Hadir)';
-            badgeColor = 'bg-rose-50 text-rose-700 border-rose-200';
             dotColor = 'bg-rose-500';
-            bgCell = 'bg-rose-50 text-rose-700 border-rose-200';
+            bgCell = `${getAttendanceStatusVisual('alpa').surface} ${getAttendanceStatusVisual('alpa').text}`;
           } else if (isLate) {
             type = 'terlambat';
             label = inTime ? `Telat (${inTime} WIB)` : 'Terlambat';
-            badgeColor = 'bg-amber-50 text-amber-800 border-amber-300';
             dotColor = 'bg-amber-500';
-            bgCell = 'bg-amber-50 text-amber-800 border-amber-300';
+            bgCell = `${getAttendanceStatusVisual('terlambat').surface} ${getAttendanceStatusVisual('terlambat').text}`;
           } else if (inTime || status === 'Hadir') {
             type = 'hadir';
             label = inTime ? `Hadir (${inTime} WIB)` : 'Hadir Tepat';
-            badgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-200';
             dotColor = 'bg-emerald-500';
-            bgCell = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            bgCell = `${getAttendanceStatusVisual('hadir').surface} ${getAttendanceStatusVisual('hadir').text}`;
           } else if (!inTime && outTime) {
             type = 'terlambat';
             label = `Pulang Saja (${outTime} WIB)`;
-            badgeColor = 'bg-orange-50 text-orange-800 border-orange-200';
             dotColor = 'bg-orange-500';
             bgCell = 'bg-orange-50 text-orange-800 border-orange-200';
           }
@@ -3820,7 +3772,6 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
             note,
             type,
             label,
-            badgeColor,
             dotColor,
             bgCell
           };
@@ -4047,9 +3998,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                           </h4>
                         </div>
 
-                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-black border shrink-0 ${activeDayInfo.badgeColor}`}>
-                          {activeDayInfo.label}
-                        </span>
+                        <AttendanceStatusBadge status={modalAttendanceStatus(activeDayInfo.type)} label={activeDayInfo.label} compact className="shrink-0" />
                       </div>
 
                       {/* Detail Jam Masuk & Pulang */}
@@ -4172,9 +4121,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className={`px-2 py-0.2 rounded-full text-[9px] font-black border ${info.badgeColor}`}>
-                                    {info.label}
-                                  </span>
+                                  <AttendanceStatusBadge status={modalAttendanceStatus(info.type)} label={info.label} compact />
                                   {isToday && (
                                     <span className="px-1.5 py-0.2 rounded text-[7.5px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
                                       HARI INI

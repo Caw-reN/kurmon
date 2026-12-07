@@ -7,6 +7,9 @@ import useAuthStore from'../../../store/monitoring/authStore';
 import { AlertTriangle, FileText, Filter, Search, Printer, ArrowUpDown, FileSpreadsheet, Briefcase, Calendar, X, UserX, UserCheck, Clock, Users, Eye, CheckCircle2, RefreshCw, Sparkles, Info, Shield, Check, Sunrise, Mail, PlusCircle, FileCheck, Minus } from 'lucide-react';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';
+import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
+import { getAttendanceStatusVisual } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { useAppStore } from '../../../store/useAppStore';
 import { compareTableValues, formatAttendanceTime, getHolidayInfoForDate } from '../../../utils/adminHelpers.js';
@@ -43,6 +46,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
 
   const [daysInMonth, setDaysInMonth] = useState(31);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState("");
   const [showAllLegend, setShowAllLegend] = useState(false);
   
@@ -274,6 +278,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
 
   const fetchData = useCallback(async (isManualRefresh = false) => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await fetch("/api/hikvision/report/matrix", {
         method:'POST',
@@ -292,11 +297,14 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
           showToast("Data matriks kehadiran berhasil diperbarui!", "success");
         }
       } else {
-        showToast(json.error ||"Gagal memuat laporan matrix","error");
+        const message = json.error || 'Gagal memuat laporan matriks karyawan';
+        setLoadError(message);
+        showToast(message, 'error');
       }
     } catch (err) {
       console.error(err);
-      showToast("Terjadi kesalahan jaringan.","error");
+      setLoadError('Terjadi kesalahan jaringan.');
+      showToast('Terjadi kesalahan jaringan.', 'error');
     }
     setLoading(false);
   }, [authToken, filter]);
@@ -1216,11 +1224,10 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     if (isExplicitHoliday || isScheduledHoliday) {
       return (
         <div 
-          className="text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-800 border border-rose-300 text-center flex flex-col items-center justify-center min-h-[36px] shadow-2xs"
-          style={{ color: "#9f1239" }}
+          className={`text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] border text-center flex flex-col items-center justify-center min-h-[36px] shadow-2xs ${getAttendanceStatusVisual('libur').surface} ${getAttendanceStatusVisual('libur').text}`}
           title="Libur"
         >
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--ui-radius-pill)] bg-rose-200 text-rose-800 text-[7.5px] font-black uppercase tracking-tight">
+          <span className="inline-flex items-center rounded-[var(--ui-radius-pill)] bg-slate-200 px-1.5 py-0.5 text-[7.5px] font-black uppercase tracking-tight text-slate-700">
             <span>LIBUR</span>
           </span>
         </div>
@@ -1230,7 +1237,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     if (status === "Alpa" || status === "Alpa (Tanpa Keterangan)" || status === "Belum Scan") {
       return (
         <span 
-          className="px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200/90 block truncate text-center shadow-2xs" 
+          className={`px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-bold uppercase border block truncate text-center shadow-2xs ${getAttendanceStatusVisual('alpa').badge}`}
           title={dayData.note || 'Alpa'}
         >
           ALPA
@@ -1240,7 +1247,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     if (status === "Sakit") {
       return (
         <span 
-          className="px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-black uppercase bg-yellow-50 text-amber-700 border border-yellow-200 block truncate text-center" 
+          className={`px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-black uppercase border block truncate text-center ${getAttendanceStatusVisual('sakit').badge}`}
           title={dayData.note || 'Sakit'}
         >
           SAKIT
@@ -1250,7 +1257,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     if (status === "Izin") {
       return (
         <span 
-          className="px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 block truncate text-center" 
+          className={`px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-black uppercase border block truncate text-center ${getAttendanceStatusVisual('izin').badge}`}
           title={dayData.note || 'Izin'}
         >
           IZIN
@@ -1260,7 +1267,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     if (status === "Dinas Luar") {
       return (
         <span 
-          className="px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 block truncate text-center" 
+          className={`px-1.5 py-1 rounded-[var(--ui-radius-small)] text-[8px] font-black uppercase border block truncate text-center ${getAttendanceStatusVisual('dinas').badge}`}
           title={dayData.note || 'Dinas Luar'}
         >
           DINAS
@@ -1325,7 +1332,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     if (status === "Terlambat" || dayData.isLate) {
       return (
         <div 
-          className="text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] bg-rose-100 text-rose-900 border border-rose-300 text-center flex flex-col items-center justify-center min-h-[36px]" 
+          className={`text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] border text-center flex flex-col items-center justify-center min-h-[36px] ${getAttendanceStatusVisual('terlambat').surface} ${getAttendanceStatusVisual('terlambat').text}`}
         >
           {renderTaps(dayData)}
         </div>
@@ -1357,7 +1364,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
 
     return (
       <div 
-        className="text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] bg-emerald-100 text-emerald-800 border border-emerald-200 text-center flex flex-col items-center justify-center min-h-[36px]" 
+        className={`text-[9px] font-black leading-tight p-1 rounded-[var(--ui-radius-small)] border text-center flex flex-col items-center justify-center min-h-[36px] ${getAttendanceStatusVisual('hadir').surface} ${getAttendanceStatusVisual('hadir').text}`}
       >
         {renderTaps(dayData)}
       </div>
@@ -1672,24 +1679,12 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
              </span>
            </div>
            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#DCFCE7] text-[#166534] font-bold text-[9.5px] border border-[#166534]/20 shadow-2xs">
-                <Check size={10} strokeWidth={2.6} className="shrink-0" /> Hadir Normal
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FFEDD5] text-[#9A3412] font-bold text-[9.5px] border border-[#9A3412]/20 shadow-2xs">
-                <Clock size={10} strokeWidth={2.5} className="shrink-0" /> Terlambat (TLT)
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#DBEAFE] text-[#1E40AF] font-bold text-[9.5px] border border-[#1E40AF]/20 shadow-2xs">
-                <Mail size={10} strokeWidth={2.5} className="shrink-0" /> Izin / Cuti
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FEF9C3] text-[#854D0E] font-bold text-[9.5px] border border-[#854D0E]/20 shadow-2xs">
-                <PlusCircle size={10} strokeWidth={2.5} className="shrink-0" /> Sakit (SKT)
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#FEE2E2] text-[#991B1B] font-bold text-[9.5px] border border-[#991B1B]/20 shadow-2xs">
-                <X size={10} strokeWidth={2.6} className="shrink-0" /> Alpa (ALP)
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-[#F3E8FF] text-[#6B21A8] font-bold text-[9.5px] border border-[#6B21A8]/20 shadow-2xs">
-                <Calendar size={10} strokeWidth={2.5} className="shrink-0" /> Libur
-              </span>
+              <AttendanceStatusBadge status="hadir" label="Hadir Normal" compact />
+              <AttendanceStatusBadge status="terlambat" label="Terlambat (TLT)" compact />
+              <AttendanceStatusBadge status="izin" label="Izin / Cuti" compact />
+              <AttendanceStatusBadge status="sakit" label="Sakit (SKT)" compact />
+              <AttendanceStatusBadge status="alpa" label="Alpa (ALP)" compact />
+              <AttendanceStatusBadge status="libur" compact />
 
               {showAllLegend && (
                 <>
@@ -1768,11 +1763,15 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             <tbody className="text-sm font-medium text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={7 + daysToRender.length} className="px-6 py-12 text-center text-slate-500 font-bold">Memuat data absen...</td>
+                  <td colSpan={7 + daysToRender.length} className="p-3"><DataStateNotice state="loading" title="Memuat absensi karyawan" /></td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={7 + daysToRender.length} className="p-3"><DataStateNotice state="error" title="Absensi karyawan gagal dimuat" description={loadError} onRetry={() => fetchData(true)} /></td>
                 </tr>
               ) : paginatedData.length === 0 ? (
                 <tr>
-                  <td colSpan={7 + daysToRender.length} className="px-6 py-12 text-center text-slate-500 font-bold">Tidak ada data untuk filter ini.</td>
+                  <td colSpan={7 + daysToRender.length} className="p-3"><DataStateNotice state="empty" title="Tidak ada karyawan untuk filter ini" description="Coba ubah periode atau pencarian." /></td>
                 </tr>
               ) : (
                 paginatedData.map((d, idx) => {
@@ -2253,34 +2252,18 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                        <div className="flex items-center gap-2 shrink-0">
                          {dailyDetailModal === 'present' && (
                            (!dayData.in && dayData.out) ? (
-                             <span className="px-2 py-0.5 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border shadow-xs bg-orange-50 text-orange-900 border-orange-300">
-                               Tdk Absen Pagi (Plg {formatAttendanceTime(dayData.out) || '--:--'})
-                             </span>
+                             <AttendanceStatusBadge status="unknown" label={`Tdk Absen Pagi (Plg ${formatAttendanceTime(dayData.out) || '--:--'})`} compact />
                            ) : (
-                             <span className={`px-2 py-0.5 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border shadow-xs ${
-                               isLate ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                             }`}>
-                               {formatAttendanceTime(dayData.in) || "Hadir"} {isLate && "(T)"}
-                             </span>
+                             <AttendanceStatusBadge status={isLate ? 'terlambat' : 'hadir'} label={`${formatAttendanceTime(dayData.in) || 'Hadir'}${isLate ? ' (T)' : ''}`} compact />
                            )
                          )}
 
                          {dailyDetailModal === 'late' && (
-                           <span className="px-2 py-0.5 bg-rose-50 text-rose-700 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border border-rose-200 shadow-xs">
-                             {formatAttendanceTime(dayData.in) || "Terlambat"}
-                           </span>
+                           <AttendanceStatusBadge status="terlambat" label={formatAttendanceTime(dayData.in) || 'Terlambat'} compact />
                          )}
 
                          {dailyDetailModal === 'absent' && (
-                           <span className={`px-2 py-0.5 font-extrabold rounded-[var(--ui-radius-control)] text-[10px] border shadow-xs ${
-                             status === "Sakit" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                             status === "Izin" ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
-                             status === "Dinas Luar" ? "bg-teal-50 text-teal-700 border-teal-200" :
-                             status === "Cuti" ? "bg-sky-50 text-sky-700 border-sky-200" :
-                             "bg-rose-50 text-rose-700 border-rose-200"
-                           }`}>
-                             {status === "Alpa" || status === "Alpa (Tanpa Keterangan)" ? "Belum Scan" : status}
-                           </span>
+                           <AttendanceStatusBadge status={status === 'Belum Scan' ? 'alpa' : status} label={status === 'Alpa' || status === 'Alpa (Tanpa Keterangan)' ? 'Belum Scan' : status} compact />
                          )}
                        </div>
                      </div>

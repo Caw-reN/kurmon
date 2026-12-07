@@ -31,6 +31,7 @@ import { Button, TablePagination } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import { attendanceStatusKey } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 
 import { saveAs } from 'file-saver';
@@ -88,6 +89,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   // Data state
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
 
@@ -116,6 +118,20 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const [editFileData, setEditFileData] = useState('');
   const [editFileName, setEditFileName] = useState('');
 
+  const canInputActiveType = activePersonType === 'karyawan' ? canInputForKaryawan : canInputForGuru;
+  const openInputModal = () => {
+    if (!canInputActiveType) return;
+    setFormPersonType(activePersonType);
+    setSelectedPersonCode('');
+    setPersonSearchQuery('');
+    setFormNote('');
+    setFormFileData('');
+    setFormFileName('');
+    setFormError('');
+    setFormDateMode('single');
+    setShowInputModal(true);
+  };
+
   const showToast = (msg, type = 'success') => {
     setToastMsg({ text: msg, type });
     setTimeout(() => setToastMsg(null), 3500);
@@ -133,6 +149,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const token = getAuthToken();
       let url = `/api/hikvision/guru-permits?person_type=${activePersonType}&month=${filterMonth}&year=${filterYear}`;
@@ -148,10 +165,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
         setItems(json.data || []);
       } else {
         setItems([]);
+        setLoadError(json.error || 'Gagal memuat surat izin/sakit.');
       }
     } catch (err) {
       console.error('Gagal mengambil data perizinan:', err);
       setItems([]);
+      setLoadError('Terjadi kesalahan jaringan saat memuat surat izin/sakit.');
     } finally {
       setLoading(false);
     }
@@ -815,21 +834,10 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
               <span>Export Excel</span>
             </button>
 
-            {(activePersonType === 'karyawan' ? canInputForKaryawan : canInputForGuru) && (
+            {canInputActiveType && (
               <button
                 type="button"
-                onClick={() => {
-                  const initCat = activePersonType === 'karyawan' ? (canInputForKaryawan ? 'karyawan' : 'guru') : (canInputForGuru ? 'guru' : 'karyawan');
-                  setFormPersonType(initCat);
-                  setSelectedPersonCode('');
-                  setPersonSearchQuery('');
-                  setFormNote('');
-                  setFormFileData('');
-                  setFormFileName('');
-                  setFormError('');
-                  setFormDateMode('single');
-                  setShowInputModal(true);
-                }}
+                onClick={openInputModal}
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer border-none"
               >
                 <Plus size={15} strokeWidth={2.5} />
@@ -857,26 +865,15 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
             <tbody className="text-xs font-medium text-slate-700 divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center text-slate-400 font-bold">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                      <span>Memuat data surat izin/sakit...</span>
-                    </div>
-                  </td>
+                  <td colSpan="8" className="p-3"><DataStateNotice state="loading" title="Memuat surat izin/sakit" /></td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan="8" className="p-3"><DataStateNotice state="error" title="Surat izin/sakit gagal dimuat" description={loadError} onRetry={fetchData} /></td>
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-14 text-center text-slate-400 font-medium">
-                    <div className="flex flex-col items-center justify-center gap-2.5 max-w-sm mx-auto">
-                      <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-xs border border-emerald-100">
-                        <CheckCircle2 size={24} strokeWidth={2.2} />
-                      </div>
-                      <span className="font-extrabold text-slate-800 text-sm">Tidak ada data surat izin / sakit</span>
-                      <span className="text-xs text-slate-400 text-center leading-relaxed">
-                        Belum ada permohonan izin/sakit pada periode dan filter ini. Tekan tombol <strong>Input Surat Izin/Sakit</strong> untuk mencatat data baru.
-                      </span>
-                    </div>
-                  </td>
+                  <td colSpan="8" className="p-3"><DataStateNotice state="empty" title="Belum ada surat izin/sakit" description={canInputActiveType ? 'Coba ubah periode atau filter, atau catat permohonan baru.' : 'Coba ubah periode atau filter.'} onAction={canInputActiveType ? openInputModal : undefined} actionLabel="Input surat izin/sakit" /></td>
                 </tr>
               ) : (
                 paginatedItems.map((item, idx) => {
@@ -1034,15 +1031,11 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
         {/* Mobile Responsive Cards View */}
         <div className="md:hidden p-3 space-y-3">
           {loading ? (
-            <div className="py-8 text-center text-slate-400 font-bold flex flex-col items-center gap-2">
-              <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-              <span>Memuat data absensi...</span>
-            </div>
+            <DataStateNotice state="loading" title="Memuat surat izin/sakit" />
+          ) : loadError ? (
+            <DataStateNotice state="error" title="Surat izin/sakit gagal dimuat" description={loadError} onRetry={fetchData} />
           ) : filteredItems.length === 0 ? (
-            <div className="py-10 text-center text-slate-400 p-4 border border-dashed border-slate-200 rounded-[var(--ui-radius-card)]">
-              <CheckCircle2 size={32} className="text-emerald-500 opacity-60 mx-auto mb-2" />
-              <div className="font-extrabold text-slate-700 text-xs">Tidak ada data surat izin / sakit</div>
-            </div>
+            <DataStateNotice state="empty" title="Belum ada surat izin/sakit" description={canInputActiveType ? 'Coba ubah periode atau filter, atau catat permohonan baru.' : 'Coba ubah periode atau filter.'} onAction={canInputActiveType ? openInputModal : undefined} actionLabel="Input surat izin/sakit" />
           ) : (
             paginatedItems.map((item, idx) => {
               const isPending = item.approval_status === 'pending';
