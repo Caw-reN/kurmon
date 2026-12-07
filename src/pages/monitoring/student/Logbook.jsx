@@ -134,14 +134,14 @@ const Logbook = () => {
       
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
       <StudentPageHeader title="Jurnal PKL" />
-      <div className="ui-card student-surface-primary flex flex-wrap gap-1 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
+      <div className="ui-card grid grid-cols-2 gap-1.5 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
         {[
           ['write', 'Tulis jurnal'],
           ['history', 'Riwayat jurnal'],
         ].map(([id, label]) => (
           <button key={id} type="button" aria-pressed={activeSubTab === id}
             onClick={() => { setActiveSubTab(id); if (id === 'write') setSubmitDone(false); }}
-            className={`rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold ${activeSubTab === id ? 'bg-emerald-50 text-emerald-950' : 'text-slate-700 hover:bg-slate-50'}`}>
+            className={`cursor-pointer rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold ${activeSubTab === id ? 'bg-[var(--ui-primary)] text-white' : 'text-slate-700 hover:bg-slate-50'}`}>
             {label}
           </button>
         ))}

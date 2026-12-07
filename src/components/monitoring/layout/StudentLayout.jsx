@@ -48,6 +48,7 @@ const StudentLayout = () => {
   const filteredMobileNavItems = filteredNavItems.filter(item =>
     ['/student', '/student/absensi', '/student/profil'].includes(item.to));
   const moreNavItems = filteredNavItems.filter(item => !filteredMobileNavItems.includes(item));
+  const isMoreRouteActive = moreNavItems.some(item => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const activeRouteFeature = navItems
     .filter(item => item.fiturKey && location.pathname.startsWith(item.to))
     .sort((a, b) => b.to.length - a.to.length)[0]?.fiturKey;
@@ -186,7 +187,7 @@ const StudentLayout = () => {
                 {links.map(({ to, label: name, Icon, end }) => (
                   <NavLink key={to} to={to} end={end}
                     className={({ isActive }) => `flex min-h-10 items-center gap-2.5 rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold transition-colors ${isActive
-                      ? 'bg-emerald-50 text-emerald-950'
+                      ? 'bg-[color-mix(in_srgb,var(--ui-primary)_10%,white)] text-[var(--ui-primary)]'
                       : 'text-slate-700 hover:bg-[var(--ui-surface-muted,#f7f7f7)]'}`}>
                     <Icon size={17} className="shrink-0" aria-hidden="true" />
                     {name}
@@ -221,7 +222,7 @@ const StudentLayout = () => {
             <button type="button" onClick={() => setShowProfileModal(true)}
               className="flex min-h-9 min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] border border-[var(--ui-border-soft)] px-2 py-1 text-left hover:bg-slate-50"
               aria-label="Profil siswa" aria-haspopup="dialog">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-emerald-50 text-xs font-semibold text-emerald-950">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary)_10%,white)] text-xs font-semibold text-[var(--ui-primary)]">
                 {user?.photo || user?.foto ? <img src={user.photo || user.foto} alt="" className="h-full w-full object-cover" /> : initials}
               </span>
               {!isHome && <span className="hidden max-w-44 truncate text-xs font-semibold text-slate-800 md:block">{namaDisplay}</span>}
@@ -230,7 +231,7 @@ const StudentLayout = () => {
         </header>
 
         {/* Page Content Viewport with Comfortable Mobile Top & Side Margins */}
-          <div className="min-h-full w-full p-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:p-6">
+          <div className="min-h-full w-full p-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:p-5 md:p-6">
             {isCurrentRouteAllowed ? <Outlet /> : <Navigate to="/student" replace />}
           </div>
         </main>
@@ -274,7 +275,7 @@ const StudentLayout = () => {
             ))}
             {moreNavItems.length > 0 && (
               <details key={location.pathname} className="relative flex-1 text-center">
-                <summary className="flex cursor-pointer list-none flex-col items-center gap-1 py-1 text-[11px] font-semibold text-slate-700 [&::-webkit-details-marker]:hidden">
+                <summary className={`flex cursor-pointer list-none flex-col items-center gap-1 py-1 text-[11px] font-semibold [&::-webkit-details-marker]:hidden ${isMoreRouteActive ? 'text-[var(--ui-primary)]' : 'text-slate-700'}`}>
                   <Layers size={21} />
                   Lainnya
                 </summary>
@@ -313,7 +314,7 @@ const StudentLayout = () => {
 
             {/* User Card */}
             <div className="p-4 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-slate-50/50 flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs shrink-0 overflow-hidden">
+              <div className="w-12 h-12 rounded-full bg-[var(--ui-primary)] text-white flex items-center justify-center font-extrabold text-base shadow-xs shrink-0 overflow-hidden">
                 {(user?.photo || user?.foto) ? (
                   <img src={user.photo || user.foto} alt="Foto Siswa" className="w-full h-full object-cover" />
                 ) : (
@@ -447,7 +448,7 @@ const StudentLayout = () => {
                 <button
                   type="submit"
                   disabled={submittingPass}
-                  className="flex-1 h-10 rounded-[var(--ui-radius-small)] bg-emerald-600 text-white text-xs font-extrabold hover:opacity-90 transition-opacity border-none cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                  className="flex-1 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] text-white text-xs font-extrabold hover:opacity-90 transition-opacity border-none cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
                 >
                   {submittingPass ? 'Menyimpan...' : 'Simpan Password'}
                 </button>

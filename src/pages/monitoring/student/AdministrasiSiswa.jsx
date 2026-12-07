@@ -230,16 +230,17 @@ const AdministrasiSiswa = () => {
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
       <StudentPageHeader title="Administrasi PKL" />
-      <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Pilih layanan PKL">
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Pilih layanan PKL">
         {[
-          ['surat', 'Surat pengantar', 'Minta surat sekolah untuk melamar ke perusahaan.'],
-          ['konfirmasi', 'Status penempatan', 'Cek perusahaan, pembimbing, dan periode yang dicatat sekolah.'],
-          ['mutasi', 'Pindah tempat PKL', 'Ajukan perusahaan pengganti beserta alasannya.'],
-        ].map(([id, label, description]) => (
+          ['surat', 'Surat pengantar', 'Ajukan surat untuk perusahaan.', FileText],
+          ['konfirmasi', 'Penempatan', 'Cek tempat dan pembimbing PKL.', Building2],
+          ['mutasi', 'Pindah PKL', 'Ajukan perpindahan tempat.', ArrowLeftRight],
+        ].map(([id, label, description, Icon]) => (
           <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}
-            className={`ui-card student-service flex min-w-0 flex-col gap-1 p-3 text-left ${activeTab === id ? 'ring-2 ring-inset ring-[var(--ui-primary)]' : 'hover:bg-slate-50'}`}>
-            <span className="text-sm font-semibold text-slate-900">{label}</span>
-            <span className="text-xs leading-relaxed text-slate-700">{description}</span>
+            className={`ui-card student-service flex min-w-0 cursor-pointer flex-col gap-1.5 p-3 text-left ${activeTab === id ? 'border-[var(--ui-primary)] bg-[color-mix(in_srgb,var(--ui-primary)_7%,white)]' : 'hover:bg-slate-50'}`}>
+            <Icon size={18} className={activeTab === id ? 'text-[var(--ui-primary)]' : 'text-slate-500'} aria-hidden="true" />
+            <span className="text-xs font-semibold leading-tight text-slate-900 sm:text-sm">{label}</span>
+            <span className="hidden text-xs leading-snug text-slate-600 sm:block">{description}</span>
           </button>
         ))}
       </div>

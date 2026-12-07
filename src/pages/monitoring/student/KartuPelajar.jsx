@@ -404,7 +404,7 @@ const KartuPelajarSiswa = () => {
       {hasApprovedRequest && (
         <div className="p-4 rounded-[var(--ui-radius-card,20px)] bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-full bg-[var(--ui-primary)] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Sparkles size={18} />
             </div>
             <div>
@@ -418,7 +418,7 @@ const KartuPelajarSiswa = () => {
             type="button"
             onClick={handleDownloadPDF}
             disabled={isDownloadingPdf}
-            className="shrink-0 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-[var(--ui-radius-control,16px)] shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-98 transition-all"
+            className="shrink-0 px-3.5 py-2 bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-black rounded-[var(--ui-radius-control,16px)] shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-98 transition-all"
           >
             <Download size={14} />
             <span>Download Kartu Baru (PDF)</span>
@@ -504,7 +504,7 @@ const KartuPelajarSiswa = () => {
                 type="button"
                 onClick={handleDownloadPDF}
                 disabled={isDownloadingPdf}
-                className="px-4 py-2 rounded-[var(--ui-radius-control,16px)] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs flex items-center gap-2 cursor-pointer transition-all active:scale-98 disabled:opacity-50"
+                className="px-4 py-2 rounded-[var(--ui-radius-control,16px)] bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-black shadow-xs flex items-center gap-2 cursor-pointer transition-all active:scale-98 disabled:opacity-50"
               >
                 <Download size={14} />
                 <span>{isDownloadingPdf ? 'Mengunduh...' : 'Download PDF'}</span>
@@ -694,7 +694,7 @@ const KartuPelajarSiswa = () => {
                           type="button"
                           onClick={handleDownloadPDF}
                           disabled={isDownloadingPdf}
-                          className="w-full py-1.5 px-3 rounded-[var(--ui-radius-small,12px)] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-98"
+                          className="w-full py-1.5 px-3 rounded-[var(--ui-radius-small,12px)] bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-98"
                         >
                           <Download size={13} />
                           <span>Unduh Kartu PDF Terbaru</span>
