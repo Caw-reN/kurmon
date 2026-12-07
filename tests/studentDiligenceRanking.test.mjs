@@ -88,6 +88,18 @@ test('extra completed school day breaks equal attendance and punctuality rates',
   assert.deepEqual(result.map(group => [group.class_name, group.rank]), [['X MP 2', 1], ['X MP 1', 2]]);
 });
 
+test('when both classes reach 100 percent, earlier average arrival beats more completed days', () => {
+  const early = { status: 'Hadir', in: '06:20', taps: ['06:20:00'] };
+  const later = { status: 'Hadir', in: '06:40', taps: ['06:40:00'] };
+  const result = rankDiligentClasses([
+    { class_name: 'X MP 1', days: { 2: early, 3: early, 4: early, 5: early, 6: early } },
+    { class_name: 'X MP 2', days: { 2: later, 3: later, 4: later, 5: later, 6: later, 9: later } },
+  ], 2026, 11, '2026-11-11');
+  assert.deepEqual(result.map(group => [group.class_name, group.rank, group.avgArrivalTime]), [
+    ['X MP 1', 1, '06:20'], ['X MP 2', 2, '06:40'],
+  ]);
+});
+
 test('class with only one of five pupils evaluated stays unranked even after five days', () => {
   const present = { status: 'Hadir', in: '06:30', taps: ['06:30:00'] };
   const pkl = { status: 'PKL', isPkl: true };

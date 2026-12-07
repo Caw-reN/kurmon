@@ -127,11 +127,14 @@ export function rankDiligentClasses(students, year, month, schoolDate = getSchoo
       canRank: evaluatedDates.size >= 5 && group.activeStudents / group.studentCount >= 0.8 && group.eligibleDays > 0,
       attendancePct: group.eligibleDays ? Math.round(group.hadir / group.eligibleDays * 1000) / 10 : 0,
       onTimePct: group.eligibleDays ? Math.round(group.tepatWaktu / group.eligibleDays * 1000) / 10 : 0,
+      avgArrivalSeconds: group.hadir ? group.sumArrivalSeconds / group.hadir : null,
       avgArrivalTime: formatAverageTime(group.sumArrivalSeconds, group.hadir),
     }))
     .sort((a, b) =>
       Number(b.canRank) - Number(a.canRank) ||
       rate(b.hadir, b.eligibleDays) - rate(a.hadir, a.eligibleDays) ||
+      (a.eligibleDays > 0 && b.eligibleDays > 0 && a.hadir === a.eligibleDays && b.hadir === b.eligibleDays
+        ? a.avgArrivalSeconds - b.avgArrivalSeconds : 0) ||
       rate(b.tepatWaktu, b.eligibleDays) - rate(a.tepatWaktu, a.eligibleDays) ||
       rate(a.alpa, a.eligibleDays) - rate(b.alpa, b.eligibleDays) ||
       b.completedSchoolDays - a.completedSchoolDays ||
