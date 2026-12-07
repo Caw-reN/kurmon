@@ -96,10 +96,19 @@ Angka pencarian adalah indikator kode, bukan jumlah bug visual: satu pola bisa m
 
 ## Urutan penyelarasan
 
-1. **Samakan token dasar** di CSS dan tema runtime, lalu uji pengaturan `cardStyle`, radius, ukuran font, serta warna kustom.
-2. **Konsolidasikan kontrol bersama**: tombol, dropdown, badge status, dan kartu. Sediakan contoh untuk layar admin, guru, siswa, serta publik.
-3. **Migrasi layar dengan dampak paling terlihat**: tabel/filter dan dialog yang dipakai harian; pertahankan alur data dan izin pengguna.
-4. **Uji tampilan nyata** pada mobile dan desktop untuk tema default dan tema kustom, termasuk fokus keyboard, teks panjang, keadaan kosong, dan error.
+Urutan ini adalah rencana implementasi. Selesaikan satu tahap dan uji layar terdampak sebelum lanjut ke tahap berikutnya; jangan merombak seluruh halaman sekaligus.
+
+| Urut | Prioritas | Perbaikan | Cakupan awal | Tanda selesai |
+| --- | --- | --- | --- | --- |
+| 1 | P0 | **Tetapkan tampilan acuan dan tangkap kondisi awal.** Pilih nilai default warna/radius/cardStyle yang berlaku untuk seluruh peran. Ambil contoh layar admin, guru, siswa, dan publik pada mobile serta desktop. | `src/index.css`, `src/AdminApp.jsx`, pengaturan Tampilan | Nilai default disepakati dan ada pembanding visual sebelum perubahan. |
+| 2 | P0 | **Selaraskan token dan kartu.** Samakan fallback CSS dengan tema runtime; rapikan konflik `box-shadow: none !important` dengan pilihan `cardStyle`. Selaraskan aturan repo tentang bayangan kartu. | Token `--ui-*`, `.ui-card`, `.card-*`, `.agents/AGENTS.md` | Tema default dan tema kustom memberi warna, radius, border, dan bayangan yang sesuai pilihan di semua peran. |
+| 3 | P1 | **Satukan komponen dasar.** Tentukan satu kontrak `Button` dan satu kontrak dropdown; migrasi pemakaian `UISelect`/`CustomSelect` serta select native secara bertahap. Seragamkan label, fokus, disabled, loading, dan error. | `src/components/ui.jsx`, `src/components/monitoring/ui/Button.jsx`, `src/components/CustomSelect.jsx` | Satu pola resmi per jenis kontrol; aksi dan pilihan dapat dipakai dengan mouse, sentuh, dan keyboard. |
+| 4 | P1 | **Satukan status dan pola data.** Buat token/komponen badge untuk Hadir, Terlambat, Izin, Sakit, Alpa, Libur, serta loading/kosong/error. Pakai di tabel, kartu, dan rincian absensi. | Laporan Hikvision, dashboard, komponen badge | Istilah dan makna warna sama pada admin, guru, dan siswa; tidak mengandalkan warna saja. |
+| 5 | P2 | **Samakan kerangka halaman.** Satukan kontrak header, judul, deskripsi, ikon, aksi, jarak, dan kepadatan. Pertahankan konten khusus tiap peran. | `PageHeader`, `StudentPageHeader`, layout admin/guru/siswa/publik | Navigasi dan hirarki informasi terasa sama di mobile dan desktop tanpa ruang kosong berlebihan. |
+| 6 | P2 | **Rapikan layar dengan frekuensi pakai tinggi.** Mulai dari akun & keamanan, absensi, PKL, surat, dan landing. Ganti nilai lokal yang berulang dengan komponen/token; pertahankan data, hak akses, dan alur yang sudah berjalan. | Halaman prioritas per modul | Filter, sort, aksi, dialog mobile, dan keadaan data konsisten; tidak ada regresi fungsi. |
+| 7 | P0 gate | **Verifikasi lintas tema/perangkat.** Tinjau layar nyata, aksesibilitas, teks panjang, data kosong, loading, error, dan cetak. Jalankan tes serta build. | Tema default + satu tema kustom; mobile + desktop | Perbedaan yang tersisa tercatat sebagai pengecualian sah; tes dan build lulus. |
+
+**Urutan praktis:** mulai dari tahap 1–3 sebelum migrasi massal. Pengecualian dokumen cetak (misalnya surat Times New Roman) tetap diperlakukan sebagai format dokumen, bukan pola UI umum.
 
 ## Checklist perubahan UI berikutnya
 
