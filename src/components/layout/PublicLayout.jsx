@@ -55,8 +55,8 @@ export default function PublicLayout() {
   const appSettings = useMemo(() => {
     void dataVersion;
     const defaults = {
-      primaryColor: "#059669",
-      accentColor: "#c8ed69",
+      primaryColor: "#064e3b",
+      accentColor: "#a3e635",
       fontFamily: "Plus Jakarta Sans",
       logoText: "2",
       appName: "KG2 School",

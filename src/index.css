@@ -23,23 +23,23 @@
   --color-faded-gray: #afafaf;
   --color-border-hairline: #e5e5e5;
 
-  --color-primary: var(--ui-primary, #58cc02);
-  --color-primary-hover: var(--ui-primary-hover, #46a302);
-  --color-accent: var(--ui-accent, #1cb0f6);
+  --color-primary: var(--ui-primary, #064e3b);
+  --color-primary-hover: var(--ui-primary-hover, #043c2e);
+  --color-accent: var(--ui-accent, #a3e635);
   --color-card: var(--ui-card-bg, #ffffff);
 
   /* Otomatis sinkronkan seluruh spektrum kelas legacy emerald & teal (50 - 950) dengan warna tema aktif */
-  --color-emerald-50: color-mix(in srgb, var(--ui-primary, #58cc02) 10%, #ffffff);
-  --color-emerald-100: #d7ffb8;
-  --color-emerald-200: #b8f28b;
-  --color-emerald-300: #a5ed6e;
-  --color-emerald-400: #7ae033;
-  --color-emerald-500: var(--ui-primary, #58cc02);
-  --color-emerald-600: var(--ui-primary, #58cc02);
-  --color-emerald-700: var(--ui-primary-hover, #46a302);
-  --color-emerald-800: color-mix(in srgb, var(--ui-primary, #58cc02) 78%, #000000);
-  --color-emerald-900: color-mix(in srgb, var(--ui-primary, #58cc02) 60%, #000000);
-  --color-emerald-950: color-mix(in srgb, var(--ui-primary, #58cc02) 40%, #000000);
+  --color-emerald-50: color-mix(in srgb, var(--ui-primary, #064e3b) 10%, #ffffff);
+  --color-emerald-100: color-mix(in srgb, var(--ui-primary, #064e3b) 18%, #ffffff);
+  --color-emerald-200: color-mix(in srgb, var(--ui-primary, #064e3b) 28%, #ffffff);
+  --color-emerald-300: color-mix(in srgb, var(--ui-primary, #064e3b) 45%, #ffffff);
+  --color-emerald-400: color-mix(in srgb, var(--ui-primary, #064e3b) 70%, #ffffff);
+  --color-emerald-500: var(--ui-primary, #064e3b);
+  --color-emerald-600: var(--ui-primary, #064e3b);
+  --color-emerald-700: var(--ui-primary-hover, #043c2e);
+  --color-emerald-800: color-mix(in srgb, var(--ui-primary, #064e3b) 78%, #000000);
+  --color-emerald-900: color-mix(in srgb, var(--ui-primary, #064e3b) 60%, #000000);
+  --color-emerald-950: color-mix(in srgb, var(--ui-primary, #064e3b) 40%, #000000);
 
   --color-teal-50: color-mix(in srgb, var(--ui-accent, #1cb0f6) 10%, #ffffff);
   --color-teal-100: color-mix(in srgb, var(--ui-accent, #1cb0f6) 18%, #ffffff);
@@ -64,21 +64,24 @@
 @layer base {
 
   :root {
-    --ui-primary: #58cc02;
-    --ui-primary-hover: #46a302;
-    --ui-accent: #1cb0f6;
-    --ui-radius-card: 12px;
-    --ui-radius-control: 8px;
-    --ui-radius-small: 8px;
+    --ui-primary: #064e3b;
+    --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 78%, #000000);
+    --ui-primary-btn: var(--ui-primary);
+    --ui-accent: #a3e635;
+    --ui-radius-card: 24px;
+    --ui-radius-control: 12px;
+    --ui-radius-small: 12px;
     --ui-radius-badge: min(4px, var(--ui-radius-small, 6px));
     --ui-radius-pill: var(--ui-radius-badge);
 
     /* Soft Off-White Canvas so borderless Pure White boxes stand out cleanly */
-    --ui-bg-page: #f4f6f9;
-    --ui-bg: #f4f6f9;
+    --ui-bg-page: #eef2f7;
+    --ui-bg: #eef2f7;
     --ui-surface: #ffffff;
-    --ui-card-border: none;
-    --ui-text: #4b4b4b;
+    --ui-card-bg: #ffffff;
+    --ui-card-border: 1px solid var(--ui-border-soft);
+    --ui-card-border-color: var(--ui-border-soft);
+    --ui-text: #0f172a;
     --ui-text-muted: #777777;
     --ui-border-soft: #e5e5e5;
     --ui-border-muted: #e5e5e5;
@@ -88,7 +91,8 @@
 
     /* Refero Duolingo Flat Sticker System — No heavy shadows or glassmorphism */
     --ui-shadow-control: none;
-    --ui-shadow-card: none;
+    --ui-shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --ui-card-shadow: var(--ui-shadow-card);
     --ui-shadow-card-hover: none;
     --ui-shadow-float: none;
     --ui-shadow-float-hover: none;
@@ -325,9 +329,9 @@
 .ui-card,
 .card-panel {
   background-color: var(--ui-card-bg, var(--ui-surface, #ffffff));
-  border: none;
-  box-shadow: none !important;
-  border-radius: var(--ui-radius-card, 12px);
+  border: var(--ui-card-border, 1px solid var(--ui-border-soft));
+  box-shadow: var(--ui-card-shadow, var(--ui-shadow-card)) !important;
+  border-radius: var(--ui-radius-card, 24px);
   transition: all var(--ui-motion);
 }
 
@@ -357,7 +361,7 @@
 .card-elevated section[class*="bg-card"],
 .card-elevated div[class*="bg-card"] {
   border-color: var(--ui-card-border-color, var(--ui-border-soft, rgba(226, 232, 240, 0.8))) !important;
-  box-shadow: none !important;
+  box-shadow: var(--ui-card-shadow, var(--ui-shadow-card)) !important;
   --tw-ring-color: transparent !important;
   --tw-ring-shadow: 0 0 #0000 !important;
 }
@@ -388,7 +392,7 @@
   border-width: 1px !important;
   border-style: solid !important;
   border-color: var(--ui-border-soft, #e2e8f0) !important;
-  box-shadow: none !important;
+  box-shadow: var(--ui-card-shadow, var(--ui-shadow-card)) !important;
   --tw-ring-color: transparent !important;
   --tw-ring-shadow: 0 0 #0000 !important;
 }

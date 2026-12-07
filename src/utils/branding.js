@@ -49,7 +49,7 @@ export const applyDocumentBranding = (settings = {}) => {
   favicon.setAttribute("href", faviconHref);
   favicon.setAttribute("type", faviconMime);
 
-  ensureMetaTag("theme-color").setAttribute("content", settings.primaryColor || "#58cc02");
+  ensureMetaTag("theme-color").setAttribute("content", settings.primaryColor || "#064e3b");
   ensureMetaTag("description").setAttribute(
     "content",
     settings.siteDescription || settings.heroSubtitle || "TimeSchedule adalah aplikasi jadwal, denah ruang, dan modul ajar sekolah untuk pengelolaan akademik yang rapi dan terpusat."
@@ -67,7 +67,7 @@ export const applyDocumentBranding = (settings = {}) => {
       name: settings.siteTitle || appName,
       short_name: appName,
       description: settings.siteDescription || settings.heroSubtitle || "KG2 School — Sistem Informasi Akademik",
-      theme_color: settings.primaryColor || "#58cc02",
+      theme_color: settings.primaryColor || "#064e3b",
       background_color: settings.bgColor || "#ffffff",
       display: "standalone",
       orientation: "portrait-primary",
@@ -132,30 +132,30 @@ export const applyDocumentBranding = (settings = {}) => {
   const cardMuted = cardIsDark ? 'rgba(248, 250, 252, 0.75)' : '#777777';
   root.style.setProperty('--card-foreground', cardText);
   root.style.setProperty('--card-muted', cardMuted);
-  let radiusControl = '10px';
-  let radiusSmall = '8px';
-  let radiusCard = '16px';
-  let radiusVal = "0.625rem";
+  let radiusControl = '12px';
+  let radiusSmall = '12px';
+  let radiusCard = '24px';
+  let radiusVal = "0.75rem";
   if (settings.uiRadius === 'none') {
     radiusControl = '2px';
     radiusSmall = '2px';
     radiusCard = '4px';
     radiusVal = "0.125rem";
   } else if (settings.uiRadius === 'sm') {
-    radiusControl = '6px';
-    radiusSmall = '4px';
-    radiusCard = '8px';
-    radiusVal = "0.375rem";
+    radiusControl = '8px';
+    radiusSmall = '8px';
+    radiusCard = '16px';
+    radiusVal = "0.5rem";
   } else if (settings.uiRadius === 'lg') {
-    radiusControl = '14px';
-    radiusSmall = '10px';
-    radiusCard = '20px';
-    radiusVal = "0.875rem";
+    radiusControl = '16px';
+    radiusSmall = '16px';
+    radiusCard = '32px';
+    radiusVal = "1rem";
   } else if (settings.uiRadius === 'full') {
-    radiusControl = '999px';
-    radiusSmall = '10px';
-    radiusCard = '24px';
-    radiusVal = "1.25rem";
+    radiusControl = '9999px';
+    radiusSmall = '9999px';
+    radiusCard = '32px';
+    radiusVal = "1rem";
   }
   root.style.setProperty('--ui-radius-control', radiusControl);
   root.style.setProperty('--ui-radius-small', radiusSmall);
@@ -209,15 +209,15 @@ export const applyDocumentBranding = (settings = {}) => {
 
   // Accessibility Font Scaling
   if (settings.fontSizeScale) {
-    let size = "14px";
-    if (settings.fontSizeScale === "kecil") size = "12.5px";
-    else if (settings.fontSizeScale === "besar") size = "15.5px";
-    else if (settings.fontSizeScale === "sangat-besar") size = "17px";
+    let size = "15px";
+    if (settings.fontSizeScale === "kecil") size = "13px";
+    else if (settings.fontSizeScale === "besar") size = "16.5px";
+    else if (settings.fontSizeScale === "sangat-besar") size = "18px";
     root.style.fontSize = size;
     root.style.setProperty('--ui-font-size', size);
   } else {
-    root.style.fontSize = "14px";
-    root.style.setProperty('--ui-font-size', "14px");
+    root.style.fontSize = "15px";
+    root.style.setProperty('--ui-font-size', "15px");
   }
 
   // Accessibility Touch Targets

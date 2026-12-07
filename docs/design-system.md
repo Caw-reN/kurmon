@@ -5,7 +5,7 @@
 
 ## Kesimpulan
 
-**Belum sepenuhnya konsisten.** Aplikasi sudah memiliki fondasi yang dapat dipakai bersama: token warna/radius, font utama, `PageHeader`, `Button`, `Modal`, `UISelect`, dan `CustomSelect`. Namun beberapa halaman masih menetapkan warna, radius, border, serta bayangan sendiri. Nilai awal token di CSS juga tidak seluruhnya sama dengan nilai cadangan tema admin. Karena tema dapat dikustomisasi, konsistensi harus diuji pada beberapa konfigurasi, bukan satu tangkapan layar saja.
+**Belum sepenuhnya konsisten.** Aplikasi sudah memiliki fondasi yang dapat dipakai bersama: token warna/radius, font utama, `PageHeader`, `Button`, `Modal`, `UISelect`, dan `CustomSelect`. Namun beberapa halaman masih menetapkan warna, radius, border, serta bayangan sendiri. Nilai awal token utama, radius, dan gaya kartu sudah diselaraskan pada tahap 2; konsistensi layar tetap perlu diuji pada beberapa konfigurasi tema.
 
 ## Sumber kebenaran
 
@@ -24,7 +24,7 @@ Urutan keputusan untuk UI baru: **semantik komponen → token tema → utilitas 
 
 ### Acuan visual v1 (tahap 1)
 
-Acuan ini menjadi patokan perubahan berikutnya. Nilainya diambil dari cadangan tema runtime dan fungsi **Reset tema** pada pengaturan Tampilan. Nilai tema yang sudah disimpan sekolah tetap harus dihormati; acuan ini berlaku ketika pengaturan belum tersedia. Tahap 2 akan menyelaraskan implementasi CSS/runtime dengan acuan ini.
+Acuan ini menjadi patokan perubahan berikutnya. Nilainya diambil dari cadangan tema runtime dan fungsi **Reset tema** pada pengaturan Tampilan. Nilai tema yang sudah disimpan sekolah tetap harus dihormati; acuan ini berlaku ketika pengaturan belum tersedia. Token CSS, tema runtime, dan tema publik kini memakai acuan yang sama.
 
 | Elemen | Acuan default | Dasar keputusan |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Untuk setiap layar, bandingkan tema default dan satu tema kustom; ambil keadaan 
 | Garis | `--ui-border-soft`, `--ui-border-muted`, `--ui-border-strong` | Gunakan ketebalan dan warna sesuai hirarki, bukan nilai hex baru per halaman |
 | Status | success, warning, danger, info, neutral | Badge pastel: latar lembut, teks gelap, border tipis, ikon Lucide bila membantu |
 
-Nilai awal di `src/index.css` adalah hijau `#58cc02`, tetapi `uiTheme` di admin memakai cadangan `#064e3b`. Acuan v1 memilih `#064e3b`; keduanya perlu disatukan sebagai **satu set nilai cadangan** agar halaman sebelum dan sesudah tema runtime dimuat tidak berganti karakter warna.
+Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin memakai `#064e3b`. Nilai awal kini disatukan ke `#064e3b`; warna tema tersimpan tetap mengungguli nilai cadangan.
 
 ### Tipografi
 
@@ -108,9 +108,9 @@ Nilai awal di `src/index.css` adalah hijau `#58cc02`, tetapi `uiTheme` di admin 
 
 | Prioritas | Temuan terverifikasi | Dampak | Arah perbaikan |
 | --- | --- | --- | --- |
-| Tinggi | `src/index.css` memberi `.ui-card` `box-shadow: none !important`, sementara `uiTheme` menyediakan `--ui-card-shadow` dan halaman siswa menggunakannya. | Pilihan bayangan dapat tidak tampak sama pada modul yang berbeda. | Tetapkan satu cara penerapan `cardStyle` dan hilangkan override global yang menonaktifkan pilihan tema. |
-| Tinggi | `.agents/AGENTS.md` meminta shadow kartu modern, tetapi token dasar CSS saat ini mendefinisikan bayangan kartu sebagai `none`. | Panduan perubahan dan tampilan aktual saling bertentangan. | Putuskan gaya dasar pada level tema, lalu selaraskan aturan repo dan CSS dalam satu perubahan teruji. |
-| Tinggi | Nilai cadangan warna/radius di `src/index.css` berbeda dari `src/AdminApp.jsx`. | Tampilan awal dan tampilan bertema dapat berbeda. | Satukan nilai default token dan uji saat tema belum serta sudah dimuat. |
+| Selesai tahap 2 | `.ui-card` dulu menonaktifkan bayangan; kelas `card-elevated` dan `card-bordered` juga memaksanya menjadi `none`. | Pilihan bayangan tidak tampak pada beberapa modul. | Kini ketiganya memakai `--ui-card-shadow`; mode `flat` tetap tanpa bayangan. |
+| Selesai tahap 2 | Token dasar CSS dulu mendefinisikan bayangan kartu sebagai `none`, bertentangan dengan aturan repo. | Panduan dan tampilan aktual berbeda. | Bayangan default halus dipakai; intensitas tetap mengikuti pengaturan tema. |
+| Selesai tahap 2 | Nilai cadangan warna/radius di CSS, tema admin, fungsi branding, dan tema publik berbeda. | Tampilan awal dan tampilan bertema dapat berbeda. | Default warna/radius disatukan; nilai tema tersimpan tetap berlaku. |
 | Sedang | Ada `UISelect` dan `CustomSelect` dengan API dan perilaku berbeda; audit menemukan 14 pemakaian `<select>` native di 8 file JSX. | Bentuk, pencarian, keyboard, dan perilaku menu tidak seragam. | Tentukan satu komponen pilihan resmi; migrasi layar secara bertahap. |
 | Sedang | Ada dua implementasi tombol bersama: `src/components/ui.jsx` dan `src/components/monitoring/ui/Button.jsx`. | Ukuran, varian, serta keadaan loading dapat berbeda. | Satukan kontrak varian/ukuran dan buat satu implementasi utama. |
 | Sedang | Pencarian statis menemukan 362 pemakaian pola warna hex langsung di JSX; laporan absensi mempunyai banyak warna status khusus. | Tema kustom dan status dapat tampak berbeda antarhalaman. | Pindahkan warna status yang berulang ke token semantik/komponen badge; pertahankan warna khusus untuk cetak atau makna data yang jelas. |
@@ -126,7 +126,7 @@ Urutan ini adalah rencana implementasi. Selesaikan satu tahap dan uji layar terd
 | Urut | Prioritas | Perbaikan | Cakupan awal | Tanda selesai |
 | --- | --- | --- | --- | --- |
 | 1 | P0 | **Tetapkan tampilan acuan dan tangkap kondisi awal.** Pilih nilai default warna/radius/cardStyle yang berlaku untuk seluruh peran. Ambil contoh layar admin, guru, siswa, dan publik pada mobile serta desktop. | `src/index.css`, `src/AdminApp.jsx`, pengaturan Tampilan | Nilai default disepakati dan ada pembanding visual sebelum perubahan. |
-| 2 | P0 | **Selaraskan token dan kartu.** Samakan fallback CSS dengan tema runtime; rapikan konflik `box-shadow: none !important` dengan pilihan `cardStyle`. Selaraskan aturan repo tentang bayangan kartu. | Token `--ui-*`, `.ui-card`, `.card-*`, `.agents/AGENTS.md` | Tema default dan tema kustom memberi warna, radius, border, dan bayangan yang sesuai pilihan di semua peran. |
+| 2 | P0 | **Selaraskan token dan kartu.** Fallback CSS, tema admin, branding, dan publik telah disatukan; `.ui-card` kini membaca bayangan tema. | Token `--ui-*`, `.ui-card`, `.card-*` | Implementasi kode selesai; pemeriksaan visual layar terautentikasi dan tema kustom masih diperlukan. |
 | 3 | P1 | **Satukan komponen dasar.** Tentukan satu kontrak `Button` dan satu kontrak dropdown; migrasi pemakaian `UISelect`/`CustomSelect` serta select native secara bertahap. Seragamkan label, fokus, disabled, loading, dan error. | `src/components/ui.jsx`, `src/components/monitoring/ui/Button.jsx`, `src/components/CustomSelect.jsx` | Satu pola resmi per jenis kontrol; aksi dan pilihan dapat dipakai dengan mouse, sentuh, dan keyboard. |
 | 4 | P1 | **Satukan status dan pola data.** Buat token/komponen badge untuk Hadir, Terlambat, Izin, Sakit, Alpa, Libur, serta loading/kosong/error. Pakai di tabel, kartu, dan rincian absensi. | Laporan Hikvision, dashboard, komponen badge | Istilah dan makna warna sama pada admin, guru, dan siswa; tidak mengandalkan warna saja. |
 | 5 | P2 | **Samakan kerangka halaman.** Satukan kontrak header, judul, deskripsi, ikon, aksi, jarak, dan kepadatan. Pertahankan konten khusus tiap peran. | `PageHeader`, `StudentPageHeader`, layout admin/guru/siswa/publik | Navigasi dan hirarki informasi terasa sama di mobile dan desktop tanpa ruang kosong berlebihan. |

@@ -1099,18 +1099,18 @@ export default function App() {
   const uiFontClass = appSettings.fontFamily === "Poppins" ? "font-[Poppins]" : appSettings.fontFamily === "Nunito" ? "font-[Nunito]" : "font-sans";
   const uiTheme = {
     "--ui-primary": appSettings.primaryColor || "#064e3b",
-    "--ui-accent": appSettings.accentColor || "#bbf7d0",
+    "--ui-accent": appSettings.accentColor || "#a3e635",
     "--ui-primary-button": appSettings.primaryButtonColor || appSettings.primaryColor || "#064e3b",
-    "--ui-action": appSettings.actionButtonColor || appSettings.accentColor || "#bbf7d0",
-    "--ui-bg": appSettings.bgColor || "#f8fafc",
+    "--ui-action": appSettings.actionButtonColor || appSettings.accentColor || "#a3e635",
+    "--ui-bg": appSettings.bgColor || "#eef2f7",
     "--ui-surface": appSettings.surfaceColor || "#ffffff",
     "--ui-text": appSettings.textColor || "#0f172a",
     "--ui-radius-card": appSettings.uiRadius === "lg" ? "32px" : appSettings.uiRadius === "sm" ? "16px" : appSettings.uiRadius === "full" ? "32px" : "24px",
     "--ui-radius-control": appSettings.uiRadius === "lg" ? "16px" : appSettings.uiRadius === "sm" ? "8px" : appSettings.uiRadius === "full" ? "9999px" : "12px",
     "--ui-radius-small": appSettings.uiRadius === "lg" ? "16px" : appSettings.uiRadius === "sm" ? "8px" : appSettings.uiRadius === "full" ? "9999px" : "12px",
     "--ui-card-bg": appSettings.cardStyle === "flat" ? "#f1f5f9" : "var(--ui-surface, #ffffff)",
-    "--ui-card-border": appSettings.cardStyle === "border" ? "1px solid var(--ui-border-soft, #e2e8f0)" : "1px solid transparent",
-    "--ui-card-border-color": appSettings.cardStyle === "border" ? "var(--ui-border-soft, #e2e8f0)" : "transparent",
+    "--ui-card-border": (appSettings.cardStyle || "border") === "border" ? "1px solid var(--ui-border-soft, #e2e8f0)" : "1px solid transparent",
+    "--ui-card-border-color": (appSettings.cardStyle || "border") === "border" ? "var(--ui-border-soft, #e2e8f0)" : "transparent",
     "--ui-card-shadow": appSettings.cardStyle === "shadow-sm" 
       ? (appSettings.shadowIntensity === "strong" 
           ? "0 14px 35px -5px rgba(0, 0, 0, 0.12), 0 10px 15px -5px rgba(0, 0, 0, 0.08)" 

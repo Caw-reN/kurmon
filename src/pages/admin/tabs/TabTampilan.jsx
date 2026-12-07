@@ -186,7 +186,11 @@ export default function TabTampilan(props) {
       surfaceColor:"#ffffff",
       textColor:"#0f172a",
       cardTextColor:"#0f172a",
-      fontFamily:"Lexend"
+      fontFamily:"Plus Jakarta Sans",
+      uiRadius:"md",
+      cardStyle:"border",
+      shadowIntensity:"default",
+      fontSizeScale:"normal"
     }));
     showNotification("Tema dikembalikan ke default secara lokal. Klik \"Simpan Perubahan\" untuk menyimpan.","success");
   };
@@ -2321,8 +2325,8 @@ export default function TabTampilan(props) {
                       <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Font Family</label>
-                          <UISelect value={appSettings.fontFamily ||"Lexend"} onChange={(e) => setAppSettings({ ...appSettings, fontFamily: e.target.value })} className="w-full">
-                            <option value="Lexend">Lexend</option><option value="Poppins">Poppins</option><option value="Nunito">Nunito</option>
+                          <UISelect value={appSettings.fontFamily ||"Plus Jakarta Sans"} onChange={(e) => setAppSettings({ ...appSettings, fontFamily: e.target.value })} className="w-full">
+                            <option value="Plus Jakarta Sans">Plus Jakarta Sans</option><option value="Lexend">Lexend</option><option value="Poppins">Poppins</option><option value="Nunito">Nunito</option>
                           </UISelect>
                         </div>
                         <div>
