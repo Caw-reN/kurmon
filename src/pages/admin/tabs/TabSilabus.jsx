@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Button } from '../../../components/ui.jsx';
-import { BookOpenText, Search, Download, Upload, RefreshCw, Plus, FileText, BookOpen, ChevronRight, Edit2, Trash2, Calendar, Sparkles, Layers, CheckCircle2, User, X } from 'lucide-react';
+import { BookOpenText, Search, FileText, BookOpen, ChevronRight, Trash2, Layers, User, X } from '../../../components/ui/publicIconComponents.js';
 import { useAppStore } from '../../../store/useAppStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { downloadFile } from '../../../utils/fileHelper.js';
@@ -201,7 +201,7 @@ export default function TabSilabus(props) {
               onClick={downloadTeacherTemplate}
               className="text-xs font-bold gap-1.5"
             >
-              <Download size={13} /> Template
+              Template
             </Button>
             <Button 
               variant="outline" 
@@ -209,7 +209,7 @@ export default function TabSilabus(props) {
               onClick={() => openModal('bulk', 'add')}
               className="text-xs font-bold gap-1.5"
             >
-              <Upload size={13} /> Import Excel
+              Import Excel
             </Button>
             <Button 
               variant="outline" 
@@ -217,7 +217,7 @@ export default function TabSilabus(props) {
               onClick={() => openModal('silabus_batch', 'add')}
               className="text-xs font-bold gap-1.5"
             >
-              <RefreshCw size={13} /> Isi Banyak
+              Isi Banyak
             </Button>
             <Button 
               variant="primary" 
@@ -230,7 +230,7 @@ export default function TabSilabus(props) {
               } : undefined)}
               className="text-xs font-bold gap-1.5"
             >
-              <Plus size={13} /> + Tambah RPP
+              + Tambah RPP
             </Button>
           </div>
         </div>
@@ -357,7 +357,7 @@ export default function TabSilabus(props) {
                       })}
                       className="text-xs font-bold gap-1"
                     >
-                      <Plus size={12} /> Tambah Pertemuan
+                      Tambah Pertemuan
                     </Button>
                     {activeSilabus && (
                       <>
@@ -367,7 +367,7 @@ export default function TabSilabus(props) {
                           onClick={() => openModal('silabus', 'edit', activeSilabus)}
                           className="text-xs font-bold gap-1"
                         >
-                          <Edit2 size={12} /> Edit
+                          Edit
                         </Button>
                         <button 
                           type="button"
@@ -467,7 +467,7 @@ export default function TabSilabus(props) {
                           onClick={() => downloadFile(activeSilabus.pdfFile.base64, activeSilabus.pdfFile.name)}
                           className="text-xs font-bold gap-1 shrink-0"
                         >
-                          <Download size={13} /> Unduh PDF
+                          Unduh PDF
                         </Button>
                       </div>
                     )}

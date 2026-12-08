@@ -1,6 +1,6 @@
 import React, { memo } from'react';
-import { BookOpen, Calendar, Clock, FileSpreadsheet, Settings, SlidersHorizontal } from'lucide-react';
-import { Download, Upload, Plus, Wand2, Trash2, Search, ArrowUpDown, Info, Edit2 } from'lucide-react';
+import { BookOpen, Calendar, Clock, FileSpreadsheet, Settings, SlidersHorizontal } from'../../../components/ui/publicIconComponents.js';
+import { Trash2, Search, ArrowUpDown, Info, Edit2 } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';
 import { UISelect, Button } from'../../../components/ui.jsx';
 
@@ -94,9 +94,9 @@ const MasterDataBeban = memo(function MasterDataBeban({
         const subjectsInFilteredLoads = new Set(filteredLoads.map((item) => String(item.subject ||"").trim()).filter(Boolean)).size;
         const actionButtons = isKurikulum ? (
           <React.Fragment>
-            <Button variant="outline" size="sm" onClick={downloadMasterTemplate} className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 md:text-xs"><Download size={14} /> Template</Button>
-            <Button variant="outline" size="sm" onClick={() => openModal("bulk","add")} className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 md:text-xs"><Upload size={14} /> Import</Button>
-            <Button size="sm" onClick={() => openModal("beban","add")} className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 md:text-xs"><Plus size={14} strokeWidth={3} /> Tambah Beban</Button>
+            <Button variant="outline" size="sm" onClick={downloadMasterTemplate} className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 md:text-xs">Template</Button>
+            <Button variant="outline" size="sm" onClick={() => openModal("bulk","add")} className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 md:text-xs">Import</Button>
+            <Button size="sm" onClick={() => openModal("beban","add")} className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 md:text-xs">Tambah Beban</Button>
           </React.Fragment>
         ) : null;
 
@@ -144,7 +144,7 @@ const MasterDataBeban = memo(function MasterDataBeban({
             }`}>
               <div className="flex items-start gap-3">
                 <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 ${hasAutoLoadSuggestions ?"bg-[var(--ui-primary)] text-white" :"bg-slate-100 text-slate-500"}`}>
-                  <Wand2 size={18} />
+                  <SlidersHorizontal size={18} />
                 </div>
                 <div>
                   <h4 className="font-black text-slate-900 text-sm">Deteksi Otomatis dari Kompetensi Guru</h4>
@@ -162,7 +162,7 @@ const MasterDataBeban = memo(function MasterDataBeban({
                 </div>
               </div>
               <Button variant={hasAutoLoadSuggestions ?"default" :"outline"} disabled={!hasAutoLoadSuggestions} onClick={applyRecommendations} className="w-full xl:w-auto">
-                <Wand2 size={14} className="mr-1.5" /> {hasAutoLoadSuggestions ? `Tambah ${recommendedLoads.length} Otomatis` :"Belum Ada Rekomendasi"}
+                {hasAutoLoadSuggestions ? `Tambah ${recommendedLoads.length} Otomatis` :"Belum Ada Rekomendasi"}
               </Button>
             </section>
 
@@ -177,7 +177,7 @@ const MasterDataBeban = memo(function MasterDataBeban({
                     {actionButtons}
                     {selectedLoadKeys.length > 0 && (
                       <Button variant="destructive" size="sm" onClick={() => handleBulkDelete("beban", selectedLoadKeys)} >
-                        <Trash2 size={14} className="mr-1.5" /> Hapus Terpilih ({selectedLoadKeys.length})
+                        Hapus Terpilih ({selectedLoadKeys.length})
                       </Button>
                     )}
                   </div>

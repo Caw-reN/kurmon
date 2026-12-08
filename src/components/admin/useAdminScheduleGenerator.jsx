@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, MapPin, Users, Sparkles } from 'lucide-react';
+import { BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, MapPin, Users, SlidersHorizontal } from '../ui/publicIconComponents.js';
 import { useAppStore } from'../../store/useAppStore.js';
 import { normalizeText, isAllLike, getLoadKey, parsePositiveInt, parseCsvList } from'../../utils/adminHelpers.js';
 
@@ -1247,7 +1247,7 @@ export function useAdminScheduleGenerator(props) {
   }, {
     value:"sparkles",
     label:"Unggulan",
-    icon: Sparkles
+    icon: SlidersHorizontal
   }];
   const applyThemePreset = preset => {
     const nextSettings = {

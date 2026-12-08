@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { 
   CheckCircle2, XCircle, FileText, RefreshCw, AlertCircle, 
-  GitMerge, MapPin, Building2, Trash2, Printer, Check, Settings, 
-  Search, Users, Calendar, ArrowRight, ShieldCheck, ChevronRight,
+  GitMerge, Building2, Trash2, Check, Settings, Calendar, ArrowRight,
   BookOpen, PieChart
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { getDatabaseSnapshot, setDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
@@ -249,7 +248,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                 : 'bg-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <FileText size={14} />
+            
             <span>Surat Pengantar ({suratList.length})</span>
           </button>
 
@@ -262,7 +261,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                 : 'bg-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <GitMerge size={14} />
+            
             <span>Permohonan Mutasi ({mutasiList.length})</span>
           </button>
         </div>
@@ -273,7 +272,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
             onClick={() => setIsSettingsOpen(!isSettingsOpen)}
             className="px-3 py-1.5 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 bg-[var(--ui-surface-muted)] hover:bg-slate-100 border border-[var(--ui-border-soft)] flex items-center justify-center gap-1.5 cursor-pointer transition-all self-end sm:self-auto w-full sm:w-auto"
           >
-            <Settings size={13} strokeWidth={2.2} />
+            
             <span>Format Nomor Surat</span>
           </button>
         )}
@@ -354,7 +353,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
             <div className="bg-white rounded-[var(--ui-radius-card)] p-4 sm:p-5 border border-slate-200/80 shadow-[var(--ui-shadow-card)] space-y-3.5 animate-in fade-in">
               <div className="flex items-center justify-between pb-2 border-b border-[var(--ui-border-muted)]">
                 <h4 className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
-                  <Settings size={14} className="text-slate-500" /> Konfigurasi Generator Nomor Surat Otomatis
+                  Konfigurasi Generator Nomor Surat Otomatis
                 </h4>
                 <button
                   type="button"
@@ -461,7 +460,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                           onClick={() => accSurat(surat.id)}
                           className="px-3 py-1.5 text-xs font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
                         >
-                          <Check size={14} />
+                          
                           <span>ACC & Beri Nomor</span>
                         </button>
                       )}
@@ -471,7 +470,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                           onClick={() => validasiStempel(surat.id)}
                           className="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                         >
-                          <ShieldCheck size={14} />
+                          
                           <span>Validasi Cap/Stempel</span>
                         </button>
                       )}
@@ -572,7 +571,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                     onClick={() => deleteMutasi(mutasi.id)}
                     className="text-slate-400 hover:text-rose-600 p-1 border-none bg-transparent cursor-pointer text-xs flex items-center gap-1"
                   >
-                    <Trash2 size={13} /> Hapus
+                    Hapus
                   </button>
                 )}
               </div>

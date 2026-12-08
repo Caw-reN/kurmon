@@ -1,5 +1,5 @@
 import { useState, useEffect } from'react';
-import { Users, Building2, GraduationCap, BarChart2, Home, FileText, Loader2, AlertTriangle } from 'lucide-react';
+import { Users, Building2, GraduationCap, BarChart2, Home, FileText, Loader2, AlertTriangle } from '../../../components/ui/publicIconComponents.js';
 import { PageHeader, StatCard, SharedDashboardLogs } from'../../../components/monitoring/ui/index.js';
 
 

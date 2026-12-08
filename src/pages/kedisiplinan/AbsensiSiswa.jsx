@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
 import { getAttendanceStatusTone } from '../../utils/adminHelpers.js';
-import { Search, Download, Plus, CheckCircle2, Edit2, Trash2, X, UploadCloud, Eye, FileText, ExternalLink, Clock, Zap, Award, Settings2, AlertTriangle, ShieldAlert, ArrowRight, Calendar } from 'lucide-react';
+import { Search, CheckCircle2, Edit2, Trash2, X, UploadCloud, Eye, FileText, ExternalLink, Clock, Zap, Award, AlertTriangle, ShieldAlert } from '../../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
 import { UISelect, Modal, Button } from '../../components/ui.jsx';
 import { compressImageFromFile } from '../../utils/imageUtils.js';
@@ -642,14 +642,14 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                   onClick={openBulkEdit} 
                   className="flex-1 sm:flex-none px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                 >
-                  <Edit2 size={13} /> <span>Edit Massal ({selectedIds.size})</span>
+                  <span>Edit Massal ({selectedIds.size})</span>
                 </button>
                 <button 
                   type="button"
                   onClick={openBulkDeleteTwoStep} 
                   className="flex-1 sm:flex-none px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                 >
-                  <Trash2 size={13} /> <span>Hapus ({selectedIds.size})</span>
+                  <span>Hapus ({selectedIds.size})</span>
                 </button>
               </div>
             )}
@@ -658,14 +658,14 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
               onClick={exportExcel} 
               className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
             >
-              <Download size={14} /> <span>Export</span>
+              <span>Export</span>
             </button>
             <button 
               type="button"
               onClick={openAdd} 
               className="px-4 py-2 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-extrabold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
             >
-              <Plus size={15} /> <span>Input Absensi</span>
+              <span>Input Absensi</span>
             </button>
           </div>
         </div>
@@ -687,7 +687,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                 onClick={openBulkEdit}
                 className="px-3 py-1.5 rounded-[var(--ui-radius-small)] bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
               >
-                <Edit2 size={13} />
+                
                 <span>Edit Massal</span>
               </button>
               <button
@@ -695,7 +695,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                 onClick={openBulkDeleteTwoStep}
                 className="px-3 py-1.5 rounded-[var(--ui-radius-small)] bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
               >
-                <Trash2 size={13} />
+                
                 <span>Hapus Massal</span>
               </button>
               <button
@@ -964,7 +964,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                           className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-black rounded-[var(--ui-radius-control)] shadow-2xs flex items-center gap-1 transition-all cursor-pointer active:scale-95"
                           title="Setujui Surat"
                         >
-                          <CheckCircle2 size={11} strokeWidth={2.5} />
+                          
                           <span>ACC</span>
                         </button>
                         <button
@@ -1135,7 +1135,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                         className="inline-flex items-center gap-1 text-[9.5px] font-bold text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-1.5 py-0.5 rounded-[var(--ui-radius-small)] border border-amber-200 cursor-pointer shadow-2xs"
                         title="Kelola Pilihan Catatan & Kegiatan (Super Admin)"
                       >
-                        <Settings2 size={10} />
+                        
                         <span>Kelola Pilihan</span>
                       </button>
                     )}
@@ -1246,7 +1246,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                         className="inline-flex items-center gap-1 text-[9.5px] font-bold text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-1.5 py-0.5 rounded-[var(--ui-radius-small)] border border-amber-200 cursor-pointer shadow-2xs"
                         title="Kelola Pilihan Catatan & Kegiatan (Super Admin)"
                       >
-                        <Settings2 size={10} />
+                        
                         <span>Kelola Pilihan</span>
                       </button>
                     )}
@@ -1334,7 +1334,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                     }} 
                     className="mt-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs rounded-[var(--ui-radius-small)] shadow-sm inline-flex items-center gap-2 transition-all cursor-pointer"
                   >
-                    <UploadCloud size={14} /> Ganti Foto/Berkas
+                    Ganti Foto/Berkas
                   </button>
                 </div>
               ) : (previewItem.gdrive_url?.startsWith('data:image') || previewItem.fileData || previewItem.surat_base64 || previewItem.surat_url || previewItem.surat_path) ? (
@@ -1361,7 +1361,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                     }} 
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-[var(--ui-radius-small)] shadow-xs inline-flex items-center gap-2 transition-all cursor-pointer"
                   >
-                    <UploadCloud size={14} /> Upload Surat Sekarang
+                    Upload Surat Sekarang
                   </button>
                 </div>
               )}
@@ -1397,7 +1397,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
             onClick={openBulkEdit}
             className="px-3.5 py-1.5 rounded-[var(--ui-radius-small)] bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
           >
-            <Edit2 size={13} />
+            
             <span>Edit Massal</span>
           </button>
           <button
@@ -1405,7 +1405,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
             onClick={openBulkDeleteTwoStep}
             className="px-3.5 py-1.5 rounded-[var(--ui-radius-small)] bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
           >
-            <Trash2 size={13} />
+            
             <span>Hapus Massal</span>
           </button>
           <button
@@ -1533,7 +1533,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
                     className="bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1.5"
                   >
                     <span>Lanjut ke Konfirmasi</span>
-                    <ArrowRight size={14} />
+                    
                   </Button>
                 </div>
               </>

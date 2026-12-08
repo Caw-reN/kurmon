@@ -1,27 +1,37 @@
 import { cn } from '@/lib/utils';
 import { attendanceStatusKey, getAttendanceStatusVisual } from './attendanceStatusVisuals.mjs';
-import { publicIcons } from './publicIcons.js';
+import {
+  CheckCircle2,
+  Clock,
+  Info,
+  HeartPulse,
+  XCircle,
+  Calendar,
+  Star,
+  Briefcase,
+  HelpCircle,
+} from '../../ui/publicIconComponents.js';
 
 const ICONS = {
-  hadir: publicIcons.statusSuccess,
-  terlambat: publicIcons.statusLate,
-  izin: publicIcons.statusInfo,
-  sakit: publicIcons.statusSick,
-  alpa: publicIcons.statusDanger,
-  libur: publicIcons.statusHoliday,
-  khusus: '/icons/034-star.svg',
-  dinas: publicIcons.statusInfo,
-  cuti: publicIcons.statusHoliday,
-  pending: publicIcons.statusLate,
-  approved: publicIcons.statusSuccess,
-  rejected: publicIcons.statusDanger,
-  unknown: publicIcons.help,
+  hadir: CheckCircle2,
+  terlambat: Clock,
+  izin: Info,
+  sakit: HeartPulse,
+  alpa: XCircle,
+  libur: Calendar,
+  khusus: Star,
+  dinas: Briefcase,
+  cuti: Calendar,
+  pending: Clock,
+  approved: CheckCircle2,
+  rejected: XCircle,
+  unknown: HelpCircle,
 };
 
 export default function AttendanceStatusBadge({ status, label, className = '', compact = false }) {
   const key = attendanceStatusKey(status);
   const visual = getAttendanceStatusVisual(status);
-  const iconSrc = ICONS[key] || publicIcons.statusDanger;
+  const StatusIcon = ICONS[key] || XCircle;
 
   return (
     <span className={cn(
@@ -30,7 +40,7 @@ export default function AttendanceStatusBadge({ status, label, className = '', c
       visual.badge,
       className,
     )}>
-      <img src={iconSrc} alt="" className={cn('shrink-0 object-contain', compact ? 'h-[11px] w-[11px]' : 'h-[13px] w-[13px]')} />
+      <StatusIcon size={compact ? 11 : 13} className="shrink-0" />
       <span className="truncate">{label || visual.label}</span>
     </span>
   );

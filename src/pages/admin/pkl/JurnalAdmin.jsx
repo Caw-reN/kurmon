@@ -1,10 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
-  BookOpen, CheckCircle2, XCircle, Clock, Search, Download, 
-  ChevronUp, ChevronDown, Check, X, Building2, Calendar, User, 
-  Clock3, MessageSquare, AlertCircle, RefreshCw,
+  BookOpen, CheckCircle2, XCircle, Clock, Search, 
+  ChevronUp, ChevronDown, Building2, Calendar, MessageSquare, AlertCircle,
   PieChart, FileText, Settings
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
 import { Button } from '../../../components/ui.jsx';
@@ -163,7 +162,7 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
             onClick={handleExport}
             className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
           >
-            <Download size={13} strokeWidth={2.5} /> Ekspor Excel
+            Ekspor Excel
           </Button>
         }
       />
@@ -392,7 +391,7 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
                                 className="px-2.5 py-1 text-[11px] font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1 cursor-pointer active:scale-95"
                                 title="Setujui Jurnal"
                               >
-                                <Check size={13} />
+                                
                                 <span>Setujui</span>
                               </button>
                             </>

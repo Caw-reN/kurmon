@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { 
-  TrendingUp, Clock, Calendar, BarChart2, Sparkles, 
-  CheckCircle2, ArrowUpRight, Users, Filter 
-} from 'lucide-react';
+  TrendingUp, Clock 
+} from '../ui/publicIconComponents.js';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, 
   Tooltip, ResponsiveContainer, BarChart, Bar 
@@ -204,7 +203,7 @@ export default function AttendanceTrendChartCard({ dashLogs, siswaStats, guruSta
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Clock size={11} className={chartMode === 'hourly' ? 'text-emerald-600' : 'text-slate-400'} />
+                
                 <span>Jam Masuk</span>
               </button>
               <button
@@ -216,7 +215,7 @@ export default function AttendanceTrendChartCard({ dashLogs, siswaStats, guruSta
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Calendar size={11} className={chartMode === 'weekly' ? 'text-indigo-600' : 'text-slate-400'} />
+                
                 <span>Mingguan</span>
               </button>
             </div>

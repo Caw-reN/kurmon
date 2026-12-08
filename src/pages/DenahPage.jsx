@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { subscribeDatabaseSnapshot } from '../utils/dataSource.js';
 import { loadInitialState } from '../utils/state.js';
-import { Printer, MapPin } from 'lucide-react';
+import { MapPin } from '../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../components/CustomSelect.jsx';
 import { LegacyDenahPreview } from '../components/LegacyPreview.jsx';
 import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
@@ -82,7 +82,7 @@ export default function DenahPage() {
               className="flex items-center gap-1.5 cursor-pointer btn-primary-theme"
               style={{ backgroundColor: 'var(--ui-primary-btn, var(--ui-primary))', color: '#fff' }}
             >
-              <Printer size={13} className="stroke-[2.5]" />
+              
               Cetak Denah</Button>
           </div>
           <LegacyDenahPreview 

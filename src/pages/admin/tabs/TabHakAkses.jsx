@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { 
-  UserCog, KeyRound, ShieldCheck, Key, History, Shield, Save, RotateCcw, 
-  Search, Sparkles, AlertCircle, Plus, Trash2,
-  Eye, Edit3, XCircle, LayoutDashboard
-} from 'lucide-react';
+  UserCog, KeyRound, ShieldCheck, Key, History, Shield, Save, 
+  Search, AlertCircle, Trash2,
+  Eye, LayoutDashboard
+} from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { getRoleKeyLabel } from '../../../utils/constants.js';
 import { DEFAULT_ROLE_PERMISSIONS, useAppStore } from '../../../store/useAppStore.js';
@@ -533,7 +533,7 @@ export default function TabHakAkses(props) {
               onClick={openCreateRole}
               className="text-xs font-bold gap-1.5"
             >
-              <Plus size={14} /> + Jabatan Kustom
+              + Jabatan Kustom
             </Button>
           }
         />
@@ -548,13 +548,13 @@ export default function TabHakAkses(props) {
             onClick={openCreateRole}
             className="text-xs font-bold gap-1.5 self-start sm:self-auto cursor-pointer"
           >
-            <Plus size={14} /> + Jabatan Kustom
+            + Jabatan Kustom
           </Button>
         </div>
       ) : null}
 
       <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-4 sm:p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-sm font-bold text-slate-800">Izin menu per jabatan</h3><p className="mt-0.5 text-xs text-slate-500">Pilih jabatan, atur izin, lalu simpan perubahan.</p></div><Button type="button" size="sm" onClick={openCreateRole} className="self-start text-xs sm:self-auto"><Plus size={14} /> Buat jabatan kustom</Button></div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-sm font-bold text-slate-800">Izin menu per jabatan</h3><p className="mt-0.5 text-xs text-slate-500">Pilih jabatan, atur izin, lalu simpan perubahan.</p></div><Button type="button" size="sm" onClick={openCreateRole} className="self-start text-xs sm:self-auto">Buat jabatan kustom</Button></div>
       </div>
 
       {/* MAIN WORKSPACE: ROLE TABS + MATRIX */}
@@ -628,8 +628,8 @@ export default function TabHakAkses(props) {
                           <span className="block truncate">{label}</span>
                         </button>
                         <div className="mt-1 flex items-center gap-1">
-                          <button type="button" onClick={() => openEditRole(k)} className="inline-flex min-h-8 items-center gap-1 rounded-[var(--ui-radius-small)] px-2 text-[11px] font-semibold text-slate-600 hover:bg-white hover:text-[var(--ui-primary)]" aria-label={`Ubah nama jabatan ${label}`}><Edit3 size={13} /> Ubah nama</button>
-                          <button type="button" onClick={() => { setRoleActionError(''); setDeleteRoleKey(k); }} className="inline-flex min-h-8 items-center gap-1 rounded-[var(--ui-radius-small)] px-2 text-[11px] font-semibold text-rose-700 hover:bg-rose-50" aria-label={`Hapus jenis jabatan ${label}`}><Trash2 size={13} /> Hapus</button>
+                          <button type="button" onClick={() => openEditRole(k)} className="inline-flex min-h-8 items-center gap-1 rounded-[var(--ui-radius-small)] px-2 text-[11px] font-semibold text-slate-600 hover:bg-white hover:text-[var(--ui-primary)]" aria-label={`Ubah nama jabatan ${label}`}>Ubah nama</button>
+                          <button type="button" onClick={() => { setRoleActionError(''); setDeleteRoleKey(k); }} className="inline-flex min-h-8 items-center gap-1 rounded-[var(--ui-radius-small)] px-2 text-[11px] font-semibold text-rose-700 hover:bg-rose-50" aria-label={`Hapus jenis jabatan ${label}`}>Hapus</button>
                         </div>
                       </div>
                     );
@@ -675,7 +675,6 @@ export default function TabHakAkses(props) {
           {/* Quick Preset Buttons */}
           <details className="bg-slate-50/80 border border-slate-200/80 rounded-[var(--ui-radius-card)] p-3.5">
             <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-700">
-              <Sparkles size={14} className="text-amber-500" />
               <span>Preset izin cepat</span>
             </summary>
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -760,7 +759,7 @@ export default function TabHakAkses(props) {
                                 : 'text-slate-500 hover:text-slate-700'
                             }`}
                           >
-                            <XCircle size={10} /> Tutup
+                            Tutup
                           </button>
 
                           {/* Lihat */}
@@ -786,7 +785,7 @@ export default function TabHakAkses(props) {
                                 : 'text-slate-500 hover:text-slate-700'
                             }`}
                           >
-                            <Edit3 size={10} /> Full
+                            Full
                           </button>
                         </div>
                       </div>
@@ -828,7 +827,7 @@ export default function TabHakAkses(props) {
               }}
               className="px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white border-slate-700 bg-slate-800"
             >
-              <RotateCcw size={12} /> Batal
+              Batal
             </Button>
           )}
 

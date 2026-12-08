@@ -1,11 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Users, Clock, Building, FileBarChart2, MapPin, 
-  RefreshCw, MapIcon, CheckCircle2, AlertTriangle, 
-  ExternalLink, ChevronRight, Layers, ArrowUpRight,
-  Sparkles, GraduationCap, Compass, ListFilter,
-  LayoutDashboard, Briefcase, Wand2
-} from 'lucide-react';
+import { Users, Clock, Building, FileBarChart2, MapIcon, CheckCircle2, AlertTriangle, GraduationCap, LayoutDashboard, Briefcase, UserCheck } from '../../../components/ui/publicIconComponents.js';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -177,7 +171,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
         <h3 className="text-sm font-bold text-slate-800">Gagal Memuat Data PKL</h3>
         <p className="text-xs text-slate-500 max-w-sm">{error}</p>
         <Button variant="outline" size="sm" onClick={fetchData} className="mt-2 flex items-center gap-1.5">
-          <RefreshCw size={13} /> Coba Muat Ulang
+          Coba Muat Ulang
         </Button>
       </div>
     );
@@ -194,7 +188,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
           { id: 'pkl_dashboard', label: 'Dashboard Monitoring', icon: LayoutDashboard },
           { id: 'pkl_data_siswa', label: 'Data Siswa PKL', icon: Users },
           { id: 'pkl_data_perusahaan', label: 'Data Perusahaan (DUDI)', icon: Briefcase },
-          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: Wand2 },
+          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: UserCheck },
         ]}
         activeTab={activeTab || 'pkl_dashboard'}
         onTabChange={setActiveTab}
@@ -211,7 +205,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
               onClick={fetchData} 
               className="flex items-center gap-1.5 font-bold"
             >
-              <RefreshCw size={13} /> Refresh Data
+              Refresh Data
             </Button>
           </div>
         }
@@ -388,7 +382,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                       : 'text-slate-500 hover:text-slate-800 bg-transparent'
                   }`}
                 >
-                  <Compass size={12} /> Peta
+                  Peta
                 </button>
                 <button
                   type="button"
@@ -399,7 +393,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                       : 'text-slate-500 hover:text-slate-800 bg-transparent'
                   }`}
                 >
-                  <ListFilter size={12} /> List
+                  List
                 </button>
               </div>
             </div>
@@ -516,7 +510,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                     : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                 }`}
               >
-                <Clock size={13} />
+                
                 <span>Aktivitas Jurnal</span>
               </button>
               <button
@@ -528,7 +522,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                     : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                 }`}
               >
-                <Layers size={13} />
+                
                 <span>Sebaran Jurusan</span>
               </button>
             </div>

@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Search, History, Calendar, HelpCircle, CheckCircle2, Clock, Info, HeartPulse, XCircle, Star } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
-import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import { attendanceStatus } from './attendanceStatus.mjs';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
@@ -14,14 +13,14 @@ import useAuthStore from '../../../store/monitoring/authStore';
  */
 
 const STATUS_ICONS = {
-  libur: publicIcons.statusHoliday,
-  unknown: publicIcons.help,
-  hadir: publicIcons.statusSuccess,
-  terlambat: publicIcons.statusLate,
-  izin: publicIcons.statusInfo,
-  sakit: publicIcons.statusSick,
-  alpa: publicIcons.statusDanger,
-  khusus: publicIcons.star,
+  libur: Calendar,
+  unknown: HelpCircle,
+  hadir: CheckCircle2,
+  terlambat: Clock,
+  izin: Info,
+  sakit: HeartPulse,
+  alpa: XCircle,
+  khusus: Star,
 };
 
 const RiwayatAbsensi = () => {
@@ -92,7 +91,7 @@ const RiwayatAbsensi = () => {
     <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
       
       {/* ── 1. HEADER TITLE & HERO REKAP CARD ── */}
-      <PageHeader showOnMobile title="Riwayat" iconSrc={studentIcons.riwayat} />
+      <PageHeader showOnMobile title="Riwayat" icon={History} />
       <section className="ui-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" aria-label="Rekap kehadiran">
         <div className="min-w-0">
           <h2 className="text-base font-semibold leading-snug break-words">{studentName}</h2>
@@ -103,13 +102,13 @@ const RiwayatAbsensi = () => {
 
       <section aria-label="Rekap status kehadiran" className="ui-card grid grid-cols-4 bg-white p-2">
         {[
-          { label: 'Hadir', value: counts.hadir, iconSrc: publicIcons.statusSuccess, color: 'text-emerald-700' },
-          { label: 'Terlambat', value: counts.terlambat, iconSrc: publicIcons.statusLate, color: 'text-amber-700' },
-          { label: 'Izin/Sakit', value: counts.izin, iconSrc: publicIcons.statusInfo, color: 'text-sky-700' },
-          { label: 'Alpa', value: counts.absen, iconSrc: publicIcons.statusDanger, color: 'text-rose-700' },
-        ].map(({ label, value, iconSrc, color }, index) => (
+          { label: 'Hadir', value: counts.hadir, Icon: CheckCircle2, color: 'text-emerald-700' },
+          { label: 'Terlambat', value: counts.terlambat, Icon: Clock, color: 'text-amber-700' },
+          { label: 'Izin/Sakit', value: counts.izin, Icon: Info, color: 'text-sky-700' },
+          { label: 'Alpa', value: counts.absen, Icon: XCircle, color: 'text-rose-700' },
+        ].map(({ label, value, Icon: StatIcon, color }, index) => (
           <div key={label} className={index === 3 ? 'min-w-0 px-2 py-1' : 'min-w-0 border-r border-slate-100 px-2 py-1'}>
-            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><img src={iconSrc} alt="" className="h-[13px] w-[13px] object-contain" />{label}</p>
+            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><StatIcon className="h-[13px] w-[13px]" />{label}</p>
             <p className="mt-1 text-lg font-bold leading-none tabular-nums text-slate-900">{loading ? '…' : loadError ? '—' : value}</p>
           </div>
         ))}
@@ -119,12 +118,12 @@ const RiwayatAbsensi = () => {
       <div className="ui-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-            <img src={publicIcons.clock} alt="" className="h-4 w-4 object-contain" /> Histori Absensi Harian
+            Histori Absensi Harian
           </h2>
 
           {/* Search Box */}
           <div className="relative w-full sm:w-56">
-            <img src={publicIcons.search} alt="" className="absolute left-3 top-2.5 h-3.5 w-3.5 object-contain" />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5" />
             <input
               type="text"
               placeholder="Cari tanggal atau status..."
@@ -147,7 +146,7 @@ const RiwayatAbsensi = () => {
               const cfgKey = attendanceStatus(item);
               const visualKey = cfgKey === 'absen' ? 'alpa' : cfgKey === 'izin' && /sakit/i.test(item.status || '') ? 'sakit' : cfgKey;
               const cfg = getAttendanceStatusVisual(visualKey);
-              const iconSrc = STATUS_ICONS[visualKey] || publicIcons.clock;
+              const StatusIcon = STATUS_ICONS[visualKey] || Clock;
 
               const dateVal = item.date || item.timestamp || item.created_at;
               const dateDisplay = dateVal 
@@ -157,8 +156,8 @@ const RiwayatAbsensi = () => {
               return (
                 <div key={item.id || idx} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--ui-radius-small)] border border-[var(--ui-border-soft)] bg-[var(--ui-card-bg)] p-3 transition-colors hover:bg-[var(--ui-surface-muted)]">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border ${cfg.surface}`}>
-                      <img src={iconSrc} alt="" className="h-[18px] w-[18px] object-contain" />
+                    <div className={`w-10 h-10 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border ${cfg.surface} ${cfg.text}`}>
+                      <StatusIcon className="h-[18px] w-[18px]" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900">{dateDisplay}</p>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
 import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
+import { Loader2 } from '../../../components/ui/publicIconComponents.js';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 import { attendanceStatus } from './attendanceStatus.mjs';
 
@@ -174,8 +174,8 @@ const StudentDashboard = () => {
             <p className="mt-1 line-clamp-2 text-xs text-white/90 sm:hidden">{attendanceEnabled ? (attendanceLoading ? 'Memuat…' : attendancePresentation.headline) : 'Semangat belajar hari ini'}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {(!attendanceEnabled || !attendanceLoading) && <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>}
-              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold"><img src={publicIcons.education} alt="" className="mr-1 h-[13px] w-[13px] object-contain brightness-0 invert" /> {studentClass}</span>
-              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold"><img src={publicIcons.calendar} alt="" className="mr-1 h-3 w-3 object-contain brightness-0 invert" />{dateFormatted}</span>
+              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold">{studentClass}</span>
+              <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold">{dateFormatted}</span>
             </div>
           </div>
           <img src={attendanceEnabled ? '/maskot/05-Ekspresi/' + attendancePresentation.mascot : '/maskot/05-Ekspresi/kara-antusias.svg'} alt="" className="order-last h-20 w-20 shrink-0 object-contain sm:order-first sm:h-16 sm:w-16" onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }} />
@@ -185,7 +185,7 @@ const StudentDashboard = () => {
       <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-4">
         {attendanceEnabled && <section aria-label="Kehadiran hari ini" className="ui-card min-w-0 bg-white p-3.5 lg:col-span-3">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={attendanceLoading ? publicIcons.loading : studentIcons.absensi} alt="" className={`h-4 w-4 object-contain ${attendanceLoading ? 'animate-spin' : ''}`} /> Kehadiran Hari Ini</h2>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">{attendanceLoading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />} Kehadiran Hari Ini</h2>
           </div>
           {!attendanceLoading && <p className="hidden text-xs font-semibold text-slate-700 sm:block">{attendancePresentation.headline}</p>}
           {!attendanceLoading && <p className="mt-1 hidden text-xs leading-snug text-slate-500 sm:block">{attendancePresentation.detail}</p>}
@@ -199,7 +199,7 @@ const StudentDashboard = () => {
               <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">{attendanceRecord?.timeOut || '--:--'}</p>
             </div>
           </div>
-          <button type="button" onClick={() => navigate('/student/absensi')} className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] px-3 py-2 text-xs font-bold text-white hover:opacity-90">Detail absensi <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] brightness-0 invert" /></button>
+          <button type="button" onClick={() => navigate('/student/absensi')} className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] px-3 py-2 text-xs font-bold text-white hover:opacity-90">Detail absensi </button>
         </section>}
 
         <section aria-label="Menu utama siswa" className={attendanceEnabled ? (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-6' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-9') : (sidePanelsEnabled ? 'ui-card min-w-0 bg-white p-3.5 lg:col-span-8' : 'ui-card min-w-0 bg-white p-3.5 lg:col-span-12')}>
@@ -217,15 +217,15 @@ const StudentDashboard = () => {
 
         {sidePanelsEnabled && <div className={attendanceEnabled ? 'flex min-w-0 flex-col gap-3 lg:col-span-3' : 'flex min-w-0 flex-col gap-3 lg:col-span-4'}>
           {isFiturAktif('lokasi_pkl') && <section aria-label="Penempatan PKL" className="ui-card min-w-0 bg-white p-3.5">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.pkl} alt="" className="h-4 w-4 object-contain" /> Penempatan PKL</h2>
-            <p className="mt-2 truncate text-sm font-semibold text-slate-800" title={loading ? undefined : pklLocationName}>{loading ? <span role="status" aria-label="Memuat penempatan PKL"><img src={publicIcons.loading} alt="" className="h-4 w-4 animate-spin object-contain" /></span> : pklLocationName}</p>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">Penempatan PKL</h2>
+            <p className="mt-2 truncate text-sm font-semibold text-slate-800" title={loading ? undefined : pklLocationName}>{loading ? <span role="status" aria-label="Memuat penempatan PKL"><Loader2 className="h-4 w-4 animate-spin text-slate-400" /></span> : pklLocationName}</p>
             <p className="mt-1 text-xs text-slate-500">{isPklActive ? 'Aktif' : 'Belum aktif'}{pklData?.teacher_name ? ' · ' + pklData.teacher_name : ''}</p>
             {pklData?.start_date && pklData?.end_date && <p className="mt-1 text-xs text-slate-500">{formatPklDate(pklData.start_date)} – {formatPklDate(pklData.end_date)}</p>}
-            <button type="button" onClick={() => navigate('/student/lokasi')} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat lokasi <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] object-contain" /></button>
+            <button type="button" onClick={() => navigate('/student/lokasi')} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat lokasi </button>
           </section>}
 
           {isFiturAktif('jurnal') && <section aria-label="Ringkasan jurnal PKL" className="ui-card min-w-0 bg-white p-3.5">
-            <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.jurnal} alt="" className="h-4 w-4 object-contain" /> Jurnal PKL</h2><button type="button" onClick={() => navigate('/student/logbook')} className="cursor-pointer text-xs font-bold text-[var(--ui-primary)] hover:underline">Buka</button></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">Jurnal PKL</h2><button type="button" onClick={() => navigate('/student/logbook')} className="cursor-pointer text-xs font-bold text-[var(--ui-primary)] hover:underline">Buka</button></div>
             <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
               {[['Total', journalStats.total], ['Disetujui', journalStats.approved], ['Menunggu', journalStats.pending]].map(([label, value]) => <div key={label} className="rounded-[var(--ui-radius-small)] bg-slate-50 px-1 py-2"><p className="text-sm font-bold text-slate-900">{value}</p><p className="text-[10px] text-slate-500">{label}</p></div>)}
             </div>
@@ -234,11 +234,11 @@ const StudentDashboard = () => {
       </div>
       {attendanceEnabled && <section aria-label="Ringkasan kehadiran bulan ini" className="ui-card bg-white p-3.5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.rekap} alt="" className="h-4 w-4 object-contain" /> Kehadiran Bulan Ini</h2>
-          <button type="button" onClick={() => navigate('/student/riwayat')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Riwayat lengkap <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] object-contain" /></button>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">Kehadiran Bulan Ini</h2>
+          <button type="button" onClick={() => navigate('/student/riwayat')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Riwayat lengkap </button>
         </div>
         {attendanceLoading || attendanceError || attendanceSummary.total === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">{attendanceLoading ? <span role="status" aria-label="Memuat rekap kehadiran"><img src={publicIcons.loading} alt="" className="h-4 w-4 animate-spin object-contain" /></span> : attendanceError ? 'Rekap belum dapat dimuat.' : 'Belum ada catatan kehadiran bulan ini.'}</p>
+          <p className="mt-2 text-xs text-slate-500">{attendanceLoading ? <span role="status" aria-label="Memuat rekap kehadiran"><Loader2 className="h-4 w-4 animate-spin text-slate-400" /></span> : attendanceError ? 'Rekap belum dapat dimuat.' : 'Belum ada catatan kehadiran bulan ini.'}</p>
         ) : <>
           <div className="mt-3 grid grid-cols-4 gap-2">
             {[

@@ -16,7 +16,7 @@
 | Komponen bersama | `src/components/ui.jsx`, `src/components/monitoring/ui/` | Tombol, dialog, header, badge status, dan keadaan data |
 | Pilihan dengan pencarian | `src/components/CustomSelect.jsx` | Implementasi dropdown utama; `UISelect` mengadaptasi `<option>` lama |
 | Halaman siswa | `src/pages/monitoring/student/` | Memakai `PageHeader` bersama; CSS lokal hanya untuk ukuran pratinjau kartu pelajar |
-| Aturan produk | `.agents/AGENTS.md` | Ikon Lucide, responsivitas, badge status, dan batas perubahan UI |
+| Aturan produk | `.agents/AGENTS.md` | Ikon SVG publik (`public/icons`), dropdown `CustomSelect`, responsivitas, badge status, dan batas perubahan UI |
 
 Urutan keputusan untuk UI baru: **semantik komponen → token tema → utilitas layout lokal**. Warna literal dan ukuran lokal hanya untuk artefak cetak, identitas merek resmi, atau visualisasi data yang memiliki alasan khusus.
 
@@ -57,7 +57,7 @@ Untuk setiap layar, bandingkan tema default dan satu tema kustom; ambil keadaan 
 | Permukaan | `--ui-surface`, `--ui-card-bg`, `--ui-surface-muted` | Kartu, kontrol, dan area informasi sekunder |
 | Teks | `--ui-text`, `--ui-text-muted` | Judul/isi dan keterangan; jaga kontras di semua tema |
 | Garis | `--ui-border-soft`, `--ui-border-muted`, `--ui-border-strong` | Gunakan ketebalan dan warna sesuai hirarki, bukan nilai hex baru per halaman |
-| Status | success, warning, danger, info, neutral | Badge pastel: latar lembut, teks gelap, border tipis, ikon Lucide bila membantu |
+| Status | success, warning, danger, info, neutral | Badge pastel: latar lembut, teks gelap, border tipis, ikon SVG publik bila membantu |
 
 Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin memakai `#064e3b`. Nilai awal kini disatukan ke `#064e3b`; warna tema tersimpan tetap mengungguli nilai cadangan.
 
@@ -90,7 +90,7 @@ Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin me
 | Dialog | `Modal` bersama | Desktop di tengah; mobile muncul dari bawah; judul dan aksi tetap mudah dijangkau |
 | Keadaan kosong/error | `DataStateNotice` atau `.ui-empty-state` | Bedakan loading, kosong, dan error; pada error sediakan tindakan coba lagi bila relevan |
 | Ikon layanan | SVG `public/icons` | Menu dan header memakai aset yang sama; menu siswa dipetakan di `studentIcons.js`. Selalu tampilkan label menu. |
-| Ikon aksi dan status | SVG `public/icons` | Ikon baru mengikuti bentuk dan palet aset yang ada. Tombol ikon wajib punya nama aksesibel; ikon dekoratif memakai `alt=""`. Migrasi dari Lucide dilakukan per modul. |
+| Ikon aksi dan status | SVG `public/icons` & `publicIconComponents.js` | Ikon mengikuti bentuk dan palet aset `public/icons`. Tombol ikon wajib punya nama aksesibel; ikon dekoratif memakai `alt=""`. Seluruh impor `lucide-react` telah dimigrasi penuh. |
 
 ### Responsif
 
@@ -113,9 +113,9 @@ Sebelumnya `src/index.css` memakai hijau `#58cc02`, sedangkan `uiTheme` admin me
 | Selesai tahap 2 | `.ui-card` dulu menonaktifkan bayangan; kelas `card-elevated` dan `card-bordered` juga memaksanya menjadi `none`. | Pilihan bayangan tidak tampak pada beberapa modul. | Kini ketiganya memakai `--ui-card-shadow`; mode `flat` tetap tanpa bayangan. |
 | Selesai tahap 2 | Token dasar CSS dulu mendefinisikan bayangan kartu sebagai `none`, bertentangan dengan aturan repo. | Panduan dan tampilan aktual berbeda. | Bayangan default halus dipakai; intensitas tetap mengikuti pengaturan tema. |
 | Selesai tahap 2 | Nilai cadangan warna/radius di CSS, tema admin, fungsi branding, dan tema publik berbeda. | Tampilan awal dan tampilan bertema dapat berbeda. | Default warna/radius disatukan; nilai tema tersimpan tetap berlaku. |
-| Dalam migrasi tahap 3 | `CustomSelect` kini implementasi resmi dan `UISelect` menjadi adaptor; satu `<select>` native pada kunjungan PKL guru sudah dimigrasi. | Masih ada 13 `<select>` native di file lama. | Migrasi sisa pemanggil saat modul terkait disentuh; uji formulirnya sebelum menghapus adaptor. |
+| Selesai tahap 3 | `CustomSelect` kini implementasi resmi dan `UISelect` menjadi adaptor; seluruh 13 `<select>` native yang tersisa telah dimigrasi. | Tidak ada lagi `<select>` native di `src/` (dijaga tes otomatis). | Pertahankan `CustomSelect` / `UISelect` untuk setiap dropdown baru. |
 | Selesai tahap 3 | Dua ekspor `Button` kini memakai implementasi yang sama di `src/components/monitoring/ui/Button.jsx`. | Varian, fokus, disabled, dan loading tidak lagi memiliki dua implementasi. | Pemanggil lama tetap didukung. |
-| Diperluas tahap 4 | Matriks siswa, guru, karyawan, dan daftar surat izin guru/staf kini membedakan loading, kosong, dan error dengan aksi coba lagi; legenda dan status detail memakai badge bersama. | Layar absensi lain masih perlu ditinjau. | Migrasi berikutnya per modul tanpa mengubah perhitungan absensi. |
+| Selesai di kode tahap 4 | Matriks siswa, guru, karyawan, daftar surat izin guru/staf, halaman Absensi Saya, serta helper `getAttendanceStatusTone` kini memakai satu pemetaan status bersama dan membedakan loading, kosong, serta error dengan aksi coba lagi. | Arti dan warna status konsisten lintas layar utama. | Pemeriksaan visual pada perangkat nyata dan dokumen cetak tetap dipisahkan. |
 | Diperbaiki pada laporan utama | Warna status utama pada matriks dan panel detail tiga laporan Hikvision sebelumnya berbeda, terutama Sakit, Izin, Terlambat, dan Libur. | Arti status kini lebih seragam; warna khusus dan cetak masih tersisa. | Pemetaan status bersama dipakai pada layar; warna cetak tetap eksplisit agar dokumen konsisten. |
 | Selesai di kode tahap 5 | Tujuh halaman siswa sebelumnya memakai `StudentPageHeader` dan CSS umum tersendiri. | Header dan permukaan kartu dapat berbeda dari admin/guru. | Sekarang memakai `PageHeader` bersama dengan judul terlihat di mobile; CSS umum lama dihapus, CSS ukuran kartu tetap lokal. Pemeriksaan visual perangkat nyata masih diperlukan. |
 | Rendah | Kombinasi `rounded-*`, `shadow-*`, dan kelas kartu lokal masih tersebar. | Halaman baru mudah menambah variasi visual. | Terapkan checklist review dan contoh komponen sebelum mengubah layar lama. |
@@ -130,8 +130,8 @@ Urutan ini adalah rencana implementasi. Selesaikan satu tahap dan uji layar terd
 | --- | --- | --- | --- | --- |
 | 1 | P0 | **Tetapkan tampilan acuan dan tangkap kondisi awal.** Pilih nilai default warna/radius/cardStyle yang berlaku untuk seluruh peran. Ambil contoh layar admin, guru, siswa, dan publik pada mobile serta desktop. | `src/index.css`, `src/AdminApp.jsx`, pengaturan Tampilan | Nilai default disepakati dan ada pembanding visual sebelum perubahan. |
 | 2 | P0 | **Selaraskan token dan kartu.** Fallback CSS, tema admin, branding, dan publik telah disatukan; `.ui-card` kini membaca bayangan tema. | Token `--ui-*`, `.ui-card`, `.card-*` | Implementasi kode selesai; pemeriksaan visual layar terautentikasi dan tema kustom masih diperlukan. |
-| 3 | P1 | **Satukan komponen dasar.** Tombol dan implementasi dropdown sudah tunggal; adaptor `UISelect` menjaga formulir lama. Sisa select native dimigrasi bertahap. | `src/components/ui.jsx`, `src/components/monitoring/ui/Button.jsx`, `src/components/CustomSelect.jsx` | Interaksi bersama tersedia; 13 select native masih perlu migrasi saat modulnya dikerjakan. |
-| 4 | P1 | **Satukan status dan pola data.** Tiga matriks Hikvision, absensi siswa, dan izin guru/staf memakai pola status/data bersama; gagal memuat tidak lagi tampak sebagai hasil kosong pada matriks dan daftar izin utama. | Laporan siswa, guru, karyawan, dan layar siswa | Laporan utama selesai di kode; modul lain dan pemeriksaan visual masih menyusul. |
+| 3 | P1 | **Satukan komponen dasar.** Tombol, ikon SVG publik, dan implementasi dropdown sudah tunggal; adaptor `UISelect` menjaga formulir lama dan seluruh `<select>` native telah dimigrasi. | `src/components/ui.jsx`, `src/components/monitoring/ui/Button.jsx`, `src/components/CustomSelect.jsx`, `src/components/ui/publicIconComponents.js` | Selesai di kode (0 `<select>` native dan 0 impor `lucide-react` di `src/`). |
+| 4 | P1 | **Satukan status dan pola data.** Matriks Hikvision, absensi siswa, izin guru/staf, Absensi Saya, serta helper `getAttendanceStatusTone` memakai pemetaan status dan keadaan data bersama. | Laporan siswa, guru, karyawan, layar siswa, Absensi Saya, dan helper status | Selesai di kode; pemeriksaan visual tema kustom menyusul di tahap 7. |
 | 5 | P2 | **Samakan kerangka halaman.** Tujuh halaman siswa kini memakai `PageHeader` bersama; keadaan kosong utama memakai `DataStateNotice`. Konten dan alur siswa tetap mengikuti data admin. | `PageHeader`, halaman siswa, layout admin/guru/siswa/publik | Migrasi kode siswa selesai; tinjauan visual mobile/desktop dan tema kustom masih diperlukan. |
 | 6 | P2 | **Rapikan layar dengan frekuensi pakai tinggi.** Mulai dari akun & keamanan, absensi, PKL, surat, dan landing. Ganti nilai lokal yang berulang dengan komponen/token; pertahankan data, hak akses, dan alur yang sudah berjalan. | Halaman prioritas per modul | Filter, sort, aksi, dialog mobile, dan keadaan data konsisten; tidak ada regresi fungsi. |
 | 7 | P0 gate | **Verifikasi lintas tema/perangkat.** Tinjau layar nyata, aksesibilitas, teks panjang, data kosong, loading, error, dan cetak. Jalankan tes serta build. | Tema default + satu tema kustom; mobile + desktop | Perbedaan yang tersisa tercatat sebagai pengecualian sah; tes dan build lulus. |

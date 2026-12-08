@@ -4,7 +4,7 @@ import { useDataStore } from '../../../store/useDataStore.js';
 import { Button, TablePagination, UISelect, Modal } from '../../../components/ui.jsx';
 import React, { useState, useEffect, useCallback, useRef } from'react';
 import useAuthStore from'../../../store/monitoring/authStore';
-import { AlertTriangle, FileText, Filter, Search, Printer, ArrowUpDown, FileSpreadsheet, Briefcase, Calendar, X, UserX, UserCheck, Clock, Users, Eye, CheckCircle2, RefreshCw, Sparkles, Info, Shield, Check, Sunrise, Mail, PlusCircle, FileCheck, Minus } from 'lucide-react';
+import { AlertTriangle, Search, Printer, ArrowUpDown, FileSpreadsheet, Briefcase, Calendar, X, UserX, UserCheck, Clock, Users, Eye, CheckCircle2, RefreshCw, Info, Check, Sunrise, Mail, PlusCircle, FileCheck, Minus } from '../../../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
@@ -1513,7 +1513,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
               className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white border-slate-900 flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer shadow-xs"
               title="Koreksi Jam Absensi (Khusus Super Admin)"
             >
-              <Shield size={14} className="shrink-0 text-amber-400" />
+              
               <span>Koreksi Jam</span>
             </Button>
           )}
@@ -1535,7 +1535,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             disabled={loading || data.length === 0}
             className="px-3.5 py-2 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-700 border-emerald-200/90 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
           >
-            <FileSpreadsheet size={14} className="shrink-0 text-emerald-600" />
+            
             <span>Excel</span>
           </Button>
 
@@ -1546,7 +1546,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             disabled={loading || data.length === 0}
             className="px-3.5 py-2 bg-rose-50/90 hover:bg-rose-100 text-rose-700 border-rose-200/90 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
           >
-            <FileText size={14} className="shrink-0 text-rose-600" />
+            
             <span>PDF</span>
           </Button>
 
@@ -1557,7 +1557,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             disabled={loading || data.length === 0}
             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
           >
-            <Printer size={14} className="shrink-0" />
+            
             <span>Cetak Per Periode</span>
           </Button>
         </div>
@@ -2117,7 +2117,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                  onClick={handlePrintPeriod}
                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[var(--ui-radius-small)] text-xs font-black shadow-xs flex items-center gap-1.5 cursor-pointer"
                >
-                 <Printer size={15} />
+                 
                  <span>Cetak Sekarang</span>
                </Button>
              </div>
@@ -2145,7 +2145,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                      : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                  }`}
                >
-                 <UserCheck size={14} className="shrink-0 text-emerald-600" />
+                 
                  <span>Masuk ({presentStaffToday.length})</span>
                </button>
                <button
@@ -2157,7 +2157,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                      : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                  }`}
                >
-                 <Clock size={14} className="shrink-0 text-amber-600" />
+                 
                  <span>Terlambat ({lateStaffToday.length})</span>
                </button>
                <button
@@ -2169,7 +2169,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                      : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                  }`}
                >
-                 <UserX size={14} className="shrink-0 text-rose-600" />
+                 
                  <span>Belum Hadir ({absentStaffToday.length})</span>
                </button>
              </div>

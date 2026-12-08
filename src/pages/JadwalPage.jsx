@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { subscribeDatabaseSnapshot } from '../utils/dataSource.js';
 import { loadInitialState } from '../utils/state.js';
-import { Calendar, Users, Search, Printer } from 'lucide-react';
+import { Calendar, Search } from '../components/ui/publicIconComponents.js';
 import JadwalPiket from './kedisiplinan/JadwalPiket.jsx';
 import { CustomSelect } from '../components/CustomSelect.jsx';
 import { LegacyScheduleTable } from '../components/LegacyPreview.jsx';
@@ -144,7 +144,7 @@ export default function JadwalPage() {
             onClick={() => setActiveSubTab("pelajaran")}
             className={activeSubTab !== "pelajaran" ? "text-slate-500" : ""}
           >
-            <Calendar size={15} />
+            
             <span>Jadwal Pelajaran</span>
           </Button>
           
@@ -153,7 +153,7 @@ export default function JadwalPage() {
             onClick={() => setActiveSubTab("piket")}
             className={activeSubTab !== "piket" ? "text-slate-500" : ""}
           >
-            <Users size={15} />
+            
             <span>Jadwal Piket</span>
           </Button>
         </div>
@@ -219,7 +219,7 @@ export default function JadwalPage() {
                   className="btn-primary-theme"
                   style={{ backgroundColor: 'var(--ui-primary-btn, var(--ui-primary))', color: '#fff' }}
                 >
-                  <Printer size={13} className="mr-1.5 stroke-[2.5]" />
+                  
                   Cetak Jadwal
                 </Button>
               </div>

@@ -4,7 +4,7 @@ import { clearLegacyLocalStorage, getDatabaseSnapshot, setDatabaseSnapshot, subs
 import { useDataStore } from './store/useDataStore.js';
 import { Navigate, Outlet, BrowserRouter, Routes, Route } from 'react-router-dom';
 
-import { BarChart2, AlertTriangle, Lightbulb, Wrench, ArrowRight } from 'lucide-react';
+import { AlertTriangle, Lightbulb, Wrench } from './components/ui/publicIconComponents.js';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import GlobalDialogProvider from './components/GlobalDialogProvider.jsx';
 import PwaInstallPrompt from './components/PwaInstallPrompt.jsx';
@@ -512,7 +512,7 @@ export default function App() {
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--ui-radius-control)] bg-amber-700/10 hover:bg-amber-700/20 text-amber-900 border border-amber-300/90 text-[10px] sm:text-[11px] font-black tracking-tight shrink-0 transition-all cursor-pointer shadow-2xs active:scale-95"
                 >
                   <span>Kelola di Menu Pesan</span>
-                  <ArrowRight size={12} strokeWidth={2.5} />
+                  
                 </button>
               </div>
             </div>

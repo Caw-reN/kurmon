@@ -1,6 +1,6 @@
 import { Button } from '../../../components/ui.jsx';
 
-import { X, Wand2, Copy, RefreshCw, Search } from'lucide-react';
+import { X, Search } from'../../../components/ui/publicIconComponents.js';
 
 
 export default function TabDenah(props) {
@@ -109,9 +109,9 @@ export default function TabDenah(props) {
                   </button>
                 </div>
 
-                <Button variant="outline" type="button" onClick={generateRoomLayout} className="text-xs font-bold"><Wand2 size={13} /> Susun Otomatis</Button>
-                <Button variant="outline" type="button" onClick={handleCopyCurrentDenahToAllDays} className="text-xs font-bold"><Copy size={13} /> Salin ke Semua Hari</Button>
-                <Button variant="outline" type="button" onClick={handleClearCurrentDenahDay} className="text-xs font-bold"><RefreshCw size={13} /> Kosongkan Hari Ini</Button>
+                <Button variant="outline" type="button" onClick={generateRoomLayout} className="text-xs font-bold">Susun Otomatis</Button>
+                <Button variant="outline" type="button" onClick={handleCopyCurrentDenahToAllDays} className="text-xs font-bold">Salin ke Semua Hari</Button>
+                <Button variant="outline" type="button" onClick={handleClearCurrentDenahDay} className="text-xs font-bold">Kosongkan Hari Ini</Button>
               </div>
             </div>
 

@@ -2,8 +2,7 @@ import React from'react';
 import { cn } from'@/lib/utils';
 import { normalizeText } from'../../utils/adminHelpers.js';
 import { DEFAULT_TABLE_SORTS, TABLE_SORT_OPTIONS } from'../../utils/constants.js';
-import { ArrowUpDown, Upload, History, Trash2, Plus, Search, ChevronLeft, ChevronRight, Edit3, ChevronDown, ChevronUp } from'lucide-react';
-import { Badge } from'../ui/badge.jsx';
+import { ArrowUpDown, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from'../ui/publicIconComponents.js';
 import { UISelect, Button } from'../ui.jsx';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from'../ui/table.jsx';
 import { PageHeader } from '../monitoring/ui/index.js';
@@ -275,7 +274,7 @@ export function useAdminTableRenderer(context) {
                     onClick={() => openModal("bulk","add")} 
                     className="text-xs font-bold gap-1.5 rounded-lg border-slate-200/90 hover:bg-slate-50 text-slate-700 h-8.5 shadow-2xs transition-all"
                   >
-                    <Upload size={13} /> Import Teks
+                    Import Teks
                   </Button>
                 )}
 
@@ -286,7 +285,7 @@ export function useAdminTableRenderer(context) {
                     onClick={undoLastDelete} 
                     className="text-xs font-bold gap-1.5 rounded-lg border-slate-200/90 text-slate-700 hover:bg-slate-50 h-8.5 shadow-2xs transition-all"
                   >
-                    <History size={13} /> Undo Hapus
+                    Undo Hapus
                   </Button>
                 )}
 
@@ -298,7 +297,7 @@ export function useAdminTableRenderer(context) {
                       onClick={() => openModal('bulk_edit', 'edit', { tabKey, ids: selectedKeys })} 
                       className="text-xs font-bold gap-1.5 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border-indigo-200 rounded-lg h-8.5 shadow-2xs transition-all"
                     >
-                      <Edit3 size={13} /> Edit Massal ({selectedCount})
+                      Edit Massal ({selectedCount})
                     </Button>
                     <Button 
                       type="button"
@@ -306,7 +305,7 @@ export function useAdminTableRenderer(context) {
                       onClick={() => handleBulkDelete(tabKey, selectedKeys)} 
                       className="text-xs font-bold gap-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg h-8.5 shadow-2xs transition-all"
                     >
-                      <Trash2 size={13} /> Hapus ({selectedCount})
+                      Hapus ({selectedCount})
                     </Button>
                   </>
                 )}
@@ -318,7 +317,7 @@ export function useAdminTableRenderer(context) {
                     onClick={handleResetRuangan} 
                     className="text-xs font-bold gap-1.5 rounded-lg h-8.5 shadow-2xs transition-all"
                   >
-                    <Trash2 size={13} /> Kosongkan Semua
+                    Kosongkan Semua
                   </Button>
                 )}
 
@@ -328,7 +327,7 @@ export function useAdminTableRenderer(context) {
                     onClick={() => openModal(tabKey,"add")} 
                     className="text-xs font-extrabold gap-1.5 bg-[var(--ui-primary)] hover:opacity-90 text-white rounded-lg px-3.5 h-8.5 active:scale-95 transition-all border-none shadow-2xs"
                   >
-                    <Plus size={15} strokeWidth={2.5} /> Tambah Data
+                    Tambah Data
                   </Button>
                 )}
               </div>

@@ -1,13 +1,12 @@
 import WeatherModal from '../components/landing/WeatherModal.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useOutletContext, useNavigate, Link } from 'react-router-dom';
-import { Lock, User, CalendarDays, MapPin, BookOpenText, Calendar, Briefcase, HelpCircle, ShieldCheck, BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, Users, Sparkles, LogIn, FileText, Sun, CloudRain, Moon, CloudSun, Trophy, Droplets, Wind, Umbrella, Bell, AlertTriangle, RefreshCw, Compass, CloudLightning, CloudDrizzle, SunMedium, Cloud } from 'lucide-react';
-import { X, Search, ArrowRight, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Check, Info, ArrowDown } from 'lucide-react';
+import { useOutletContext, useNavigate } from 'react-router-dom';
+import { Lock, User, CalendarDays, MapPin, BookOpenText, Calendar, Briefcase, HelpCircle, ShieldCheck, BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, Users, Sparkles, Sun, CloudRain, Moon, CloudSun, Trophy, CloudLightning, CloudDrizzle, SunMedium } from '../components/ui/publicIconComponents.js';
+import { X, Search, ChevronLeft, ChevronRight, Info } from '../components/ui/publicIconComponents.js';
 import { PublicHelpModal } from '../components/landing/LandingModals.jsx';
 import HeaderNavbar from '../components/layout/HeaderNavbar.jsx';
 import PublicFooter from '../components/layout/PublicFooter.jsx';
-import { getMajorAbbreviation } from '../utils/constants.js';
-import { sanitizeHtml } from '../utils/sanitizeHtml.js'; // FE-SEC-B FIX
+// FE-SEC-B FIX
 import { classifySchoolWeather } from '../utils/schoolWeather.js';
 
 
@@ -303,7 +302,7 @@ export default function LandingPage() {
                   : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
               }`}
             >
-              <FileText size={14} strokeWidth={2.2} />
+              
               <span>Dokumen PDF</span>
             </button>
             <button
@@ -317,7 +316,7 @@ export default function LandingPage() {
                   : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
               }`}
             >
-              <Sparkles size={14} strokeWidth={2.2} />
+              
               <span>Skor Poin</span>
             </button>
           </div>
@@ -2133,7 +2132,7 @@ export default function LandingPage() {
                 style={{ backgroundColor: appSettings.primaryButtonColor || primaryColor || '#064e3b' }}
               >
                 <span>{t("Masuk ke Sistem", "Sign In to Portal")}</span>
-                <ArrowUpRight size={16} strokeWidth={2.8} />
+                
               </button>
 
               <button
@@ -2147,7 +2146,7 @@ export default function LandingPage() {
                 className="h-11 px-6 rounded-xl bg-white/90 hover:bg-white text-slate-900 border border-white/60 text-sm font-bold flex items-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer backdrop-blur-md"
               >
                 <span>{t("Lihat Layanan", "Explore Services")}</span>
-                <ArrowDown size={16} strokeWidth={2.6} className="text-slate-600" />
+                
               </button>
             </div>
 
@@ -2344,7 +2343,7 @@ export default function LandingPage() {
               }}
             >
               <span>{appSettings.helpBannerButtonText || t("Panduan & Bantuan", "Guide & Support")}</span>
-              <ArrowUpRight size={16} strokeWidth={2.8} />
+              
             </button>
           </div>
         </div>
@@ -2653,7 +2652,7 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
               }}
             >
               <span>{current.actionLabel}</span>
-              <ArrowRight size={14} strokeWidth={2.5} />
+              
             </button>
           </div>
         </div>
@@ -2702,7 +2701,7 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
                 style={{ backgroundColor: '#3DAA37' }}
               >
                 <span>Lanjut</span>
-                <ArrowRight size={15} strokeWidth={2.5} />
+                
               </button>
             ) : (
               <button
@@ -2711,7 +2710,7 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
                 className="flex-1 h-12 flex items-center justify-center gap-1.5 cursor-pointer border-none text-white rounded-xl font-extrabold text-xs uppercase tracking-wider transition-all active:scale-[0.98] shadow-md shadow-green-900/15"
                 style={{ backgroundColor: '#3DAA37' }}
               >
-                <Check size={16} strokeWidth={2.5} />
+                
                 <span>Selesai</span>
               </button>
             )}

@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
-import { 
-  Plus, 
-  Trash2, 
-  Edit2, 
-  RotateCcw, 
-  CheckCircle2, 
-  X, 
-  Sparkles,
-  RefreshCw 
-} from 'lucide-react';
-import { Modal, Button } from '../../ui.jsx';
+import { Trash2, Edit2, CheckCircle2, X, RefreshCw, ClipboardList } from '../../ui/publicIconComponents.js';
+import { Modal, Button, UISelect } from '../../ui.jsx';
 import { 
   DEFAULT_BULK_REMARK_PRESETS, 
   saveAttendancePresets 
@@ -138,7 +129,6 @@ export default function ManageBulkRemarkPresetsModal({
         
         {/* Banner Khusus Super Admin */}
         <div className="bg-amber-500/10 border border-amber-200/90 rounded-[var(--ui-radius-card)] p-3 flex items-start gap-2.5">
-          <Sparkles size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <div className="text-amber-900 leading-relaxed font-medium">
             <span className="font-bold block text-[11px] uppercase tracking-wider text-amber-800">Khusus Super Admin</span>
             Template tombol pilihan di bawah ini akan otomatis muncul pada form pembuatan Keterangan Massal untuk mempermudah kesiswaan, walas, dan admin dalam mengisi data secara 1-klik.
@@ -159,7 +149,7 @@ export default function ManageBulkRemarkPresetsModal({
               className="text-[10.5px] font-bold text-slate-400 hover:text-rose-600 px-2 py-1 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
               title="Reset ke daftar bawaan"
             >
-              <RotateCcw size={12} />
+              
               Reset Bawaan
             </button>
             <Button
@@ -172,7 +162,7 @@ export default function ManageBulkRemarkPresetsModal({
                 color: "#ffffff"
               }}
             >
-              <Plus size={14} />
+              
               Tambah Template Baru
             </Button>
           </div>
@@ -183,7 +173,6 @@ export default function ManageBulkRemarkPresetsModal({
           <form onSubmit={handleSaveForm} className="bg-slate-50/80 p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/90 space-y-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
               <span className="font-bold text-slate-800 text-[11.5px] flex items-center gap-1.5">
-                <Sparkles size={13} className="text-amber-500" />
                 {form.id && presets.some(p => p.id === form.id) ? 'Edit Template Pilihan' : 'Tambah Template Baru'}
               </span>
               <button
@@ -230,35 +219,37 @@ export default function ManageBulkRemarkPresetsModal({
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
                   Target Kelas Default
                 </label>
-                <select
+                <UISelect
+                  ariaLabel="Target kelas default"
                   value={form.level}
                   onChange={e => setForm(f => ({ ...f, level: e.target.value }))}
-                  className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] font-bold text-xs focus:outline-[var(--ui-primary)]"
+                  className="w-full font-bold text-xs"
                 >
                   <option value="all">Semua Kelas (Seluruh Sekolah)</option>
                   <option value="XII">Otomatis Pilih Semua Kelas XII</option>
                   <option value="XI">Otomatis Pilih Semua Kelas XI</option>
                   <option value="X">Otomatis Pilih Semua Kelas X</option>
                   <option value="specific">Pilih Kelas Manual Saat Pakai</option>
-                </select>
+                </UISelect>
               </div>
 
               <div>
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
                   Warna Tema Badge
                 </label>
-                <select
+                <UISelect
+                  ariaLabel="Warna tema badge"
                   value={TONE_OPTIONS.find(t => t.class === form.badgeTone)?.id || 'emerald'}
                   onChange={e => {
                     const found = TONE_OPTIONS.find(t => t.id === e.target.value);
                     if (found) setForm(f => ({ ...f, badgeTone: found.class }));
                   }}
-                  className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] font-bold text-xs focus:outline-[var(--ui-primary)]"
+                  className="w-full font-bold text-xs"
                 >
                   {TONE_OPTIONS.map(t => (
                     <option key={t.id} value={t.id}>{t.label}</option>
                   ))}
-                </select>
+                </UISelect>
               </div>
             </div>
 
@@ -306,7 +297,7 @@ export default function ManageBulkRemarkPresetsModal({
         <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto border border-slate-200/80 rounded-[var(--ui-radius-small)] bg-white">
           {presets.length === 0 ? (
             <div className="p-8 text-center text-slate-400">
-              <Sparkles size={24} className="mx-auto mb-1.5 opacity-30 text-amber-500" />
+              <ClipboardList size={24} className="mx-auto mb-1.5 opacity-30 text-slate-400" />
               <p className="font-bold">Belum ada template pilihan kustom.</p>
             </div>
           ) : (

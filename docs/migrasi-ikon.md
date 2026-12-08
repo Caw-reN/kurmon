@@ -9,12 +9,16 @@ Keputusan desain: ikon UI memakai SVG dari `public/icons`. Ikon yang belum ada d
 - Tahap 2: `Absensi` dan `RiwayatAbsensi` siswa, serta `AttendanceStatusBadge`, `DataStateNotice`, `Button`, dan `EmptyState` bersama memakai SVG publik. Ikon status khusus menjaga pembedaan warna hadir, terlambat, izin, sakit, alpa, dan libur.
 - Tahap 3: Administrasi PKL, Lokasi PKL, Jurnal PKL, Profil, dan Kartu Pelajar siswa memakai SVG publik. Seluruh halaman di `src/pages/monitoring/student` kini bebas impor Lucide.
 - Tahap 4: navigasi dan halaman guru PKL memakai SVG publik. `StatCard` mendukung `iconSrc`; `Badge` guru memakai komponen UI yang benar. Loading bersama menampilkan satu teks singkat, dan Validasi Jurnal tidak lagi menampilkan keadaan kosong saat permintaan masih berjalan.
-- Sisa setelah tahap 4: 135 file (89 halaman, 42 komponen, 2 utilitas, `AdminApp.jsx`, dan `App.jsx`). Ini bukan klaim bahwa seluruh aplikasi sudah selesai dimigrasi.
+- Tahap 5 (selesai): seluruh komponen monitoring bersama (`AdminLayout`, `ImportModal`, `SharedDashboardLogs`), komponen UI, utilitas (`constants.js`, `menuRegistry.js`), halaman admin, halaman kedisiplinan, halaman publik, `AdminApp.jsx`, dan `App.jsx` telah dimigrasi ke aset SVG publik melalui `publicIcons` dan komponen terpadu `src/components/ui/publicIconComponents.js`. Aset SVG publik dilengkapi hingga `160-git-merge.svg`.
+- Sisa setelah tahap 5: **0 file** di `src` yang mengimpor `lucide-react`, paket `lucide-react` telah dihapus dari `package.json`, dan aturan chunk Vite telah dibersihkan. Seluruh ikon UI aplikasi kini memakai aset SVG di `public/icons`.
 
-## Urutan migrasi
+## Aturan Ikon Minimalis (100% Outline UI)
 
-1. Komponen monitoring bersama dan navigasi admin.
-2. Halaman admin.
-3. Halaman publik, laporan, serta komponen dan utilitas tersisa.
+- **100% Outline untuk seluruh UI (`public/icons/outline/*.svg` & ikon kontrol transparan)**: seluruh navigasi sidebar (aktif maupun nonaktif memakai bentuk ikon yang sama, dibedakan warna tema vs abu-abu), `PageHeader`, `StatCard`, `EmptyState`, `AttendanceStatusBadge`, `DataStateNotice`, kontrol, aksi, input, dan tabel memakai SVG outline mandiri berlatar transparan yang mewarisi `currentColor`.
+- **Ilustrasi warna terbatas**: aset warna penuh (`public/icons/*.svg` / `studentIcons`) hanya dipakai untuk tile **Menu Utama** pada Beranda siswa dan maskot aplikasi.
+- **Bebas AI slop**: seluruh ikon dekoratif `<Sparkles>` / `<Wand2>` telah dihapus, tombol dan judul berteks tidak lagi dipenuhi ikon berulang, dan copy antarmuka memakai bahasa lugas & faktual.
 
-Setiap modul diperiksa pada mobile dan desktop. Pertahankan arti ikon status, label tombol, fokus keyboard, dan kontras pada tema kustom. Jalankan lint, tes, dan build setelah tiap tahap.
+## Verifikasi
+
+- Pengujian otomatis `src/components/ui/publicIconComponents.test.mjs` memastikan seluruh path pada `publicIcons` dan seluruh komponen ikon publik merujuk ke berkas `.svg` yang benar-benar ada di `public/icons`.
+- Setiap perubahan diverifikasi dengan `npm run lint`, `npm test`, dan `npm run build`.

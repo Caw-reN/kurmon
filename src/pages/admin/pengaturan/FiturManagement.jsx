@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, BadgeCheck, BookOpen, CalendarDays, Camera, CheckCircle2,
   ClipboardCheck, CreditCard, FileBarChart2, FileSpreadsheet, FolderOpen,
-  LayoutDashboard, MapPin, MessageSquare, QrCode, RotateCcw, Search,
+  LayoutDashboard, MapPin, MessageSquare, QrCode, Search,
   Settings, SlidersHorizontal, UserCog, X,
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import useFiturStore, { FITUR_CONFIG } from '../../../store/monitoring/fiturStore.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Button } from '../../../components/ui.jsx';
@@ -135,7 +135,7 @@ export default function FiturManagement({ hideHeader = false, activeTab, setActi
 
       <div className="flex flex-col gap-3 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
         <div><p className="text-sm font-semibold text-slate-900">Kembalikan fitur bawaan</p><p className="text-xs text-slate-500">Mengaktifkan semua fitur di daftar ini. Pengaturan integrasi tetap tersimpan.</p></div>
-        {confirmReset ? <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setConfirmReset(false)}>Batal</Button><Button variant="outline" className="border-rose-300 text-rose-700" disabled={disabled} onClick={() => { setConfirmReset(false); saveChange(resetFitur); }}>Ya, aktifkan semua</Button></div> : <Button variant="outline" disabled={disabled} onClick={() => setConfirmReset(true)} className="flex items-center gap-2"><RotateCcw size={15} /> Reset fitur</Button>}
+        {confirmReset ? <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setConfirmReset(false)}>Batal</Button><Button variant="outline" className="border-rose-300 text-rose-700" disabled={disabled} onClick={() => { setConfirmReset(false); saveChange(resetFitur); }}>Ya, aktifkan semua</Button></div> : <Button variant="outline" disabled={disabled} onClick={() => setConfirmReset(true)} className="flex items-center gap-2">Reset fitur</Button>}
       </div>
     </div>
   );

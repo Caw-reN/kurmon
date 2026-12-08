@@ -1,10 +1,10 @@
 import { Button, UISelect } from '../../../components/ui.jsx';
 import React from'react';
-import { MonitorSmartphone, LayoutTemplate, Palette, GraduationCap, Building2, Grid, Settings, LayoutDashboard, MessageSquare, KeyRound, DatabaseBackup, Navigation, Plus, Link2, ExternalLink, Globe, HelpCircle, Eye, EyeOff, Layers, Check } from'lucide-react';
+import { MonitorSmartphone, LayoutTemplate, Palette, GraduationCap, Building2, Grid, Settings, LayoutDashboard, MessageSquare, KeyRound, DatabaseBackup, Navigation, Link2, ExternalLink, Eye } from'../../../components/ui/publicIconComponents.js';
 import { compressImage } from'../../../utils/imageUtils.js';
 import { applyDocumentBranding } from '../../../utils/branding.js';
 import { getUiRadiusTokens } from '../../../utils/uiRadius.mjs';
-import { Save, RotateCcw, ImageIcon, Send, Trash2, CheckCircle2, ShieldCheck, AlertTriangle } from'lucide-react';
+import { Save, ImageIcon, Send, Trash2, CheckCircle2, AlertTriangle } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { getMajorAbbreviation } from '../../../utils/constants.js';
 import './tampilan.css';
@@ -917,7 +917,7 @@ export default function TabTampilan(props) {
                               className="text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
                               title="Kembalikan semua menu navbar ke setelan bawaan"
                             >
-                              <RotateCcw size={13} />
+                              
                               Reset Standar
                             </Button>
                           </div>
@@ -1050,7 +1050,7 @@ export default function TabTampilan(props) {
                                         ? (appSettings.navbarLoginButtonTextEn || 'Sign In')
                                         : (appSettings.navbarLoginButtonText || 'Masuk Akun')}
                                     </span>
-                                    <ExternalLink size={11} strokeWidth={2.5} />
+                                    
                                   </button>
                                 )}
                               </div>
@@ -1066,7 +1066,7 @@ export default function TabTampilan(props) {
                           <div className="space-y-3 pt-2">
                             <div>
                               <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                                <Layers size={14} className="text-emerald-600" />
+                                
                                 1. Pengaturan Tiga Menu Bawaan (Default Menus)
                               </h4>
                               <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1327,7 +1327,7 @@ export default function TabTampilan(props) {
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-emerald-100">
                               <div>
                                 <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                                  <HelpCircle size={15} className="text-emerald-600" />
+                                  
                                   Pengaturan Konten Pop-up Pusat Bantuan & FAQ
                                 </h4>
                                 <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1349,7 +1349,7 @@ export default function TabTampilan(props) {
                                   onClick={handleAddFaqItem}
                                   className="text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 py-1 px-2.5 shadow-xs cursor-pointer flex items-center gap-1"
                                 >
-                                  <Plus size={12} />
+                                  
                                   <span>Tambah FAQ</span>
                                 </Button>
                               </div>
@@ -1537,7 +1537,7 @@ export default function TabTampilan(props) {
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                               <div>
                                 <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                                  <Plus size={14} className="text-emerald-600" />
+                                  
                                   2. Menu Navigasi Tambahan (Kustom)
                                 </h4>
                                 <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1595,7 +1595,7 @@ export default function TabTampilan(props) {
                                   onClick={() => handleAddCustomMenu()}
                                   className="text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-2xs cursor-pointer py-1 px-3 border-none flex items-center gap-1 rounded-[var(--ui-radius-control)]"
                                 >
-                                  <Plus size={13} strokeWidth={2.5} />
+                                  
                                   Tambah Menu
                                 </Button>
                               </div>
@@ -1730,7 +1730,7 @@ export default function TabTampilan(props) {
                           <div className="space-y-3 pt-3">
                             <div>
                               <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                                <Globe size={14} className="text-emerald-600" />
+                                
                                 3. Tombol Masuk Akun & Pengalih Bahasa
                               </h4>
                               <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1851,7 +1851,7 @@ export default function TabTampilan(props) {
                                       className="cursor-pointer flex items-center gap-1"
                                       title="Reset ke Default"
                                     >
-                                      <RotateCcw size={10} /> Reset</Button>
+                                      Reset</Button>
                                   </div>
 
                                   {/* Input: Label */}
@@ -2284,7 +2284,7 @@ export default function TabTampilan(props) {
                           onClick={applySafeColors}
                           className="bg-emerald-700 text-white hover:bg-emerald-800 border-none font-black text-xs px-4 py-2.5 rounded-[var(--ui-radius-control)] shadow-xs cursor-pointer flex items-center gap-2"
                         >
-                          <ShieldCheck size={14} />
+                          
                           <span>Setel Ke Warna Aman & Standar</span>
                         </Button>
                         <Button variant="outline" type="button" onClick={applyAutoRecommendedTheme} >Auto Rekomendasi Tema</Button>

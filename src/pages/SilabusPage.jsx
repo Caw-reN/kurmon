@@ -4,7 +4,7 @@ import { useAppStore } from'../store/useAppStore';
 import { getDatabaseSnapshot, subscribeDatabaseSnapshot } from'../utils/dataSource.js';
 import { loadInitialState } from'../utils/state.js';
 import { base64ToBlobUrl, downloadFile } from'../utils/fileHelper.js';
-import { BookOpenText, Search, BookOpen, Eye, Download, X } from'lucide-react';
+import { Search, BookOpen, Eye } from'../components/ui/publicIconComponents.js';
 import { UISelect, Button, Modal } from'../components/ui.jsx';
 
 
@@ -286,7 +286,7 @@ export default function SilabusPage() {
               {filteredDocs.length > 0 && (
                 <div className="space-y-4 print-block mt-4">
                   <h3 className="text-[15px] font-black text-slate-800 border-b border-slate-200/60 pb-2.5 flex items-center gap-2">
-                    <BookOpenText size={18} className="text-slate-500" />
+                    
                     Berkas Administrasi Guru (PDF)
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -337,7 +337,7 @@ export default function SilabusPage() {
                             className="flex-1 flex items-center justify-center gap-1.5 py-2 text-white rounded-[var(--ui-radius-small)] text-xs font-bold transition-all cursor-pointer no-underline text-center btn-primary-theme"
                             style={{ backgroundColor: 'var(--ui-primary-btn, var(--ui-primary))' }}
                           >
-                            <Download size={14} />
+                            
                             Unduh
                           </Button>
                         </div>

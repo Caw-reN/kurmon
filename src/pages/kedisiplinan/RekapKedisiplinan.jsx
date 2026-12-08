@@ -1,14 +1,12 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import { drawKopSurat } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
 import { saveAs } from 'file-saver';
-import { FileSpreadsheet, Download, Search, Users, User, Award, FileText, TrendingUp, AlertOctagon, Trophy, Printer, X } from 'lucide-react';
+import { Search, Users, User, FileText, Trophy } from '../../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
-import { PageHeader } from '../../components/monitoring/ui/index.js';
 import { getDatabaseSnapshot } from '../../utils/dataSource.js';
 import { PaginationControls } from '../../components/ui/PaginationControls.jsx';
 import { Button, Modal } from '../../components/ui.jsx';
@@ -641,7 +639,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
               onClick={exportExcel}
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center gap-2 active:scale-95 transition-all cursor-pointer border-none"
             >
-              <Download size={14} /> <span>Ekspor Excel</span>
+              <span>Ekspor Excel</span>
             </button>
           </div>
         </div>
@@ -715,7 +713,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
                               onClick={() => setSelectedStudentForRapor(s)}
                               className="text-xs px-2.5 py-1 cursor-pointer rounded-[var(--ui-radius-small)] border-slate-200 text-slate-700 hover:bg-slate-50"
                             >
-                              <FileText size={13} className="mr-1" /> Rapor PDF
+                              Rapor PDF
                             </Button>
                           </td>
                         </tr>
@@ -760,7 +758,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
 
                       <div className="flex justify-end pt-1">
                         <Button variant="outline" size="sm" onClick={() => setSelectedStudentForRapor(s)} className="text-[11px] px-2.5 py-1 cursor-pointer rounded-[var(--ui-radius-small)]">
-                          <FileText size={13} className="mr-1" /> Rapor PDF
+                          Rapor PDF
                         </Button>
                       </div>
                     </div>
@@ -867,7 +865,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
                               onClick={() => setSelectedStudentForRapor(lb)}
                               className="text-xs px-2.5 py-1 cursor-pointer rounded-[var(--ui-radius-small)] border-slate-200 text-slate-700 hover:bg-slate-50"
                             >
-                              <Printer size={12} className="mr-1.5" /> Cetak
+                              Cetak
                             </Button>
                           </td>
                         </tr>
@@ -922,13 +920,13 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
                   onClick={() => printRaporPDF(selectedStudentForRapor, raporPaperSize, 'download')}
                   className="flex-1"
                 >
-                  <Download size={14} className="mr-1.5" /> Unduh PDF
+                  Unduh PDF
                 </Button>
                 <Button
                   onClick={() => printRaporPDF(selectedStudentForRapor, raporPaperSize, 'print')}
                   className="flex-1"
                 >
-                  <Printer size={14} className="mr-1.5" /> Cetak
+                  Cetak
                 </Button>
               </div>
               <Button variant="ghost" onClick={() => setSelectedStudentForRapor(null)} className="w-full mt-1">

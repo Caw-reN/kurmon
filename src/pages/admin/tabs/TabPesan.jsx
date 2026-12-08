@@ -2,10 +2,9 @@ import { useState, useEffect } from 'react';
 import { Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { 
-  MessageSquare, Send, LayoutTemplate, Pin, Calendar, User, EyeOff, Eye, Trash2, Edit2,
-  AlertTriangle, AlertOctagon, Info, CheckCircle2, Wrench, Shield, Clock, Phone,
-  Sparkles, Megaphone, Power, Award, Monitor, Lock, ShieldCheck, Sliders, RefreshCw, LogIn
-} from 'lucide-react';
+  MessageSquare, LayoutTemplate, Pin, Calendar, User, EyeOff, Eye,
+  AlertTriangle, AlertOctagon, Info, CheckCircle2, Wrench, Shield, Clock, Phone, Megaphone, Power, Monitor, Lock, ShieldCheck, Sliders, RefreshCw, LogIn
+} from '../../../components/ui/publicIconComponents.js';
 import { UISelect } from '../../../components/ui.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { useDataStore } from '../../../store/useDataStore.js';
@@ -412,7 +411,7 @@ export default function TabPesan(props) {
                     className="w-full h-10 px-6 rounded-[var(--ui-radius-control)] text-white font-black text-xs uppercase tracking-wider shadow-sm hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer inline-flex items-center justify-center gap-2"
                     style={{ backgroundColor: 'var(--ui-primary)' }}
                   >
-                    <Send size={15} />
+                    
                     <span>Publikasikan Pengumuman</span>
                   </button>
                 </div>
@@ -541,7 +540,7 @@ export default function TabPesan(props) {
                                 }}
                                 className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 h-8 px-3 rounded-[var(--ui-radius-control)] text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-100 hover:border-indigo-200"
                               >
-                                <Edit2 size={13} />
+                                
                                 <span>Edit</span>
                               </Button>
                               <Button variant="outline" size="sm"
@@ -566,7 +565,7 @@ export default function TabPesan(props) {
                                 onClick={() => handleRemoveDashboardMessageSafe(message.id)}
                                 className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 h-8 px-3 rounded-[var(--ui-radius-control)] text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-100 hover:border-rose-200"
                               >
-                                <Trash2 size={13} />
+                                
                                 <span>Hapus</span>
                               </Button>
                             </>
@@ -651,7 +650,7 @@ export default function TabPesan(props) {
                   onClick={() => applyBroadcastPreset("Batas Input Jurnal KBM", "Harap seluruh bapak/ibu guru melengkapi pengisian jurnal KBM hari ini sebelum jam 15.00 WIB.", "warning")}
                   className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[var(--ui-radius-control)] bg-amber-50 hover:bg-amber-100/80 border border-amber-200/90 text-amber-900 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
                 >
-                  <Clock size={13} className="text-amber-600 shrink-0" />
+                  
                   <span>Batas Input Jurnal</span>
                 </button>
                 <button
@@ -659,7 +658,7 @@ export default function TabPesan(props) {
                   onClick={() => applyBroadcastPreset("Pemberitahuan Mendesak", "Jadwal KBM hari ini dipadatkan sampai pukul 12.00 WIB sehubungan dengan agenda rapat dinas.", "danger")}
                   className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[var(--ui-radius-control)] bg-rose-50 hover:bg-rose-100/80 border border-rose-200/90 text-rose-900 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
                 >
-                  <AlertOctagon size={13} className="text-rose-600 shrink-0" />
+                  
                   <span>Pengumuman Pulang Cepat</span>
                 </button>
                 <button
@@ -667,7 +666,7 @@ export default function TabPesan(props) {
                   onClick={() => applyBroadcastPreset("Agenda Upacara Hari Senin", "Seluruh siswa dan dewan guru diwajibkan mengenakan seragam dinas lengkap dan hadir tepat waktu pukul 06.45 WIB.", "info")}
                   className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[var(--ui-radius-control)] bg-sky-50 hover:bg-sky-100/80 border border-sky-200/90 text-sky-900 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
                 >
-                  <Info size={13} className="text-sky-600 shrink-0" />
+                  
                   <span>Agenda Upacara</span>
                 </button>
                 <button
@@ -675,7 +674,7 @@ export default function TabPesan(props) {
                   onClick={() => applyBroadcastPreset("Selamat & Sukses", "Selamat atas prestasi Juara 1 LKS tingkat wilayah yang diraih oleh perwakilan siswa sekolah kita!", "success")}
                   className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[var(--ui-radius-control)] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/90 text-emerald-900 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
                 >
-                  <Award size={13} className="text-emerald-600 shrink-0" />
+                  
                   <span>Berita Prestasi</span>
                 </button>
               </div>
@@ -804,7 +803,7 @@ export default function TabPesan(props) {
                 disabled={isSavingBroadcast}
                 className="h-10 px-6 rounded-[var(--ui-radius-control)] bg-amber-600 hover:bg-amber-700 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
               >
-                <Send size={14} strokeWidth={2.4} />
+                
                 <span>{isSavingBroadcast ? "Menyimpan & Menyiarkan..." : "Simpan & Siarkan Pengumuman"}</span>
               </button>
             </div>
@@ -814,7 +813,6 @@ export default function TabPesan(props) {
           <aside className="space-y-4">
             <div className="ui-card bg-slate-50/80 border border-[var(--ui-card-border-color,var(--ui-border-soft))] rounded-[var(--ui-radius-card)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))] p-5 space-y-4">
               <div className="flex items-center gap-2 text-slate-700">
-                <Sparkles size={16} className="text-amber-500" />
                 <h4 className="text-xs font-black uppercase tracking-wider">Pratinjau Siaran (Live Preview)</h4>
               </div>
               <p className="text-[11px] font-semibold text-slate-400 leading-relaxed">

@@ -1,10 +1,10 @@
 import { Button, UITimeInput24, UISelect } from '../../../components/ui.jsx';
 import React from'react';
-import { ClipboardList, Settings, FileText, History } from'lucide-react';
+import { ClipboardList, Settings, FileText, History } from'../../../components/ui/publicIconComponents.js';
 import { getAttendanceSessions, getAttendanceStatusTone } from'../../../utils/adminHelpers.js';
 import { ATTENDANCE_MODE_OPTIONS, ATTENDANCE_STATUS_OPTIONS, ATTENDANCE_SESSION_TYPES } from'../../../utils/constants.js';
 import { Suspense } from'react';
-import { FileDown, Trash2, CheckCircle2, Plus, X } from'lucide-react';
+import { Trash2, CheckCircle2, X } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 
 
@@ -176,7 +176,7 @@ export default function TabAbsensi(props) {
                   {hasFeature("attendanceExport") && (
                     <Button variant="outline"
                       onClick={exportAttendanceToExcel}
-                     ><FileDown size={14} className="inline-block mr-1" /> Export</Button>
+                     >Export</Button>
                   )}
                   {canManageAttendance && attendanceRecords?.length > 0 && (
                     <Button variant="outline"
@@ -196,7 +196,7 @@ export default function TabAbsensi(props) {
                       }}
                       
                     >
-                      <Trash2 size={14} /> Hapus</Button>
+                      Hapus</Button>
                   )}
                 </div>
               </div>
@@ -502,7 +502,7 @@ export default function TabAbsensi(props) {
                 <Button variant="outline"
                   type="button"
                   onClick={addAttendanceSession}
-                 ><Plus size={14} /> Tambah Sesi</Button>
+                 >Tambah Sesi</Button>
               </div>
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                 {(attendanceSessions || []).map((session) => (
@@ -745,7 +745,7 @@ export default function TabAbsensi(props) {
                                 }
                                 className="flex-1"
                               >
-                                <CheckCircle2 size={14} /> Setujui</Button>
+                                Setujui</Button>
                               <Button variant="outline"
                                 type="button"
                                 onClick={() =>handleReviewAttendanceCorrection(

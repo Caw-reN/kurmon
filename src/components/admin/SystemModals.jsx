@@ -1,6 +1,6 @@
 import { Button } from '../../components/ui.jsx';
 import { useState, useEffect } from'react';
-import { Eye, EyeOff, Save, KeyRound, Check, X, Shield, AlertTriangle, MonitorPlay, Clock, Wand2, Lock, Info } from'lucide-react';
+import { Save, X, AlertTriangle, Lock, Info } from'../ui/publicIconComponents.js';
 import { Modal } from'../ui.jsx';
 import { verifyPassword } from '../../utils/auth.js';
 
@@ -194,7 +194,7 @@ export default function SystemModals({
 
           <div className="border border-orange-100 bg-orange-50/30 p-4 rounded-[var(--ui-radius-small)] space-y-4">
             <h4 className="text-xs font-black text-orange-800 flex items-center gap-2">
-              <Clock size={14} /> Pengaturan Istirahat 1
+              Pengaturan Istirahat 1
             </h4>
             <div className="grid grid-cols-3 gap-3">
               <div>
@@ -243,7 +243,7 @@ export default function SystemModals({
 
           <div className="border border-orange-100 bg-orange-50/30 p-4 rounded-[var(--ui-radius-small)] space-y-4">
             <h4 className="text-xs font-black text-orange-800 flex items-center gap-2">
-              <Clock size={14} /> Pengaturan Istirahat 2 (Opsional)
+              Pengaturan Istirahat 2 (Opsional)
             </h4>
             <div className="grid grid-cols-3 gap-3">
               <div>
@@ -295,7 +295,7 @@ export default function SystemModals({
               <X size={16} /> Batal
             </Button>
             <Button type="submit">
-              <Wand2 size={16} /> Eksekusi
+              Eksekusi
             </Button>
           </div>
         </form>
@@ -509,7 +509,7 @@ export default function SystemModals({
 
           <div className="pt-2 flex justify-end">
             <Button type="button" onClick={closeModal} className="w-full sm:w-auto font-bold text-xs gap-2">
-              <Check size={16} /> Saya Mengerti
+              Saya Mengerti
             </Button>
           </div>
         </div>

@@ -1,6 +1,5 @@
 import { memo } from'react';
-import { Edit2, Lock, Trash2 } from'lucide-react';
-import { Button } from'../../../components/ui.jsx';
+import { Edit2, Lock, Trash2 } from'../../../components/ui/publicIconComponents.js';
 
 const MasterDataRuangan = memo(function MasterDataRuangan({
   rooms,

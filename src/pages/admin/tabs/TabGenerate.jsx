@@ -1,5 +1,5 @@
 import { Button, Modal, UISelect } from '../../../components/ui.jsx';
-import { Trash2, Settings, Info, AlertCircle, Printer, Search, ChevronLeft, Calendar, Wand2, Edit3, Plus, Sparkles, CheckCircle2, Download, Upload, Clock, FileSpreadsheet, SlidersHorizontal } from 'lucide-react';
+import { Settings, Info, AlertCircle, Search, Calendar, Edit3, Clock, FileSpreadsheet, SlidersHorizontal } from '../../../components/ui/publicIconComponents.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
@@ -133,7 +133,7 @@ export default function TabGenerate(props) {
                 onClick={() => setScheduleGenerationMode && setScheduleGenerationMode("auto")}
                 className={scheduleGenerationMode !== "auto" ? 'text-slate-500' : ''}
               >
-                <Wand2 size={15} />
+                
                 <span>Mode Otomatis</span>
               </Button>
               <Button
@@ -141,7 +141,7 @@ export default function TabGenerate(props) {
                 onClick={() => setScheduleGenerationMode && setScheduleGenerationMode("manual")}
                 className={scheduleGenerationMode !== "manual" ? 'text-slate-500' : ''}
               >
-                <Edit3 size={15} />
+                
                 <span>Mode Manual</span>
               </Button>
             </div>
@@ -167,10 +167,10 @@ export default function TabGenerate(props) {
               </div>
               <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
                 <Button variant="danger" onClick={handleResetSchedule} className="w-full sm:w-auto flex items-center gap-1.5 cursor-pointer">
-                  <Trash2 size={15} /> Kosongkan
+                  Kosongkan
                 </Button>
                 <Button onClick={handleGenerate} className="w-full sm:w-auto flex items-center gap-1.5 cursor-pointer">
-                  <Settings size={15} /> Eksekusi Auto-Generate
+                  Eksekusi Auto-Generate
                 </Button>
               </div>
             </div>
@@ -185,19 +185,19 @@ export default function TabGenerate(props) {
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {downloadScheduleTemplate && (
                   <Button variant="outline" size="sm" onClick={downloadScheduleTemplate} className="flex items-center gap-1.5 cursor-pointer text-slate-700 hover:text-emerald-700 bg-white" title="Unduh Format Template Excel Jadwal">
-                    <Download size={14} className="text-emerald-600" /> Template Excel
+                    Template Excel
                   </Button>
                 )}
                 {openModal && (
                   <Button variant="outline" size="sm" onClick={() => openModal("bulk", "add")} className="flex items-center gap-1.5 cursor-pointer text-slate-700 hover:text-emerald-700 bg-white" title="Import File Excel / Teks Jadwal Pelajaran">
-                    <Upload size={14} className="text-emerald-600" /> Import Excel
+                    Import Excel
                   </Button>
                 )}
                 <Button variant="danger" size="sm" onClick={handleResetSchedule} className="flex items-center gap-1.5 cursor-pointer">
-                  <Trash2 size={14} /> Kosongkan
+                  Kosongkan
                 </Button>
                 <Button size="sm" onClick={() => openManualSlotModal && openManualSlotModal()} className="flex items-center gap-1.5 cursor-pointer">
-                  <Plus size={14} /> Tambah / Edit Slot Manual
+                  Tambah / Edit Slot Manual
                 </Button>
               </div>
             </div>
@@ -363,7 +363,6 @@ export default function TabGenerate(props) {
             {classTeachingLoads.length > 0 && (
               <div className="bg-amber-50/60 border border-amber-200/80 p-3 rounded-lg flex flex-col gap-2">
                 <div className="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
-                  <Sparkles size={14} className="text-amber-600 shrink-0" />
                   <span>Pilihan Cepat Beban Mengajar ({slotFormData.className}):</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
@@ -476,7 +475,7 @@ export default function TabGenerate(props) {
 
             <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200 mt-2">
               <Button variant="danger" type="button" onClick={() => deleteManualSlot && deleteManualSlot(slotFormData.day, slotFormData.slotId, slotFormData.className)}>
-                <Trash2 size={14} /> Kosongkan Slot
+                Kosongkan Slot
               </Button>
               <div className="flex items-center gap-2">
                 <Button variant="outline" type="button" onClick={closeManualSlotModal}>

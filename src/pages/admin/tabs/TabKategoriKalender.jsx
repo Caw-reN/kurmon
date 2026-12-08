@@ -1,5 +1,5 @@
 import { Button } from '../../../components/ui.jsx';
-import { CalendarDays, BookOpen, Upload, Plus, Edit2, Trash2 } from 'lucide-react';
+import { CalendarDays, Edit2, Trash2 } from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 
 export default function TabKategoriKalender(props) {
@@ -18,13 +18,13 @@ export default function TabKategoriKalender(props) {
       <div className="ui-card bg-white border border-slate-200/80 shadow-xs rounded-[var(--ui-radius-card)] p-4 sm:p-6 flex flex-col flex-1 overflow-hidden min-h-0">
         <div className="flex flex-wrap items-center justify-end mb-4 gap-2">
           <Button variant="outline" onClick={openImportGuide}>
-            <BookOpen size={14} /> Panduan
+            Panduan
           </Button>
           <Button variant="outline" onClick={() => openModal("bulk", "add")}>
-            <Upload size={14} /> Import Excel
+            Import Excel
           </Button>
           <Button variant="primary" onClick={() => openModal("kategori_kalender", "add")}>
-            <Plus size={14} strokeWidth={3} /> Tambah Kategori
+            Tambah Kategori
           </Button>
         </div>
       <div className="overflow-x-auto flex-1 custom-scrollbar">

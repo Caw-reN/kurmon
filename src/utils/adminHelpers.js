@@ -1,5 +1,7 @@
 
 
+import { getAttendanceStatusVisual } from "../components/monitoring/ui/attendanceStatusVisuals.mjs";
+
 export const buildAttendanceQrPayload = attendanceSettings => {
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta"
@@ -169,23 +171,7 @@ export const getAttendanceStatusFromSession = (session, selectedStatus, now = ne
   return timeToMinutes(time) > timeToMinutes(session.lateAfter) ? "Terlambat" : "Hadir";
 };
 export const getAttendanceStatusTone = status => {
-  const s = String(status || "").trim().toLowerCase();
-  if (s === "hadir" || s === "tepat waktu" || s === "tepat_waktu") {
-    return "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold";
-  }
-  if (s === "terlambat") {
-    return "bg-rose-50 text-rose-700 border-rose-200 font-bold";
-  }
-  if (s === "izin" || s === "dinas luar" || s === "dinas_luar") {
-    return "bg-indigo-50 text-indigo-700 border-indigo-200 font-bold";
-  }
-  if (s === "sakit") {
-    return "bg-yellow-50 text-amber-700 border-yellow-200 font-bold";
-  }
-  if (s === "alpa") {
-    return "bg-slate-950 text-white border-slate-950 font-bold";
-  }
-  return "bg-slate-50 text-slate-700 border-slate-200 font-bold";
+  return `${getAttendanceStatusVisual(status).badge} font-bold`;
 };
 export const getTableRowKey = (tab, item) => {
   if (!item) return "";

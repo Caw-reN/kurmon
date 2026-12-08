@@ -1,5 +1,5 @@
 import { Button } from '../../../components/ui.jsx';
-import { Plus, Edit2, Trash2, BookOpen } from 'lucide-react';
+import { Edit2, Trash2, BookOpen } from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 
 export default function TabKategoriSilabus(props) {
@@ -21,7 +21,7 @@ export default function TabKategoriSilabus(props) {
             variant="primary"
             onClick={() => openModal("kategori_silabus", "add")}
           >
-            <Plus size={14} strokeWidth={3} /> Tambah Kategori
+            Tambah Kategori
           </Button>
         </div>
       <div className="overflow-x-auto flex-1 custom-scrollbar">

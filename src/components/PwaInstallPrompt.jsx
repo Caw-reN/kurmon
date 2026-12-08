@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, X, Share, PlusSquare, Smartphone } from 'lucide-react';
+import { X, Share, PlusSquare, Smartphone } from './ui/publicIconComponents.js';
 import { Button } from './ui.jsx';
 
 export default function PwaInstallPrompt() {
@@ -166,7 +166,7 @@ export default function PwaInstallPrompt() {
               onClick={handleInstallClick}
               className="text-xs font-black px-4 py-1.5 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs rounded-[var(--ui-radius-small)] cursor-pointer active:scale-95 transition-all"
             >
-              <Download size={13} />
+              
               <span>{isIOS ? 'Cara Pasang' : 'Pasang Aplikasi'}</span>
             </Button>
           </div>

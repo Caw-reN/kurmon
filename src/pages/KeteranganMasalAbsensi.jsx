@@ -2,7 +2,6 @@ import { getSchoolDate } from '../utils/schoolDate.js';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   ClipboardList, 
-  Plus, 
   Trash2, 
   RefreshCw, 
   AlertCircle, 
@@ -11,12 +10,10 @@ import {
   CalendarDays, 
   Users, 
   Search, 
-  Sparkles, 
   Filter, 
   Clock,  Check,
-  Settings2,
   FileSpreadsheet
-} from 'lucide-react';
+} from '../components/ui/publicIconComponents.js';
 import { Modal, Button } from '../components/ui.jsx';
 import { PageHeader } from '../components/monitoring/ui/index.js';
 import { isSuperAdminRole } from '../utils/constants.js';
@@ -374,7 +371,7 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
               className="flex items-center gap-1.5 px-3 py-2 rounded-[var(--ui-radius-small)] border border-amber-300 bg-amber-50 hover:bg-amber-100/80 text-amber-900 transition-colors shadow-2xs cursor-pointer font-bold text-xs"
               title="Kelola Pilihan Template Keterangan Massal (Khusus Super Admin)"
             >
-              <Settings2 size={15} className="text-amber-600" />
+              
               <span>Kelola Template</span>
             </button>
           )}
@@ -390,7 +387,7 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
               color: "#ffffff"
             }}
           >
-            <Plus size={16} />
+            
             <span>Buat Keterangan Baru</span>
           </Button>
         </div>
@@ -481,7 +478,7 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
               className="mt-4 gap-2 text-xs font-bold"
               size="sm"
             >
-              <Plus size={14} /> Buat Keterangan Sekarang
+              Buat Keterangan Sekarang
             </Button>
           </div>
         ) : (
@@ -645,7 +642,6 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
           {/* Preset 1-Click Buttons */}
           <div className="bg-slate-50 p-3 rounded-[var(--ui-radius-card)] border border-slate-200/80">
             <div className="flex items-center gap-1.5 text-[10.5px] font-black text-slate-500 uppercase tracking-wider mb-2">
-              <Sparkles size={12} className="text-amber-500" />
               Template Cepat (1-Klik Isi Form):
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

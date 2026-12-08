@@ -1,10 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { 
   Shield, Users, UserCog, Search, ChevronDown, ChevronRight, Edit2, 
-  Building2, AlertCircle, Sparkles, UserPlus, 
+  Building2, AlertCircle, 
   RotateCcw, Info, BookOpen, GraduationCap, 
   HeartHandshake, Landmark, ShieldCheck, Key, KeyRound, History, LayoutDashboard, Globe, Eye, EyeOff
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { PaginationControls } from '../../../components/ui/PaginationControls.jsx';
 import { Button, UISelect, Modal } from '../../../components/ui.jsx';
@@ -209,7 +209,7 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
         </div>
 
         <div className="flex shrink-0 flex-col gap-1.5">
-          <button type="button" onClick={() => onQuickAssign(node.defaultAssignValue)} className="inline-flex items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] border border-white bg-white/85 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-white" title={`Tugaskan Staf di ${node.title}`}><UserPlus size={12} /> Tugaskan</button>
+          <button type="button" onClick={() => onQuickAssign(node.defaultAssignValue)} className="inline-flex items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] border border-white bg-white/85 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-white" title={`Tugaskan Staf di ${node.title}`}>Tugaskan</button>
           {totalAll === 0 && onHideUnit && <button type="button" onClick={() => onHideUnit(node.key)} className="inline-flex items-center justify-center gap-1 rounded-[var(--ui-radius-small)] px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white/80" aria-label={`Sembunyikan unit ${node.title}`}><EyeOff size={12} /> Sembunyikan</button>}
         </div>
       </div>
@@ -243,7 +243,7 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
                   onClick={() => onQuickAssign(node.defaultAssignValue)}
                   className="mt-1 text-[11px] text-[var(--ui-primary)] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <UserPlus size={12} /> Klik untuk Menugaskan
+                  Klik untuk Menugaskan
                 </button>
               </div>
             ) : (
@@ -282,7 +282,7 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
                         title="Lepas penugasan jabatan"
                         aria-label={`Lepas jabatan ${person.name || person.nama}`}
                       >
-                        <RotateCcw size={13} /><span className="text-[10px] font-semibold">Lepas</span>
+                        <span className="text-[10px] font-semibold">Lepas</span>
                       </button>
                     </div>
                   </div>
@@ -337,7 +337,7 @@ function OrgCard({ node, teachers, staffs, classes = [], onQuickAssign, onEditPe
                               title="Lepas penugasan jabatan"
                               aria-label={`Lepas jabatan ${person.name || person.nama}`}
                             >
-                              <RotateCcw size={12} /><span className="text-[10px] font-semibold">Lepas</span>
+                              <span className="text-[10px] font-semibold">Lepas</span>
                             </button>
                           </div>
                         </div>
@@ -796,7 +796,7 @@ export default function ManajemenRole(props) {
               onClick={() => handleQuickAssignFromOrg('waka_kurikulum')}
               className="text-xs font-bold gap-1.5 shadow-xs cursor-pointer"
             >
-              <UserPlus size={14} /> Tetapkan Jabatan
+              Tetapkan Jabatan
             </Button>
           }
         />
@@ -811,7 +811,7 @@ export default function ManajemenRole(props) {
             onClick={() => handleQuickAssignFromOrg('waka_kurikulum')}
             className="text-xs font-bold gap-1.5 shadow-xs cursor-pointer self-start sm:self-auto"
           >
-            <UserPlus size={14} /> Tetapkan Jabatan
+            Tetapkan Jabatan
           </Button>
         </div>
       ) : null}
@@ -837,7 +837,7 @@ export default function ManajemenRole(props) {
                 : 'text-slate-500 hover:text-slate-800 hover:bg-white/60'
             }`}
           >
-            <Building2 size={14} />
+            
             <span className="truncate">Struktur Sekolah</span>
           </button>
           <button
@@ -849,7 +849,7 @@ export default function ManajemenRole(props) {
                 : 'text-slate-500 hover:text-slate-800 hover:bg-white/60'
             }`}
           >
-            <UserCog size={14} />
+            
             <span className="truncate">Daftar Personel</span>
           </button>
         </div>
@@ -903,7 +903,7 @@ export default function ManajemenRole(props) {
                 key: '__custom_roles__',
                 hideHead: true,
                 title: 'Role Kustom',
-                icon: Sparkles,
+                icon: Shield,
                 gradient: 'from-indigo-900 via-slate-900 to-slate-900',
                 badgeTone: 'bg-indigo-50 text-indigo-700 border-indigo-200',
                 avatarTone: 'bg-indigo-600 text-white',
@@ -936,8 +936,8 @@ export default function ManajemenRole(props) {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div><h3 className="text-sm font-bold text-slate-800">Penugasan personel</h3><p className="mt-0.5 text-xs text-slate-500">{allPeople.length} guru dan staf · {assignedCount} memegang jabatan khusus</p></div>
             <div className="flex flex-wrap gap-2">
-              {props.onManageCustomPosition && <Button type="button" variant="outline" onClick={props.onManageCustomPosition} className="text-xs font-semibold"><ShieldCheck size={14} /> Buat jenis jabatan</Button>}
-              <Button type="button" onClick={() => handleQuickAssignFromOrg('guru')} className="text-xs font-semibold"><UserPlus size={14} /> Tetapkan jabatan</Button>
+              {props.onManageCustomPosition && <Button type="button" variant="outline" onClick={props.onManageCustomPosition} className="text-xs font-semibold">Buat jenis jabatan</Button>}
+              <Button type="button" onClick={() => handleQuickAssignFromOrg('guru')} className="text-xs font-semibold">Tetapkan jabatan</Button>
             </div>
           </div>
           
@@ -986,8 +986,8 @@ export default function ManajemenRole(props) {
                     <span className="max-w-[45%] truncate rounded-[var(--ui-radius-pill)] bg-violet-50 px-2 py-1 text-[10px] font-semibold text-violet-800">{positionLabel}</span>
                   </div>
                   <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
-                    <Button size="sm" variant="outline" onClick={() => handleOpenEditRole(person)} className="flex-1 justify-center text-xs"><Edit2 size={13} /> Ubah</Button>
-                    {hasSpecialPosition && <Button size="sm" variant="ghost" onClick={() => setResetConfirmPerson(person)} className="flex-1 justify-center text-xs text-rose-700"><RotateCcw size={13} /> Lepas</Button>}
+                    <Button size="sm" variant="outline" onClick={() => handleOpenEditRole(person)} className="flex-1 justify-center text-xs">Ubah</Button>
+                    {hasSpecialPosition && <Button size="sm" variant="ghost" onClick={() => setResetConfirmPerson(person)} className="flex-1 justify-center text-xs text-rose-700">Lepas</Button>}
                   </div>
                 </div>
               );
@@ -1051,7 +1051,7 @@ export default function ManajemenRole(props) {
                               ? 'bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] border-[var(--ui-primary)]/30' 
                               : 'bg-slate-100 text-slate-600 border-slate-200/60'
                           }`}>
-                            {hasSpecialPosition && <Sparkles size={11} className="text-[var(--ui-primary)] shrink-0" />}
+                            
                             <span>{currentOpt.label}</span>
                           </span>
                         </td>
@@ -1064,7 +1064,7 @@ export default function ManajemenRole(props) {
                               className="h-7 px-2 text-xs font-bold gap-1 cursor-pointer"
                               title="Ubah Jabatan"
                             >
-                              <Edit2 size={12} /> Ubah
+                              Ubah
                             </Button>
                             {hasSpecialPosition && (
                               <Button
@@ -1074,7 +1074,7 @@ export default function ManajemenRole(props) {
                                 className="h-7 px-2 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
                                 title="Lepas Jabatan (Kembali ke Biasa)"
                               >
-                                <RotateCcw size={12} /> Lepas
+                                Lepas
                               </Button>
                             )}
                           </div>
@@ -1177,7 +1177,6 @@ export default function ManajemenRole(props) {
             {/* Position Preview Card */}
             <div className="p-3.5 rounded-[var(--ui-radius-small)] bg-slate-50 border border-slate-200 text-slate-800 space-y-1">
               <p className="text-[11px] font-bold text-[var(--ui-primary)] uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles size={13} className="text-[var(--ui-primary)]" />
                 <span>Jabatan Terpilih: <b>{selectedOptPreview.label}</b></span>
               </p>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">

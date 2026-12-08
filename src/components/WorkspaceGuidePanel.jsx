@@ -1,5 +1,5 @@
 import { Button } from './ui.jsx';
-import { LayoutTemplate, Settings } from 'lucide-react';
+import { LayoutTemplate } from './ui/publicIconComponents.js';
 
 
 export const WorkspaceGuidePanel = ({ guide, onManage }) => {
@@ -22,7 +22,7 @@ export const WorkspaceGuidePanel = ({ guide, onManage }) => {
             </div>
           </div>
           <Button type="button" variant="secondary" onClick={onManage} className="shrink-0 px-3 py-2 text-xs hidden">
-            <Settings size={14} /> Buka Kelola
+            Buka Kelola
           </Button>
         </div>
       </div>

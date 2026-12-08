@@ -1,8 +1,8 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useMemo, useEffect, useCallback } from'react';
-import { ShieldAlert, AlertTriangle, Clock, FileText } from'lucide-react';
+import { ShieldAlert, AlertTriangle, Clock } from'../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../store/monitoring/authStore.js';
-import { CheckCircle2, Check, User, Search, X, History, ChevronRight, Trash2 } from'lucide-react';
+import { CheckCircle2, Check, User, Search, X, ChevronRight, Trash2 } from'../../components/ui/publicIconComponents.js';
 import { CustomSelect } from'../../components/CustomSelect.jsx';
 import { Button } from '../../components/ui.jsx';
 import useFiturStore from'../../store/monitoring/fiturStore.js';
@@ -273,7 +273,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
             onClick={() => setMobileTab('siswa')}
             className={`flex-1 ${mobileTab !== 'siswa' ? 'text-slate-500' : ''}`}
           >
-            <User size={15} />
+            
             <span>1. Pilih Siswa ({selectedStudents.length})</span>
           </Button>
           <Button
@@ -281,7 +281,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
             onClick={() => setMobileTab('pelanggaran')}
             className={`flex-1 ${mobileTab !== 'pelanggaran' ? 'text-slate-500' : ''}`}
           >
-            <ShieldAlert size={15} />
+            
             <span>2. Pelanggaran ({selectedViolations.length})</span>
           </Button>
           <Button
@@ -289,7 +289,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
             onClick={() => setMobileTab('riwayat')}
             className={`flex-1 ${mobileTab !== 'riwayat' ? 'text-slate-500' : ''}`}
           >
-            <History size={15} />
+            
             <span>3. Riwayat</span>
           </Button>
         </div>
@@ -303,7 +303,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
            <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/70">
               <div className="flex items-center justify-between mb-3">
                  <h2 className="font-extrabold text-slate-800 text-xs sm:text-sm flex items-center gap-2 uppercase tracking-wider">
-                    <User size={16} className="text-[var(--ui-primary)]"/> Pilih Siswa
+                    Pilih Siswa
                  </h2>
                  <span className="text-[10px] font-black px-2 py-0.5 rounded-[var(--ui-radius-pill)] bg-emerald-100 text-emerald-800 border border-emerald-200">
                     {selectedStudents.length} Terpilih
@@ -385,7 +385,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
            <div className={`ui-card p-4 rounded-[var(--ui-radius-card)] border border-[var(--ui-card-border-color,transparent)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))] bg-white ${mobileTab === 'riwayat' ? 'hidden lg:block' : 'block'}`}>
               <div className="flex items-center justify-between mb-3">
                  <h2 className="font-extrabold text-slate-800 text-xs sm:text-sm flex items-center gap-2 uppercase tracking-wider">
-                    <CheckCircle2 size={16} className="text-emerald-600"/> Siswa Terpilih ({selectedStudents.length})
+                    Siswa Terpilih ({selectedStudents.length})
                  </h2>
                  {selectedStudents.length > 0 && (
                     <button 
@@ -432,7 +432,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
                   <h2 className="font-extrabold text-slate-800 text-xs sm:text-sm flex items-center gap-2 uppercase tracking-wider">
-                     <ShieldAlert size={16} className="text-amber-500"/> Input Pelanggaran Cepat
+                     Input Pelanggaran Cepat
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">Pilih jenis pelanggaran di bawah ini (bisa lebih dari 1).</p>
                 </div>
@@ -536,7 +536,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
                      disabled={selectedStudents.length === 0 || selectedViolations.length === 0 || isSubmitting}
                      className="w-full sm:w-auto px-6 py-2.5 flex items-center justify-center gap-2 font-black text-xs cursor-pointer shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-[var(--ui-radius-small)] transition-all active:scale-95"
                   >
-                     <CheckCircle2 size={16} /> Simpan &amp; Kirim Notifikasi
+                     Simpan &amp; Kirim Notifikasi
                   </Button>
                </div>
             </div>
@@ -545,7 +545,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
             <div className={`ui-card p-4 sm:p-5 rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-xs bg-white ${mobileTab === 'pelanggaran' ? 'hidden lg:block' : 'block'}`}>
                <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2.5">
                   <h2 className="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-2">
-                     <History size={16} className="text-emerald-600"/> Riwayat Input Hari Ini
+                     Riwayat Input Hari Ini
                   </h2>
                   <span className="text-[10px] font-extrabold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-[var(--ui-radius-pill)]">
                      {history.length} Catatan
@@ -608,7 +608,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
             disabled={selectedStudents.length === 0 || selectedViolations.length === 0 || isSubmitting}
             className="px-4 py-2 font-black text-xs cursor-pointer shrink-0 shadow-sm"
           >
-            <CheckCircle2 size={14} className="mr-1" /> Simpan & Kirim
+            Simpan & Kirim
           </Button>
         </div>
       )}

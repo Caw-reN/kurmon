@@ -1,9 +1,8 @@
 import { memo } from'react';
-import { SlidersHorizontal, BookOpen, Layers, AlertCircle } from'lucide-react';
+import { SlidersHorizontal, BookOpen, Layers, AlertCircle } from'../../../components/ui/publicIconComponents.js';
 import { getMajorFullName } from'../../../utils/constants.js';
-import { Edit2, Lock, Trash2 } from'lucide-react';
+import { Edit2, Lock, Trash2 } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';
-import { Button } from'../../../components/ui.jsx';
 
 const MasterDataJurusan = memo(function MasterDataJurusan({
   majors,

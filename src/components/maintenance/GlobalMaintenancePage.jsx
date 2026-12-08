@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Wrench, Shield, Clock, Phone, RefreshCw, LogIn, X, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Shield, Clock, Phone, RefreshCw, X, AlertTriangle, CheckCircle2 } from '../ui/publicIconComponents.js';
 
 export default function GlobalMaintenancePage({ maintenance, appSettings, onAdminLoginSuccess }) {
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -183,7 +183,7 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
             onClick={() => setShowLoginModal(true)}
             className="inline-flex items-center gap-1.5 text-slate-600 hover:text-emerald-700 font-black text-xs transition-colors cursor-pointer bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-[var(--ui-radius-control)] shadow-2xs"
           >
-            <LogIn size={13} strokeWidth={2.5} />
+            
             <span>Login Admin</span>
           </button>
         </div>
@@ -250,7 +250,7 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
                 className="w-full mt-2 h-10 px-4 rounded-[var(--ui-radius-control)] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-xs active:scale-[0.98] cursor-pointer disabled:opacity-60"
                 style={{ background: primaryColor }}
               >
-                <LogIn size={15} strokeWidth={2.4} />
+                
                 <span>{isSubmitting ? "Memverifikasi..." : "Masuk ke Panel Admin"}</span>
               </button>
             </form>

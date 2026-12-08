@@ -1,10 +1,8 @@
 import React from 'react';
 import { UISelect, Button } from '../../../components/ui.jsx';
-import { 
-  FileText, Download, RefreshCw, Upload, BookOpen, BookOpenText, 
-  ChevronRight, Edit2, Trash2, CheckCircle2, Sparkles, Plus,
-  Layers, Target, ListChecks, HelpCircle, FileCheck
-} from 'lucide-react';
+import { Download, BookOpen, 
+  ChevronRight, Trash2, CheckCircle2, HelpCircle
+} from '../../../components/ui/publicIconComponents.js';
 
 export default function TabSilabusGuru(props) {
   const { 
@@ -182,7 +180,7 @@ export default function TabSilabusGuru(props) {
               Perencanaan KBM
             </span>
             <h3 className="text-base font-black text-slate-800 flex items-center gap-1.5 mt-0.5">
-              <Plus size={18} className="text-[var(--ui-primary)]" />
+              
               Tambah Pertemuan Baru
             </h3>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -382,7 +380,7 @@ export default function TabSilabusGuru(props) {
               }}
               className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-black rounded-2xl shadow-xs transition-all cursor-pointer border-none"
             >
-              <CheckCircle2 size={16} />
+              
               <span>Simpan Pertemuan</span>
             </button>
           </div>
@@ -423,7 +421,7 @@ export default function TabSilabusGuru(props) {
                 className="px-2.5 py-1.5 rounded-2xl text-xs font-bold flex items-center gap-1 cursor-pointer"
                 title="Import Excel"
               >
-                <Upload size={13} />
+                
                 <span>Import</span>
               </Button>
               <button
@@ -431,7 +429,7 @@ export default function TabSilabusGuru(props) {
                 onClick={() => openModal("silabus_batch", "add")}
                 className="px-3 py-1.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1 shadow-xs transition-all cursor-pointer border-none"
               >
-                <RefreshCw size={13} />
+                
                 <span>Isi Sekaligus</span>
               </button>
             </div>
@@ -512,7 +510,7 @@ export default function TabSilabusGuru(props) {
                         className="px-2 py-1 rounded-[var(--ui-radius-control)] text-xs font-bold flex items-center gap-1 cursor-pointer"
                         title="Edit Pertemuan"
                       >
-                        <Edit2 size={12} />
+                        
                         <span>Edit</span>
                       </Button>
                       <Button

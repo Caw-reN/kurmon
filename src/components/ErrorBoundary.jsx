@@ -1,6 +1,5 @@
 import React from"react";
 import { getDatabaseSnapshot } from"../utils/dataSource.js";
-import { AlertTriangle, Rocket } from "lucide-react";
 
 /**
  * ErrorBoundary - Mencegah seluruh app blank saat komponen crash.

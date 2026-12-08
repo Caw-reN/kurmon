@@ -1,12 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Users, CheckCircle2, XCircle, Search, Upload, Download, 
-  ChevronRight, X, AlertCircle, Building2, Filter, RefreshCw, ArrowUpDown,
-  GraduationCap, Check,
-  Compass, FileSpreadsheet, CheckCheck,
-  LayoutDashboard, Briefcase, Wand2
-} from 'lucide-react';
+import { Users, CheckCircle2, XCircle, Search, ChevronRight, X, AlertCircle, Building2, RefreshCw, ArrowUpDown, GraduationCap, Check, Compass, CheckCheck, LayoutDashboard, Briefcase, UserCheck } from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 
 let _excelJSCache = null;
@@ -649,7 +643,7 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
           { id: 'pkl_dashboard', label: 'Dashboard Monitoring', icon: LayoutDashboard },
           { id: 'pkl_data_siswa', label: 'Data Siswa PKL', icon: Users },
           { id: 'pkl_data_perusahaan', label: 'Data Perusahaan (DUDI)', icon: Briefcase },
-          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: Wand2 },
+          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: UserCheck },
         ]}
         activeTab={activeTab || 'pkl_data_siswa'}
         onTabChange={setActiveTab}
@@ -662,7 +656,7 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
               className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)] bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100"
               title="Unduh template excel multi-sheet untuk penugasan guru & perusahaan"
             >
-              <FileSpreadsheet size={13} strokeWidth={2.5} className="text-emerald-600" /> 
+              
               <span>Template Excel</span>
             </Button>
             <Button
@@ -678,7 +672,7 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
               className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
               title="Impor hasil pencocokan kode guru & nomor perusahaan dari Excel"
             >
-              <Upload size={13} strokeWidth={2.5} /> Impor Penugasan
+              Impor Penugasan
             </Button>
             <Button
               variant="outline"
@@ -686,7 +680,7 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
               onClick={handleExport}
               className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
             >
-              <Download size={13} strokeWidth={2.5} /> Ekspor Data
+              Ekspor Data
             </Button>
           </div>
         }
@@ -806,7 +800,7 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
             onClick={() => setShowMobileFilters(!showMobileFilters)}
             className="md:hidden flex items-center justify-center gap-2 py-2 px-3 bg-[var(--ui-surface-muted)] hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-[var(--ui-radius-control)] transition-all border border-[var(--ui-border-muted)] cursor-pointer"
           >
-            <Filter size={14} />
+            
             <span>Filter Tambahan</span>
           </button>
         </div>

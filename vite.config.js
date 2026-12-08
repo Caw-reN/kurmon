@@ -179,8 +179,6 @@ export default defineConfig({
           if (id.includes('node_modules/zustand')) return 'zustand';
           // Chart library
           if (id.includes('node_modules/recharts')) return 'charts';
-          // Icon library
-          if (id.includes('node_modules/lucide-react')) return 'icons';
           // Heavy Excel/file libs — split into separate chunks for optimal caching
           if (id.includes('node_modules/exceljs')) return 'fileHelper-excel';
           if (id.includes('node_modules/xlsx')) return 'fileHelper-xlsx';

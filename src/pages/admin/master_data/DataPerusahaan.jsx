@@ -1,10 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { 
-  Building2, Upload, Download, Plus, Search, CheckCircle2, Clock, 
-  MapPin, Users, Edit3, Trash2, Filter, X, ArrowUpDown, 
-  Compass, ListFilter, AlertCircle, Phone, Sparkles, Check, RefreshCw,
-  LayoutDashboard, Briefcase, Wand2
-} from 'lucide-react';
+import { Building2, Search, CheckCircle2, Clock, MapPin, Users, Trash2, X, ArrowUpDown, Compass, AlertCircle, Phone, Check, RefreshCw, LayoutDashboard, Briefcase, UserCheck } from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -401,7 +396,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
           { id: 'pkl_dashboard', label: 'Dashboard Monitoring', icon: LayoutDashboard },
           { id: 'pkl_data_siswa', label: 'Data Siswa PKL', icon: Users },
           { id: 'pkl_data_perusahaan', label: 'Data Perusahaan (DUDI)', icon: Briefcase },
-          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: Wand2 },
+          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: UserCheck },
         ]}
         activeTab={activeTab || 'pkl_data_perusahaan'}
         onTabChange={setActiveTab}
@@ -414,7 +409,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                 onClick={() => setShowImportModal(true)} 
                 className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
               >
-                <Upload size={13} strokeWidth={2.5} /> Impor
+                Impor
               </Button>
               <Button 
                 variant="outline" 
@@ -422,7 +417,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                 onClick={handleExport} 
                 className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
               >
-                <Download size={13} strokeWidth={2.5} /> Ekspor
+                Ekspor
               </Button>
               <Button 
                 variant="primary" 
@@ -433,7 +428,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                 }} 
                 className="flex items-center gap-1.5 font-bold shadow-sm"
               >
-                <Plus size={14} strokeWidth={2.5} /> Tambah Mitra
+                Tambah Mitra
               </Button>
             </div>
           )
@@ -559,7 +554,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                     : 'text-slate-600 hover:text-slate-900 bg-transparent'
                 }`}
               >
-                <ListFilter size={13} />
+                
                 <span>Daftar</span>
               </button>
               <button
@@ -570,7 +565,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                     : 'text-slate-600 hover:text-slate-900 bg-transparent'
                 }`}
               >
-                <Compass size={13} />
+                
                 <span>Peta</span>
               </button>
             </div>
@@ -762,7 +757,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                             className="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-[var(--ui-radius-small)] border border-emerald-200 transition-all cursor-pointer flex items-center gap-1"
                             title="Verifikasi Perusahaan"
                           >
-                            <Check size={12} /> Verifikasi
+                            Verifikasi
                           </button>
                         )}
                         <button
@@ -771,7 +766,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                           className="px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-small)] border border-slate-200 transition-all cursor-pointer flex items-center gap-1"
                           title="Edit Data Perusahaan"
                         >
-                          <Edit3 size={12} /> Edit
+                          Edit
                         </button>
                         <button
                           type="button"

@@ -1,8 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-  Trophy, Search,
-  FileSpreadsheet, Users, ChevronRight
-} from 'lucide-react';
+  Trophy, Search, Users, ChevronRight
+} from '../../ui/publicIconComponents.js';
 import { CustomSelect } from '../../CustomSelect.jsx';
 import { PaginationControls } from '../../ui/PaginationControls.jsx';
 import { rankDiligentStudents, rankDiligentClasses } from '../../../utils/studentDiligenceRanking.mjs';
@@ -224,7 +223,7 @@ export default function SiswaTerajinPanel({
             disabled={isExporting || filteredRanked.length === 0}
             className="inline-flex min-h-10 items-center justify-center gap-2 px-3.5 py-2 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 disabled:opacity-50 text-white text-sm font-semibold transition-all cursor-pointer shrink-0 self-start"
           >
-            <FileSpreadsheet size={14} />
+            
             <span>{isExporting ? "Menyiapkan..." : "Export Excel"}</span>
           </button>
         </div>

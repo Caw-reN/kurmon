@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ClipboardList, Users, GraduationCap, Briefcase } from 'lucide-react';
+import { ClipboardList, Users, GraduationCap, Briefcase } from '../../../components/ui/publicIconComponents.js';
 import HikvisionTeacherReport from './HikvisionTeacherReport.jsx';
 import HikvisionStaffReport from './HikvisionStaffReport.jsx';
 import HikvisionStudentReport from './HikvisionStudentReport.jsx';

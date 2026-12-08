@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../ui.jsx';
 import { Button } from '../ui.jsx';
 import { CustomSelect } from '../CustomSelect.jsx';
-import { Edit3, CheckCircle2, AlertCircle, X, Sparkles } from 'lucide-react';
+import { Edit3, CheckCircle2, X } from '../ui/publicIconComponents.js';
 
 /**
  * BulkEditModal.jsx

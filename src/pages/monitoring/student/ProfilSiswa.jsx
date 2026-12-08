@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
+import { User, Edit2, Building2, Loader2, Lock, Calendar, X, Shield, GraduationCap, MapPin, Phone } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
-import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import useAuthStore from '../../../store/monitoring/authStore';
 
 /**
@@ -118,10 +117,10 @@ const ProfilSiswa = () => {
 
   return (
     <div className="w-full min-w-0 space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <PageHeader showOnMobile title="Profil" iconSrc={studentIcons.profil} />
+      <PageHeader showOnMobile title="Profil" icon={User} />
       <section className="ui-card flex min-w-0 items-center gap-3 bg-white p-3.5 sm:p-4" aria-label="Identitas akun">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-control)] bg-slate-100 text-lg font-semibold text-[var(--ui-primary)] sm:h-16 sm:w-16">
-          {loading ? <img src={publicIcons.loading} alt="Memuat foto" className="h-[22px] w-[22px] animate-spin object-contain" />
+          {loading ? <Loader2 className="h-[22px] w-[22px] animate-spin text-slate-400" aria-label="Memuat foto" />
             : photoUrl ? <img src={photoUrl} alt="Foto siswa" className="h-full w-full object-cover" /> : initials}
         </div>
         <div className="min-w-0">
@@ -135,21 +134,21 @@ const ProfilSiswa = () => {
         {/* Identitas Akun */}
         <div className="ui-card overflow-hidden">
           <div className="flex items-center gap-2 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] px-4 py-3 text-[var(--ui-text)]">
-            <img src={publicIcons.account} alt="" className="h-4 w-4 object-contain" />
+            <User className="h-4 w-4" />
             <h3 className="text-sm font-semibold leading-snug text-slate-800">Identitas Siswa</h3>
           </div>
           <div className="grid grid-cols-2 gap-2 p-3">
             {[
-              { label: 'NIS / Nomor Induk', value: nis, iconSrc: publicIcons.shield, bg: 'bg-indigo-50 border-indigo-200' },
-              { label: 'NISN', value: nisn, iconSrc: publicIcons.shield, bg: 'bg-sky-50 border-sky-200' },
-              { label: 'Nama Lengkap', value: nama, iconSrc: publicIcons.account, bg: 'bg-slate-100 border-slate-200' },
-              { label: 'Tempat, Tanggal Lahir', value: ttl, iconSrc: publicIcons.calendar, bg: 'bg-amber-50 border-amber-200', editable: true },
-              { label: 'Kelas', value: kelas, iconSrc: publicIcons.education, bg: 'bg-cyan-50 border-cyan-200' },
-              { label: 'Jurusan', value: jurusan, iconSrc: publicIcons.education, bg: 'bg-purple-50 border-purple-200' },
-            ].map(({ label, value, iconSrc, bg, editable }) => (
+              { label: 'NIS / Nomor Induk', value: nis, Icon: Shield, bg: 'bg-indigo-50 border-indigo-200 text-indigo-700' },
+              { label: 'NISN', value: nisn, Icon: Shield, bg: 'bg-sky-50 border-sky-200 text-sky-700' },
+              { label: 'Nama Lengkap', value: nama, Icon: User, bg: 'bg-slate-100 border-slate-200 text-slate-600' },
+              { label: 'Tempat, Tanggal Lahir', value: ttl, Icon: Calendar, bg: 'bg-amber-50 border-amber-200 text-amber-700', editable: true },
+              { label: 'Kelas', value: kelas, Icon: GraduationCap, bg: 'bg-cyan-50 border-cyan-200 text-cyan-700' },
+              { label: 'Jurusan', value: jurusan, Icon: GraduationCap, bg: 'bg-purple-50 border-purple-200 text-purple-700' },
+            ].map(({ label, value, Icon: FieldIcon, bg, editable }) => (
               <div key={label} className={label === 'Nama Lengkap' || editable ? 'col-span-2 flex min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] bg-slate-50 p-2.5' : 'flex min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] bg-slate-50 p-2.5'}>
                 <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] border ${bg}`}>
-                  <img src={iconSrc} alt="" className="h-[15px] w-[15px] object-contain" />
+                  <FieldIcon className="h-[15px] w-[15px]" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] font-semibold text-slate-500">{label}</p>
@@ -166,7 +165,7 @@ const ProfilSiswa = () => {
                     }}
                     className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[var(--ui-radius-small)] border border-[color-mix(in_srgb,var(--ui-primary,#064e3b)_25%,transparent)] bg-white px-2 text-[11px] font-semibold text-[var(--ui-primary,#064e3b)]"
                   >
-                    <img src={publicIcons.pencil} alt="" className="h-3 w-3 object-contain" /> {hasTtl ? 'Ajukan Perubahan' : 'Isi Data'}
+                    <Edit2 className="h-3 w-3" /> {hasTtl ? 'Ajukan Perubahan' : 'Isi Data'}
                   </button>
                 )}
               </div>
@@ -177,13 +176,13 @@ const ProfilSiswa = () => {
         {/* Status PKL & Perusahaan */}
         <div className="ui-card overflow-hidden">
           <div className="flex items-center gap-2 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] px-4 py-3 text-[var(--ui-text)]">
-            <img src={publicIcons.warehouse} alt="" className="h-4 w-4 object-contain" />
+            <Building2 className="h-4 w-4" />
             <h3 className="text-sm font-semibold leading-snug text-slate-800">Penempatan PKL</h3>
           </div>
           <div className="space-y-3 p-3.5">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-600">
-                <img src={publicIcons.loading} alt="" className="h-6 w-6 animate-spin object-contain" />
+                <Loader2 className="h-6 w-6 animate-spin" />
                 <span className="text-xs font-semibold">Memuat data PKL...</span>
               </div>
             ) : perusahaan ? (
@@ -191,7 +190,7 @@ const ProfilSiswa = () => {
                 <div className="p-4 rounded-[var(--ui-radius-control)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_8%,transparent)] border border-[color-mix(in_srgb,var(--ui-primary,#064e3b)_20%,transparent)]">
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary,#064e3b)] flex items-center justify-center shrink-0">
-                      <img src={publicIcons.warehouse} alt="" className="h-[18px] w-[18px] object-contain brightness-0 invert" />
+                      <Building2 className="h-[18px] w-[18px]" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs text-slate-600 font-black uppercase tracking-wider">Perusahaan PKL</p>
@@ -201,13 +200,13 @@ const ProfilSiswa = () => {
                   </div>
                 </div>
                 {[
-                  { label: 'Alamat', value: perusahaan.alamat || '-', iconSrc: publicIcons.mapPin },
-                  { label: 'Guru Pembimbing', value: pembimbing, iconSrc: publicIcons.account },
-                  { label: 'Kontak / Telp', value: perusahaan.telepon || perusahaan.telp || perusahaan.kontak || '-', iconSrc: publicIcons.phone },
-                ].map(({ label, value, iconSrc }) => (
+                  { label: 'Alamat', value: perusahaan.alamat || '-', Icon: MapPin },
+                  { label: 'Guru Pembimbing', value: pembimbing, Icon: User },
+                  { label: 'Kontak / Telp', value: perusahaan.telepon || perusahaan.telp || perusahaan.kontak || '-', Icon: Phone },
+                ].map(({ label, value, Icon: InfoIcon }) => (
                   <div key={label} className="flex items-start gap-3 py-1">
-                    <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 mt-0.5">
-                      <img src={iconSrc} alt="" className="h-[15px] w-[15px] object-contain" />
+                    <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center shrink-0 mt-0.5">
+                      <InfoIcon className="h-[15px] w-[15px]" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs text-slate-600 font-black uppercase tracking-wider">{label}</p>
@@ -219,7 +218,7 @@ const ProfilSiswa = () => {
             ) : (
               <div className="flex items-center gap-3 rounded-[var(--ui-radius-small)] bg-slate-50 p-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-white text-slate-400">
-                  <img src={publicIcons.warehouse} alt="" className="h-[18px] w-[18px] object-contain opacity-60" />
+                  <Building2 className="h-[18px] w-[18px] opacity-60" />
                 </div>
                 <div>
                   <p className="text-xs font-bold text-slate-700">Belum ada penempatan PKL</p>
@@ -234,7 +233,7 @@ const ProfilSiswa = () => {
       {/* ── KEAMANAN AKUN ─────────────────────────────────────── */}
       <div className="ui-card overflow-hidden">
         <div className="flex items-center gap-2 border-b border-[var(--ui-border-muted)] bg-[var(--ui-surface-muted)] px-4 py-3 text-[var(--ui-text)]">
-          <img src={publicIcons.lock} alt="" className="h-4 w-4 object-contain" />
+          <Lock className="h-4 w-4" />
           <h3 className="text-sm font-semibold leading-snug text-slate-800">Keamanan Akun</h3>
         </div>
         <div className="flex flex-col justify-between gap-2 p-3.5 sm:flex-row sm:items-center">
@@ -247,7 +246,7 @@ const ProfilSiswa = () => {
             onClick={() => setShowPasswordModal(true)}
             className="flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--ui-radius-control)] border-none bg-[var(--ui-primary,#064e3b)] px-4 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-95 sm:w-auto"
           >
-            <img src={publicIcons.lock} alt="" className="h-3.5 w-3.5 object-contain" /> Ubah Password
+            Ubah Password
           </button>
         </div>
       </div>
@@ -257,13 +256,13 @@ const ProfilSiswa = () => {
           <div className="bg-white w-full max-w-sm rounded-[var(--ui-radius-card)] p-6 space-y-4 shadow-xs" onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,white)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><img src={publicIcons.calendar} alt="" className="h-4 w-4 object-contain" /></div>
+                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,white)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><Calendar className="h-4 w-4" /></div>
                 <div>
                   <h3 className="text-base font-semibold leading-snug text-slate-800">Tempat &amp; Tanggal Lahir</h3>
                   <p className="text-xs text-slate-600 font-semibold">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setShowTtlModal(false)} aria-label="Tutup formulir data kelahiran" className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 flex items-center justify-center border-none cursor-pointer"><img src={publicIcons.close} alt="" className="h-3.5 w-3.5 object-contain" /></button>
+              <button type="button" onClick={() => setShowTtlModal(false)} aria-label="Tutup formulir data kelahiran" className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 flex items-center justify-center border-none cursor-pointer"><X className="h-3.5 w-3.5" /></button>
             </div>
             {ttlError && <div className="p-3 rounded-[var(--ui-radius-control)] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">{ttlError}</div>}
             {ttlSuccess && <div className="p-3 rounded-[var(--ui-radius-control)] bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">{ttlSuccess}</div>}
@@ -291,10 +290,10 @@ const ProfilSiswa = () => {
           <div className="bg-white w-full max-w-sm rounded-[var(--ui-radius-card)] p-6 space-y-4 shadow-xs overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200"><img src={publicIcons.lock} alt="" className="h-4 w-4 object-contain" /></div>
+                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200"><Lock className="h-4 w-4" /></div>
                 <h3 className="text-base font-semibold leading-snug text-slate-800">Ganti Kata Sandi</h3>
               </div>
-              <button type="button" onClick={() => { setShowPasswordModal(false); setPassError(''); }} aria-label="Tutup formulir kata sandi" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer text-xs font-black transition-colors"><img src={publicIcons.close} alt="" className="h-3.5 w-3.5 object-contain" /></button>
+              <button type="button" onClick={() => { setShowPasswordModal(false); setPassError(''); }} aria-label="Tutup formulir kata sandi" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer text-xs font-black transition-colors"><X className="h-3.5 w-3.5" /></button>
             </div>
             {passError && <div className="p-3 rounded-[var(--ui-radius-control)] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">{passError}</div>}
             {passSuccess && <div className="p-3 rounded-[var(--ui-radius-control)] bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">{passSuccess}</div>}

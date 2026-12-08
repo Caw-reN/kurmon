@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { 
-  CalendarDays, Search, BookOpen, FileDown, Upload, List, Plus, Calendar, 
+  CalendarDays, Search, BookOpen, FileDown, Upload, List, Calendar, 
   Edit2, Trash2, ChevronLeft, ChevronRight, X, 
-  Tag, RotateCcw, CalendarCheck, Check, Clock, Sparkles
-} from 'lucide-react';
+  Tag, RotateCcw, CalendarCheck, Check, Clock
+} from '../../../components/ui/publicIconComponents.js';
 import { UISelect, Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
@@ -541,7 +541,7 @@ export default function TabAkademik(props) {
                 onClick={() => handleAddNewOnDate(selectedDate || todayStr)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black text-white bg-[var(--ui-primary)] hover:opacity-90 rounded-[var(--ui-radius-small)] shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
               >
-                <Plus size={14} strokeWidth={2.5} />
+                
                 <span>Tambah Agenda</span>
               </button>
             )}
@@ -630,7 +630,7 @@ export default function TabAkademik(props) {
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-[var(--ui-radius-small)] border border-rose-200 transition-all cursor-pointer"
                 title="Reset Semua Filter"
               >
-                <RotateCcw size={11} />
+                
                 <span>Reset ({activeFiltersCount})</span>
               </button>
             )}
@@ -660,7 +660,7 @@ export default function TabAkademik(props) {
                 onClick={() => handleAddNewOnDate(selectedDate)}
                 className="px-2.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-[var(--ui-radius-small)] text-xs font-black shadow-2xs cursor-pointer inline-flex items-center gap-1.5 transition-all"
               >
-                <Plus size={13} strokeWidth={2.5} />
+                
                 <span>Tambah di Tanggal Ini</span>
               </button>
             )}
@@ -753,7 +753,7 @@ export default function TabAkademik(props) {
                       onClick={() => handleAddNewOnDate(selectedDate || todayStr)}
                       className="px-3.5 py-1.5 bg-[var(--ui-primary)] hover:opacity-90 text-white rounded-[var(--ui-radius-small)] text-xs font-black shadow-xs transition-all cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <Plus size={13} strokeWidth={2.5} />
+                      
                       <span>Tambah Agenda Baru</span>
                     </button>
                   )}
@@ -841,7 +841,6 @@ export default function TabAkademik(props) {
                           )}
                           {evt.attendanceRemark && (
                             <div className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-50/90 px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-amber-200/70 inline-flex items-center gap-1.5">
-                              <Sparkles size={10} className="text-amber-600 shrink-0" />
                               <span>Absensi: {evt.attendanceRemark}</span>
                             </div>
                           )}

@@ -3,7 +3,7 @@ import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
-import { CheckCircle2, AlertTriangle, Printer, CalendarIcon, Edit2, Users, Trash2, Search, X } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, CalendarIcon, Users, Trash2, Search, X } from '../../components/ui/publicIconComponents.js';
 import { Modal, Button } from '../../components/ui.jsx';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
 
@@ -226,7 +226,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
               onClick={() => window.print()}
               className="w-full sm:w-auto flex items-center justify-center gap-2 cursor-pointer font-bold text-xs py-2.5 shadow-xs"
             >
-              <Printer size={15} className="stroke-[2.2]" />
+              
               Cetak Jadwal Piket
             </Button>
          </div>
@@ -271,7 +271,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
                               onClick={() =>openForm(jadwalHariIni, day)}
                               className="flex items-center gap-1"
                            >
-                              <Edit2 size={13} />
+                              
                               Edit</Button>
                         </div>
                      )}

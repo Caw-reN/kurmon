@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Shield, Clock, Calendar, User, FileText, CheckCircle2, X, AlertTriangle, Search, Sparkles } from 'lucide-react';
+import { Shield, Clock, X, AlertTriangle, Search } from '../ui/publicIconComponents.js';
+import { UISelect } from '../ui.jsx';
 import { useDataStore } from '../../store/useDataStore';
-import { useAppStore } from '../../store/useAppStore';
 
 export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onSuccess, currentUser }) {
   const userRole = String(currentUser?.role || '').toLowerCase().trim();
@@ -176,11 +176,13 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
                 />
               </div>
 
-              <select
+              <UISelect
+                ariaLabel="Pilih personel"
                 value={selectedPersonId}
                 onChange={e => setSelectedPersonId(e.target.value)}
                 required
-                className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/15"
+                placeholder={`-- Pilih dari daftar (${filteredPeople.length} ditemukan) --`}
+                className="w-full text-xs font-bold text-slate-800"
               >
                 <option value="">-- Pilih dari daftar ({filteredPeople.length} ditemukan) --</option>
                 {filteredPeople.map(p => {
@@ -193,7 +195,7 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
                     </option>
                   );
                 })}
-              </select>
+              </UISelect>
             </div>
           </div>
 
@@ -251,10 +253,11 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
               <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
                 5. Status Kehadiran
               </label>
-              <select
+              <UISelect
+                ariaLabel="Status kehadiran"
                 value={status}
                 onChange={e => setStatus(e.target.value)}
-                className="w-full h-9 bg-slate-50 border border-slate-200 px-3 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/15"
+                className="w-full text-xs font-bold text-slate-800"
               >
                 <option value="Hadir">Hadir (Tepat Waktu)</option>
                 <option value="Terlambat">Terlambat</option>
@@ -264,7 +267,7 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
                 <option value="PKL">PKL (Sedang PKL / Magang)</option>
                 <option value="Dinas Luar">Dinas Luar</option>
                 <option value="Alpa">Alpa</option>
-              </select>
+              </UISelect>
             </div>
 
             <div>
@@ -309,7 +312,7 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
               disabled={loading}
               className="px-5 py-2.5 bg-[var(--ui-primary)] hover:opacity-95 text-white rounded-[var(--ui-radius-control)] text-xs font-black shadow-xs flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
             >
-              <CheckCircle2 size={14} />
+              
               <span>{loading ? 'Menyimpan Koreksi...' : 'Terapkan Koreksi Jam'}</span>
             </button>
           </div>

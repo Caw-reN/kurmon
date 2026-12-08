@@ -1,13 +1,13 @@
 import { useState, useMemo } from 'react';
 import { 
-  Users, Search, Plus, Save, GripVertical, ImageIcon, Trash2, 
+  Users, Search, Save, GripVertical, ImageIcon, Trash2, 
   ChevronUp, ChevronDown, Network, ListOrdered, CheckCircle2, 
-  AlertCircle, Building2, UserCheck, Sparkles, RefreshCw, Eye
-} from 'lucide-react';
+  AlertCircle, RefreshCw
+} from '../../../components/ui/publicIconComponents.js';
 import { compressImage } from '../../../utils/imageUtils.js';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
 import AdminSummaryStrip from '../../../components/admin/AdminSummaryStrip.jsx';
-import { Button, Modal } from '../../../components/ui.jsx';
+import { Button } from '../../../components/ui.jsx';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
 const PRESET_JABATAN = [
@@ -301,7 +301,7 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
                 onClick={handleAdd} 
                 className="px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all hover:border-slate-300 w-full sm:w-auto"
               >
-                <Plus size={14} strokeWidth={2.5} className="text-emerald-600" />
+                
                 <span>Tambah Manual</span>
               </button>
             </div>
@@ -314,7 +314,7 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
               <h4 className="text-sm font-bold text-slate-700">Belum ada pengurus organisasi</h4>
               <p className="text-xs text-slate-400 mt-1 mb-4">Tambahkan pengurus pertama dari daftar guru atau secara manual.</p>
               <Button type="button" onClick={handleAdd} size="sm">
-                <Plus size={14} className="mr-1" /> Tambah Sekarang
+                Tambah Sekarang
               </Button>
             </div>
           ) : (

@@ -6,9 +6,8 @@ import { Clock, MessageSquare,
   BookOpen, DoorOpen, Calendar, FileSpreadsheet, CalendarDays,
   CheckCircle2, Briefcase, Wand2, FileText, Settings,
   MonitorSmartphone, UserCog, User, HardDrive, KeyRound,
-  HelpCircle, Bell, LogOut, Wrench, Activity, ClipboardList, Trophy, UserMinus, Shield, ShieldCheck,
-  Menu, ChevronsUpDown, ChevronDown
-} from'lucide-react';
+  HelpCircle, Bell, LogOut, Wrench, Activity, ClipboardList, Trophy, UserMinus, Shield, ShieldCheck, ChevronDown
+} from'../ui/publicIconComponents.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { isSuperAdminRole } from '../../utils/constants.js';
 import { requestPushPermissionAndSubscribe, checkPushSubscription, testPushNotification, testScheduleReminderNotification } from '../../utils/pushUtils.js';
@@ -25,7 +24,7 @@ const GuidePortalButton = ({ onClick }) => {
       title="Panduan"
       className="text-muted-foreground hover:text-primary hover:bg-primary/10 border border-border flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold shrink-0 active:translate-y-[1px] transition-all"
     >
-      <HelpCircle size={14} />
+      
       <span>Panduan</span>
     </Button>
   );
@@ -661,7 +660,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
                     <div className="flex items-start gap-2.5">
                       <Bell className="text-emerald-600 w-4 h-4 shrink-0 mt-0.5" />
                       <div className="flex flex-col">
-                        <span className="text-[11px] font-black text-slate-800 leading-tight">Aktifkan Notifikasi Realtime</span>
+                        <span className="text-[11px] font-black text-slate-800 leading-tight">Aktifkan Notifikasi</span>
                         <span className="text-[9.5px] font-semibold text-slate-500 mt-0.5 leading-tight">Terima pengingat jadwal mengajar &amp; info absensi langsung di HP Anda.</span>
                       </div>
                     </div>
@@ -898,7 +897,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold cursor-pointer border-none bg-transparent text-left"
                 >
-                  <UserCog size={15} className="text-slate-500 shrink-0" strokeWidth={2.2} />
+                  
                   <div className="flex flex-col min-w-0">
                     <span className="leading-tight">Edit Profil &amp; Akun</span>
                     <span className="text-[9.5px] text-slate-400 font-normal leading-tight">Ganti nama, avatar, atau kata sandi</span>
@@ -914,7 +913,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold cursor-pointer border-none bg-transparent text-left"
                   >
-                    <HelpCircle size={15} className="text-slate-500 shrink-0" strokeWidth={2.2} />
+                    
                     <div className="flex flex-col min-w-0">
                       <span className="leading-tight">Panduan Sistem</span>
                       <span className="text-[9.5px] text-slate-400 font-normal leading-tight">Bantuan cara penggunaan fitur</span>
@@ -933,7 +932,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors text-xs font-semibold cursor-pointer border-none bg-transparent text-left"
                   >
-                    <LogOut size={15} className="text-rose-500 shrink-0" strokeWidth={2.2} />
+                    
                     <div className="flex flex-col min-w-0">
                       <span className="leading-tight font-bold">Keluar Sistem</span>
                       <span className="text-[9.5px] text-rose-400 font-normal leading-tight">Akhiri sesi login saat ini</span>

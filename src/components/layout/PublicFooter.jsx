@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from '../ui/publicIconComponents.js';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.js';
 import { resolveSchoolName } from '../../utils/schoolIdentity.js';
 
@@ -165,7 +165,7 @@ export default function PublicFooter({
                 className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600 bg-transparent border-none p-0 cursor-pointer font-medium text-xs text-left"
               >
                 <span>{t("Sistem akademik sekolah", "School academic system")}</span>
-                <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400" />
+                
               </button>
               <button 
                 type="button" 

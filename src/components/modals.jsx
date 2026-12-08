@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '../components/ui.jsx';
-import { CheckCircle2, Download, Upload, Search, X } from'lucide-react';
-import { FileSpreadsheet, FileText, CalendarDays, Sparkles, BookOpen, RefreshCw, Lightbulb } from'lucide-react';
+import { CheckCircle2, Download, Upload, Search, X } from'./ui/publicIconComponents.js';
+import { Lightbulb } from'./ui/publicIconComponents.js';
 import { Modal, UISelect } from './ui.jsx';
 ;
 
@@ -59,7 +59,7 @@ export function BulkImportModal({
       <div className="space-y-6">
         <div className="bg-slate-50 p-6 border-none rounded-[var(--ui-radius-small)]">
           <h4 className="text-xs font-black mb-4 flex items-center gap-2 text-slate-800 uppercase tracking-wider">
-            <FileSpreadsheet className="text-emerald-600" /> 1. Upload File {isAcademicCalendar ?"Kalender" : isSyllabusImport ?"Modul" : isScheduleImport ? "Jadwal" : "(Excel/CSV/TXT)"}
+            1. Upload File {isAcademicCalendar ?"Kalender" : isSyllabusImport ?"Modul" : isScheduleImport ? "Jadwal" : "(Excel/CSV/TXT)"}
           </h4>
           <div className="flex gap-3 mb-3">
             <input type="file" accept=".csv,.txt,.xlsx,.xls,.xlsm" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
@@ -74,7 +74,7 @@ export function BulkImportModal({
 
         <div className="bg-slate-50 p-6 border-none rounded-[var(--ui-radius-small)]">
           <h4 className="text-xs font-black mb-4 flex items-center gap-2 text-slate-800 uppercase tracking-wider">
-            <FileText className="text-emerald-600" /> 2. Paste Teks Bebas {isAcademicCalendar ?"Kalender" : isSyllabusImport ?"Modul" : isScheduleImport ? "Jadwal" : ""}
+            2. Paste Teks Bebas {isAcademicCalendar ?"Kalender" : isSyllabusImport ?"Modul" : isScheduleImport ? "Jadwal" : ""}
           </h4>
           <textarea
             className="w-full h-32 border-none rounded-[var(--ui-radius-small)] p-4 text-xs focus:outline-[var(--ui-primary)] mb-4 font-mono font-medium"
@@ -195,7 +195,7 @@ export function AcademicCalendarGuideModal({ isOpen, onClose }) {
 
         <div className="bg-slate-50 border-none rounded-[var(--ui-radius-small)] p-4">
           <h4 className="font-black text-slate-800 flex items-center gap-2 mb-3">
-            <CalendarDays size={16} className="text-[var(--ui-primary)]" />
+            
             Format Kolom Excel
           </h4>
           <div className="overflow-x-auto border-none rounded-[var(--ui-radius-small)] bg-white">
@@ -234,7 +234,7 @@ export function AcademicCalendarGuideModal({ isOpen, onClose }) {
 
         <div className="bg-emerald-50 border border-emerald-200 rounded-[var(--ui-radius-small)] p-4">
           <h4 className="font-black text-emerald-900 mb-2 flex items-center gap-2">
-            <Sparkles size={16} />
+            
             Tips Agar Tidak Bingung
           </h4>
           <ul className="list-disc pl-5 space-y-1 text-xs text-emerald-800">
@@ -698,7 +698,7 @@ export function TeacherSyllabusGuideModal({ isOpen, onClose }) {
         <div className="grid md:grid-cols-2 gap-4">
           <div className="bg-slate-50 border-none rounded-[var(--ui-radius-small)] p-4">
             <h4 className="font-black text-slate-800 flex items-center gap-2 mb-2">
-              <BookOpen size={16} className="text-emerald-600" />
+              
               1. Tambah Per Pertemuan / BAB
             </h4>
             <p className="text-xs leading-relaxed">
@@ -709,7 +709,7 @@ export function TeacherSyllabusGuideModal({ isOpen, onClose }) {
 
           <div className="bg-slate-50 border-none rounded-[var(--ui-radius-small)] p-4">
             <h4 className="font-black text-slate-800 flex items-center gap-2 mb-2">
-              <RefreshCw size={16} className="text-emerald-600" />
+              
               2. Isi Banyak Sekaligus
             </h4>
             <p className="text-xs leading-relaxed">
@@ -721,7 +721,7 @@ export function TeacherSyllabusGuideModal({ isOpen, onClose }) {
 
         <div className="bg-slate-50 border-none rounded-[var(--ui-radius-small)] p-4">
           <h4 className="font-black text-slate-800 flex items-center gap-2 mb-3">
-            <FileText size={16} className="text-emerald-600" />
+            
             3. Format Isi Cepat
           </h4>
           <p className="text-xs leading-relaxed mb-3">

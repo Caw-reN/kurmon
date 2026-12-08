@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from'react';
 import { cn } from'@/lib/utils';
-import { XIcon } from'lucide-react';
+import { XIcon } from'./publicIconComponents.js';
 
 
 function Dialog({ open, onOpenChange, children }) {

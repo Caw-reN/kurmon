@@ -1,6 +1,7 @@
 import { useEffect } from'react';
 import { useNavigate } from'react-router-dom';
 import { publicIcons } from '../ui/publicIcons.js';
+import { Home, MapPin, ClipboardCheck, Users, FileText, FileBarChart2, LogOut, GraduationCap } from '../../ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore';
 import useFiturStore from'../../../store/monitoring/fiturStore';
 import { NavLink, Outlet } from'react-router-dom';
@@ -39,12 +40,12 @@ const TeacherLayout = () => {
   };
 
   const allNavItems = [
-    { to:'/pkl-teacher',             label:'Beranda',       iconSrc: publicIcons.home,      end: true, fiturKey: null },
-    { to:'/pkl-teacher/kunjungan',    label:'Kunjungan',     iconSrc: publicIcons.mapPin,   fiturKey: null },
-    { to:'/pkl-teacher/validasi',     label:'Validasi',      iconSrc: publicIcons.checklist, fiturKey:'validasi_jurnal' },
-    { to:'/pkl-teacher/siswa',        label:'Binaan',        iconSrc: publicIcons.account,  fiturKey: null },
-    { to:'/pkl-teacher/administrasi', label:'Berkas',        iconSrc: publicIcons.document, fiturKey: null },
-    { to:'/pkl-teacher/laporan',      label:'Laporan',       iconSrc: publicIcons.report,   fiturKey:'laporan' },
+    { to:'/pkl-teacher',             label:'Beranda',       icon: Home,           iconSrc: publicIcons.home,      end: true, fiturKey: null },
+    { to:'/pkl-teacher/kunjungan',    label:'Kunjungan',     icon: MapPin,         iconSrc: publicIcons.mapPin,   fiturKey: null },
+    { to:'/pkl-teacher/validasi',     label:'Validasi',      icon: ClipboardCheck, iconSrc: publicIcons.checklist, fiturKey:'validasi_jurnal' },
+    { to:'/pkl-teacher/siswa',        label:'Binaan',        icon: Users,          iconSrc: publicIcons.account,  fiturKey: null },
+    { to:'/pkl-teacher/administrasi', label:'Berkas',        icon: FileText,       iconSrc: publicIcons.document, fiturKey: null },
+    { to:'/pkl-teacher/laporan',      label:'Laporan',       icon: FileBarChart2,  iconSrc: publicIcons.report,   fiturKey:'laporan' },
   ];
 
   const navItems = allNavItems.filter(
@@ -59,8 +60,8 @@ const TeacherLayout = () => {
       {/* Desktop Sidebar (Hidden on Mobile) */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#e5e5e5] flex-shrink-0 z-10">
         <div className="p-5 border-b border-[var(--ui-border-soft,#e5e5e5)] flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[var(--ui-primary,#58cc02)] flex items-center justify-center flex-shrink-0">
-            <img src={publicIcons.education} alt="" className="h-[18px] w-[18px] object-contain brightness-0 invert" />
+          <div className="w-9 h-9 rounded-lg bg-[color-mix(in_srgb,var(--ui-primary,#58cc02)_12%,white)] border border-[var(--ui-border-soft,#e5e5e5)] flex items-center justify-center flex-shrink-0">
+            <GraduationCap className="h-[18px] w-[18px]" />
           </div>
           <div>
             <p className="font-bold text-[15px] text-[var(--ui-text,#4b4b4b)] leading-tight">PKL Monitor</p>
@@ -74,15 +75,15 @@ const TeacherLayout = () => {
               key={item.to}
               to={item.to}
               end={item.end}
-              className={({ isActive }) => ['flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors',
-                isActive 
-                  ?'bg-[var(--ui-primary,#58cc02)] text-white' 
-                  :'text-[#777777] hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:text-[var(--ui-text,#4b4b4b)]'
-              ].join(' ')}
-            >
-              {({ isActive }) => (
-                <>
-                  <img src={item.iconSrc} alt="" className={`h-[18px] w-[18px] object-contain ${isActive ? 'brightness-0 invert' : 'opacity-70'}`} />
+               className={({ isActive }) => ['group flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors',
+                 isActive 
+                   ?'bg-[color-mix(in_srgb,var(--ui-primary,#58cc02)_10%,white)] text-[var(--ui-primary,#58cc02)] font-bold' 
+                   :'text-[#777777] hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:text-[var(--ui-text,#4b4b4b)]'
+               ].join(' ')}
+             >
+               {({ isActive }) => (
+                 <>
+                  <item.icon size={18} className={`transition-colors ${isActive ? 'text-[var(--ui-primary,#58cc02)]' : 'text-slate-400 group-hover:text-slate-700'}`} />
                   <span>{item.label ==='Beranda' ?'Dashboard' : item.label ==='Berkas' ?'Administrasi' : item.label ==='Binaan' ?'Siswa Binaan' : item.label}</span>
                 </>
               )}
@@ -100,8 +101,8 @@ const TeacherLayout = () => {
                <p className="text-[11px] text-slate-500 truncate mt-0.5">Pembimbing PKL</p>
              </div>
           </div>
-          <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] hover:bg-rose-100 transition-colors border border-rose-100 h-10 px-4 text-sm font-bold">
-            <img src={publicIcons.logoutDanger} alt="" className="h-3.5 w-3.5 object-contain" /> Keluar Akun
+          <button onClick={handleLogout} className="w-full flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] hover:bg-rose-100 transition-colors border border-rose-100 h-10 px-4 text-sm font-bold">
+            Keluar Akun
           </button>
         </div>
       </aside>
@@ -122,7 +123,7 @@ const TeacherLayout = () => {
               <span className="text-xs font-bold text-white">{initials}</span>
             </div>
             <button onClick={handleLogout} aria-label="Keluar akun" className="w-9 h-9 flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] border border-rose-100">
-              <img src={publicIcons.logoutDanger} alt="" className="h-4 w-4 object-contain" />
+              <LogOut size={16} />
             </button>
           </div>
         </header>
@@ -150,7 +151,7 @@ const TeacherLayout = () => {
                 {({ isActive }) => (
                   <>
                     <div className="h-6 w-6 flex items-center justify-center">
-                      <img src={item.iconSrc} alt="" className={`h-[21px] w-[21px] object-contain ${isActive ? '' : 'opacity-65'}`} />
+                      <item.icon size={20} className={isActive ? 'text-[var(--ui-primary,#58cc02)]' : 'text-slate-400'} />
                     </div>
                     <span className={`mt-1 block text-center text-[11px] leading-tight tracking-tight ${
                       isActive ? 'text-slate-900 font-extrabold' : 'text-slate-500 font-medium'

@@ -1,5 +1,5 @@
 
-import { publicIcons } from './publicIcons.js';
+import { Minus, TrendingUp, TrendingDown } from '../../ui/publicIconComponents.js';
 
 
 /**
@@ -64,7 +64,7 @@ const StatCard = ({
               ${trendIsNeutral ? 'bg-[var(--ui-surface-muted)] text-slate-500 border border-[var(--ui-border-soft)]' :
                 trendIsPositive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'}`}
           >
-            <img src={trendIsNeutral ? publicIcons.minus : trendIsPositive ? publicIcons.trendUp : publicIcons.trendDown} alt="" className="h-3 w-3 object-contain" />
+            {trendIsNeutral ? <Minus size={12} /> : trendIsPositive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
             {Math.abs(trend)}%
           </div>
         )}

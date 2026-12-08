@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { 
   Trophy, Award, Medal, Calendar, Search, Share2, 
   X, CheckCircle2, Crown, ChevronRight
-} from 'lucide-react';
+} from '../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../components/CustomSelect.jsx';
 import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
@@ -594,7 +594,7 @@ export default function PrestasiPage() {
                   onClick={() => handleShare(selectedPrestasi)}
                   className="h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer border-none shadow-2xs"
                 >
-                  <Share2 size={13} strokeWidth={2.4} />
+                  
                   <span>{copySuccess ? t("Tautan Disalin!", "Link Copied!") : t("Bagikan", "Share")}</span>
                 </button>
 

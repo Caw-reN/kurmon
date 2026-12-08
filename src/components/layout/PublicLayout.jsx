@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useLocation, Link, Outlet, useNavigate } from 'react-router-dom';
-import { ChevronLeft, LogIn, ArrowUpRight } from 'lucide-react';
+import { useLocation, Outlet, useNavigate } from 'react-router-dom';
+import { ChevronLeft, ArrowUpRight } from '../ui/publicIconComponents.js';
 import { subscribeDatabaseSnapshot } from '../../utils/dataSource.js';
 import { loadInitialState } from '../../utils/state.js';
 import HeaderNavbar from './HeaderNavbar.jsx';
 import PublicFooter from './PublicFooter.jsx';
 import { PublicHelpModal } from '../landing/LandingModals.jsx';
-import { sanitizeHtml } from '../../utils/sanitizeHtml.js';
 import { getUiRadiusTokens } from '../../utils/uiRadius.mjs';
 
 
@@ -182,7 +181,7 @@ export default function PublicLayout() {
                 className="h-9 px-3 rounded-xl text-white font-extrabold text-xs tracking-wide shadow-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer border-none shrink-0"
                 title={t("Masuk ke Aplikasi", "Sign In")}
               >
-                <LogIn size={14} strokeWidth={2.5} />
+                
                 <span>{t("Masuk", "Sign In")}</span>
               </button>
             </header>
@@ -249,7 +248,7 @@ export default function PublicLayout() {
               }}
             >
               <span>{appSettings.helpBannerButtonText || t("Panduan & Bantuan", "Guide & Support")}</span>
-              <ArrowUpRight size={15} strokeWidth={2.8} />
+              
             </button>
           </div>
         </div>

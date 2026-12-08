@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ClipboardList, Calendar, ShieldCheck, ShieldAlert, BarChart3 } from 'lucide-react';
+import { ClipboardList, Calendar, ShieldCheck, ShieldAlert, BarChart3 } from '../../components/ui/publicIconComponents.js';
 import JadwalPiket from './JadwalPiket.jsx';
 import PanelPiket from './PanelPiket.jsx';
 import RekapKedisiplinan from './RekapKedisiplinan.jsx';

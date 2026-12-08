@@ -2,12 +2,10 @@ import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import {
-  ChevronDown, X, RefreshCw, LogOut, ChevronsLeft, ChevronsRight, DatabaseBackup, Settings, Shield,
-  LayoutDashboard, Calendar, CalendarDays, ClipboardList, MessageSquare, Trophy, Briefcase, Users, GraduationCap, Building2, Activity, FileText,
-  CheckCircle2, FileSpreadsheet, Search, ChevronsUpDown, User,
-  BookOpen, Clock, Cpu, HardDrive, Palette, Database, FolderOpen,
-  UserCog, SlidersHorizontal
-} from 'lucide-react';
+  ChevronDown, X, RefreshCw, LogOut, ChevronsLeft, ChevronsRight, Settings,
+  LayoutDashboard, Calendar, MessageSquare, Briefcase, Users, GraduationCap, Building2, Activity, FileText, Search, ChevronsUpDown,
+  BookOpen, Clock, Cpu, Palette, Database, FolderOpen
+} from '../ui/publicIconComponents.js';
 import { MENU_REGISTRY } from '@/utils/menuRegistry';
 import { getAuthTokenSync } from '@/hooks/useAuthToken';
 
@@ -464,7 +462,7 @@ export default function AdminSidebar({
             data-sidebar-group="true"
             aria-label={label}
             className={cn(
-              "flex items-center justify-center rounded-lg border-none transition-all cursor-pointer w-9 h-9",
+              "group flex items-center justify-center rounded-lg border-none transition-all cursor-pointer w-9 h-9",
               hasActiveChild
                 ? "bg-primary/10 text-primary font-bold"
                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -473,7 +471,6 @@ export default function AdminSidebar({
             {Icon && (
               <Icon
                 size={18}
-                strokeWidth={hasActiveChild ? 2.5 : 2}
                 className={cn(hasActiveChild ? "text-primary" : "text-slate-400 group-hover:text-slate-700 transition-colors")}
               />
             )}
@@ -500,12 +497,11 @@ export default function AdminSidebar({
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors",
                 hasActiveChild
-                  ? "bg-primary/15 text-primary"
-                  : "bg-slate-100/90 text-slate-500 group-hover:bg-slate-200/80 group-hover:text-slate-800"
+                  ? "bg-white shadow-2xs ring-1 ring-primary/15 text-primary"
+                  : "bg-transparent text-slate-500 group-hover:text-slate-800"
               )}>
                 <Icon
                   size={15}
-                  strokeWidth={hasActiveChild ? 2.4 : 2}
                   className="transition-colors"
                 />
               </div>
@@ -1043,8 +1039,8 @@ export default function AdminSidebar({
                         )}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", isActive ? "bg-primary text-white" : "bg-slate-100 text-slate-500")}>
-                            {item.icon && React.createElement(item.icon, { size: 15, strokeWidth: isActive ? 2.4 : 2 })}
+                          <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", isActive ? "bg-white shadow-2xs ring-1 ring-primary/15 text-primary" : "bg-transparent text-slate-500")}>
+                            {item.icon && React.createElement(item.icon, { size: 15 })}
                           </div>
                           <span className="truncate">{item.label}</span>
                         </div>
@@ -1107,7 +1103,7 @@ export default function AdminSidebar({
                 className="flex-1 h-9 flex items-center justify-center gap-1.5 px-2 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200/80 rounded-lg transition-all cursor-pointer disabled:opacity-50"
                 title="Backup & Export Database"
               >
-                {isBackingUp ? <RefreshCw size={13} className="animate-spin text-primary" /> : <DatabaseBackup size={14} className="text-slate-500" />}
+                {isBackingUp && <RefreshCw size={13} className="animate-spin text-primary" />}
                 <span className="truncate">{isBackingUp ? "Backup..." : "Backup"}</span>
               </button>
             )}
@@ -1121,7 +1117,6 @@ export default function AdminSidebar({
               )}
               title="Keluar dari akun aplikasi"
             >
-              <LogOut size={14} strokeWidth={2.4} />
               <span>Keluar</span>
             </button>
           </div>
@@ -1135,17 +1130,12 @@ export default function AdminSidebar({
                 {appVersion.version}
               </span>
             </div>
-            {isSuperAdminRole(activeUserRole) && <>
-            <div className="flex items-center justify-between gap-2 text-[10px]">
-              <span>Commit</span>
-              <span className="font-mono select-text">{appVersion.commit && appVersion.commit !== 'dev' ? appVersion.commit : 'Tidak tersedia'}</span>
-            </div>
-            <p className="text-[10px] leading-relaxed break-words">
-              Commit terakhir: {appVersion.commit && appVersion.commit !== 'dev' && appVersion.date
-                ? `${appVersion.date}${appVersion.time ? `, ${appVersion.time}` : ''}`
-                : 'Tidak tersedia'}
-            </p>
-            </>}
+            {isSuperAdminRole(activeUserRole) && appVersion.commit && appVersion.commit !== 'dev' && (
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <span className="font-mono select-text">{appVersion.commit}</span>
+                {appVersion.date && <span className="truncate">{appVersion.date}</span>}
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -1227,7 +1217,7 @@ export default function AdminSidebar({
                           "w-4 h-4 flex items-center justify-center shrink-0 transition-colors",
                           item.isActive ? "text-primary" : "text-slate-400 group-hover:text-slate-700"
                         )}>
-                          <item.icon size={13} strokeWidth={item.isActive ? 2.4 : 1.9} />
+                          <item.icon size={13} />
                         </div>
                       ) : (
                         <span

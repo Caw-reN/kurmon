@@ -1,4 +1,4 @@
-import { publicIcons } from './publicIcons.js';
+import { Archive } from '../../ui/publicIconComponents.js';
 
 /**
  * EmptyState.jsx — Empty data placeholder component
@@ -23,8 +23,8 @@ const EmptyState = ({
     <div
       className={`flex flex-col items-center justify-center py-16 px-8 text-center ${className}`}
     >
-      <div className="w-16 h-16 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 flex items-center justify-center mb-4">
-        {iconSrc ? <img src={iconSrc} alt="" className="h-8 w-8 object-contain" /> : Icon ? <Icon size={32} className="text-[var(--ui-primary)]" /> : <img src={publicIcons.inbox} alt="" className="h-8 w-8 object-contain" />}
+      <div className="w-14 h-14 rounded-[var(--ui-radius-small)] bg-slate-100 border border-slate-200/80 flex items-center justify-center mb-4">
+        {iconSrc ? <img src={iconSrc} alt="" className="h-7 w-7 object-contain" /> : Icon ? <Icon size={28} className="text-slate-500" /> : <Archive size={28} className="text-slate-400" />}
       </div>
       <h3 className="font-bold text-slate-800 mb-1">{title}</h3>
       {description && <p className="text-sm text-slate-400 max-w-xs">{description}</p>}

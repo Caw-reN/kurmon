@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
 import { 
-  Plus, 
   Trash2, 
   Edit2, 
-  RotateCcw, 
   CheckCircle2, 
   X, 
-  Tag, 
-  Sparkles,
+  Tag,
   RefreshCw 
-} from 'lucide-react';
-import { Modal, Button } from '../../ui.jsx';
+} from '../../ui/publicIconComponents.js';
+import { Modal, Button, UISelect } from '../../ui.jsx';
 import { 
   DEFAULT_STUDENT_ATTENDANCE_NOTES, 
   saveAttendancePresets 
@@ -144,7 +141,6 @@ export default function ManageAttendanceNotesModal({
         
         {/* Banner Khusus Super Admin */}
         <div className="bg-amber-500/10 border border-amber-200/90 rounded-[var(--ui-radius-card)] p-3 flex items-start gap-2.5">
-          <Sparkles size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <div className="text-amber-900 leading-relaxed font-medium">
             <span className="font-bold block text-[11px] uppercase tracking-wider text-amber-800">Khusus Super Admin</span>
             Pilihan tombol cepat catatan absen dan kegiatan di bawah ini akan otomatis muncul pada form izin/absen seluruh guru, wali kelas, dan kesiswaan.
@@ -182,7 +178,7 @@ export default function ManageAttendanceNotesModal({
               className="text-[10.5px] font-bold text-slate-400 hover:text-rose-600 px-2 py-1 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
               title="Reset ke daftar bawaan"
             >
-              <RotateCcw size={12} />
+              
               Reset Bawaan
             </button>
             <Button
@@ -195,7 +191,7 @@ export default function ManageAttendanceNotesModal({
                 color: "#ffffff"
               }}
             >
-              <Plus size={14} />
+              
               Tambah Pilihan Baru
             </Button>
           </div>
@@ -223,30 +219,32 @@ export default function ManageAttendanceNotesModal({
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
                   Kategori
                 </label>
-                <select
+                <UISelect
+                  ariaLabel="Kategori catatan"
                   value={form.category}
                   onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                  className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] font-bold text-xs focus:outline-[var(--ui-primary)]"
+                  className="w-full font-bold text-xs"
                 >
                   <option value="catatan">Catatan Khusus (Mesin Error, Lupa Tap, Surat Dokter, dll)</option>
                   <option value="kegiatan">Kegiatan Siswa (Ujian TKA, Lomba, Dispensasi, dll)</option>
-                </select>
+                </UISelect>
               </div>
 
               <div>
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
                   Status Absensi Otomatis
                 </label>
-                <select
+                <UISelect
+                  ariaLabel="Status absensi otomatis"
                   value={form.status}
                   onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
-                  className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] font-bold text-xs focus:outline-[var(--ui-primary)]"
+                  className="w-full font-bold text-xs"
                 >
                   <option value="Hadir">Hadir (Tetap tercatat hadir)</option>
                   <option value="Izin">Izin</option>
                   <option value="Sakit">Sakit</option>
                   <option value="Terlambat">Dispensasi / Terlambat</option>
-                </select>
+                </UISelect>
               </div>
             </div>
 
@@ -269,15 +267,16 @@ export default function ManageAttendanceNotesModal({
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
                   Warna Tombol
                 </label>
-                <select
+                <UISelect
+                  ariaLabel="Warna tombol"
                   value={form.color}
                   onChange={e => setForm(f => ({ ...f, color: e.target.value }))}
-                  className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] font-bold text-xs focus:outline-[var(--ui-primary)]"
+                  className="w-full font-bold text-xs"
                 >
                   {COLOR_OPTIONS.map(c => (
                     <option key={c.id} value={c.id}>{c.label}</option>
                   ))}
-                </select>
+                </UISelect>
               </div>
             </div>
 

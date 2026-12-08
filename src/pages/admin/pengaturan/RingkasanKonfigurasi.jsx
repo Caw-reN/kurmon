@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArrowRight, CloudUpload, DatabaseBackup, History, KeyRound,
+import { CloudUpload, DatabaseBackup, History, KeyRound,
   Lock, Palette, RefreshCw, Server,
   ShieldCheck, SlidersHorizontal, Users, UserCog, GraduationCap
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { FITUR_CONFIG } from '../../../store/monitoring/fiturStore.js';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
 
@@ -129,7 +128,7 @@ export default function RingkasanKonfigurasi({ teachers = [], staffs = [], stude
           </div>
           <div className="grid grid-cols-1 gap-1 p-2 sm:grid-cols-2 xl:grid-cols-1">
             {section.links.map(link => <button key={link.tab} type="button" onClick={() => setActiveTab(link.tab)} className="flex w-full items-center gap-2 rounded-[var(--ui-radius-small)] px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[var(--ui-primary)]">
-              <link.icon size={15} className="shrink-0 text-slate-500" /><span className="min-w-0 flex-1">{link.label}</span><ArrowRight size={14} className="shrink-0 text-slate-400" />
+              <link.icon size={15} className="shrink-0 text-slate-500" /><span className="min-w-0 flex-1">{link.label}</span>
             </button>)}
           </div>
         </section>)}
@@ -150,7 +149,7 @@ export default function RingkasanKonfigurasi({ teachers = [], staffs = [], stude
 
       {typeof syncAuthSnapshotNow === 'function' && <div className="flex flex-col gap-3 rounded-[var(--ui-radius-card)] border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div><p className="text-xs font-bold text-slate-800">Sinkronisasi data akun</p><p className="mt-0.5 text-[11px] text-slate-600">Perbarui snapshot autentikasi setelah perubahan data guru atau staf.</p></div>
-        <button type="button" onClick={() => syncAuthSnapshotNow()} className="inline-flex items-center justify-center gap-2 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"><RefreshCw size={14} />Sinkronkan akun</button>
+        <button type="button" onClick={() => syncAuthSnapshotNow()} className="inline-flex items-center justify-center gap-2 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Sinkronkan akun</button>
       </div>}
     </div>
   );

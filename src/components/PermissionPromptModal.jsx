@@ -5,10 +5,9 @@ import {
   ShieldCheck, 
   CheckCircle2, 
   AlertTriangle, 
-  X, 
-  Sparkles,
+  X,
   Lock
-} from 'lucide-react';
+} from './ui/publicIconComponents.js';
 import { requestPushPermissionAndSubscribe } from '../utils/pushUtils.js';
 
 const SESSION_KEY = "school_schedule_session_v1";
@@ -378,7 +377,7 @@ export default function PermissionPromptModal() {
               onClick={() => setIsOpen(false)}
               className="w-full py-2.5 px-4 rounded-[var(--ui-radius-control)] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-black shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
             >
-              <CheckCircle2 size={16} />
+              
               Lanjutkan ke Aplikasi
             </button>
           ) : (
@@ -397,7 +396,7 @@ export default function PermissionPromptModal() {
                   </>
                 ) : (
                   <>
-                    <Sparkles size={15} />
+                    <Bell size={15} />
                     <span>Aktifkan Semua Izin</span>
                   </>
                 )}

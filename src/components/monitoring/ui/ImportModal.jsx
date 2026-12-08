@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from'react';
+import { X, Upload, CheckCircle2, AlertTriangle, XCircle, FileText, Loader2 } from '../../ui/publicIconComponents.js';
 
-import { X, FileSpreadsheet, Upload, CheckCircle2, AlertCircle, BookOpen, Loader2 } from'lucide-react';
 import { Button } from'./index.js';
 
 
@@ -227,11 +227,13 @@ const ImportModal = ({
             <h2 className="text-lg font-bold text-slate-800">{title}</h2>
             <p className="text-sm text-slate-500">Unggah file Excel untuk memasukkan data secara massal.</p>
           </div>
-          <button 
+          <button
+            type="button"
+            aria-label="Tutup modal impor"
             onClick={handleClose}
             className="w-8 h-8 flex items-center justify-center rounded-[var(--ui-radius-small)] hover:bg-slate-200 text-slate-500 transition-colors"
           >
-            <X size={18} />
+            <X className="h-[18px] w-[18px]" />
           </button>
         </div>
 
@@ -243,7 +245,7 @@ const ImportModal = ({
             <div className="lg:col-span-2 space-y-4">
               <div className="bg-slate-50 p-6 border-none rounded-[var(--ui-radius-small)]">
                 <h4 className="text-xs font-black mb-4 flex items-center gap-2 text-slate-800 uppercase tracking-wider">
-                  <FileSpreadsheet className="text-emerald-600" /> 1. Upload File (Excel/CSV/TXT)
+                  1. Upload File (Excel/CSV/TXT)
                 </h4>
                 <div className="flex gap-3 mb-3">
                   <input 
@@ -259,14 +261,14 @@ const ImportModal = ({
                     onClick={() => fileInputRef.current?.click()} 
                     className="flex-1 border-dashed border-2 py-4"
                   >
-                    <Upload size={14} /> {file ? file.name :"Pilih File .xlsx / .csv / .txt"}
+                    <Upload className="h-3.5 w-3.5" /> {file ? file.name :"Pilih File .xlsx / .csv / .txt"}
                   </Button>
                 </div>
                 
                 {file && (
                   <div className="mt-3 flex items-center justify-between bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-[var(--ui-radius-small)] px-4 py-2.5 text-xs font-semibold">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 size={16} className="text-emerald-600" />
+                      <CheckCircle2 className="h-4 w-4" />
                       <span>File"{file.name}" ({(file.size / 1024).toFixed(1)} KB) berhasil dibaca · {previewData.length} baris data</span>
                     </div>
                     <button type="button" onClick={resetState} className="text-slate-400 hover:text-slate-600 font-bold border-none bg-transparent cursor-pointer">Hapus</button>
@@ -283,7 +285,7 @@ const ImportModal = ({
 
               {warning && (
                 <div className="bg-amber-50/90 border border-amber-200/80 p-3.5 rounded-xl flex items-start gap-2.5 shadow-2xs">
-                  <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                  <AlertTriangle className="mt-0.5 h-[18px] w-[18px] shrink-0" />
                   <div>
                     <h4 className="font-bold text-amber-900 text-xs uppercase tracking-wider">Peringatan Kolom</h4>
                     <p className="text-amber-800 text-xs mt-0.5 leading-relaxed font-medium">{warning}</p>
@@ -293,7 +295,7 @@ const ImportModal = ({
 
               {error && (
                 <div className="bg-rose-50/90 border border-rose-200/80 p-3.5 rounded-xl flex items-start gap-2.5 shadow-2xs">
-                  <AlertCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
+                  <XCircle className="mt-0.5 h-[18px] w-[18px] shrink-0" />
                   <div>
                     <h4 className="font-bold text-rose-900 text-xs uppercase tracking-wider">Terjadi Kesalahan</h4>
                     <p className="text-rose-800 text-xs mt-0.5 leading-relaxed font-medium">{error}</p>
@@ -306,7 +308,7 @@ const ImportModal = ({
             <div id="panduan-impor-card" className="space-y-4">
               <div className="bg-indigo-50 border border-indigo-100 rounded-[var(--ui-radius-small)] p-5">
                 <div className="flex items-center gap-2 text-indigo-700 font-bold mb-3">
-                  <BookOpen size={18} />
+                  <FileText className="h-[18px] w-[18px]" />
                   <h3>Panduan Impor</h3>
                 </div>
                 <p className="text-sm text-indigo-800 mb-4 leading-relaxed">
@@ -382,9 +384,9 @@ const ImportModal = ({
             className="min-w-[140px]"
           >
             {isSubmitting ? (
-              <><Loader2 size={16} className="animate-spin" /> Memproses...</>
+              <><Loader2 className="h-4 w-4 animate-spin" /> Mengimpor…</>
             ) : (
-              <><Upload size={16} /> Impor Data ({previewData.length})</>
+              <><Upload className="h-4 w-4" /> Impor Data ({previewData.length})</>
             )}
           </Button>
         </div>

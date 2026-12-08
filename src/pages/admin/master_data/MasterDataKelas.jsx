@@ -1,8 +1,7 @@
 import { memo } from'react';
-import { Users, UserCheck, AlertCircle, BookOpen } from'lucide-react';
-import { Edit2, Lock, Trash2 } from'lucide-react';
+import { Users, UserCheck, AlertCircle, BookOpen } from'../../../components/ui/publicIconComponents.js';
+import { Edit2, Lock, Trash2 } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';
-import { Button } from'../../../components/ui.jsx';
 
 const MasterDataKelas = memo(function MasterDataKelas({
   classes,

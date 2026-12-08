@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { 
-  Users, LogIn, Clock, RefreshCw, ChevronRight, Activity, 
-  Search, ShieldCheck, CheckCircle2, TrendingUp, Sparkles, Filter 
-} from 'lucide-react';
+import { LogIn, RefreshCw, ChevronRight 
+} from '../ui/publicIconComponents.js';
 import useAuthStore from '../../store/monitoring/authStore';
 import { useDataStore } from '../../store/useDataStore';
-import { getRoleBadge, formatLogTime, getDuration } from './LiveUserActivityLog.jsx';
+import { getRoleBadge, formatLogTime } from './LiveUserActivityLog.jsx';
 import { useAuthToken } from '../../hooks/useAuthToken.js'; // B4-SEC-C FIX: token terpusat
 
 export default function UserLoginSessionTracker({ onNavigateTab }) {

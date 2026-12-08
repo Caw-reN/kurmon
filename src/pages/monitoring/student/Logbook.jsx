@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Lock, CheckCircle2, Clock, Calendar, XCircle, FileText, Loader2, RefreshCw, ClipboardList } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
-import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 
 /**
@@ -115,7 +114,7 @@ const Logbook = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 text-center">
         <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mb-4 border border-slate-200">
-          <img src={publicIcons.lock} alt="" className="h-9 w-9 object-contain opacity-60" />
+          <Lock className="h-9 w-9 opacity-60" />
         </div>
         <h2 className="text-xl font-black text-slate-800 mb-2">Fitur Jurnal Dinonaktifkan</h2>
         <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
@@ -129,7 +128,7 @@ const Logbook = () => {
     <div className="min-w-0 space-y-3 sm:space-y-4">
       
       {/* ── UNIFIED HERO HEADER ──────────────────────────────────────── */}
-      <PageHeader showOnMobile title="Jurnal PKL" iconSrc={studentIcons.jurnal} />
+      <PageHeader showOnMobile title="Jurnal PKL" icon={ClipboardList} />
       <div className="ui-card grid grid-cols-2 gap-1.5 p-1.5" role="group" aria-label="Tampilan jurnal PKL">
         {[
           ['write', 'Tulis jurnal'],
@@ -145,7 +144,7 @@ const Logbook = () => {
       {submitDone && activeSubTab === 'write' && (
         <div className="ui-card p-8 md:p-10 max-w-xl mx-auto text-center space-y-4 border border-slate-200/80">
           <div className="w-16 h-16 rounded-[var(--ui-radius-card)] bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-inner">
-            <img src={publicIcons.statusSuccess} alt="" className="h-9 w-9 object-contain" />
+            <CheckCircle2 className="h-9 w-9" />
           </div>
           <h2 className="text-xl font-black text-slate-800">Jurnal Hari Ini Tersimpan!</h2>
           <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
@@ -153,7 +152,7 @@ const Logbook = () => {
           </p>
 
           <div className="p-3.5 rounded-[var(--ui-radius-control)] bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center justify-center gap-2">
-            <img src={publicIcons.statusLate} alt="" className="h-[15px] w-[15px] shrink-0 object-contain" />
+            <Clock className="h-[15px] w-[15px] shrink-0" />
             <span>Menunggu validasi dan tinjauan Guru Pembimbing PKL.</span>
           </div>
 
@@ -185,14 +184,14 @@ const Logbook = () => {
           {/* Waktu & Tanggal Card */}
           <div className="ui-card space-y-3 border border-slate-200/80 p-3.5 sm:p-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <img src={publicIcons.calendar} alt="" className="h-[18px] w-[18px] object-contain" />
+              <Calendar className="h-[18px] w-[18px]" />
               <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Waktu &amp; Tanggal Kegiatan PKL</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1">
                 <label className="text-xs font-black text-slate-700 flex items-center gap-1">
-                  <img src={publicIcons.calendar} alt="" className="h-[13px] w-[13px] object-contain" /> Tanggal Kegiatan
+                  <Calendar className="h-[13px] w-[13px]" /> Tanggal Kegiatan
                 </label>
                 <input
                   type="date"
@@ -205,7 +204,7 @@ const Logbook = () => {
 
               <div className="space-y-1">
                 <label className="text-xs font-black text-slate-700 flex items-center gap-1">
-                  <img src={publicIcons.clock} alt="" className="h-[13px] w-[13px] object-contain" /> Jam Masuk
+                  <Clock className="h-[13px] w-[13px]" /> Jam Masuk
                 </label>
                 <input
                   type="time"
@@ -218,7 +217,7 @@ const Logbook = () => {
 
               <div className="space-y-1">
                 <label className="text-xs font-black text-slate-700 flex items-center gap-1">
-                  <img src={publicIcons.clock} alt="" className="h-[13px] w-[13px] object-contain" /> Jam Keluar
+                  <Clock className="h-[13px] w-[13px]" /> Jam Keluar
                 </label>
                 <input
                   type="time"
@@ -229,7 +228,7 @@ const Logbook = () => {
                 />
               </div>
             </div>
-            {errors.jam && <p className="text-rose-600 text-[11px] font-bold flex items-center gap-1"><img src={publicIcons.statusDanger} alt="" className="h-[13px] w-[13px] object-contain" /> {errors.jam}</p>}
+            {errors.jam && <p className="text-rose-600 text-[11px] font-bold flex items-center gap-1"><XCircle className="h-[13px] w-[13px]" /> {errors.jam}</p>}
           </div>
 
           {/* Form Content Cards */}
@@ -237,7 +236,7 @@ const Logbook = () => {
             {/* Deskripsi */}
             <div className="space-y-1.5">
               <label className="text-xs font-black text-slate-800 flex items-center gap-1">
-                <img src={publicIcons.document} alt="" className="h-[15px] w-[15px] object-contain" /> Deskripsi Kegiatan Hari Ini *
+                <FileText className="h-[15px] w-[15px]" /> Deskripsi Kegiatan Hari Ini *
               </label>
               <textarea
                 rows={5}
@@ -251,7 +250,7 @@ const Logbook = () => {
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
                 {errors.kegiatan ? (
                   <span className="text-rose-600 font-bold flex items-center gap-1">
-                    <img src={publicIcons.statusDanger} alt="" className="h-[13px] w-[13px] object-contain" /> {errors.kegiatan}
+                    <XCircle className="h-[13px] w-[13px]" /> {errors.kegiatan}
                   </span>
                 ) : (
                   <span>{form.kegiatan.length} Karakter (Min. 20 Karakter)</span>
@@ -262,7 +261,7 @@ const Logbook = () => {
             {/* Kendala */}
             <div className="space-y-1.5">
               <label className="text-xs font-black text-slate-800 flex items-center gap-1">
-                <img src={publicIcons.statusLate} alt="" className="h-[15px] w-[15px] object-contain" /> Kendala yang Dihadapi *
+                <Clock className="h-[15px] w-[15px]" /> Kendala yang Dihadapi *
               </label>
               <textarea
                 rows={2}
@@ -275,7 +274,7 @@ const Logbook = () => {
               />
               {errors.kendala && (
                 <span className="text-rose-600 text-[11px] font-bold flex items-center gap-1">
-                  <img src={publicIcons.statusDanger} alt="" className="h-[13px] w-[13px] object-contain" /> {errors.kendala}
+                  <XCircle className="h-[13px] w-[13px]" /> {errors.kendala}
                 </span>
               )}
             </div>
@@ -283,7 +282,7 @@ const Logbook = () => {
             {/* Solusi */}
             <div className="space-y-1.5">
               <label className="text-xs font-black text-slate-800 flex items-center gap-1">
-                <img src={publicIcons.statusSuccess} alt="" className="h-[15px] w-[15px] object-contain" /> Solusi / Langkah Penyelesaian *
+                <CheckCircle2 className="h-[15px] w-[15px]" /> Solusi / Langkah Penyelesaian *
               </label>
               <textarea
                 rows={2}
@@ -296,14 +295,14 @@ const Logbook = () => {
               />
               {errors.solusi && (
                 <span className="text-rose-600 text-[11px] font-bold flex items-center gap-1">
-                  <img src={publicIcons.statusDanger} alt="" className="h-[13px] w-[13px] object-contain" /> {errors.solusi}
+                  <XCircle className="h-[13px] w-[13px]" /> {errors.solusi}
                 </span>
               )}
             </div>
 
             {submitError && (
               <div className="p-3.5 rounded-[var(--ui-radius-control)] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
-                <img src={publicIcons.statusDanger} alt="" className="h-4 w-4 object-contain" /> {submitError}
+                <XCircle className="h-4 w-4" /> {submitError}
               </div>
             )}
 
@@ -315,11 +314,11 @@ const Logbook = () => {
             >
               {isSubmitting ? (
                 <>
-                  <img src={publicIcons.loading} alt="" className="h-4 w-4 animate-spin object-contain brightness-0 invert" /> Menyimpan Jurnal Hari Ini...
+                  <Loader2 className="h-4 w-4 animate-spin" /> Menyimpan Jurnal Hari Ini...
                 </>
               ) : (
                 <>
-                  <img src={publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain brightness-0 invert" /> Kirim Jurnal Hari Ini
+                  <CheckCircle2 className="h-4 w-4" /> Kirim Jurnal Hari Ini
                 </>
               )}
             </button>
@@ -332,14 +331,14 @@ const Logbook = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
-              <img src={studentIcons.jurnal} alt="" className="h-[18px] w-[18px] object-contain" /> Riwayat Logbook Jurnal PKL
+              Riwayat Logbook Jurnal PKL
             </h2>
             <button
               type="button"
               onClick={fetchHistory}
               className="px-3 py-1.5 rounded-[var(--ui-radius-control)] bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border-none cursor-pointer flex items-center gap-1.5"
             >
-              <img src={publicIcons.refresh} alt="" className={`h-[13px] w-[13px] object-contain ${loadingHistory ? 'animate-spin' : ''}`} /> Muat Ulang
+              <RefreshCw className={`h-[13px] w-[13px] ${loadingHistory ? 'animate-spin' : ''}`} /> Muat Ulang
             </button>
           </div>
 
@@ -353,7 +352,7 @@ const Logbook = () => {
                 <div key={item.id || item.tanggal} className="ui-card p-5 border border-slate-200/80 space-y-3 hover:border-slate-300 transition-colors">
                   <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2">
-                      <img src={publicIcons.calendar} alt="" className="h-4 w-4 object-contain" />
+                      <Calendar className="h-4 w-4" />
                       <span className="font-black text-slate-800 text-sm">
                         {new Date(item.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                       </span>
@@ -364,12 +363,12 @@ const Logbook = () => {
                     }`}>
                       {item.validated ? (
                         <>
-                          <img src={publicIcons.statusSuccess} alt="" className="h-3 w-3 object-contain" />
+                          <CheckCircle2 className="h-3 w-3" />
                           <span>Tervalidasi Guru</span>
                         </>
                       ) : (
                         <>
-                          <img src={publicIcons.statusLate} alt="" className="h-3 w-3 object-contain" />
+                          <Clock className="h-3 w-3" />
                           <span>Menunggu Validasi</span>
                         </>
                       )}
@@ -406,7 +405,7 @@ const Logbook = () => {
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed bottom-6 right-6 px-4 py-3 rounded-[var(--ui-radius-control)] shadow-sm font-bold text-xs flex items-center gap-2 text-white z-[100] ${toast.type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`}>
-          <img src={toast.type === 'error' ? publicIcons.statusDanger : publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain brightness-0 invert" /> {toast.message}
+          {toast.type === 'error' ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />} {toast.message}
         </div>
       )}
     </div>

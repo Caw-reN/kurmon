@@ -4,7 +4,6 @@ import {
   Printer, 
   Download, 
   Search, 
-  Plus, 
   Eye, 
   Edit2, 
   X, 
@@ -12,26 +11,17 @@ import {
   CheckCircle2, 
   User, 
   QrCode, 
-  Sparkles, 
   Palette, 
-  FileText, 
   Check, 
   RefreshCw, 
-  Filter, 
-  Clock, 
-  RotateCcw,
-  Sliders,
-  Layers,
+  Clock,
   Upload,
   Trash2,
-  Calendar,
-  Save,
-  CheckSquare,
   FileSpreadsheet,
   UploadCloud,
   Camera,
   Image as ImageIcon
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -1362,7 +1352,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                      <Printer size={16} className="text-[var(--ui-primary)]" />
+                      
                       Pilih Siswa &amp; Cetak Massal
                     </h3>
                     <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1398,7 +1388,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                       className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                       title="Upload File Excel / CSV Data Siswa & TTL"
                     >
-                      <FileSpreadsheet size={14} className="text-emerald-600" />
+                      
                       <span>Upload Excel / CSV</span>
                     </button>
 
@@ -1408,7 +1398,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                       className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                       title="Mass Update Tanggal Lahir / TTL Siswa"
                     >
-                      <Calendar size={14} className="text-amber-600" />
+                      
                       <span>Mass Update TTL</span>
                     </button>
                       </div>
@@ -1419,7 +1409,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                       onClick={() => setEditForm({ isNew: true, data: { name: '', nis: '', ttl: '', major: '', class_name: '' } })} 
                       className="bg-[var(--ui-primary)] hover:opacity-90 text-white font-semibold text-xs px-3.5 py-2 rounded-[var(--ui-radius-control)] flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                     >
-                      <Plus size={14} strokeWidth={2.5} />
+                      
                       <span>Tambah Siswa</span>
                     </button>
                   </div>
@@ -1686,7 +1676,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                     className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-xs font-bold border-slate-200 rounded-[var(--ui-radius-control)] shadow-xs hover:border-[var(--ui-primary)]"
                     title="Download kartu siswa terpilih atau pratinjau aktif ke file PDF"
                   >
-                    <Download size={14} className="text-[var(--ui-primary)]" />
+                    
                     <span>Download PDF {selectedStudents.length > 0 ? `(${selectedStudents.length})` : '(Pratinjau)'}</span>
                   </Button>
 
@@ -1696,7 +1686,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                     disabled={isPrinting}
                     className="flex-1 sm:flex-initial bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 active:scale-98 text-white font-black text-xs px-4 py-2 rounded-[var(--ui-radius-control)] flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-all"
                   >
-                    <Printer size={14} /> Cetak {selectedStudents.length > 0 ? `(${selectedStudents.length})` : '(Pratinjau)'}
+                    Cetak {selectedStudents.length > 0 ? `(${selectedStudents.length})` : '(Pratinjau)'}
                   </Button>
                 </div>
               </div>
@@ -1708,7 +1698,6 @@ export default function KartuPelajar({ students: propStudents = [] }) {
               
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
-                  <Sparkles size={16} className="text-amber-400 shrink-0" />
                   <h3 className="font-black text-xs uppercase tracking-widest text-slate-200">
                     Live Preview Studio
                   </h3>
@@ -1791,7 +1780,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                     className="px-2.5 py-1.5 rounded-[var(--ui-radius-small)] bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                     title="Cetak kartu ini langsung"
                   >
-                    <Printer size={12} />
+                    
                     <span>Cetak</span>
                   </button>
                   <button
@@ -1801,7 +1790,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                     className="px-3 py-1.5 rounded-[var(--ui-radius-small)] bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98"
                     title="Download PDF untuk kartu ini"
                   >
-                    <Download size={12} />
+                    
                     <span>Download PDF</span>
                   </button>
                 </div>
@@ -1824,7 +1813,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
                 <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                  <Palette size={16} className="text-purple-600" />
+                  
                   Kustomisasi &amp; Template Desain
                 </h3>
                 <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1884,7 +1873,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                       onClick={() => setConfig(p => ({ ...p, front_template: '' }))}
                       className="text-[10px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      <Trash2 size={11} /> Hapus
+                      Hapus
                     </button>
                   )}
                 </div>
@@ -1926,7 +1915,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                       onClick={() => setConfig(p => ({ ...p, back_template: '' }))}
                       className="text-[10px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      <Trash2 size={11} /> Hapus
+                      Hapus
                     </button>
                   )}
                 </div>
@@ -2045,7 +2034,6 @@ export default function KartuPelajar({ students: propStudents = [] }) {
           <div className="xl:col-span-5 bg-slate-900 text-white border border-slate-800 rounded-[var(--ui-radius-card)] p-5 shadow-sm space-y-4 sticky top-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-amber-400 shrink-0" />
                 <h3 className="font-black text-xs uppercase tracking-widest text-slate-200">
                   Pratinjau Hasil Desain
                 </h3>
@@ -2079,7 +2067,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
             </div>
 
             <p className="text-[11px] text-slate-400 text-center font-medium">
-              Semua perubahan warna, background &amp; elemen akan langsung terlihat di sini secara realtime.
+              Perubahan warna, latar, dan elemen langsung terlihat pada pratinjau.
             </p>
           </div>
 
@@ -2112,7 +2100,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                  <Clock size={16} className="text-amber-500" />
+                  
                   Daftar Permohonan &amp; Approval Data Siswa
                 </h3>
                 <p className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -2125,7 +2113,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                 onClick={fetchRequests}
                 className="p-2 rounded-[var(--ui-radius-control)] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
               >
-                <RefreshCw size={14} /> Refresh
+                Refresh
               </button>
             </div>
 
@@ -2307,7 +2295,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                                     className="px-3 py-1.5 rounded-[var(--ui-radius-small)] bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] shadow-xs cursor-pointer flex items-center gap-1 transition-all active:scale-98"
                                     title="ACC dan Terapkan Data Siswa"
                                   >
-                                    <CheckCircle2 size={13} />
+                                    
                                     <span>ACC</span>
                                   </button>
                                   <button
@@ -2402,7 +2390,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
             <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-[var(--ui-radius-control)] p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
                 <h4 className="text-xs font-black text-emerald-900 flex items-center gap-2">
-                  <FileSpreadsheet size={16} className="text-emerald-600" />
+                  
                   Format Dokumen Excel / CSV
                 </h4>
                 <p className="text-[11px] text-emerald-800 font-medium mt-0.5">
@@ -2415,7 +2403,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                 onClick={handleDownloadExcelTemplate}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-[var(--ui-radius-control)] flex items-center gap-1.5 cursor-pointer shadow-xs shrink-0"
               >
-                <Download size={14} />
+                
                 <span>Unduh Template Excel</span>
               </button>
             </div>
@@ -2502,7 +2490,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                   disabled={excelParsedRows.length === 0 || isSavingExcel}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2 rounded-[var(--ui-radius-control)] flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
-                  <Save size={14} />
+                  
                   <span>{isSavingExcel ? 'Mengimpor…' : `Impor ${excelParsedRows.length} Data Siswa`}</span>
                 </Button>
               </div>
@@ -2531,7 +2519,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                   massTtlMode !== 'serentak' ? 'text-slate-500' : ''
                 }`}
               >
-                <CheckSquare size={14} />
+                
                 <span>Format Serentak (Sama)</span>
               </Button>
 
@@ -2542,7 +2530,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                   massTtlMode !== 'tabel' ? 'text-slate-500' : ''
                 }`}
               >
-                <Edit2 size={14} />
+                
                 <span>Tabel Editor per Siswa</span>
               </Button>
             </div>
@@ -2643,7 +2631,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                   disabled={isSavingMassTTL}
                   className="bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-black text-xs px-4 py-2 rounded-[var(--ui-radius-control)] flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
-                  <Save size={14} />
+                  
                   <span>{isSavingMassTTL ? 'Menyimpan…' : 'Simpan Update TTL Massal'}</span>
                 </Button>
               </div>
@@ -2957,7 +2945,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                 onClick={() => handleApproveRequest(approveDialog.item, approveDialog.note)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 rounded-[var(--ui-radius-control)] flex items-center gap-1.5"
               >
-                <CheckCircle2 size={15} />
+                
                 <span>{isProcessingAction ? 'Memproses...' : 'ACC & Terapkan Data'}</span>
               </Button>
             </div>

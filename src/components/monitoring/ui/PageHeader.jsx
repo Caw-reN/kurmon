@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { publicIcons } from './publicIcons.js';
+import { HelpCircle } from '../../ui/publicIconComponents.js';
 import Button from './Button.jsx';
 
 export default function PageHeader({
@@ -46,7 +46,6 @@ export default function PageHeader({
             className={cn("grid gap-1.5 w-full", mappedTabs.length === 1 ? "grid-cols-1" : "grid-cols-2")}
           >
             {mappedTabs.map((tab, idx) => {
-              const TabIcon = tab.icon;
               const isLastOdd = mappedTabs.length % 2 !== 0 && idx === mappedTabs.length - 1;
               return (
                 <button
@@ -64,7 +63,6 @@ export default function PageHeader({
                   )}
                   style={tab.isActive ? { backgroundColor: 'var(--ui-primary, #58cc02)' } : undefined}
                 >
-                  {TabIcon && <TabIcon size={14} className="shrink-0" />}
                   <span className="leading-tight text-[10.5px] font-extrabold text-center line-clamp-2 break-words">{tab.label}</span>
                 </button>
               );
@@ -92,7 +90,7 @@ export default function PageHeader({
                 compact ? "w-8 h-8" : "w-10 h-10"
               )}
             >
-              {iconSrc ? <img src={iconSrc} alt="" className={compact ? 'h-4 w-4 shrink-0 object-contain' : 'h-5 w-5 shrink-0 object-contain'} /> : <Icon size={compact ? 16 : 19} className="shrink-0" strokeWidth={2} />}
+              {iconSrc ? <img src={iconSrc} alt="" className={compact ? 'h-4 w-4 shrink-0 object-contain' : 'h-5 w-5 shrink-0 object-contain'} /> : <Icon size={compact ? 16 : 19} className="shrink-0" />}
             </div>
           )}
           <div className="min-w-0 flex-1">
@@ -140,12 +138,6 @@ export default function PageHeader({
                     )}
                     style={isActive ? { backgroundColor: 'var(--ui-primary, #064e3b)' } : undefined}
                   >
-                    {tab.icon && (
-                      <tab.icon 
-                        size={compact ? 13 : 14} 
-                        className={cn("shrink-0", isActive ? "text-white" : "text-slate-400")} 
-                      />
-                    )}
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -162,7 +154,7 @@ export default function PageHeader({
                   title={guideText || "Panduan"}
                   className="shrink-0 rounded-xl w-9 h-9 flex items-center justify-center transition-colors border text-slate-500 hover:text-slate-900 hover:bg-slate-100 border-slate-200/80"
                 >
-                  <img src={publicIcons.help} alt="" className="h-[15px] w-[15px] object-contain" />
+                  <HelpCircle size={15} className="shrink-0" />
                 </Button>
               )}
             </div>

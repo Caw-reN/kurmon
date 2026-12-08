@@ -1,12 +1,12 @@
 import { useState, useEffect } from'react';
 import { useNavigate } from'react-router-dom';
-import { LayoutDashboard, Upload, Settings2, Users, Building2, GraduationCap, BookOpen, FileBarChart2, ToggleLeft, UserCheck, MapPinCheck } from'lucide-react';
+import { publicIcons } from '../ui/publicIcons.js';
+import { LayoutDashboard, Upload, Users, UserCheck, MapPin, Building2, GraduationCap, ClipboardList, FileBarChart2, Settings, Sliders, Menu, Bell } from '../../ui/publicIconComponents.js';
 import { cn } from'@/lib/utils';
 import useAuthStore from'../../../store/monitoring/authStore';
 import useFiturStore from'../../../store/monitoring/fiturStore';
 import { useAppStore } from'../../../store/useAppStore.js';
 import { NavLink, Outlet } from'react-router-dom';
-import { LogOut, Menu, Bell, ChevronDown } from'lucide-react';
 import { Avatar, Button } from'../ui/index.js';
 
 
@@ -24,37 +24,37 @@ const navItems = [
   {
     group:'Utama',
     items: [
-      { to:'/monitoring',                 label:'Dashboard',           icon: LayoutDashboard, end: true },
-      { to:'/monitoring/import',          label:'Import Data PKL',     icon: Upload },
+      { to:'/monitoring',                 label:'Dashboard',           icon: LayoutDashboard, iconSrc: publicIcons.home, end: true },
+      { to:'/monitoring/import',          label:'Import Data PKL',     icon: Upload,          iconSrc: publicIcons.upload },
     ],
   },
   {
     group:'Manajemen Siswa',
     items: [
-      { to:'/monitoring/siswa',           label:'Data Siswa',          icon: Users },
-      { to:'/monitoring/penugasan-guru',  label:'Penugasan Guru',      icon: UserCheck },
-      { to:'/monitoring/approval-lokasi', label:'Approval Lokasi PKL', icon: MapPinCheck },
+      { to:'/monitoring/siswa',           label:'Data Siswa',          icon: Users,           iconSrc: publicIcons.account },
+      { to:'/monitoring/penugasan-guru',  label:'Penugasan Guru',      icon: UserCheck,       iconSrc: publicIcons.follow },
+      { to:'/monitoring/approval-lokasi', label:'Approval Lokasi PKL', icon: MapPin,          iconSrc: publicIcons.mapPin },
     ],
   },
   {
     group:'Data Master',
     items: [
-      { to:'/monitoring/perusahaan',      label:'Data Perusahaan',     icon: Building2 },
-      { to:'/monitoring/guru',            label:'Data Guru',           icon: GraduationCap },
+      { to:'/monitoring/perusahaan',      label:'Data Perusahaan',     icon: Building2,       iconSrc: publicIcons.warehouse },
+      { to:'/monitoring/guru',            label:'Data Guru',           icon: GraduationCap,   iconSrc: publicIcons.education },
     ],
   },
   {
     group:'Monitoring',
     items: [
-      { to:'/monitoring/jurnal',          label:'Jurnal Siswa',        icon: BookOpen },
-      { to:'/monitoring/laporan',         label:'Laporan',             icon: FileBarChart2 },
+      { to:'/monitoring/jurnal',          label:'Jurnal Siswa',        icon: ClipboardList,   iconSrc: publicIcons.checklist },
+      { to:'/monitoring/laporan',         label:'Laporan',             icon: FileBarChart2,   iconSrc: publicIcons.report },
     ],
   },
   {
     group:'Pengaturan',
     items: [
-      { to:'/monitoring/absensi-settings', label:'Pengaturan Absensi', icon: Settings2 },
-      { to:'/monitoring/fitur',            label:'Manajemen Fitur',    icon: ToggleLeft },
+      { to:'/monitoring/absensi-settings', label:'Pengaturan Absensi', icon: Settings,        iconSrc: publicIcons.settings },
+      { to:'/monitoring/fitur',            label:'Manajemen Fitur',    icon: Sliders,         iconSrc: publicIcons.toggle },
     ],
   },
 ];
@@ -83,8 +83,8 @@ const AdminLayout = () => {
         sidebarOpen || mobile ?"px-4" :"justify-center px-3"
       )}>
         {logoMode !== 'text' && (
-          <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-primary flex items-center justify-center flex-shrink-0">
-            <GraduationCap size={16} className="text-primary-foreground" />
+          <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
+            <GraduationCap className="h-4 w-4" />
           </div>
         )}
         {(sidebarOpen || mobile) && logoMode !== 'logo' && (
@@ -112,17 +112,17 @@ const AdminLayout = () => {
                     end={item.end}
                     onClick={() => mobile && setMobileSidebarOpen(false)}
                     title={!sidebarOpen && !mobile ? item.label : undefined}
-                    className={({ isActive }) => cn('flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--ui-radius-small)] text-xs font-medium transition-all duration-150',
+                    className={({ isActive }) => cn('group flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--ui-radius-small)] text-xs font-medium transition-all duration-150',
                       isActive
-                        ?'bg-primary text-primary-foreground'
+                        ?'bg-primary/10 text-primary font-bold'
                         :'text-muted-foreground hover:bg-muted hover:text-foreground',
                       !sidebarOpen && !mobile &&'justify-center px-0'
                     )}
                   >
-                    <item.icon size={15} className="flex-shrink-0" />
-                    {(sidebarOpen || mobile) && (
-                      <span className="truncate">{item.label}</span>
-                    )}
+                    {({ isActive }) => <>
+                      <item.icon size={15} className={`flex-shrink-0 transition-colors ${isActive ? 'text-primary' : 'text-slate-400 group-hover:text-slate-700'}`} />
+                      {(sidebarOpen || mobile) && <span className="truncate">{item.label}</span>}
+                    </>}
                   </NavLink>
                 </li>
               ))}
@@ -143,10 +143,10 @@ const AdminLayout = () => {
           </div>
           <button
             onClick={handleLogout}
-            className={cn("flex items-center gap-2 text-xs text-destructive font-semibold","hover:bg-destructive/10 px-2.5 py-2 rounded-[var(--ui-radius-small)] w-full transition-colors border-none cursor-pointer bg-transparent"
+            className={cn("flex items-center justify-center text-xs text-destructive font-semibold","hover:bg-destructive/10 px-2.5 py-2 rounded-[var(--ui-radius-small)] w-full transition-colors border-none cursor-pointer bg-transparent"
             )}
           >
-            <LogOut size={13} /> Keluar dari Akun
+            Keluar Akun
           </button>
         </div>
       )}
@@ -192,7 +192,7 @@ const AdminLayout = () => {
             aria-label="Toggle sidebar"
             className="text-muted-foreground hover:text-foreground"
           >
-            <Menu size={17} />
+            <Menu className="h-[17px] w-[17px]" />
           </Button>
 
           <div className="flex-1" />
@@ -204,18 +204,17 @@ const AdminLayout = () => {
             className="relative text-muted-foreground hover:text-primary hover:bg-primary/10"
             aria-label="Notifikasi"
           >
-            <Bell size={17} />
+            <Bell className="h-[17px] w-[17px]" />
             <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-destructive rounded-full ring-2 ring-background" />
           </Button>
 
           {/* User */}
-          <button className="flex items-center gap-2 px-2 py-1.5 rounded-[var(--ui-radius-small)] hover:bg-muted transition-colors cursor-pointer border-none bg-transparent">
+          <div className="flex items-center gap-2 px-2 py-1.5">
             <Avatar name={user?.nama ||'Admin'} size="xs" />
             <span className="text-xs font-semibold text-foreground hidden sm:block">
               {user?.nama ||'Administrator'}
             </span>
-            <ChevronDown size={12} className="text-muted-foreground hidden sm:block" />
-          </button>
+          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-[var(--ui-bg-page,#f4f6f9)]">

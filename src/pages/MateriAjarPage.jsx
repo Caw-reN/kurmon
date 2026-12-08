@@ -1,6 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useSearchParams, useOutletContext } from 'react-router-dom';
-import { useAppStore } from '../store/useAppStore';
 import { loadInitialState } from '../utils/state.js';
 import { getDatabaseSnapshot, subscribeDatabaseSnapshot } from '../utils/dataSource.js';
 import { base64ToBlobUrl, downloadFile } from '../utils/fileHelper.js';
@@ -10,7 +9,6 @@ import {
   BookOpen, 
   Eye, 
   Download, 
-  X, 
   Video, 
   Globe, 
   Link2, 
@@ -19,14 +17,8 @@ import {
   LayoutList,
   FileText,
   User,
-  Calendar,
-  GraduationCap,
-  Sparkles,
-  FileDown,
-  Clock,
-  Layers,
-  FileSpreadsheet
-} from 'lucide-react';
+  Calendar
+} from '../components/ui/publicIconComponents.js';
 import { UISelect, Button, Modal } from '../components/ui.jsx';
 import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
@@ -734,7 +726,7 @@ function DetailView({
                           className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer transition-all flex items-center gap-1"
                           title="Buka Tautan"
                         >
-                          <ExternalLink size={13} />
+                          
                           <span>Buka</span>
                         </button>
                       )}

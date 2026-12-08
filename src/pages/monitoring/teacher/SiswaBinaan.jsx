@@ -1,6 +1,6 @@
 import { useState, useEffect } from'react';
+import { FileText, Loader2, ChevronRight } from '../../../components/ui/publicIconComponents.js';
 import { Avatar, Badge } from'../../../components/monitoring/ui/index.js';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 
 
 /**
@@ -27,7 +27,7 @@ const SiswaCard = ({ siswa }) => {
           <p className="text-xs text-slate-400">{siswa.kelas || siswa.class ||'-'} · {siswa.nis}</p>
         </div>
         <div className="text-slate-400">
-          <img src={publicIcons.chevronRight} alt="" className={`h-4 w-4 object-contain transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
+          <ChevronRight className={`h-4 w-4 transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
         </div>
       </button>
 
@@ -73,18 +73,18 @@ const SiswaBinaan = () => {
           {!loading && <p className="text-sm text-slate-400 mt-0.5">{siswas.length} siswa PKL terdaftar</p>}
         </div>
         <div className="hidden sm:flex items-center gap-2 text-sm text-[var(--ui-primary)] font-semibold bg-slate-100 px-3 py-1.5 rounded-[var(--ui-radius-small)]">
-          <img src={publicIcons.document} alt="" className="h-3.5 w-3.5 object-contain" />
+          <FileText className="h-3.5 w-3.5" />
           Realtime
         </div>
       </div>
 
       {loading ? (
         <div role="status" aria-label="Memuat siswa bimbingan" className="flex items-center justify-center bg-white p-8 rounded-[var(--ui-radius-small)]">
-          <img src={publicIcons.loading} alt="" className="h-6 w-6 animate-spin object-contain" />
+          <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       ) : siswas.length === 0 ? (
         <div className="p-10 text-center text-slate-500 bg-white border border-dashed border-slate-300 rounded-[var(--ui-radius-small)]">
-          <img src={publicIcons.document} alt="" className="mx-auto mb-3 h-10 w-10 object-contain opacity-50" />
+          <FileText className="mx-auto mb-3 h-10 w-10 opacity-50" />
           <p className="font-semibold">Belum ada siswa PKL yang terdaftar.</p>
           <p className="text-xs mt-1 text-slate-400">Data akan muncul otomatis setelah admin menugaskan siswa.</p>
         </div>

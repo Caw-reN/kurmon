@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound } from 'lucide-react';
+import { KeyRound } from '../../../components/ui/publicIconComponents.js';
 import { Button } from '../../../components/ui.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';

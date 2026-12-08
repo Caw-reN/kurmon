@@ -1,14 +1,11 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import React, { useState, useMemo } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import {
-  Users, CheckCircle2, Calendar, BookOpen, FileText, TrendingUp,
-  Award, Briefcase, Building2, ChevronRight, ChevronLeft, Sparkles, Search,
-  AlertTriangle, Clock, Megaphone, BarChart3, GraduationCap,
-  ClipboardCheck, Zap, XCircle, Timer, RefreshCw, Bell,
-  TrendingDown, Eye, Shield, Phone, Star, Filter, X, Printer, ArrowRight,
+  Users, CheckCircle2, BookOpen, FileText, Building2, ChevronRight, ChevronLeft, Search,
+  AlertTriangle, Clock, GraduationCap, XCircle, X,
   ArrowLeft
-} from 'lucide-react';
+} from '../ui/publicIconComponents.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
 import { SharedDashboardLogs } from '../monitoring/ui/index.js';
@@ -1240,9 +1237,9 @@ export default function KepsekExecutiveDashboard({
                 onClick={() => gotoTab('generate')}
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-2xs group"
               >
-                <Calendar size={13} />
+                
                 <span>Buka Kelola Jadwal KBM</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                
               </button>
             </div>
           </div>
@@ -1304,7 +1301,7 @@ export default function KepsekExecutiveDashboard({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Users size={13} className="text-slate-600 shrink-0" />
+                  
                   <span>Rekap Per Guru ({totalGuruMengajarHariIni})</span>
                 </button>
                 <button
@@ -1316,7 +1313,7 @@ export default function KepsekExecutiveDashboard({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Clock size={13} className="text-slate-600 shrink-0" />
+                  
                   <span>Timeline Jam 1 - 7</span>
                 </button>
               </div>
@@ -1588,9 +1585,9 @@ export default function KepsekExecutiveDashboard({
                 onClick={() => gotoTab('generate')}
                 className="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-2xs group"
               >
-                <Calendar size={13} />
+                
                 <span>Buka Kelola Jadwal KBM</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                
               </button>
             </div>
           </div>
@@ -1626,9 +1623,9 @@ export default function KepsekExecutiveDashboard({
                 onClick={() => gotoTab('modul_ajar')}
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-2xs group"
               >
-                <FileText size={13} />
+                
                 <span>Buka Kelola Silabus & Modul Ajar</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                
               </button>
             </div>
           </div>
@@ -1807,9 +1804,9 @@ export default function KepsekExecutiveDashboard({
                 onClick={() => gotoTab('modul_ajar')}
                 className="px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-2xs group"
               >
-                <FileText size={13} />
+                
                 <span>Buka Kelola Silabus & Modul Ajar</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                
               </button>
             </div>
           </div>
@@ -2097,7 +2094,7 @@ export default function KepsekExecutiveDashboard({
                   onClick={() => window.print()}
                   className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
                 >
-                  <Printer size={13} />
+                  
                   <span>Print / Simpan PDF</span>
                 </button>
               </div>

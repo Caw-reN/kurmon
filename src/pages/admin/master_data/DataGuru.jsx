@@ -1,6 +1,6 @@
 import { Button } from '../../../components/ui.jsx';
 import { useState, useMemo } from'react';
-import { Users, Upload, Download, Check, Edit3, Search } from'lucide-react';
+import { Users, Check, Search } from'../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 import usePenugasanStore from'../../../store/monitoring/penugasanStore';
 import { PageHeader, Avatar, Badge } from'../../../components/monitoring/ui/index.js';
@@ -204,9 +204,9 @@ const DataGuru = ({ teachers = [], students = [], setTeachers }) => {
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <Button variant="outline" onClick={() =>setShowImportModal(true)} className="flex items-center gap-1.5 cursor-pointer">
-              <Upload size={16} /> Impor</Button>
+              Impor</Button>
             <button onClick={handleExport} className="flex items-center gap-1.5 cursor-pointer">
-              <Download size={16} /> Ekspor
+              Ekspor
             </button>
           </div>
         </div>
@@ -259,7 +259,7 @@ const DataGuru = ({ teachers = [], students = [], setTeachers }) => {
                   ) : (
                     <Button variant="outline" onClick={() =>handleEditKapasitas(guru.id, kapasitas)}
                       className="flex items-center gap-1">
-                      <Edit3 size={11} /> Edit</Button>
+                      Edit</Button>
                   )}
                 </div>
 

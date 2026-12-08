@@ -7,14 +7,13 @@ import {
   FileText,
   GraduationCap,
   Briefcase,
-  Users,
   CheckCircle2,
   Calendar,
   Shield,
   MessageSquare,
   DoorOpen,
   School
-} from 'lucide-react';
+} from '../ui/publicIconComponents.js';
 import { isSuperAdminRole } from '../../utils/constants.js';
 
 /**

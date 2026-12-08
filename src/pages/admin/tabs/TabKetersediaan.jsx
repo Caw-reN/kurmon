@@ -1,6 +1,6 @@
 import { Button } from '../../../components/ui.jsx';
 import { useState } from'react';
-import { Clock, Calendar, FileSpreadsheet, Settings, SlidersHorizontal, Search, BookOpen } from'lucide-react';
+import { Clock, Calendar, FileSpreadsheet, Settings, SlidersHorizontal, Search } from'../../../components/ui/publicIconComponents.js';
 import { isSuperAdminRole } from'../../../utils/constants.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 
@@ -110,7 +110,7 @@ export default function TabKetersediaan({
         onTabChange={setActiveTab}
       >
         <Button variant="outline" onClick={() =>openModal("bulk","add")} >
-          <BookOpen className="w-4 h-4 mr-2" />
+          
           Import Excel</Button>
       </PageHeader>
       <section className="ui-card bg-white border border-slate-200/80 rounded-xl p-4 md:p-5">
@@ -242,7 +242,7 @@ export default function TabKetersediaan({
                       variant="secondary"
                       
                     >
-                      <BookOpen size={14} /> Ubah Mapel</Button>
+                      Ubah Mapel</Button>
                   </div>
 
                   <div className="mt-4 rounded-lg bg-slate-50 border-none p-3">

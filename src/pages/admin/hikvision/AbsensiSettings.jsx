@@ -1,14 +1,11 @@
 import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useEffect } from 'react';
 import { 
-  MapPin, Camera, QrCode, PenLine, Save, Settings, 
-  ShieldCheck, Info, RotateCcw, Clock, CheckCircle2, AlertCircle, 
-  Check, Sparkles, Navigation, CalendarRange, Calendar, CheckSquare,
+  MapPin, Camera, QrCode, PenLine, Settings, Clock, CheckCircle2, AlertCircle, CalendarRange,
   BookOpen, PieChart, FileText
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
-import { PageHeader, Toggle } from '../../../components/monitoring/ui/index.js';
-import { Button } from '../../../components/ui.jsx';
+import { PageHeader } from '../../../components/monitoring/ui/index.js';
 
 const getToken = () => {
   try {
@@ -521,7 +518,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
             onClick={handleReset}
             className="px-3.5 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-100 rounded-[var(--ui-radius-control)] border border-slate-200 flex items-center gap-1.5 cursor-pointer transition-all shadow-xs"
           >
-            <RotateCcw size={14} />
+            
             <span>Reset ke Standar</span>
           </button>
 
@@ -531,7 +528,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
             disabled={loading}
             className="px-5 py-2 text-xs font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-[var(--ui-shadow-control)] flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
           >
-            <Save size={14} />
+            
             <span>{loading ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
           </button>
         </div>

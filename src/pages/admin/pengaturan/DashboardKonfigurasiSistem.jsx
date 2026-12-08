@@ -4,7 +4,7 @@ import {
   Palette, MessageSquare, KeyRound, DatabaseBackup, History,
   LayoutDashboard,
   Lock, CloudUpload
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import ConfigDisclosure from '../../../components/admin/ConfigDisclosure.jsx';
 import RingkasanKonfigurasi from './RingkasanKonfigurasi.jsx';
@@ -37,7 +37,7 @@ export const CONFIG_SECTIONS = {
   ringkasan: {
     id: 'konfigurasi_sistem',
     title: 'Ringkasan Sistem',
-    description: 'Lihat data utama, buka pengaturan, dan periksa status layanan sekolah.',
+    description: 'Ringkasan data utama dan status layanan.',
     icon: LayoutDashboard,
     defaultSub: 'ringkasan',
     tabs: []
@@ -58,7 +58,7 @@ export const CONFIG_SECTIONS = {
   modul_tampilan: {
     id: 'modul_tampilan',
     title: 'Fitur & Tampilan',
-    description: 'Aktifkan/nonaktifkan modul fitur sistem dan sesuaikan identitas visual serta tema web.',
+    description: 'Kelola modul fitur dan tampilan web.',
     icon: SlidersHorizontal,
     defaultSub: 'fitur',
     tabs: [
@@ -69,7 +69,7 @@ export const CONFIG_SECTIONS = {
   integrasi_cloud: {
     id: 'integrasi_cloud',
     title: 'Integrasi & Cloud',
-    description: 'Atur layanan terhubung dan backup sekolah dari dua halaman yang ringkas.',
+    description: 'Kelola layanan terhubung dan backup data.',
     icon: CloudUpload,
     defaultSub: 'whatsapp',
     tabs: [

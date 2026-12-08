@@ -1,15 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { 
-  UserCheck, Wand2, Users, CheckCircle2, AlertTriangle, AlertCircle, Building2, 
-  ChevronDown, Info, Search, X, Edit2, ChevronLeft, ChevronRight, Check, RefreshCw,
-  GraduationCap, Sparkles, Filter,
+  UserCheck, Users, CheckCircle2, AlertCircle, Building2, Info, Search, X, Check, RefreshCw,
   LayoutDashboard, Briefcase
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import usePenugasanStore from '../../../store/monitoring/penugasanStore';
-import useAuthStore from '../../../store/monitoring/authStore';
-import { getDatabaseSnapshot } from '../../../utils/dataSource';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
-import { Button } from '../../../components/ui.jsx';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
 const getToken = () => {
@@ -423,7 +418,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
           { id: 'pkl_dashboard', label: 'Dashboard Monitoring', icon: LayoutDashboard },
           { id: 'pkl_data_siswa', label: 'Data Siswa PKL', icon: Users },
           { id: 'pkl_data_perusahaan', label: 'Data Perusahaan (DUDI)', icon: Briefcase },
-          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: Wand2 },
+          { id: 'pkl_penugasan', label: 'Penugasan Guru', icon: UserCheck },
         ]}
         activeTab={topActiveTab || 'pkl_penugasan'}
         onTabChange={setTopActiveTab}
@@ -488,7 +483,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                   onClick={() => setActiveTab('manual')}
                   className="flex-1 md:flex-none px-3.5 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-black transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 bg-white text-slate-800 shadow-xs"
                 >
-                  <Building2 size={14} />
+                  
                   <span>Berdasarkan Perusahaan</span>
                 </button>
 
@@ -498,8 +493,8 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                     onClick={() => setActiveTab('auto')}
                     className="flex-1 md:flex-none px-3.5 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-black transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 bg-transparent text-slate-500 hover:text-slate-800"
                   >
-                    <Wand2 size={14} />
-                    <span>Auto-Assign Cerdas</span>
+                    
+                    <span>Penugasan Otomatis</span>
                   </button>
                 )}
               </div>
@@ -684,11 +679,11 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <div className="w-12 h-12 rounded-[var(--ui-radius-small)] bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <Wand2 size={24} />
+                  <UserCheck size={24} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-base sm:text-lg text-slate-900">Mesin Auto-Assign Cerdas PKL</h3>
+                    <h3 className="font-extrabold text-base sm:text-lg text-slate-900">Penugasan Otomatis Guru PKL</h3>
                     <span className="px-2 py-0.5 rounded-[var(--ui-radius-pill)] bg-indigo-100 text-indigo-700 text-[10px] font-black uppercase tracking-wider border border-indigo-200">
                       Algoritma Multi-Faktor
                     </span>
@@ -706,7 +701,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                   onClick={() => setActiveTab('manual')}
                   className="px-3 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer border-none flex items-center gap-1.5"
                 >
-                  <Building2 size={13} />
+                  
                   <span>Manual</span>
                 </button>
                 <button
@@ -714,7 +709,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                   onClick={() => setActiveTab('auto')}
                   className="px-3 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-black bg-indigo-600 text-white shadow-xs transition-colors cursor-pointer border-none flex items-center gap-1.5"
                 >
-                  <Wand2 size={13} />
+                  
                   <span>Auto-Assign</span>
                 </button>
               </div>
@@ -790,7 +785,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                   disabled={isCalculatingAuto || mappedStudents.length === 0}
                   className="w-full py-2 px-3 rounded-[var(--ui-radius-control)] font-black text-xs bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
                 >
-                  {isCalculatingAuto ? <RefreshCw size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                  {isCalculatingAuto && <RefreshCw size={14} className="animate-spin" />}
                   <span>{isCalculatingAuto ? "Mengkalkulasi..." : "Kalkulasi Rekomendasi"}</span>
                 </button>
               </div>
@@ -913,9 +908,9 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
             /* Empty State when no calculation yet */
             <div className="bg-white rounded-[var(--ui-radius-card)] p-12 text-center border border-slate-200/80 shadow-[var(--ui-shadow-card)] space-y-3">
               <div className="w-16 h-16 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-xs border border-indigo-100">
-                <Wand2 size={32} />
+                <UserCheck size={32} />
               </div>
-              <h4 className="text-base font-extrabold text-slate-800">Siap Menjalankan Penugasan Cerdas</h4>
+              <h4 className="text-base font-extrabold text-slate-800">Siap Menjalankan Penugasan Otomatis</h4>
               <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
                 Tentukan mode cakupan target siswa dan batas kapasitas guru di atas, kemudian tekan tombol <strong>"Kalkulasi Rekomendasi"</strong> untuk melihat preview hasil pencocokan.
               </p>

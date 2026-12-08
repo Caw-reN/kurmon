@@ -3,16 +3,14 @@ import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { PaginationControls } from '../../../components/ui/PaginationControls.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { 
-  Users, ShieldCheck, Key, History, Shield, Edit2, Search, 
-  Plus, Activity, Trash2, Lock, Sparkles, CheckCircle2, 
-  AlertCircle, RefreshCw, Smartphone, UserPlus, Building2, 
+  Users, ShieldCheck, Key, History, Shield, Edit2, Search, Activity, Trash2, CheckCircle2, Building2, 
   BookOpen, Briefcase, GraduationCap, Copy, Check, KeyRound, AlertTriangle, LayoutDashboard,
   ArrowUp, ArrowDown, ArrowUpDown
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { hashPassword } from '../../../utils/auth.js';
 import { resetUserPasswordViaServer } from '../../../utils/authApi.js';
-import { getRoleKeyLabel, normalizeUserRole, getRoleOption, getWakaDivisionOption, WAKA_DIVISION_OPTIONS } from '../../../utils/constants.js';
+import { getRoleKeyLabel, normalizeUserRole } from '../../../utils/constants.js';
 
 export default function TabPengaturanUser(props) {
   const normalizeText = (value) => String(value ?? "").trim().replace(/\s+/g, "").toLowerCase();
@@ -321,7 +319,7 @@ export default function TabPengaturanUser(props) {
                 onClick={() => openModal("guru", "add")}
                 className="text-xs font-bold gap-1.5 shadow-xs"
               >
-                <UserPlus size={14} /> + Tambah Guru
+                + Tambah Guru
               </Button>
               <Button
                 type="button"
@@ -329,7 +327,7 @@ export default function TabPengaturanUser(props) {
                 onClick={() => openModal("karyawan", "add")}
                 className="text-xs font-bold gap-1.5 bg-white shadow-xs"
               >
-                <Plus size={14} /> + Tambah Staf
+                + Tambah Staf
               </Button>
             </div>
           }
@@ -346,7 +344,7 @@ export default function TabPengaturanUser(props) {
               onClick={() => openModal("guru", "add")}
               className="text-xs font-bold gap-1.5 shadow-xs cursor-pointer"
             >
-              <UserPlus size={14} /> + Tambah Guru
+              + Tambah Guru
             </Button>
             <Button
               type="button"
@@ -354,7 +352,7 @@ export default function TabPengaturanUser(props) {
               onClick={() => openModal("karyawan", "add")}
               className="text-xs font-bold gap-1.5 bg-white shadow-xs cursor-pointer"
             >
-              <Plus size={14} /> + Tambah Staf
+              + Tambah Staf
             </Button>
           </div>
         </div>
@@ -388,7 +386,7 @@ export default function TabPengaturanUser(props) {
             onClick={() => openModal("admin", "edit", adminUser)}
             className="text-xs font-bold bg-white/10 hover:bg-white/20 text-white border-white/20 shrink-0 gap-1"
           >
-            <Edit2 size={12} /> Ubah
+            Ubah
           </Button>
         </div>
 
@@ -420,8 +418,7 @@ export default function TabPengaturanUser(props) {
           {/* Waka */}
           <div className="bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] p-3 shadow-xs flex flex-col justify-between">
             <div className="w-7 h-7 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-700 flex items-center justify-center mb-1">
-              <Sparkles size={14} />
-            </div>
+              </div>
             <div>
               <p className="text-lg font-black text-slate-800 leading-none">{stats.waka}</p>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Waka</p>
@@ -780,7 +777,7 @@ export default function TabPengaturanUser(props) {
                   onClick={generateRandomPassword}
                   className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
                 >
-                  <Sparkles size={11} /> Acak Sandi
+                  Acak Sandi
                 </button>
               </div>
               

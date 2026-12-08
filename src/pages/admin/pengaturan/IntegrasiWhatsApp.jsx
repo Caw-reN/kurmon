@@ -1,11 +1,11 @@
 import { getSchoolDate } from '../../../utils/schoolDate.js';
-import { Button, Modal, TablePagination } from '../../../components/ui.jsx';
+import { Button, TablePagination } from '../../../components/ui.jsx';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { MessageSquare, CheckCircle2, AlertCircle, Clock, Settings, LayoutDashboard, KeyRound, DatabaseBackup } from'lucide-react';
+import { MessageSquare, CheckCircle2, AlertCircle, Clock, Settings, LayoutDashboard, KeyRound, DatabaseBackup } from'../../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore.js';
 import useFiturStore from'../../../store/monitoring/fiturStore';
 import { INITIAL_CLASSES } from'../../../data.js';
-import { Send, Calendar, History, UserCog, Phone, Users, FileText, RefreshCw } from'lucide-react';
+import { Send, Calendar, History, UserCog, FileText } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import ConfigDisclosure from '../../../components/admin/ConfigDisclosure.jsx';
 ;
@@ -371,7 +371,7 @@ export default function IntegrasiWhatsApp(props) {
         <ConfigDisclosure title="Otomatisasi WhatsApp" description="Atur notifikasi yang dikirim otomatis." icon={Settings} tone="emerald">
         <div className="bg-white rounded-[var(--ui-radius-card)] border-none shadow-sm p-6 space-y-6">
           <div>
-            <h2 className="font-bold text-slate-700 flex items-center gap-2 mb-1"><Settings size={16} /> Pengaturan Otomatisasi WhatsApp</h2>
+            <h2 className="font-bold text-slate-700 flex items-center gap-2 mb-1">Pengaturan Otomatisasi WhatsApp</h2>
             <p className="text-xs text-slate-500 mb-6">Atur kapan sistem harus mengirim pesan WhatsApp secara otomatis ke pihak terkait.</p>
           </div>
 
@@ -441,7 +441,7 @@ export default function IntegrasiWhatsApp(props) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Single Send */}
           <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-4">
-            <h2 className="font-bold text-slate-700 flex items-center gap-2"><Phone size={16} /> Kirim Pesan Tunggal</h2>
+            <h2 className="font-bold text-slate-700 flex items-center gap-2">Kirim Pesan Tunggal</h2>
             
             {/* Template Picker */}
             <div>
@@ -481,7 +481,7 @@ export default function IntegrasiWhatsApp(props) {
 
           {/* Broadcast */}
           <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-4">
-            <h2 className="font-bold text-slate-700 flex items-center gap-2"><Users size={16} /> Broadcast ke Banyak Siswa</h2>
+            <h2 className="font-bold text-slate-700 flex items-center gap-2">Broadcast ke Banyak Siswa</h2>
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-[var(--ui-radius-small)]">
               <p className="text-xs font-bold text-amber-700 mb-1 flex items-center gap-1.5">
                 <AlertCircle size={14} className="text-amber-600 shrink-0" />
@@ -589,7 +589,7 @@ export default function IntegrasiWhatsApp(props) {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <Button variant="outline" onClick={fetchLogs} className="flex items-center gap-2">
-              <RefreshCw size={14} /> Refresh
+              Refresh
             </Button>
             {['all','sent','failed','pending','cancelled'].map(s => (
               <Button variant="outline" key={s} onClick={() => { setFilterStatus(s); setCurrentPage(1); }}
@@ -669,7 +669,7 @@ export default function IntegrasiWhatsApp(props) {
         <div className="bg-white rounded-[var(--ui-radius-small)] border-none shadow-sm p-6 space-y-6">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center pb-4 border-b border-slate-100 gap-3">
             <div>
-              <h2 className="font-bold text-slate-700 flex items-center gap-2"><UserCog size={18} /> Data Walikelas</h2>
+              <h2 className="font-bold text-slate-700 flex items-center gap-2">Data Walikelas</h2>
               <p className="text-xs text-slate-500 mt-1">Data walikelas terhubung secara otomatis dengan Data Kelas & Nomor WhatsApp di Data Guru.</p>
             </div>
             <div className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-[var(--ui-radius-small)] border border-emerald-100 flex items-center gap-1.5 self-start">

@@ -1,12 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { 
-  FileText, Printer, FileSignature, Plus, Edit2, Trash2, X, 
-  AlertCircle, CheckCircle2, Search, Download, Sparkles, Building2, 
-  User, Calendar, Copy, Check, Eye, Layers, Bookmark, HelpCircle,
-  FileCheck, RefreshCw, Send, Sliders, ChevronRight, GraduationCap,
-  Maximize2, Minimize2, Settings2, RotateCcw, ChevronDown, ChevronUp,
+  FileText, Printer, FileSignature, Trash2, 
+  AlertCircle, CheckCircle2, Search, Download, Check, Eye, RefreshCw, ChevronDown, ChevronUp,
   SlidersHorizontal, Save
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore';
 import { useDataStore } from '../../../store/useDataStore';
@@ -922,7 +919,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
         ]}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        actions={activeTab === 'template' && !readOnly ? <Button size="sm" onClick={openNewTemplate}><Plus size={14} /> Tambah Template</Button> : activeTab === 'cetak' ? <Button size="sm" variant="outline" onClick={resetLetter} disabled={isReservingNumber}><RotateCcw size={14} /> Surat Baru</Button> : null}
+        actions={activeTab === 'template' && !readOnly ? <Button size="sm" onClick={openNewTemplate}>Tambah Template</Button> : activeTab === 'cetak' ? <Button size="sm" variant="outline" onClick={resetLetter} disabled={isReservingNumber}>Surat Baru</Button> : null}
       />
 
       {/* ─── TAB 1: CETAK & STUDIO E-SURAT ───────────────────────────────────── */}
@@ -1266,7 +1263,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
           {missingFields.length > 0 && <div className="rounded-[var(--ui-radius-card)] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">Lengkapi sebelum cetak: {missingFields.join(', ')}.</div>}
           <div className="sticky bottom-2 z-20 grid grid-cols-2 gap-2 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white/95 p-2 shadow-lg backdrop-blur-sm">
             <Button variant="outline" type="button" onClick={handleExportPDF} disabled={isExportingPdf || missingFields.length > 0} className="w-full justify-center gap-1.5 text-xs"><Download size={14} />{isExportingPdf ? 'Mengekspor...' : 'Unduh PDF'}</Button>
-            <Button variant="primary" type="button" onClick={handlePrintDirect} disabled={missingFields.length > 0} className="w-full justify-center gap-1.5 text-xs"><Printer size={14} />Cetak surat</Button>
+            <Button variant="primary" type="button" onClick={handlePrintDirect} disabled={missingFields.length > 0} className="w-full justify-center gap-1.5 text-xs">Cetak surat</Button>
           </div>
         </div>
       )}
@@ -1310,7 +1307,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
                         }}
                         className="px-2.5 py-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-control)] flex items-center gap-1 cursor-pointer"
                       >
-                        <Edit2 size={13} /> Edit
+                        Edit
                       </button>
                       <button
                         type="button"

@@ -5,21 +5,21 @@ import useFiturStore from '../../../store/monitoring/fiturStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { writeSessionUser } from '../../../utils/adminHelpers.js';
 import { studentIcons } from '../ui/studentIcons.js';
-import { publicIcons } from '../ui/publicIcons.js';
+import { GraduationCap, Fingerprint, History, ClipboardList, MapPin, FileText, CreditCard, User, Compass, Bell, Settings, LogOut, Lock, X } from '../../ui/publicIconComponents.js';
 
 /**
  * StudentLayout.jsx — 100% Matched with User Reference Screenshot
  */
 
 const navItems = [
-  { to: '/student',               label: 'Beranda',          iconSrc: studentIcons.beranda,       end: true, fiturKey: null },
-  { to: '/student/absensi',       label: 'Absensi',          iconSrc: studentIcons.absensi,       fiturKey: 'absensi' },
-  { to: '/student/riwayat',       label: 'Riwayat',          iconSrc: studentIcons.riwayat,       fiturKey: 'absensi' },
-  { to: '/student/logbook',       label: 'Jurnal',           iconSrc: studentIcons.jurnal,        fiturKey: 'jurnal' },
-  { to: '/student/lokasi',        label: 'Lokasi PKL',       iconSrc: studentIcons.lokasi,        fiturKey: 'lokasi_pkl' },
-  { to: '/student/administrasi',  label: 'Administrasi',     iconSrc: studentIcons.administrasi, fiturKey: 'administrasi_pkl' },
-  { to: '/student/kartu-pelajar', label: 'Kartu Pelajar',    iconSrc: studentIcons.kartu,         fiturKey: 'kartu_pelajar' },
-  { to: '/student/profil',        label: 'Profil',          iconSrc: studentIcons.profil,        fiturKey: 'profil_siswa' },
+  { to: '/student',               label: 'Beranda',          icon: GraduationCap, iconSrc: studentIcons.beranda,       end: true, fiturKey: null },
+  { to: '/student/absensi',       label: 'Absensi',          icon: Fingerprint,   iconSrc: studentIcons.absensi,       fiturKey: 'absensi' },
+  { to: '/student/riwayat',       label: 'Riwayat',          icon: History,       iconSrc: studentIcons.riwayat,       fiturKey: 'absensi' },
+  { to: '/student/logbook',       label: 'Jurnal',           icon: ClipboardList, iconSrc: studentIcons.jurnal,        fiturKey: 'jurnal' },
+  { to: '/student/lokasi',        label: 'Lokasi PKL',       icon: MapPin,        iconSrc: studentIcons.lokasi,        fiturKey: 'lokasi_pkl' },
+  { to: '/student/administrasi',  label: 'Administrasi',     icon: FileText,      iconSrc: studentIcons.administrasi, fiturKey: 'administrasi_pkl' },
+  { to: '/student/kartu-pelajar', label: 'Kartu Pelajar',    icon: CreditCard,    iconSrc: studentIcons.kartu,         fiturKey: 'kartu_pelajar' },
+  { to: '/student/profil',        label: 'Profil',           icon: User,          iconSrc: studentIcons.profil,        fiturKey: 'profil_siswa' },
 ];
 
 const studentNavGroups = [
@@ -164,8 +164,8 @@ const StudentLayout = () => {
       <aside className="app-sidebar z-20 hidden w-60 shrink-0 flex-col border-r border-[var(--ui-border-soft)] bg-white md:flex xl:w-64">
         <div className="flex min-h-16 items-center gap-3 border-b border-[var(--ui-border-soft)] px-4 py-3">
           {(appSettings.sidebarLogoMode || 'both') !== 'text' && (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] p-1 text-white">
-              {schoolLogo ? <img src={schoolLogo} alt="Logo sekolah" className="h-full w-full object-contain" /> : <img src={publicIcons.education} alt="" className="h-5 w-5 object-contain brightness-0 invert" />}
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary)_12%,white)] border border-[var(--ui-border-soft)] p-1">
+              {schoolLogo ? <img src={schoolLogo} alt="Logo sekolah" className="h-full w-full object-contain" /> : <GraduationCap className="h-5 w-5" />}
             </div>
           )}
           {(appSettings.sidebarLogoMode || 'both') !== 'logo' && (
@@ -181,13 +181,15 @@ const StudentLayout = () => {
             return links.length ? (
               <div key={label} className="space-y-1">
                 <p className="px-3 py-1 text-xs font-semibold text-slate-600">{label}</p>
-                {links.map(({ to, label: name, iconSrc, end }) => (
+                {links.map(({ to, label: name, icon: NavIcon, end }) => (
                   <NavLink key={to} to={to} end={end}
-                    className={({ isActive }) => `flex min-h-10 items-center gap-2.5 rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold transition-colors ${isActive
-                      ? 'bg-[color-mix(in_srgb,var(--ui-primary)_10%,white)] text-[var(--ui-primary)]'
-                      : 'text-slate-700 hover:bg-[var(--ui-surface-muted,#f7f7f7)]'}`}>
-                    <img src={iconSrc} alt="" className="h-[17px] w-[17px] shrink-0 object-contain" />
-                    {name}
+                    className={({ isActive }) => `group flex min-h-10 items-center gap-2.5 rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold transition-colors ${isActive
+                      ? 'bg-[color-mix(in_srgb,var(--ui-primary)_10%,white)] text-[var(--ui-primary)] font-bold'
+                      : 'text-slate-600 hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:text-slate-900'}`}>
+                    {({ isActive }) => <>
+                      <NavIcon size={17} className={`shrink-0 transition-colors ${isActive ? 'text-[var(--ui-primary)]' : 'text-slate-400 group-hover:text-slate-700'}`} />
+                      {name}
+                    </>}
                   </NavLink>
                 ))}
               </div>
@@ -195,8 +197,8 @@ const StudentLayout = () => {
           })}
         </nav>
         <div className="border-t border-[var(--ui-border-soft)] p-3">
-          <button type="button" onClick={handleLogout} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--ui-radius-small)] border border-rose-100 bg-rose-50 px-3 text-sm font-semibold text-rose-800 hover:bg-rose-100">
-            <img src={publicIcons.logout} alt="" className="h-4 w-4 object-contain" /> Keluar
+          <button type="button" onClick={handleLogout} className="flex min-h-10 w-full items-center justify-center rounded-[var(--ui-radius-small)] border border-rose-100 bg-rose-50 px-3 text-sm font-semibold text-rose-800 hover:bg-rose-100">
+            Keluar
           </button>
         </div>
       </aside>
@@ -208,8 +210,8 @@ const StudentLayout = () => {
           : 'hidden md:flex md:min-h-14 md:items-center md:justify-end md:border-b md:border-[var(--ui-border-soft)] md:bg-white md:px-6 md:py-2'}>
           <div className="flex min-w-0 items-center gap-2">
             <details key={location.pathname} className="relative">
-              <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                <img src={publicIcons.notification} alt="" className="h-[18px] w-[18px] object-contain" />
+              <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-500 hover:text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                <Bell size={18} />
               </summary>
               <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--ui-radius-card)] border border-[var(--ui-border-soft)] bg-white p-4 shadow-lg">
                 <h2 className="text-sm font-semibold text-slate-900">Notifikasi</h2>
@@ -242,20 +244,20 @@ const StudentLayout = () => {
           }`}
         >
           <div className="flex items-center justify-around">
-            {filteredMobileNavItems.map(({ to, label, iconSrc, end }) => (
+            {filteredMobileNavItems.map(({ to, label, icon: NavIcon, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 className={({ isActive }) => [
                   'flex-1 flex flex-col items-center justify-center py-1 transition-transform active:scale-95 cursor-pointer',
-                  isActive ? 'text-slate-900' : 'text-slate-500',
+                  isActive ? 'text-[var(--ui-primary)]' : 'text-slate-500',
                 ].join(' ')}
               >
                 {({ isActive }) => (
                   <>
                     <div className="h-6 w-6 flex items-center justify-center">
-                      <img src={iconSrc} alt="" className={`h-[21px] w-[21px] object-contain ${isActive ? '' : 'opacity-65'}`} />
+                      <NavIcon size={20} className={isActive ? 'text-[var(--ui-primary)]' : 'text-slate-400'} />
                     </div>
                     <span className={`mt-1 block text-center text-[11px] leading-tight tracking-tight ${
                       isActive ? 'text-slate-900 font-extrabold' : 'text-slate-500 font-medium'
@@ -268,15 +270,17 @@ const StudentLayout = () => {
             ))}
             {moreNavItems.length > 0 && (
               <details key={location.pathname} className="relative flex-1 text-center">
-                <summary className={`flex cursor-pointer list-none flex-col items-center gap-1 py-1 text-[11px] font-semibold [&::-webkit-details-marker]:hidden ${isMoreRouteActive ? 'text-[var(--ui-primary)]' : 'text-slate-700'}`}>
-                  <img src={studentIcons.lainnya} alt="" className="h-[21px] w-[21px] object-contain" />
+                <summary className={`flex cursor-pointer list-none flex-col items-center gap-1 py-1 text-[11px] font-semibold [&::-webkit-details-marker]:hidden ${isMoreRouteActive ? 'text-[var(--ui-primary)]' : 'text-slate-500'}`}>
+                  <Compass size={20} className={isMoreRouteActive ? 'text-[var(--ui-primary)]' : 'text-slate-400'} />
                   Lainnya
                 </summary>
                 <div className="absolute bottom-full right-0 mb-3 w-44 rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-1.5 text-left shadow-lg">
-                  {moreNavItems.map(({ to, label, iconSrc }) => (
+                  {moreNavItems.map(({ to, label, icon: NavIcon }) => (
                     <NavLink key={to} to={to} className={({ isActive }) =>
                       `flex items-center gap-2 rounded-[var(--ui-radius-small)] px-3 py-2.5 text-xs font-semibold ${isActive ? 'text-[var(--ui-primary)] bg-slate-100' : 'text-slate-700'}`}>
-                      <img src={iconSrc} alt="" className="h-[15px] w-[15px] shrink-0 object-contain" />{label}
+                      {({ isActive }) => <>
+                        <NavIcon size={15} className={`shrink-0 ${isActive ? 'text-[var(--ui-primary)]' : 'text-slate-400'}`} />{label}
+                      </>}
                     </NavLink>
                   ))}
                 </div>
@@ -338,7 +342,7 @@ const StudentLayout = () => {
                       : 'bg-slate-100/80 border-slate-200 text-slate-500'
                   }`}
                 >
-                  <img src={publicIcons.discover} alt="" className="h-3.5 w-3.5 object-contain" /> Mengambang
+                  <Compass className="h-3.5 w-3.5" /> Mengambang
                 </button>
                 <button
                   type="button"
@@ -349,7 +353,7 @@ const StudentLayout = () => {
                       : 'bg-slate-100/80 border-slate-200 text-slate-500'
                   }`}
                 >
-                  <img src={publicIcons.settings} alt="" className="h-3.5 w-3.5 object-contain" /> Menempel
+                  <Settings className="h-3.5 w-3.5" /> Menempel
                 </button>
               </div>
             </div>
@@ -364,7 +368,7 @@ const StudentLayout = () => {
                 }}
                 className="w-full py-3 px-4 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
               >
-                <img src={publicIcons.account} alt="" className="h-[15px] w-[15px] object-contain" /> Edit Profil &amp; Kata Sandi
+                <User className="h-[15px] w-[15px]" /> Edit Profil &amp; Kata Sandi
               </button>
 
               <button
@@ -375,7 +379,7 @@ const StudentLayout = () => {
                 }}
                 className="w-full py-3 px-4 rounded-[var(--ui-radius-small)] border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
               >
-                <img src={publicIcons.logout} alt="" className="h-[15px] w-[15px] object-contain" /> Keluar Akun (Logout)
+                <LogOut className="h-[15px] w-[15px]" /> Keluar Akun (Logout)
               </button>
             </div>
           </div>
@@ -389,7 +393,7 @@ const StudentLayout = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200">
-                  <img src={publicIcons.lock} alt="" className="h-[18px] w-[18px] object-contain" />
+                  <Lock className="h-[18px] w-[18px]" />
                 </div>
                 <div>
                   <h2 className="font-extrabold text-slate-800 text-sm">Ganti Password Akun</h2>
@@ -401,7 +405,7 @@ const StudentLayout = () => {
                 onClick={() => setShowPasswordModal(false)}
                 className="w-7 h-7 rounded-[var(--ui-radius-small)] bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer"
               >
-                <img src={publicIcons.close} alt="" className="h-[15px] w-[15px] object-contain" />
+                <X className="h-[15px] w-[15px]" />
               </button>}
             </div>
 

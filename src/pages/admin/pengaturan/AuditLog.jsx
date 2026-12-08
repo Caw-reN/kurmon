@@ -3,9 +3,9 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Activity, Trash2, User, Database, CheckCircle2, Edit2, LogOut, Send,
   Shield, ShieldCheck, KeyRound, Key, History, Monitor, Smartphone, X, Clock, MapPin, Info
-} from "lucide-react";
+} from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from "../../../store/monitoring/authStore.js";
-import { Search, RefreshCw, AlertCircle } from "lucide-react";
+import { Search, AlertCircle } from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from "../../../components/monitoring/ui/index.js";
 
 const ACTION_COLORS = {
@@ -226,7 +226,7 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
         </div>
         <div className="flex items-center gap-2 self-start lg:self-center">
           <span className="text-xs text-slate-500 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-[var(--ui-radius-small)] font-bold">{total.toLocaleString()} total log</span>
-          <Button variant="outline" onClick={() => fetchLogs(page)} className="flex items-center gap-2"><RefreshCw size={14} /> Refresh</Button>
+          <Button variant="outline" onClick={() => fetchLogs(page)} className="flex items-center gap-2">Refresh</Button>
         </div>
       </div>
 
@@ -311,7 +311,7 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
       {isSuperAdmin && <details className="rounded-[var(--ui-radius-card)] border border-slate-200 bg-white p-3 text-xs text-slate-600">
         <summary className="cursor-pointer font-semibold">Pengelolaan log lanjutan</summary>
         <p className="mt-2">Pembersihan menghapus seluruh log aktivitas dan tidak dapat dibatalkan.</p>
-        <Button type="button" variant="outline" onClick={handleClearLogs} className="mt-2 text-rose-700"><Trash2 size={14} /> Bersihkan seluruh log</Button>
+        <Button type="button" variant="outline" onClick={handleClearLogs} className="mt-2 text-rose-700">Bersihkan seluruh log</Button>
       </details>}
 
       {selectedLog && <AuditDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />}

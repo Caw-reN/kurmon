@@ -1,8 +1,8 @@
 import { Button } from '../../../components/ui.jsx';
+import { X, Calendar, Loader2, CheckCircle2, XCircle, ChevronRight, FileText } from '../../../components/ui/publicIconComponents.js';
 import { useState, useEffect } from'react';
 import { Avatar, Badge, EmptyState } from'../../../components/monitoring/ui/index.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 
 
 /**
@@ -35,7 +35,7 @@ const RejectModal = ({ jurnal, siswa, onConfirm, onCancel }) => {
 
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-slate-800">Tolak / Minta Revisi</h3>
-          <Button variant="outline" onClick={onCancel} aria-label="Tutup formulir revisi"><img src={publicIcons.close} alt="" className="h-[18px] w-[18px] object-contain" /></Button>
+          <Button variant="outline" onClick={onCancel} aria-label="Tutup formulir revisi"><X className="h-[18px] w-[18px]" /></Button>
         </div>
 
         <div className="bg-rose-50 border border-rose-200 rounded-[var(--ui-radius-small)] p-3 mb-4">
@@ -148,7 +148,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           </div>
           <p className="text-xs text-slate-400">{siswa?.kelas}</p>
           <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1.5">
-            <img src={publicIcons.calendar} alt="" className="h-[13px] w-[13px] shrink-0 object-contain" />
+            <Calendar className="h-[13px] w-[13px] shrink-0" />
             <span>{new Date(jurnal.tanggal).toLocaleDateString('id-ID', {
               weekday:'long', day:'numeric', month:'long',
             })}</span>
@@ -158,7 +158,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           </p>
         </div>
         <div className="flex-shrink-0 text-slate-400 mt-1">
-          <img src={publicIcons.chevronRight} alt="" className={`h-4 w-4 object-contain transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
+          <ChevronRight className={`h-4 w-4 transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
         </div>
       </button>
 
@@ -213,7 +213,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
                 disabled={loading !== null}
                 className="flex-1"
               >
-                <img src={publicIcons.statusDanger} alt="" className="h-4 w-4 object-contain brightness-0 invert" />
+                
                 Tolak / Revisi</Button>
               <Button variant="primary"
                 onClick={handleApprove}
@@ -221,9 +221,9 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
                 className="flex-1"
               >
                 {loading ==='approve' ? (
-                  <img src={publicIcons.loading} alt="" className="h-4 w-4 animate-spin object-contain brightness-0 invert" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <img src={publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain brightness-0 invert" />
+                  <CheckCircle2 className="h-4 w-4" />
                 )}
                 {loading ==='approve' ?'Memuat…' :'Setujui'}
               </Button>
@@ -234,14 +234,14 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           {localStatus ==='approved' && (
             <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200
               rounded-[var(--ui-radius-small)] px-4 py-3">
-              <img src={publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain" />
+              <CheckCircle2 className="h-4 w-4" />
               <p className="text-sm font-semibold text-emerald-700">Jurnal telah disetujui</p>
             </div>
           )}
           {localStatus ==='revision' && (
             <div className="flex items-center gap-2 bg-rose-50 border border-rose-200
               rounded-[var(--ui-radius-small)] px-4 py-3">
-              <img src={publicIcons.statusDanger} alt="" className="h-4 w-4 object-contain" />
+              <XCircle className="h-4 w-4" />
               <p className="text-sm font-semibold text-rose-700">Jurnal dikembalikan untuk revisi</p>
             </div>
           )}
@@ -334,7 +334,7 @@ const ValidasiJurnal = () => {
           <DataStateNotice state="loading" title="Memuat jurnal untuk validasi" />
         ) : filtered.length === 0 ? (
           <EmptyState
-            iconSrc={publicIcons.document}
+            icon={FileText}
             title="Tidak ada jurnal"
             description={`Belum ada jurnal dengan status"${filterStatus}" saat ini.`}
           />

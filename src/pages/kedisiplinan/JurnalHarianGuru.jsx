@@ -1,19 +1,19 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen } from '../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../store/monitoring/authStore.js';
 import { useDataStore } from'../../store/useDataStore.js';
 import { saveAs } from 'file-saver';
 
 let _excelJSCache = null;
 const getExcelJS = async () => { if (!_excelJSCache) _excelJSCache = (await import('exceljs')).default; return _excelJSCache; };
-import { drawKopSurat, getPrimaryColorRgb, getPrimaryColorLight } from '../../utils/pdfHelpers.js';
-import { Clock, CheckCircle2, AlertCircle, X, Calendar, Users, ClipboardList, Award, FileText, MessageSquare, RefreshCw, Download, Edit2, Trash2, Plus, Minus, Search, ArrowUpDown, Filter, Coffee, FileDown, ChevronDown, ChevronLeft, ChevronRight, Eye, Sparkles, Check, CheckCheck, Lightbulb, UserCheck, UserX, HeartPulse, UserMinus, ShieldAlert, ArrowRight, ArrowLeft, Zap, Wrench, Printer } from'lucide-react';
+import { drawKopSurat, getPrimaryColorRgb } from '../../utils/pdfHelpers.js';
+import { Clock, CheckCircle2, AlertCircle, X, Calendar, Users, ClipboardList, Award, FileText, MessageSquare, RefreshCw, Edit2, Trash2, Plus, Minus, Search, ArrowUpDown, Coffee, ChevronDown, ChevronLeft, ChevronRight, Eye, Check, CheckCheck, UserCheck, ShieldAlert, ArrowRight } from'../../components/ui/publicIconComponents.js';
 import { CustomSelect } from'../../components/CustomSelect.jsx';
 import { PageHeader } from'../../components/monitoring/ui/index.js';
 import { PaginationControls } from'../../components/ui/PaginationControls.jsx';
 import { Modal, Button } from '../../components/ui.jsx';
-import { logJournalEntry, logFileDownload } from '../../utils/auditLogger.js';
+import { logJournalEntry } from '../../utils/auditLogger.js';
 import RekapJurnalKelas from './RekapJurnalKelas.jsx';
 import { getJurnalSubmissionStatus } from '../../utils/jurnalHelpers.js';
 import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
@@ -719,7 +719,7 @@ function ExportSemesterModal({
               className="w-full sm:w-auto px-3.5 py-2 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer flex items-center justify-center gap-1.5"
               title="Download format Spreadsheet Excel"
             >
-              <Download size={13} />
+              
               <span>Excel</span>
             </button>
 
@@ -975,7 +975,7 @@ function JurnalModal({
     if (totalCalculatedHadir > 0 && jumlahHadirRef.current === 0) {
       setForm(f => ({ ...f, jumlah_hadir: totalCalculatedHadir }));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [totalCalculatedHadir]);
 
   // Filtered Students for Roll Call
@@ -1148,16 +1148,17 @@ function JurnalModal({
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               {jurnal?.isManual ? (
                 <>
-                  <select
+                  <CustomSelect
+                    ariaLabel="Pilih kelas"
                     value={form.kelas}
-                    onChange={e => setForm(f => ({ ...f, kelas: e.target.value }))}
-                    className="px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-emerald-700 text-white text-xs font-black tracking-wide shrink-0 shadow-xs border-none focus:outline-none cursor-pointer"
-                  >
-                    {classes.map(c => {
+                    options={classes.map(c => {
                       const name = c.name || c.id;
-                      return <option key={name} value={name} className="text-slate-900 bg-white">{name}</option>;
+                      return { value: name, label: name };
                     })}
-                  </select>
+                    onChange={val => setForm(f => ({ ...f, kelas: val }))}
+                    className="w-36 shrink-0"
+                    triggerClassName="py-1 px-2.5 bg-emerald-700 text-white border-emerald-700 text-xs font-black tracking-wide"
+                  />
                   <input
                     type="text"
                     placeholder="Mata Pelajaran (contoh: PKK / Informatika)"
@@ -1256,7 +1257,7 @@ function JurnalModal({
             onClick={() => setMobileTab('materi')} 
             className={`flex-1 ${mobileTab !== 'materi' ? 'text-slate-500' : ''}`}
           >
-            <BookOpen size={15} />
+            
             <span>1. Materi KBM</span>
           </Button>
           <Button 
@@ -1264,7 +1265,7 @@ function JurnalModal({
             onClick={() => setMobileTab('presensi')} 
             className={`flex-1 ${mobileTab !== 'presensi' ? 'text-slate-500' : ''}`}
           >
-            <Users size={15} />
+            
             <span>2. Presensi</span>
           </Button>
         </div>
@@ -1276,7 +1277,7 @@ function JurnalModal({
             {/* COLUMN 1: MATERI & KBM (Left, 40%) */}
             <div className={`w-full lg:w-[40%] flex-col gap-3.5 p-4 overflow-y-auto custom-scrollbar border-b lg:border-b-0 lg:border-r border-slate-200 bg-white min-h-0 ${mobileTab === 'materi' ? 'flex' : 'hidden lg:flex'}`}>
               <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest flex items-center gap-2 border-b border-slate-100 pb-2">
-                <BookOpen size={14} className="text-[var(--ui-primary)]" />
+                
                 Materi & KBM
               </h3>
               
@@ -1335,7 +1336,7 @@ function JurnalModal({
                       className="text-[9px] font-black px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition-all shadow-xs cursor-pointer flex items-center gap-1"
                       title={`Salin materi KBM terakhir (${lastMatchingJurnal.tanggal})`}
                     >
-                      <Sparkles size={11} className="text-amber-700" />
+                      
                       <span>Salin KBM Terakhir ({lastMatchingJurnal.tanggal})</span>
                     </button>
                   )}
@@ -1443,7 +1444,7 @@ function JurnalModal({
               <div className="p-3 border-b border-slate-200 bg-white flex flex-col gap-2 shrink-0">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
-                    <Users size={14} className="text-[var(--ui-primary)]" />
+                    
                     Presensi & Lapor Siswa
                   </h3>
                   <div className="flex items-center gap-2">
@@ -2506,7 +2507,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80 font-bold'
                 }`}
               >
-                <Calendar size={14} />
+                
                 <span>Jadwal Harian ({totalSlots} Slot)</span>
               </button>
 
@@ -2519,7 +2520,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80 font-bold'
                 }`}
               >
-                <AlertCircle size={14} className={harianSubView === 'terlewat' ? 'text-white' : 'text-amber-600'} />
+                
                 <span>Jurnal Terlewat / Belum Diisi</span>
                 {missedPastSlots.length > 0 && (
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-tight ${
@@ -2539,7 +2540,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80 font-bold'
                 }`}
               >
-                <ClipboardList size={14} />
+                
                 <span>Semua Riwayat Jurnal ({jurnalList.length})</span>
               </button>
             </div>
@@ -2575,7 +2576,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     className="px-2.5 py-1.5 rounded-[var(--ui-radius-control)] bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] shrink-0 transition-all shadow-2xs active:scale-95 cursor-pointer flex items-center gap-1"
                   >
                     <span>Lengkapi</span>
-                    <ArrowRight size={12} strokeWidth={2.5} />
+                    
                   </button>
                 </div>
               )}
@@ -2672,7 +2673,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     onClick={openAddManual}
                     className="flex-1 py-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                   >
-                    <Plus size={14} strokeWidth={2.5} />
+                    
                     <span>Jurnal Bebas</span>
                   </Button>
                   <button
@@ -2685,7 +2686,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                       border: "1px solid color-mix(in srgb, var(--ui-primary) 25%, transparent)"
                     }}
                   >
-                    <FileText size={14} strokeWidth={2.2} />
+                    
                     <span>Export PDF</span>
                   </button>
                 </div>
@@ -2727,7 +2728,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     onClick={openAddManual}
                     className="w-full md:w-auto flex justify-center items-center gap-1.5 shrink-0 cursor-pointer font-black text-xs shadow-xs"
                   >
-                    <Plus size={14} strokeWidth={2.5} />
+                    
                     <span>Isi Jurnal Bebas</span>
                   </Button>
                   <Button
@@ -2735,7 +2736,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     onClick={() => setIsExportSemesterOpen(true)}
                     className="w-full md:w-auto flex justify-center items-center gap-2 shrink-0 cursor-pointer font-bold text-xs"
                   >
-                    <FileText size={14} className="text-[var(--ui-primary)]" />
+                    
                     <span>Export PDF Semester</span>
                   </Button>
                 </div>
@@ -2836,7 +2837,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                 <div className="ui-card overflow-hidden">
                   <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
                     <h3 className="font-bold text-slate-800 text-xs flex items-center gap-2">
-                      <BookOpen size={14} className="text-[var(--ui-primary)]" />
+                      
                       Jadwal Mengajar Hari Ini
                     </h3>
                     <span className="text-[11px] font-semibold text-slate-500">
@@ -2949,7 +2950,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                                 onClick={() => openAdd(slot)}
                                 className="flex-1 sm:flex-none flex justify-center items-center gap-1.5 font-bold cursor-pointer shadow-xs"
                               >
-                                <Plus size={12} strokeWidth={2.5} />
+                                
                                 <span>Isi Jurnal</span>
                               </Button>
                             )}
@@ -2992,7 +2993,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                       onClick={() => setHarianSubView('terlewat')}
                       className="mt-2 text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
                     >
-                      <AlertCircle size={14} />
+                      
                       <span>Buka Jurnal Terlewat ({missedPastSlots.length} Slot)</span>
                     </Button>
                   ) : (
@@ -3001,7 +3002,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                       onClick={openAddManual}
                       className="mt-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Plus size={13} />
+                      
                       <span>Catat Jurnal Bebas</span>
                     </Button>
                   )}
@@ -3158,7 +3159,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                           onClick={() => openAdd(slot)}
                           className="cursor-pointer shrink-0 font-black text-xs flex items-center justify-center gap-1.5 px-4 py-2 w-full sm:w-auto shadow-xs"
                         >
-                          <Plus size={14} strokeWidth={2.5} />
+                          
                           <span>Isi Jurnal Ini</span>
                         </Button>
                       </div>
@@ -3325,11 +3326,11 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
 
                       <div className="flex items-center justify-end gap-2 pt-0.5">
                         <Button variant="outline" onClick={() => openEdit(j)} className="flex-1 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer" title="Edit">
-                          <Edit2 size={12} />
+                          
                           <span>Edit</span>
                         </Button>
                         <Button variant="outline" onClick={() => handleDelete(j.id)} className="flex-1 py-1.5 text-xs font-bold text-rose-600 border-rose-200 hover:bg-rose-50 flex items-center justify-center gap-1.5 cursor-pointer" title="Hapus">
-                          <Trash2 size={12} />
+                          
                           <span>Hapus</span>
                         </Button>
                       </div>
@@ -3457,7 +3458,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                   border: "1px solid color-mix(in srgb, var(--ui-primary) 30%, transparent)"
                 }}
               >
-                <Download size={14} strokeWidth={2.2} />
+                
                 <span>Export Excel</span>
               </button>
             </div>
@@ -4058,7 +4059,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     }}
                     className="cursor-pointer font-bold text-xs flex items-center gap-1.5"
                   >
-                    <FileText size={14} />
+                    
                     <span>Cetak PDF Guru Ini</span>
                   </Button>
                 )}

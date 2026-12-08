@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BookOpen, AlertCircle, Shield, Edit2, Lock, Trash2 } from 'lucide-react';
+import { BookOpen, AlertCircle, Shield, Edit2, Lock, Trash2 } from '../ui/publicIconComponents.js';
 import { parseCsvList, normalizeText, csvValueMatches, csvValuesIntersect, parseTeacherCodes, parsePositiveInt, getLoadKey } from '../../utils/adminHelpers.js';
 import { FEATURE_TOGGLE_OPTIONS, DEFAULT_TABLE_SORTS, TABLE_SORT_OPTIONS, normalizeTabId } from '../../utils/constants.js';
 import { PageHeader } from '../monitoring/ui/index.js';

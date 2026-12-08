@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Info, AlertTriangle } from 'lucide-react';
 import { Button, Modal } from './ui.jsx';
 
 

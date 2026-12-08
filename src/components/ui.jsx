@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { X, Clock } from 'lucide-react';
+import { X, Clock } from './ui/publicIconComponents.js';
 import SharedButton from './monitoring/ui/Button.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
 
@@ -135,7 +135,10 @@ export const SidebarNavItem = ({ id, icon, label, badge, isActive, onClick, coll
               "w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors",
               isActive ? "text-primary" : "text-slate-400 group-hover:text-slate-700"
             )}>
-              {React.createElement(icon, { size: 14, strokeWidth: isActive ? 2.4 : 1.9 })}
+              {React.createElement(icon, {
+                size: 14,
+                className: "transition-colors",
+              })}
             </div>
           ) : (
             <span 
@@ -170,13 +173,16 @@ export const SidebarNavItem = ({ id, icon, label, badge, isActive, onClick, coll
           data-sidebar-tooltip={label}
           aria-label={label}
           className={cn(
-            "w-9 h-9 flex items-center justify-center rounded-lg border-none transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/25",
+            "group w-9 h-9 flex items-center justify-center rounded-lg border-none transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/25",
             isActive
               ? "bg-primary/10 text-primary font-bold"
               : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
           )}
         >
-          {icon && React.createElement(icon, { size: 18, strokeWidth: isActive ? 2.5 : 2 })}
+          {icon && React.createElement(icon, {
+            size: 18,
+            className: "transition-colors",
+          })}
         </button>
       </div>
     );
@@ -199,10 +205,13 @@ export const SidebarNavItem = ({ id, icon, label, badge, isActive, onClick, coll
           <div className={cn(
             "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors",
             isActive 
-              ? "bg-primary text-white" 
-              : "bg-slate-100/90 text-slate-500 group-hover:bg-slate-200/80 group-hover:text-slate-800"
+              ? "bg-white shadow-2xs ring-1 ring-primary/15 text-primary" 
+              : "bg-transparent text-slate-500 group-hover:text-slate-800"
           )}>
-            {React.createElement(icon, { size: 15, strokeWidth: isActive ? 2.4 : 2 })}
+            {React.createElement(icon, {
+              size: 15,
+              className: "transition-colors",
+            })}
           </div>
         )}
         <span className="truncate">{label}</span>

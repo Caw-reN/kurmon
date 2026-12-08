@@ -4,12 +4,11 @@ import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
 import { saveAs } from 'file-saver';
 import {
-  Trophy, FileSpreadsheet, Plus, Award, TrendingUp, Search, MapPin,
-  Building, Calendar, Edit2, Trash2, AlertCircle, CheckCircle2,
-  ChevronRight, Filter, User, AlertTriangle, Clock
-} from 'lucide-react';
+  Trophy, Award, TrendingUp, Search,
+  Building, Calendar, Edit2, Trash2, AlertCircle, CheckCircle2, User, AlertTriangle, Clock
+} from '../../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
-import { Modal, Button, TablePagination } from '../../components/ui.jsx';
+import { Modal, TablePagination } from '../../components/ui.jsx';
 import { PageHeader } from '../../components/monitoring/ui/index.js';
 
 export default function RiwayatPrestasi({ students = [], classes = [], getTabPermissionLevel }) {
@@ -287,7 +286,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
           onClick={exportExcel}
           className="py-2 px-3.5 rounded-[var(--ui-radius-small)] font-bold text-xs bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
         >
-          <FileSpreadsheet size={15} className="text-[var(--ui-primary)]" />
+          
           <span>Export Excel</span>
         </button>
         {canEditPrestasi && (
@@ -296,7 +295,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
             onClick={() => { setIsEditing(null); setFormData({ siswa_nis: "", nama_prestasi: "", peringkat: "", tingkat: "Kabupaten/Kota", penyelenggara: "", tanggal_prestasi: getSchoolDate(), keterangan: "" }); setShowModal(true); }}
             className="py-2 px-4 rounded-[var(--ui-radius-small)] font-black text-xs bg-[var(--ui-primary-btn,var(--ui-primary))] text-white hover:opacity-90 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95 border-none"
           >
-            <Plus size={16} strokeWidth={2.5} />
+            
             <span>Tambah Prestasi</span>
           </button>
         )}

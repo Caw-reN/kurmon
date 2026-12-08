@@ -23,7 +23,7 @@ import { useAdminCRUD } from './components/admin/useAdminCRUD.jsx';
 import { useAdminDatabaseSync } from './hooks/useAdminDatabaseSync.js';
 import { applyDocumentBranding } from './utils/branding.js';
 
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from './components/ui/publicIconComponents.js';
 import Login from './pages/Login.jsx';
 import AdminSidebar from "./components/admin/AdminSidebar.jsx";
 import { AdminHeader } from "./components/admin/AdminHeader.jsx";
@@ -3553,7 +3553,7 @@ export default function App() {
   const tabSubtitles = {
     dashboard: "Analisis beban kerja, distribusi jam mengajar, kapasitas ruangan, dan statistik program keahlian.",
     ketersediaan: "Kelola kesediaan waktu mengajar dan jadwal kosong bapak/ibu guru.",
-    generate: "Generate, susun, dan kelola jadwal pelajaran mingguan secara cerdas.",
+    generate: "Susun dan kelola jadwal pelajaran mingguan.",
     absensi: "Catatan kehadiran guru dan laporan kegiatan belajar mengajar (KBM).",
     absensiguru: "Absen KBM (GPS) mandiri untuk guru di lokasi sekolah.",
     silabus: "Manajemen dokumen modul, materi pokok, dan rencana pembelajaran.",
@@ -3571,7 +3571,7 @@ export default function App() {
     pengaturanuser: "Kelola hak akses pengguna, manajemen admin, dan akun guru.",
     fitur: "Aktifkan atau nonaktifkan fitur aplikasi tanpa menghapus data.",
     pesan: "Publikasikan pesan kepala sekolah atau admin ke dashboard pengguna.",
-    pkl_dashboard: "Pantau ringkasan statistik dan aktivitas peserta PKL secara realtime.",
+    pkl_dashboard: "Pantau ringkasan statistik dan aktivitas peserta PKL.",
     pkl_data_siswa: "Manajemen data peserta PKL, kelas, jurusan, dan status penempatan.",
     pkl_data_perusahaan: "Manajemen daftar DUDI, kuota peserta, dan profil perusahaan.",
     pkl_penugasan: "Otomatisasi dan pengelolaan pembagian guru pembimbing PKL.",

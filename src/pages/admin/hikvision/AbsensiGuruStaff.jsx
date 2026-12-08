@@ -1,10 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   CheckCircle2, 
-  XCircle, 
   Clock, 
-  Calendar, 
-  Plus, 
   Search, 
   FileText, 
   Eye, 
@@ -13,21 +10,15 @@ import {
   UploadCloud, 
   X, 
   AlertTriangle,
-  User,
-  Users,
   Briefcase,
-  BookOpen,
-  RotateCcw,
   Download,
   Check,
   RefreshCw,
-  ExternalLink,
-  ShieldCheck,
-  CheckCheck
-} from 'lucide-react';
+  ShieldCheck
+} from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useDataStore } from '../../../store/useDataStore';
-import { Button, TablePagination } from '../../../components/ui.jsx';
+import { TablePagination } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
@@ -830,7 +821,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
               onClick={exportExcel}
               className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
             >
-              <Download size={14} />
+              
               <span>Export Excel</span>
             </button>
 
@@ -840,7 +831,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                 onClick={openInputModal}
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer border-none"
               >
-                <Plus size={15} strokeWidth={2.5} />
+                
                 <span>Input Surat Izin/Sakit</span>
               </button>
             )}
@@ -925,7 +916,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                               onClick={() => setPreviewItem(item)}
                               className="text-[10.5px] font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100/80 px-2 py-0.5 rounded-[var(--ui-radius-small)] border border-indigo-200 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs mt-0.5"
                             >
-                              <FileText size={11} />
+                              
                               <span>Lihat Surat</span>
                             </button>
                           )}
@@ -948,7 +939,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                                   title={`Setujui Surat Izin (Sebagai ${approverLabel})`}
                                   className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[var(--ui-radius-small)] font-bold text-[10px] flex items-center gap-1 shadow-xs cursor-pointer border-none active:scale-95 transition-all"
                                 >
-                                  <Check size={11} strokeWidth={3} />
+                                  
                                   <span>Setujui</span>
                                 </button>
                                 <button
@@ -1243,7 +1234,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                               : 'text-slate-600 hover:text-slate-900 border border-transparent cursor-pointer'
                         }`}
                       >
-                        <BookOpen size={14} className={formPersonType === 'guru' ? 'text-emerald-600' : 'text-slate-400'} />
+                        
                         <span>Guru Pendidik</span>
                       </button>
                       <button
@@ -1265,7 +1256,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                               : 'text-slate-600 hover:text-slate-900 border border-transparent cursor-pointer'
                         }`}
                       >
-                        <Briefcase size={14} className={formPersonType === 'karyawan' ? 'text-teal-600' : 'text-slate-400'} />
+                        
                         <span>Staf / Karyawan</span>
                       </button>
                     </div>
@@ -1283,7 +1274,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                           onClick={() => setIsSelectingPerson(true)}
                           className="text-[11px] font-extrabold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
                         >
-                          <RotateCcw size={12} />
+                          
                           <span>Ganti Pegawai</span>
                         </button>
                       )}

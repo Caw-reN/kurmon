@@ -1,11 +1,11 @@
 import { Button } from '../../../components/ui.jsx';
 import { useState, useRef, useCallback } from'react';
-import { Upload, ChevronRight } from'lucide-react';
+import { Upload, ChevronRight } from'../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 
 let _excelJSCache = null;
 const getExcelJS = async () => { if (!_excelJSCache) _excelJSCache = (await import('exceljs')).default; return _excelJSCache; };
-import { Info, Download, FileSpreadsheet, CheckCircle2, AlertCircle, Badge } from'lucide-react';
+import { Info, CheckCircle2, AlertCircle, Badge } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 ;
 import { Modal } from'../../../components/ui.jsx';
@@ -352,7 +352,7 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
             Kolom: <code className="bg-sky-100 px-1 py-0.5 rounded-[var(--ui-radius-small)] font-mono">No | NIS | Nama Siswa | Kelas | Kode Guru | Nama Perusahaan | Tanggal Mulai | Tanggal Selesai</code>
           </p>
           <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="mt-2 inline-flex items-center gap-1.5">
-            <Download size={14} className="mr-1.5" /> Download Template Excel
+            Download Template Excel
           </Button>
         </div>
       </div>
@@ -361,7 +361,7 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
       {!file ? (
         <div className="bg-slate-50 p-6 border-none rounded-[var(--ui-radius-small)]">
           <h4 className="text-xs font-black mb-4 flex items-center gap-2 text-slate-800 uppercase tracking-wider">
-            <FileSpreadsheet className="text-emerald-600" /> 1. Upload File (Excel/CSV/TXT)
+            1. Upload File (Excel/CSV/TXT)
           </h4>
           <div className="flex gap-3 mb-3">
             <input
@@ -377,7 +377,7 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
               onClick={() => fileInputRef.current?.click()}
               className="flex-1"
             >
-              <Upload size={14} className="mr-1.5" /> Pilih File .xlsx / .csv / .txt
+              Pilih File .xlsx / .csv / .txt
             </Button>
           </div>
           <p className="text-[10px] text-slate-500 text-center font-bold mt-4">
@@ -498,7 +498,7 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
             }}
             className="text-xs font-semibold text-[var(--ui-primary)] flex items-center gap-1 mx-auto"
           >
-            <FileSpreadsheet size={14} className="mr-1.5" />
+            
             Download Template Excel
           </Button>
         </div>

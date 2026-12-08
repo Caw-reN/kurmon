@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '../ui/publicIconComponents.js';
 
 export default function ConfigDisclosure({ title, description, icon: Icon, status, defaultOpen = false, tone = 'default', children }) {
   const [open, setOpen] = useState(defaultOpen);

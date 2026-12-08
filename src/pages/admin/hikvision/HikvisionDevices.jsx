@@ -1,6 +1,6 @@
 import { Button } from '../../../components/ui.jsx';
 import { useState, useEffect, useCallback } from'react';
-import { MonitorSmartphone, Users, UserCheck, Briefcase, Plus, HardDrive, Edit2, Trash2, Save, RefreshCw, CheckCircle2, AlertCircle, Loader2, LayoutDashboard } from'lucide-react';
+import { MonitorSmartphone, Users, UserCheck, HardDrive, Edit2, Trash2, Save, RefreshCw, LayoutDashboard } from'../../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Modal } from'../../../components/ui.jsx';
@@ -208,7 +208,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
               onClick={() => handleOpenModal()} 
               className="shrink-0"
             >
-              <Plus size={14} className="mr-2" /> Tambah Mesin
+              Tambah Mesin
             </Button>
           </div>
         </PageHeader>
@@ -245,7 +245,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
               onClick={() => handleOpenModal()} 
               className="shrink-0 text-xs font-bold flex items-center gap-1.5 shadow-2xs"
             >
-              <Plus size={13} /> Tambah Mesin
+              Tambah Mesin
             </Button>
           </div>
         </div>

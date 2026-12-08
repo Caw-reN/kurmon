@@ -1,11 +1,8 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
-  School, BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, 
-  MapPin, Users, Sparkles, Star, Upload, Globe, Save, Plus, Edit2, 
-  Trash2, Printer, ImageIcon, X, AlertCircle, CheckCircle2, RefreshCw, 
-  Layers, Check, Calendar, Phone, Mail, Building2, Sliders, AlignCenter, 
-  AlignLeft, MoveVertical, MoveHorizontal, RotateCcw, Landmark, FileText
-} from 'lucide-react';
+  School, MonitorSmartphone, Star, Upload, Globe, Save, Edit2, 
+  Trash2, ImageIcon, AlertCircle, CheckCircle2, RefreshCw
+} from '../../../components/ui/publicIconComponents.js';
 import { compressImage } from '../../../utils/imageUtils.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Button, Modal } from '../../../components/ui.jsx';
@@ -369,7 +366,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 : 'bg-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <School size={14} />
+            
             <span>Profil & Logo Sekolah</span>
           </button>
 
@@ -382,7 +379,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 : 'bg-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Calendar size={14} />
+            
             <span>Tahun Ajaran ({academicYears.length})</span>
           </button>
 
@@ -395,7 +392,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 : 'bg-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Printer size={14} />
+            
             <span>Kop Surat & Margin Dokumen</span>
           </button>
         </div>
@@ -414,7 +411,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
           {/* Logo Management Grid */}
           <div>
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <ImageIcon size={15} className="text-slate-400" /> Logo & Identitas Visual
+              Logo & Identitas Visual
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -430,7 +427,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 <p className="text-[10px] text-slate-400 mb-3 max-w-[200px]">Digunakan pada Kartu Pelajar, Kop Surat, dan laporan PDF.</p>
                 <input type="file" accept="image/*" ref={logoInputRef} onChange={handleLogoChange} className="hidden" />
                 <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} className="flex items-center gap-1.5 text-xs font-bold">
-                  <Upload size={12} /> Ganti Logo
+                  Ganti Logo
                 </Button>
               </div>
 
@@ -446,7 +443,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 <p className="text-[10px] text-slate-400 mb-3 max-w-[200px]">Tampil pada header Landing Page Mobile & PWA.</p>
                 <input type="file" accept="image/*" ref={logoMobileInputRef} onChange={handleLogoMobileChange} className="hidden" />
                 <Button variant="outline" size="sm" onClick={() => logoMobileInputRef.current?.click()} className="flex items-center gap-1.5 text-xs font-bold">
-                  <Upload size={12} /> Ganti Logo
+                  Ganti Logo
                 </Button>
               </div>
 
@@ -462,7 +459,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 <p className="text-[10px] text-slate-400 mb-3 max-w-[200px]">Tampil pada Sidebar navigasi dan Favicon web.</p>
                 <input type="file" accept="image/*" ref={logoWebInputRef} onChange={handleLogoWebChange} className="hidden" />
                 <Button variant="outline" size="sm" onClick={() => logoWebInputRef.current?.click()} className="flex items-center gap-1.5 text-xs font-bold">
-                  <Upload size={12} /> Ganti Logo
+                  Ganti Logo
                 </Button>
               </div>
             </div>
@@ -471,7 +468,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
           {/* Form Fields Grid */}
           <div className="pt-4 border-t border-slate-100">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-              <Building2 size={15} className="text-slate-400" /> Informasi Data Induk Sekolah
+              Informasi Data Induk Sekolah
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -531,7 +528,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
               onClick={() => { setEditingYear(null); setYearForm({ nama: '', semester: 'Ganjil', tanggal_mulai: '', tanggal_selesai: '' }); setShowYearModal(true); }}
               className="flex items-center gap-1.5 font-bold"
             >
-              <Plus size={14} strokeWidth={2.5} />
+              
               <span>+ Tambah Tahun Ajaran</span>
             </Button>
           </div>
@@ -626,7 +623,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 onClick={() => applyPreset('resmi')}
                 className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 text-xs font-bold border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
               >
-                <Landmark size={13} className="text-emerald-600" />
+                
                 <span>Standar Dinas Resmi</span>
               </button>
               <button
@@ -634,7 +631,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 onClick={() => applyPreset('banner')}
                 className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs font-bold border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <ImageIcon size={13} className="text-indigo-600" />
+                
                 <span>Banner Gambar Utuh</span>
               </button>
               <button
@@ -642,7 +639,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                 onClick={() => applyPreset('compact')}
                 className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 text-xs font-bold border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <FileText size={13} className="text-amber-600" />
+                
                 <span>Kompak Minimalis</span>
               </button>
             </div>
@@ -664,7 +661,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
           <div className="bg-slate-900 rounded-xl p-4 sm:p-6 relative overflow-hidden">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800 text-xs">
               <span className="font-extrabold text-amber-400 flex items-center gap-1.5">
-                <Sparkles size={14} /> Pratinjau Kertas Dokumen A4 Realtime dengan Margin
+                Pratinjau Kertas A4 dengan Margin
               </span>
               <span className="text-[10px] text-slate-400 font-mono">
                 Top: {kopState.kopMarginTop}mm • Side: {kopState.kopMarginSide}mm • Bottom: {kopState.kopMarginBottom}mm
@@ -751,7 +748,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
             {/* Left: Margins & Placement Controls (6 cols) */}
             <div className="lg:col-span-6 bg-white rounded-[var(--ui-radius-card)] p-4 sm:p-5 border border-slate-200/80 shadow-[var(--ui-shadow-card)] space-y-4">
               <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-2.5">
-                <Sliders size={14} className="text-slate-400" /> Pengaturan Margin & Penempatan Kertas
+                Pengaturan Margin & Penempatan Kertas
               </h4>
 
               {/* Slider 1: Top Margin */}
@@ -878,7 +875,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                             : 'bg-slate-50 border-slate-200 text-slate-600'
                         }`}
                       >
-                        <AlignCenter size={14} /> Rata Tengah (Center)
+                        Rata Tengah (Center)
                       </button>
                       <button
                         type="button"
@@ -889,7 +886,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
                             : 'bg-slate-50 border-slate-200 text-slate-600'
                         }`}
                       >
-                        <AlignLeft size={14} /> Rata Kiri (Left)
+                        Rata Kiri (Left)
                       </button>
                     </div>
                   </div>

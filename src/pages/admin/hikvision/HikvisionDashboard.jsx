@@ -1,11 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
-  MonitorSmartphone, Users, UserCheck, Briefcase, AlertTriangle, 
-  Cpu, RefreshCw, Server, Activity, Clock, X, Zap, ClipboardList, 
-  LayoutDashboard, HardDrive, FileText, ChevronRight, CheckCircle2, 
-  ShieldCheck, ArrowUpRight, Search, Radio, Wifi, Calendar, Sparkles,
+  MonitorSmartphone, Users, UserCheck, Briefcase, AlertTriangle, RefreshCw, Server, Activity, X, Zap, ClipboardList, 
+  LayoutDashboard, HardDrive, ChevronRight, CheckCircle2, 
+  ShieldCheck, Search, Radio,
   Settings
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { Button, TablePagination, UITimeInput24, UISelect } from '../../../components/ui.jsx';
 import useAuthStore from '../../../store/monitoring/authStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
@@ -559,7 +558,7 @@ export default function HikvisionDashboard({
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <h3 className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <Server size={14} className="text-[var(--ui-primary)]" />
+                  
                   Telemetri Perangkat Mesin ({devices.length} Unit)
                 </h3>
               </div>
@@ -645,7 +644,7 @@ export default function HikvisionDashboard({
             <div className="p-2.5 px-3.5 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="font-extrabold text-slate-800 text-xs flex items-center gap-1.5">
-                  <Clock size={14} className="text-[var(--ui-primary)]" />
+                  
                   Log Kehadiran Mesin Absensi (Live Feed)
                 </h3>
               </div>
@@ -765,7 +764,7 @@ export default function HikvisionDashboard({
             <div className="p-3 px-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="font-extrabold text-slate-800 text-xs flex items-center gap-1.5">
-                  <Clock size={14} className="text-[var(--ui-primary)]" />
+                  
                   Konfigurasi Jadwal & Batas Waktu Absensi
                 </h3>
                 <p className="text-[11px] text-slate-500 font-medium">
@@ -778,7 +777,7 @@ export default function HikvisionDashboard({
                 title="Terapkan jadwal standar Kampus A (Jumat 11.50) & Kampus B (Jumat 15.30)"
                 className="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0"
               >
-                <Sparkles size={13} />
+                
                 <span>Preset Standar A/B</span>
               </button>
             </div>
@@ -974,7 +973,7 @@ export default function HikvisionDashboard({
           <div className="ui-card bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 p-3.5 shadow-2xs space-y-2.5">
             <div>
               <h3 className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                <FileText size={14} className="text-[var(--ui-primary)]" />
+                
                 Pusat Laporan & Matriks Rekap Kehadiran
               </h3>
               <p className="text-[11px] text-slate-500 font-medium">Pintasan langsung ke rekapitulasi kehadiran bulanan siswa, guru, dan karyawan.</p>
@@ -998,7 +997,7 @@ export default function HikvisionDashboard({
                   className="w-full font-bold text-[11px] h-6 px-2"
                 >
                   <span>Buka</span>
-                  <ArrowUpRight size={11} className="ml-1" />
+                  
                 </Button>
               </div>
 
@@ -1019,7 +1018,7 @@ export default function HikvisionDashboard({
                   className="w-full font-bold text-[11px] h-6 px-2"
                 >
                   <span>Buka</span>
-                  <ArrowUpRight size={11} className="ml-1" />
+                  
                 </Button>
               </div>
 
@@ -1040,7 +1039,7 @@ export default function HikvisionDashboard({
                   className="w-full font-bold text-[11px] h-6 px-2"
                 >
                   <span>Buka</span>
-                  <ArrowUpRight size={11} className="ml-1" />
+                  
                 </Button>
               </div>
 
@@ -1062,7 +1061,7 @@ export default function HikvisionDashboard({
                   className="w-full font-bold text-[11px] h-6 px-2"
                 >
                   <span>Buka</span>
-                  <ArrowUpRight size={11} className="ml-1" />
+                  
                 </Button>
               </div>
 
@@ -1084,7 +1083,7 @@ export default function HikvisionDashboard({
                   className="w-full font-bold text-[11px] h-6 px-2"
                 >
                   <span>Buka</span>
-                  <ArrowUpRight size={11} className="ml-1" />
+                  
                 </Button>
               </div>
             </div>

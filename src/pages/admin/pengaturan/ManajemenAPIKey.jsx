@@ -3,9 +3,8 @@ import {
   Key, Wifi, MessageSquare, HardDrive, Send, Cloud, Settings, 
   LayoutDashboard, KeyRound, DatabaseBackup, CheckCircle2, EyeOff, 
   Eye, RefreshCw, Edit2, Trash2, ShieldCheck, AlertCircle, 
-  Plus, AlertTriangle, Copy, Check, Search, Shield, Server,
-  Sparkles, ExternalLink, Lock, Info, ArrowRight
-} from 'lucide-react';
+  Plus, AlertTriangle, Copy, Check, Search, Server, ExternalLink, Lock, Info, ArrowRight
+} from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Modal } from '../../../components/ui.jsx';
@@ -364,7 +363,7 @@ export default function ManajemenAPIKey(props) {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-black text-slate-600 uppercase tracking-wider flex items-center gap-2">
-            <Sparkles size={14} className="text-emerald-500" />
+            
             Integrasi Layanan Terpopuler
           </h3>
           <span className="text-[11px] font-semibold text-slate-400">Klik layanan untuk konfigurasi cepat</span>
@@ -451,20 +450,22 @@ export default function ManajemenAPIKey(props) {
           
           <div className="flex items-center gap-2 flex-wrap">
             {compact && (
-              <select
-                aria-label="Tambah layanan"
+              <CustomSelect
+                ariaLabel="Tambah layanan"
                 value=""
-                onChange={event => {
-                  const preset = SERVICE_PRESETS.find(item => item.service_name_prefix === event.target.value);
+                placeholder="Tambah layanan"
+                searchable={false}
+                options={SERVICE_PRESETS.filter(item => item.service_name_prefix !== 'custom').map(item => ({
+                  value: item.service_name_prefix,
+                  label: item.service_label,
+                }))}
+                onChange={selectedValue => {
+                  const preset = SERVICE_PRESETS.find(item => item.service_name_prefix === selectedValue);
                   if (preset) openAdd(preset);
                 }}
-                className="rounded-[var(--ui-radius-small)] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-              >
-                <option value="">Tambah layanan</option>
-                {SERVICE_PRESETS.filter(item => item.service_name_prefix !== 'custom').map(item => (
-                  <option key={item.service_name_prefix} value={item.service_name_prefix}>{item.service_label}</option>
-                ))}
-              </select>
+                className="w-44"
+                triggerClassName="py-1.5 text-xs font-semibold text-slate-700"
+              />
             )}
             {/* Search Input */}
             <div className="relative flex-1 sm:w-56">
@@ -479,15 +480,19 @@ export default function ManajemenAPIKey(props) {
             </div>
 
             {/* Filter Status */}
-            <select
+            <CustomSelect
+              ariaLabel="Filter status"
               value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              className="py-1.5 px-3 bg-white border border-slate-200 rounded-[var(--ui-radius-small)] text-xs font-bold text-slate-600 focus:outline-none cursor-pointer"
-            >
-              <option value="all">Semua Status</option>
-              <option value="active">Aktif Saja</option>
-              <option value="inactive">Nonaktif</option>
-            </select>
+              searchable={false}
+              options={[
+                { value: 'all', label: 'Semua Status' },
+                { value: 'active', label: 'Aktif Saja' },
+                { value: 'inactive', label: 'Nonaktif' },
+              ]}
+              onChange={val => setStatusFilter(val)}
+              className="w-36"
+              triggerClassName="py-1.5 text-xs font-bold text-slate-600"
+            />
 
             {/* Add Custom Button */}
             <button
@@ -495,7 +500,7 @@ export default function ManajemenAPIKey(props) {
               onClick={() => openAdd(null)}
               className="py-1.5 px-3.5 rounded-[var(--ui-radius-small)] font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs shrink-0"
             >
-              <Plus size={14} />
+              
               <span>Key Kustom</span>
             </button>
           </div>
@@ -947,7 +952,7 @@ export default function ManajemenAPIKey(props) {
               onClick={handleSave}
               className="py-2 px-5 rounded-[var(--ui-radius-small)] font-black text-xs bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             >
-              <ShieldCheck size={14} />
+              
               <span>Simpan Konfigurasi</span>
             </button>
           </div>

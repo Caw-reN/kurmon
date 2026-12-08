@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -6,26 +6,16 @@ import { subscribeDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { loadInitialState } from '../../../utils/state.js';
 import { 
   MapPin, 
-  Map as MapIcon, 
-  Grid, 
   Search, 
   Users, 
   Building2, 
   Phone, 
   Globe, 
   Navigation, 
-  ExternalLink, 
-  ShieldCheck, 
   Briefcase, 
-  X, 
-  RotateCcw, 
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  Layers,
-  ArrowUpRight,
+  X,
   Filter
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import PublicPageHeader from '../../../components/layout/PublicPageHeader.jsx';
@@ -399,7 +389,7 @@ export default function PklLocationsPublicPage() {
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <MapIcon size={14} strokeWidth={2.4} />
+                
                 <span>Peta</span>
               </button>
 
@@ -412,7 +402,7 @@ export default function PklLocationsPublicPage() {
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Grid size={14} strokeWidth={2.4} />
+                
                 <span>Daftar</span>
               </button>
 
@@ -427,7 +417,7 @@ export default function PklLocationsPublicPage() {
                 }`}
                 title="Tampilkan peta dan daftar sekaligus"
               >
-                <Layers size={14} strokeWidth={2.4} />
+                
                 <span>Split</span>
               </button>
             </div>
@@ -505,7 +495,7 @@ export default function PklLocationsPublicPage() {
               onClick={handleResetFilters}
               className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1 cursor-pointer ml-2 border-none bg-transparent"
             >
-              <RotateCcw size={12} strokeWidth={2.5} />
+              
               <span>Reset</span>
             </button>
           )}
@@ -852,7 +842,7 @@ function PklCardItem({ loc, isSelected, onSelect }) {
             onClick={onSelect}
             className="flex-1 h-9 rounded-[var(--ui-radius-control,10px)] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer border-none transition-all active:scale-95 shadow-xs"
           >
-            <MapIcon size={13} strokeWidth={2.4} />
+            
             <span>Lihat di Peta</span>
           </button>
         ) : (

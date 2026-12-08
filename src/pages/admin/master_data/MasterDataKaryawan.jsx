@@ -1,8 +1,7 @@
 import { memo, useState, useEffect, useMemo } from'react';
-import { Users } from'lucide-react';
+import { Users } from'../../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore';
-import { HardDrive, Link2, CheckCircle2, XCircle, Edit2, Lock, Trash2, Briefcase } from'lucide-react';
-import { PageHeader } from '../../../components/monitoring/ui/index.js';
+import { HardDrive, CheckCircle2, XCircle, Edit2, Lock, Trash2, Briefcase } from'../../../components/ui/publicIconComponents.js';
 import { Modal, Button } from '../../../components/ui.jsx';
 
 
@@ -180,7 +179,7 @@ const MasterDataKaryawan = memo(function MasterDataKaryawan({
         onClick={handleImportFromHikvision} 
         className="text-xs gap-1.5"
       >
-        <HardDrive size={13} /> Tarik dari Mesin
+        Tarik dari Mesin
       </Button>
       <Button 
         type="button" 
@@ -189,7 +188,7 @@ const MasterDataKaryawan = memo(function MasterDataKaryawan({
         disabled={isSyncing}
         className="text-xs gap-1.5"
       >
-        <Link2 size={13} /> Sinkron Hikvision
+        Sinkron Hikvision
       </Button>
     </>
   ) : null;

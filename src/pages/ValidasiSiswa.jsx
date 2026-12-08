@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { 
-  Loader2, ShieldCheck, AlertTriangle, User, CheckCircle2, 
-  XCircle, Lock, ShieldAlert, Sparkles, Building2, Check, ArrowLeft 
-} from 'lucide-react';
+  Loader2, ShieldCheck, User, CheckCircle2, 
+  XCircle, Lock, ShieldAlert, Check, ArrowLeft 
+} from '../components/ui/publicIconComponents.js';
 
 export default function ValidasiSiswa() {
   const [searchParams] = useSearchParams();

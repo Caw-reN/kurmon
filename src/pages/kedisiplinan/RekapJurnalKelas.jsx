@@ -1,19 +1,16 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
-  BookOpen, Calendar, Users, Filter, Search, Download, Printer, 
-  Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronRight, 
-  Eye, RefreshCw, X, ShieldAlert, Award, FileText, ArrowUpDown, 
-  Sparkles, Layers, UserCheck, UserX, HeartPulse, HelpCircle,
-  GraduationCap, Check, ArrowRight, BookMarked, SlidersHorizontal,
-  RotateCcw
-} from 'lucide-react';
+  BookOpen, Users, Search, 
+  Clock, 
+  Eye, RefreshCw, X, UserCheck,
+  GraduationCap, BookMarked
+} from '../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../store/monitoring/authStore.js';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
 import { useDataStore } from '../../store/useDataStore.js';
-import { useAppStore } from '../../store/useAppStore.js';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
-import { UISelect, Modal, Button } from '../../components/ui.jsx';
+import { Modal, Button } from '../../components/ui.jsx';
 import { PaginationControls } from '../../components/ui/PaginationControls.jsx';
 import { PageHeader } from '../../components/monitoring/ui/index.js';
 import { getJurnalSubmissionStatus } from '../../utils/jurnalHelpers.js';
@@ -651,7 +648,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
               disabled={isLoading || filteredJurnals.length === 0}
               className="px-3 py-2 rounded-[var(--ui-radius-control)] font-black text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-98 disabled:opacity-50"
             >
-              <Download size={14} className="text-emerald-600 shrink-0" />
+              
               <span>Export Excel</span>
             </button>
             <button
@@ -660,7 +657,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
               disabled={isLoading || filteredJurnals.length === 0}
               className="px-3 py-2 rounded-[var(--ui-radius-control)] font-black text-xs bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-98 disabled:opacity-50"
             >
-              <Printer size={14} className="shrink-0" />
+              
               <span>Cetak PDF</span>
             </button>
           </div>
@@ -670,7 +667,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
         {classesSummary.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1 mr-0.5">
-              <Sparkles size={11} className="text-amber-500" /> Kelas Ada KBM:
+              Kelas Ada KBM:
             </span>
             {classesSummary.slice(0, 8).map(c => {
                 const isCurrent = c.kelas.toLowerCase().trim() === selectedKelas.toLowerCase().trim();
@@ -731,30 +728,32 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
           {/* Sub-Filter Jika Semester Dipilih (Custom Stylized Dropdowns) */}
           {periodeMode === 'semester' && (
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 text-xs w-full sm:w-auto">
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] px-2.5 py-1.5 min-w-0">
-                <Calendar size={13} className="text-[var(--ui-primary)] shrink-0" />
-                <select
-                  value={semesterChoice}
-                  onChange={e => { setSemesterChoice(e.target.value); setCurrentPage(1); }}
-                  className="bg-transparent text-xs font-black text-slate-800 focus:outline-none cursor-pointer w-full min-w-0 truncate"
-                >
-                  <option value="ganjil">Ganjil (Jul - Des)</option>
-                  <option value="genap">Genap (Jan - Jun)</option>
-                </select>
-              </div>
+              <CustomSelect
+                ariaLabel="Pilih semester"
+                value={semesterChoice}
+                searchable={false}
+                options={[
+                  { value: 'ganjil', label: 'Ganjil (Jul - Des)' },
+                  { value: 'genap', label: 'Genap (Jan - Jun)' },
+                ]}
+                onChange={val => { setSemesterChoice(val); setCurrentPage(1); }}
+                className="w-full sm:w-44"
+                triggerClassName="py-1.5 text-xs font-black text-slate-800"
+              />
 
-              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200/80 rounded-[var(--ui-radius-control)] px-2.5 py-1.5 min-w-0">
-                <span className="text-[11px] font-bold text-slate-500 shrink-0">T.A.</span>
-                <select
-                  value={tahunAjaran}
-                  onChange={e => { setTahunAjaran(parseInt(e.target.value, 10)); setCurrentPage(1); }}
-                  className="bg-transparent text-xs font-black text-slate-800 focus:outline-none cursor-pointer w-full min-w-0"
-                >
-                  {[2024, 2025, 2026, 2027].map(yr => (
-                    <option key={yr} value={yr}>{yr}/{yr + 1}</option>
-                  ))}
-                </select>
-              </div>
+              <CustomSelect
+                ariaLabel="Pilih tahun ajaran"
+                prefix="T.A."
+                value={String(tahunAjaran)}
+                searchable={false}
+                options={[2024, 2025, 2026, 2027].map(yr => ({
+                  value: String(yr),
+                  label: `${yr}/${yr + 1}`,
+                }))}
+                onChange={val => { setTahunAjaran(parseInt(val, 10)); setCurrentPage(1); }}
+                className="w-full sm:w-36"
+                triggerClassName="py-1.5 text-xs font-black text-slate-800"
+              />
             </div>
           )}
 
@@ -892,7 +891,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
             className="px-3 py-2 rounded-[var(--ui-radius-control)] bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
             title="Ubah Urutan Tanggal"
           >
-            <ArrowUpDown size={13} className="text-[var(--ui-primary)]" />
+            
             <span>{sortOrder === 'asc' ? 'Awal → Akhir' : 'Terbaru → Awal'}</span>
           </button>
 

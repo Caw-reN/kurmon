@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Loader2, ExternalLink, MessageCircle, Shield, Users, Clock, GraduationCap, AlertTriangle, Trophy, Search, Tv, CheckCircle2 } from 'lucide-react';
+import { Loader2, ShieldAlert } from '../../ui/publicIconComponents.js';
 import { cn } from '../../../lib/utils.js';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
@@ -849,7 +849,7 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center">
-              <Loader2 className="animate-spin text-emerald-600" size={16} strokeWidth={2.4} />
+              <Loader2 className="h-4 w-4 animate-spin" />
             </div>
             <div>
               <div className="h-3.5 w-32 bg-slate-200 rounded-md mb-1" />
@@ -900,7 +900,7 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
               className="sm:hidden h-[30px] px-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10.5px] font-bold flex items-center gap-1 transition-all cursor-pointer shrink-0 border border-slate-700"
               title="Koreksi Jam Absensi (Khusus Super Admin)"
             >
-              <Shield size={12} className="text-amber-400 shrink-0" />
+              
               <span>Koreksi</span>
             </button>
           )}
@@ -956,7 +956,7 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
               className="hidden sm:flex h-[34px] px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold items-center gap-1.5 transition-all cursor-pointer shrink-0 border border-slate-700"
               title="Koreksi Jam Absensi (Khusus Super Admin)"
             >
-              <Shield size={13} className="text-amber-400 shrink-0" />
+              <ShieldAlert className="h-[13px] w-[13px] shrink-0" />
               <span className="hidden xl:inline font-bold">Koreksi Jam</span>
             </button>
           )}

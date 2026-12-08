@@ -1,4 +1,4 @@
-import { Phone, Printer, Shield, ShieldCheck, Key, History, User, Briefcase, Users, Building2, CheckCircle2, QrCode, Camera, MousePointerClick, Edit2, FileSpreadsheet, MapPin, MessageSquare, BookOpenText, CalendarDays, DoorOpen, Wand2, FileText, BookOpen, Settings, LayoutDashboard, HardDrive, RefreshCw, UploadCloud, SlidersHorizontal, Lock, ArrowUpCircle, FolderOpen, List, Plus, LayoutTemplate, MonitorSmartphone, Palette, Clock, AlertCircle, Trophy, Award, FileImage } from 'lucide-react';
+import { Phone, Printer, Shield, ShieldCheck, Key, History, User, Briefcase, Users, Building2, CheckCircle2, QrCode, Camera, MousePointerClick, Edit2, FileSpreadsheet, MapPin, MessageSquare, BookOpenText, CalendarDays, DoorOpen, FileText, BookOpen, Settings, LayoutDashboard, HardDrive, RefreshCw, UploadCloud, SlidersHorizontal, Lock, ArrowUpCircle, FolderOpen, List, Plus, LayoutTemplate, MonitorSmartphone, Palette, Clock, AlertCircle, Trophy, Award, FileImage, UserCheck } from '../components/ui/publicIconComponents.js';
 
 export const DEFAULT_SIDEBAR_GROUPS = {
   dataMaster: false,
@@ -218,7 +218,7 @@ export const FEATURE_TOGGLE_OPTIONS = [
   { key: "publicDenah", label: "Denah Publik", description: "Denah sekolah tampil di halaman publik.", icon: DoorOpen },
   { key: "pkl_data_siswa", label: "Data Siswa PKL", description: "Menu manajemen siswa peserta PKL.", icon: Users },
   { key: "pkl_data_perusahaan", label: "Data Perusahaan", description: "Menu manajemen data DUDI/Mitra industri.", icon: Briefcase },
-  { key: "pkl_penugasan", label: "Penugasan Guru", description: "Otomatisasi pembagian guru pembimbing PKL.", icon: Wand2 },
+  { key: "pkl_penugasan", label: "Penugasan Guru", description: "Pembagian guru pembimbing PKL.", icon: UserCheck },
   { key: "pkl_administrasi", label: "Administrasi PKL", description: "Menu permohonan surat pengantar & mutasi PKL.", icon: FileText },
   { key: "pkl_jurnal", label: "Jurnal Siswa", description: "Menu pengecekan jurnal harian siswa PKL.", icon: BookOpen },
   { key: "pkl_laporan", label: "Laporan PKL", description: "Menu rekap laporan akhir siswa PKL.", icon: FileText },
@@ -447,7 +447,7 @@ export const WORKSPACE_GUIDES = {
     title: "Penugasan Guru",
     customKelolaLabel: "Penugasan",
     description: "Tugaskan guru pembimbing untuk memantau siswa selama PKL berlangsung.",
-    icon: Wand2,
+    icon: SlidersHorizontal,
     steps: [
       { title: "Pilih Pembimbing", detail: "Tentukan guru yang akan mendampingi siswa PKL.", icon: User },
       { title: "Tentukan Kelompok", detail: "Bagi jumlah bimbingan agar seimbang antar guru.", icon: Users },
@@ -461,7 +461,7 @@ export const WORKSPACE_GUIDES = {
     icon: MapPin,
     steps: [
       { title: "Verifikasi Pengajuan", detail: "Setujui atau tolak perusahaan yang diajukan secara mandiri oleh siswa.", icon: CheckCircle2 },
-      { title: "Distribusi", detail: "Tempatkan siswa ke perusahaan yang telah memiliki kuota.", icon: Wand2 },
+      { title: "Distribusi", detail: "Tempatkan siswa ke perusahaan yang telah memiliki kuota.", icon: SlidersHorizontal },
       { title: "Pindah Lokasi", detail: "Admin dapat memindahkan siswa ke lokasi lain jika ada kendala.", icon: RefreshCw },
     ],
   },
@@ -504,7 +504,7 @@ export const WORKSPACE_GUIDES = {
     description: "Pantau status perangkat dan data absensi harian yang masuk dari mesin.",
     icon: LayoutDashboard,
     steps: [
-      { title: "Status Perangkat", detail: "Cek apakah mesin terhubung dengan sistem secara realtime.", icon: HardDrive },
+      { title: "Status Perangkat", detail: "Cek status koneksi mesin dengan sistem.", icon: HardDrive },
       { title: "Log Terbaru", detail: "Pantau daftar orang yang baru saja melakukan absensi (tap).", icon: Users },
       { title: "Tarik Data", detail: "Tarik log absensi manual jika terjadi kendala jaringan.", icon: RefreshCw },
     ],
@@ -939,7 +939,7 @@ export const WORKSPACE_GUIDES = {
     title: "Generate Jadwal",
     customKelolaLabel: "Generate",
     description: "Mesin otomatis pembuat jadwal pelajaran menggunakan algoritma heuristik.",
-    icon: Wand2,
+    icon: SlidersHorizontal,
     steps: [
       { title: "Cek Konflik", detail: "Pastikan ketersediaan guru dan jumlah beban mengajar valid.", icon: AlertCircle },
       { title: "Atur Parameter", detail: "Sesuaikan batas maksimal iterasi sesuai kompleksitas data.", icon: Settings },

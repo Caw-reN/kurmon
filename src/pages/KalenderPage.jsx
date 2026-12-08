@@ -7,18 +7,14 @@ import { classifyAcademicEvent, isSchoolWideAcademicHoliday } from '../utils/aca
 import { 
   CalendarDays, 
   Search, 
-  BookOpen, 
   Calendar, 
   ChevronLeft, 
   ChevronRight, 
   X, 
   Filter,
-  Layers,
-  Grid,
   Clock,
-  Sparkles,
   Info
-} from 'lucide-react';
+} from '../components/ui/publicIconComponents.js';
 import { Modal } from '../components/ui.jsx';
 import { CustomSelect } from '../components/CustomSelect.jsx';
 import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
@@ -303,7 +299,7 @@ export default function KalenderPage() {
         stats={[
           { label: 'Total agenda', value: allEvents.length, icon: CalendarDays },
           { label: 'Bulan ini', value: monthCount, icon: Clock },
-          { label: 'Mendatang', value: upcomingCount, icon: Sparkles },
+          { label: 'Mendatang', value: upcomingCount, icon: Calendar },
           { label: 'Hari libur', value: nationalHolidays.length, icon: Calendar },
         ]}
       />
@@ -340,7 +336,7 @@ export default function KalenderPage() {
             onClick={() => setShowGuide(true)} 
             className="h-11 px-4 rounded-[var(--ui-radius-control,12px)] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 cursor-pointer transition-all shrink-0 active:scale-95 shadow-2xs"
           >
-            <BookOpen size={15} className="text-slate-500" />
+            
             <span>Panduan</span>
           </button>
         </div>
@@ -449,7 +445,7 @@ export default function KalenderPage() {
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Layers size={13} strokeWidth={2.4} />
+                
                 <span>Split View</span>
               </button>
               
@@ -462,7 +458,7 @@ export default function KalenderPage() {
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Grid size={13} strokeWidth={2.4} />
+                
                 <span>Daftar Penuh</span>
               </button>
               
@@ -475,7 +471,7 @@ export default function KalenderPage() {
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Calendar size={13} strokeWidth={2.4} />
+                
                 <span>Kalender Penuh</span>
               </button>
             </div>
@@ -561,7 +557,6 @@ export default function KalenderPage() {
                         </p>
                         {event.attendanceRemark && (
                           <div className="mb-3 p-2 rounded-[var(--ui-radius-small)] bg-amber-50/90 border border-amber-200/80 text-[10.5px] font-bold text-amber-900 flex items-start gap-1.5">
-                            <Sparkles size={12} className="text-amber-600 shrink-0 mt-0.5" />
                             <div>
                               <span className="text-[9px] uppercase tracking-wider text-amber-700 block font-black">Keterangan Absensi:</span>
                               <span>{event.attendanceRemark}</span>
@@ -719,7 +714,7 @@ export default function KalenderPage() {
             {/* Legend */}
             <div className="mt-5 border-t border-slate-100 pt-4">
               <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2.5 flex items-center gap-1.5">
-                <BookOpen size={12} />
+                
                 <span>Legenda Kategori</span>
               </h4>
               <div className="flex flex-wrap gap-1.5">

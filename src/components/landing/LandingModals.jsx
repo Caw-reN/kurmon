@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, X, Info, MessageSquare, Mail, Check, ArrowRight, ArrowUpRight, HelpCircle, Clock } from 'lucide-react';
+import { ChevronDown, X, Info, MessageSquare, Mail, ArrowUpRight, HelpCircle, Clock } from '../ui/publicIconComponents.js';
 
 const InstagramIcon = ({ size = 14, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className={className}>

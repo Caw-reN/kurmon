@@ -12,12 +12,11 @@
 
 import {
   LayoutDashboard, Calendar, CalendarDays, Clock, FileSpreadsheet,
-  FileText, BookOpen, CheckCircle2, ClipboardList, MessageSquare,
-  History, Users, GraduationCap, UserMinus, Trophy, ShieldAlert,
+  FileText, BookOpen, CheckCircle2, ClipboardList, MessageSquare, Users, GraduationCap, UserMinus, Trophy,
   Briefcase, PieChart, Settings, SlidersHorizontal, AppWindow,
-  DoorOpen, Phone, HardDrive, DatabaseBackup, Activity, UserCog, KeyRound,
-  Shield, ShieldCheck, MonitorSmartphone, User, Wand2, Building2, FolderOpen, UserCheck
-} from 'lucide-react';
+  DoorOpen, HardDrive, DatabaseBackup, Activity, UserCog, KeyRound,
+  Shield, ShieldCheck, MonitorSmartphone, Building2, FolderOpen, UserCheck
+} from '../components/ui/publicIconComponents.js';
 
 /**
  * Definisi semua menu yang ada di aplikasi.
@@ -391,7 +390,7 @@ export const MENU_REGISTRY = [
   },
   {
     id: 'pkl_penugasan',
-    icon: Wand2,
+    icon: SlidersHorizontal,
     label: 'Penugasan Guru',
     section: 'PKL & Hubin',
     adminGroup: null,

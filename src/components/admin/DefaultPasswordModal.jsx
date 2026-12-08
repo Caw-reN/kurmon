@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, KeyRound, Eye, EyeOff, Lock, Clock, X } from 'lucide-react';
+import { ShieldAlert, Eye, EyeOff, X } from '../ui/publicIconComponents.js';
 import { writeSessionUser } from '../../utils/adminHelpers.js';
 
 export default function DefaultPasswordModal({ currentUser, setCurrentUser, showNotification }) {

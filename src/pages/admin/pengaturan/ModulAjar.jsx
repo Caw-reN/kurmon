@@ -2,11 +2,11 @@ import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'rea
 import { 
   BookOpen, BookOpenText, Link2, Video, Globe, ExternalLink,
   Users, CheckCircle2, AlertCircle, RefreshCw, Search, FileText, Eye, 
-  Download, Trash2, Upload, X, PenTool, LayoutList, BarChart3, Edit2,
-  UploadCloud, Plus, Calendar, GraduationCap, ChevronRight, FileCheck,
-  Check, Filter, Layers, PlayCircle, Clock, Zap, Sparkles, ShieldCheck,
-  LayoutGrid, List, SlidersHorizontal, ArrowUpRight, FolderOpen, UserCheck, UserX
-} from 'lucide-react';
+  Download, Trash2, X, LayoutList, BarChart3, Edit2,
+  UploadCloud, GraduationCap,
+  Check, Layers, Zap, ShieldCheck,
+  LayoutGrid, List, FolderOpen, UserCheck, UserX
+} from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { useDataStore } from '../../../store/useDataStore.js';
@@ -873,7 +873,7 @@ export default function ModulAjar(props) {
             </div>
 
             <div className="flex-1 px-4 py-3 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/60 shadow-sm flex items-center gap-3">
-              <div className="text-emerald-500 shrink-0"><Sparkles size={24} strokeWidth={2.5} /></div>
+              <div className="text-emerald-600 shrink-0"><CheckCircle2 size={22} /></div>
               <div className="min-w-0">
                 <p className="text-xl font-black text-emerald-700 leading-tight">{stats.percentage}%</p>
                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Tingkat Kepatuhan</p>
@@ -922,7 +922,7 @@ export default function ModulAjar(props) {
                         : 'bg-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    <CheckCircle2 size={12} className="text-emerald-600" />
+                    
                     <span>Sudah Mengisi ({stats.hasUploaded})</span>
                   </button>
 
@@ -935,7 +935,7 @@ export default function ModulAjar(props) {
                         : 'bg-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    <Sparkles size={12} className="text-teal-600" />
+                    
                     <span>Lengkap 100% ({stats.submitted})</span>
                   </button>
 
@@ -948,23 +948,27 @@ export default function ModulAjar(props) {
                         : 'bg-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    <AlertCircle size={12} className="text-rose-600" />
+                    
                     <span>Belum ({stats.notStarted})</span>
                   </button>
                 </div>
 
                 {/* Sort & Search */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 w-full lg:w-auto">
-                  <select
+                  <CustomSelect
+                    ariaLabel="Urutan monitoring"
                     value={monitoringSortType}
-                    onChange={(e) => setMonitoringSortType(e.target.value)}
-                    className="px-3 py-1.5 bg-[var(--ui-surface-muted)] hover:bg-white border border-[var(--ui-border-soft)] rounded-[var(--ui-radius-control)] text-xs font-bold focus:bg-white focus:outline-none focus:border-[var(--ui-primary)] text-slate-600 cursor-pointer"
-                  >
-                    <option value="nama-asc">Urut: Nama (A-Z)</option>
-                    <option value="nama-desc">Urut: Nama (Z-A)</option>
-                    <option value="progres-desc">Urut: Progres Tertinggi</option>
-                    <option value="progres-asc">Urut: Progres Terendah</option>
-                  </select>
+                    searchable={false}
+                    options={[
+                      { value: 'nama-asc', label: 'Urut: Nama (A-Z)' },
+                      { value: 'nama-desc', label: 'Urut: Nama (Z-A)' },
+                      { value: 'progres-desc', label: 'Urut: Progres Tertinggi' },
+                      { value: 'progres-asc', label: 'Urut: Progres Terendah' },
+                    ]}
+                    onChange={val => setMonitoringSortType(val)}
+                    className="w-full sm:w-52"
+                    triggerClassName="py-1.5 text-xs font-bold text-slate-600"
+                  />
                   <div className="relative flex-1 sm:w-60">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                     <input 
@@ -1260,7 +1264,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                   onClick={() => setIsModulModalOpen(true)}
                   className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 font-bold shadow-[var(--ui-shadow-control)] text-xs"
                 >
-                  <UploadCloud size={14} />
+                  
                   <span>+ Unggah Modul (Administrasi)</span>
                 </Button>
 
@@ -1271,7 +1275,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                   onClick={() => setIsMateriModalOpen(true)}
                   className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 font-bold border-slate-200 hover:bg-slate-50 text-xs"
                 >
-                  <BookOpenText size={14} />
+                  
                   <span>+ Tambah Materi Siswa</span>
                 </Button>
               </div>
@@ -1295,7 +1299,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                   onClick={() => setFilterType('modul')}
                   className={filterType !== 'modul' ? 'text-slate-500' : ''}
                 >
-                  <FileText size={15} />
+                  
                   <span>Modul Ajar ({myDocs.length})</span>
                 </Button>
 
@@ -1304,7 +1308,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                   onClick={() => setFilterType('materi')}
                   className={filterType !== 'materi' ? 'text-slate-500' : ''}
                 >
-                  <BookOpenText size={15} />
+                  
                   <span>Materi Siswa ({myMateris.length})</span>
                 </Button>
               </div>
@@ -1398,7 +1402,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                   onClick={() => setIsModulModalOpen(true)}
                   className="flex items-center gap-1.5 font-bold"
                 >
-                  <UploadCloud size={14} />
+                  
                   <span>Unggah Modul (Administrasi)</span>
                 </Button>
                 <Button
@@ -1408,7 +1412,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                   onClick={() => setIsMateriModalOpen(true)}
                   className="flex items-center gap-1.5 font-bold"
                 >
-                  <BookOpenText size={14} />
+                  
                   <span>Tambah Materi Siswa</span>
                 </Button>
               </div>
@@ -1566,7 +1570,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                             className="flex-1 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 shadow-[var(--ui-shadow-control)]"
                             title="Unduh Berkas"
                           >
-                            <Download size={13} />
+                            
                             <span>Unduh</span>
                           </Button>
                         </>
@@ -1770,7 +1774,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                 Format yang diizinkan: <strong className="text-slate-800 font-black">PDF (.pdf)</strong> &bull; Ukuran Maks: <strong className="text-slate-800 font-black">5 MB</strong>
                 <p className="text-[10px] text-emerald-700 font-bold mt-0.5 flex items-center gap-1">
                   <Zap size={11} className="fill-emerald-600 text-emerald-600" />
-                  <span>Kompresi cerdas otomatis aktif &bull; Kualitas dokumen tetap 100% tajam.</span>
+                  <span>Kompresi otomatis aktif untuk memperkecil ukuran berkas.</span>
                 </p>
               </div>
             </div>
@@ -1988,7 +1992,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                       : 'bg-slate-50 border-slate-200 text-slate-600'
                   }`}
                 >
-                  <FileText size={14} /> Berkas PDF
+                  Berkas PDF
                 </button>
                 <button
                   type="button"
@@ -1999,7 +2003,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                       : 'bg-slate-50 border-slate-200 text-slate-600'
                   }`}
                 >
-                  <Link2 size={14} /> Link Video / Drive
+                  Link Video / Drive
                 </button>
               </div>
             </div>
@@ -2208,7 +2212,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" size="sm" onClick={() => setPreviewDoc(null)}>Tutup</Button>
               <Button variant="primary" size="sm" onClick={() => downloadFile(previewDoc.url, previewDoc.title)}>
-                <Download size={13} className="mr-1" /> Unduh Dokumen
+                Unduh Dokumen
               </Button>
             </div>
           </div>

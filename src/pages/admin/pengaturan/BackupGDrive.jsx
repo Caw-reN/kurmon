@@ -3,13 +3,11 @@ import { useState, useEffect, useRef } from 'react';
 import { 
   CloudUpload, Settings, LayoutDashboard, KeyRound, DatabaseBackup, 
   MessageSquare, HardDrive, Send, Cloud, UploadCloud, Trash2, 
-  FileSpreadsheet, Download, CheckCircle2, AlertCircle, RefreshCw, 
-  Info, Shield, Calendar, FileJson, Sparkles, Clock, Trash, 
-  ExternalLink, ArrowRight, ShieldAlert, Check, AlertTriangle, Key, Save
-} from 'lucide-react';
+  FileSpreadsheet, Download, CheckCircle2, AlertCircle, RefreshCw, Calendar, FileJson, Clock, Trash, 
+  ExternalLink, ShieldAlert, AlertTriangle, Key, Save
+} from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
-import { Button } from '../../../components/ui.jsx';
 import ConfigDisclosure from '../../../components/admin/ConfigDisclosure.jsx';
 
 export default function BackupGDrive(props) {
@@ -804,7 +802,7 @@ export default function BackupGDrive(props) {
                     className="w-full md:w-auto py-2.5 px-5 rounded-[var(--ui-radius-small)] font-black text-xs bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                   >
                     <span>{isGDriveConfigured ? 'Perbaiki Folder Shared Drive' : 'Atur kredensial Google Drive'}</span>
-                    <ArrowRight size={14} />
+                    
                   </button>
                 )}
               </div>
@@ -814,7 +812,7 @@ export default function BackupGDrive(props) {
           {/* Setup Guide */}
           <div className="p-6 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs space-y-4">
             <h4 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-              <Info size={16} className="text-teal-600" />
+              
               Panduan Konfigurasi Google Drive Backup
             </h4>
             <ol className="list-decimal pl-5 space-y-2.5 text-xs text-slate-600 font-medium leading-relaxed">
@@ -884,7 +882,7 @@ export default function BackupGDrive(props) {
                     className="w-full md:w-auto py-2.5 px-5 rounded-[var(--ui-radius-small)] font-black text-xs bg-slate-800 hover:bg-slate-900 text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                   >
                     <span>Atur kredensial Cloudflare R2</span>
-                    <ArrowRight size={14} />
+                    
                   </button>
                 )}
               </div>
@@ -894,7 +892,7 @@ export default function BackupGDrive(props) {
           {/* R2 Guide */}
           <div className="p-6 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs space-y-4">
             <h4 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-              <Info size={16} className="text-amber-600" />
+              
               Panduan Konfigurasi Cloudflare R2
             </h4>
             <ol className="list-decimal pl-5 space-y-2.5 text-xs text-slate-600 font-medium leading-relaxed">
@@ -967,7 +965,7 @@ export default function BackupGDrive(props) {
                   onClick={handleReloadBot}
                   className="py-2.5 px-3.5 rounded-[var(--ui-radius-small)] font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <RefreshCw size={13} />
+                  
                   <span>Reload Bot</span>
                 </button>
               </div>
@@ -1103,7 +1101,7 @@ export default function BackupGDrive(props) {
 
             <div className="relative z-10">
               <h4 className="font-extrabold text-slate-800 text-base flex items-center gap-2 border-b border-slate-100 pb-4 mb-4">
-                <Info size={18} className="text-sky-500" />
+                
                 Buku Panduan: Konfigurasi Bot Telegram
               </h4>
               

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { LogIn, X, Menu, HelpCircle, Info, MessageSquare, Mail, BookOpen, ArrowUpRight, ExternalLink, ChevronDown, Clock, Sun, SunMedium, CloudSun, CloudRain, CloudDrizzle, CloudLightning, Moon } from 'lucide-react';
+import { X, Menu, ExternalLink, Sun, SunMedium, CloudSun, CloudRain, CloudDrizzle, CloudLightning, Moon } from '../ui/publicIconComponents.js';
 import { PublicHelpModal } from '../landing/LandingModals.jsx';
 import { resolveSchoolName } from '../../utils/schoolIdentity.js';
 
@@ -461,7 +461,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                   title={t("Buka Portal & Masuk Akun", "Open Portal & Sign In")}
                 >
                   <span>{loginBtnText}</span>
-                  <ArrowUpRight size={15} strokeWidth={2.6} />
+                  
                 </button>
               )}
             </div>
@@ -543,7 +543,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                 style={{ backgroundColor: primaryButtonColor }}
               >
                 <span>{loginBtnText}</span>
-                <ArrowUpRight size={14} strokeWidth={2.6} />
+                
               </button>
             </div>
           )}
@@ -570,7 +570,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
             {/* Header */}
             <div className="px-6 py-4 border-b border-slate-150 flex items-center justify-between bg-slate-50/50">
               <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-                <BookOpen className="text-emerald-500 animate-pulse" size={18} />
+                
                 Panduan Penggunaan
               </h3>
               <button 

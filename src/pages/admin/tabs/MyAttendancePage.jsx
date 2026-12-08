@@ -2,11 +2,12 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
+import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import { 
-  ChevronLeft, ChevronRight, Clock, MinusCircle, Fingerprint, 
-  Download, Send, X, FileText, ArrowLeft, HeartPulse, Building2, 
-  Calendar, Upload, Trash2, CheckCircle2, AlertCircle, Info 
-} from 'lucide-react';
+  ChevronLeft, ChevronRight, Clock, MinusCircle, Fingerprint, X, FileText, HeartPulse, Building2, 
+  Calendar, Upload, Trash2, CheckCircle2, AlertCircle 
+} from '../../../components/ui/publicIconComponents.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { drawKopSurat } from '../../../utils/pdfHelpers.js';
 
@@ -18,29 +19,30 @@ function getStatusStyle(dayData) {
   if (!dayData) return null;
   if (dayData.isManual) {
     const s = dayData.status;
-    if (s === 'Izin')       return { bg:'bg-indigo-50',   text:'text-indigo-700',   border:'border-indigo-200/90',   label:'Izin',      dot:'bg-indigo-500' };
-    if (s === 'Sakit')      return { bg:'bg-yellow-50', text:'text-yellow-800', border:'border-yellow-200/90', label:'Sakit',     dot:'bg-yellow-500' };
-    if (s === 'Dinas Luar') return { bg:'bg-purple-50', text:'text-purple-700', border:'border-purple-200/90', label:'Dinas Luar', dot:'bg-purple-500' };
-    if (s === 'Alpa')       return { bg:'bg-rose-50',    text:'text-rose-700',    border:'border-rose-200/90',    label:'Alpa',      dot:'bg-rose-500' };
+    if (s === 'Izin')       return { bg:'bg-sky-50',     text:'text-sky-800',     border:'border-sky-200',     label:'Izin',       dot:'bg-sky-500' };
+    if (s === 'Sakit')      return { bg:'bg-violet-50',  text:'text-violet-800',  border:'border-violet-200',  label:'Sakit',      dot:'bg-violet-500' };
+    if (s === 'Dinas Luar') return { bg:'bg-amber-50',   text:'text-amber-800',   border:'border-amber-200',   label:'Dinas Luar', dot:'bg-amber-500' };
+    if (s === 'Alpa')       return { bg:'bg-rose-50',    text:'text-rose-800',    border:'border-rose-200',    label:'Alpa',       dot:'bg-rose-500' };
   }
   if (dayData.in) {
-    if (dayData.isLate)     return { bg:'bg-amber-50',  text:'text-amber-800',  border:'border-amber-200/90',  label:'Terlambat', dot:'bg-amber-500' };
-    return                         { bg:'bg-emerald-50',text:'text-emerald-700',border:'border-emerald-200/90',label:'Hadir',     dot:'bg-emerald-500' };
+    if (dayData.isLate)     return { bg:'bg-amber-50',   text:'text-amber-800',   border:'border-amber-200',   label:'Terlambat',  dot:'bg-amber-500' };
+    return                         { bg:'bg-emerald-50', text:'text-emerald-800', border:'border-emerald-200', label:'Hadir',      dot:'bg-emerald-500' };
   }
   if (dayData.out) {
-    return { bg:'bg-orange-50', text:'text-orange-900', border:'border-orange-200/90', label:'Tdk Absen Pagi', dot:'bg-orange-500' };
+    return { bg:'bg-slate-100', text:'text-slate-700', border:'border-slate-200', label:'Tdk Absen Pagi', dot:'bg-slate-500' };
   }
   return null;
 }
 
 const LEGEND = [
-  { dot:'bg-emerald-500', bg:'bg-emerald-50', text:'text-emerald-700', border:'border-emerald-200/90', label:'Hadir' },
-  { dot:'bg-amber-500',   bg:'bg-amber-50',   text:'text-amber-800',   border:'border-amber-200/90',   label:'Terlambat' },
-  { dot:'bg-orange-500',  bg:'bg-orange-50',  text:'text-orange-900',  border:'border-orange-200/90',  label:'Tdk Absen Pagi' },
-  { dot:'bg-indigo-500',  bg:'bg-indigo-50',  text:'text-indigo-700',  border:'border-indigo-200/90',  label:'Izin' },
-  { dot:'bg-yellow-500',  bg:'bg-yellow-50',  text:'text-yellow-800',  border:'border-yellow-200/90',  label:'Sakit' },
-  { dot:'bg-purple-500',  bg:'bg-purple-50',  text:'text-purple-700',  border:'border-purple-200/90',  label:'Dinas Luar' },
-  { dot:'bg-rose-500',    bg:'bg-rose-50',    text:'text-rose-700',    border:'border-rose-200/90',    label:'Alpa' },
+  { status: 'hadir', label: 'Hadir' },
+  { status: 'terlambat', label: 'Terlambat' },
+  { status: 'unknown', label: 'Tdk Absen Pagi' },
+  { status: 'izin', label: 'Izin' },
+  { status: 'sakit', label: 'Sakit' },
+  { status: 'dinas', label: 'Dinas Luar' },
+  { status: 'alpa', label: 'Alpa' },
+  { status: 'libur', label: 'Libur' },
 ];
 
 // Helper
@@ -64,6 +66,7 @@ export default function MyAttendancePage({ setActiveTab }) {
   const [filter, setFilter]   = useState({ month: today.getMonth() + 1, year: today.getFullYear() });
   const [myData, setMyData]   = useState(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [selectedDay, setSelectedDay] = useState(null);
   const [daysInMonth, setDaysInMonth] = useState(new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate());
 
@@ -93,6 +96,7 @@ export default function MyAttendancePage({ setActiveTab }) {
   const fetchData = useCallback(async () => {
     if (!authToken) return;
     setLoading(true);
+    setLoadError('');
     setSelectedDay(null);
     try {
       const res = await fetch('/api/hikvision/report/matrix', {
@@ -101,12 +105,18 @@ export default function MyAttendancePage({ setActiveTab }) {
         body: JSON.stringify({ ...filter, type: personType }),
       });
       const json = await res.json();
-      if (json.ok && json.data) {
+      if (!res.ok || !json.ok) {
+        throw new Error(json?.error || json?.message || 'Tidak dapat memuat rekap absensi dari server.');
+      }
+      if (json.data) {
         setDaysInMonth(json.daysInMonth || new Date(filter.year, filter.month, 0).getDate());
         const me = json.data.find(d => String(d.nis).toLowerCase() === String(teacherCode).toLowerCase());
         setMyData(me || null);
       }
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+      setLoadError(e?.message || 'Gagal menyinkronkan data absensi.');
+    }
     setLoading(false);
   }, [authToken, filter, teacherCode, personType]);
 
@@ -605,7 +615,7 @@ export default function MyAttendancePage({ setActiveTab }) {
               disabled={submitting}
               className="flex-[2] py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-xs font-bold text-white shadow-xs active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2 border-none disabled:opacity-60"
             >
-              <Send size={14} />
+              
               <span>{submitting ? 'Mengirim...' : 'Kirim Pengajuan'}</span>
             </button>
           </div>
@@ -630,7 +640,7 @@ export default function MyAttendancePage({ setActiveTab }) {
             onClick={handleDownloadPDF}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 active:scale-95 border border-slate-200/80 text-slate-700 text-xs font-bold rounded-[var(--ui-radius-small)] transition-all cursor-pointer w-fit shrink-0 shadow-2xs"
           >
-            <Download size={14} strokeWidth={2.2} className="text-[var(--ui-primary)]" />
+            
             <span>Download PDF</span>
           </button>
         }
@@ -664,20 +674,20 @@ export default function MyAttendancePage({ setActiveTab }) {
             shortLabel: 'Izin',
             value: stats.izin, 
             icon: FileText,
-            iconBg: 'bg-indigo-50 border-indigo-200/80 text-indigo-700',
-            textColor: 'text-indigo-700',
-            bg: 'bg-indigo-50/20 border-indigo-200/70',
-            hoverBorder: 'hover:border-indigo-300'
+            iconBg: 'bg-sky-50 border-sky-200/80 text-sky-800',
+            textColor: 'text-sky-800',
+            bg: 'bg-sky-50/20 border-sky-200/70',
+            hoverBorder: 'hover:border-sky-300'
           },
           { 
             label: 'Sakit', 
             shortLabel: 'Sakit',
             value: stats.sakit, 
             icon: HeartPulse,
-            iconBg: 'bg-yellow-50 border-yellow-200/80 text-yellow-800',
-            textColor: 'text-yellow-700',
-            bg: 'bg-yellow-50/20 border-yellow-200/70',
-            hoverBorder: 'hover:border-yellow-300'
+            iconBg: 'bg-violet-50 border-violet-200/80 text-violet-800',
+            textColor: 'text-violet-800',
+            bg: 'bg-violet-50/20 border-violet-200/70',
+            hoverBorder: 'hover:border-violet-300'
           },
           { 
             label: 'Alpa', 
@@ -719,6 +729,18 @@ export default function MyAttendancePage({ setActiveTab }) {
         })}
       </div>
 
+      {loading && !myData && (
+        <DataStateNotice state="loading" title="Memuat absensi saya" />
+      )}
+      {!loading && loadError && (
+        <DataStateNotice
+          state="error"
+          title="Absensi saya gagal dimuat"
+          description={loadError}
+          onRetry={fetchData}
+        />
+      )}
+
       {/* CALENDAR MATRIX CARD */}
       <div className="ui-card bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden w-full">
         {/* Navigasi Kalender */}
@@ -737,7 +759,7 @@ export default function MyAttendancePage({ setActiveTab }) {
                 className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-bold transition-all cursor-pointer active:scale-95"
                 title="Kembali ke Bulan Ini"
               >
-                <Calendar size={12} strokeWidth={2.2} className="text-primary" />
+                
                 <span>Bulan Ini</span>
               </button>
             )}
@@ -755,7 +777,7 @@ export default function MyAttendancePage({ setActiveTab }) {
               )}
             </div>
             <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-              Klik tanggal untuk ajukan surat izin / keterangan atau melihat detail scan
+              Klik tanggal untuk detail scan atau ajukan izin
             </p>
             {loading && <span className="text-[9px] text-primary font-bold animate-pulse mt-0.5">Menyinkronkan data...</span>}
           </div>
@@ -894,22 +916,10 @@ export default function MyAttendancePage({ setActiveTab }) {
         </div>
 
         {/* Legend: Strict UI Compliance Badge Pill Pastel */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/60">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {LEGEND.map(l => (
-              <span 
-                key={l.label} 
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] ${l.bg} ${l.text} border ${l.border} text-[10px] font-bold shadow-2xs`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${l.dot} shrink-0`} />
-                <span>{l.label}</span>
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 bg-white border border-slate-200/80 px-2.5 py-1 rounded-lg shadow-2xs">
-            <Info size={12} className="text-slate-400 shrink-0" />
-            <span>Klik tanggal untuk langsung mengajukan surat / izin</span>
-          </div>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/60">
+          {LEGEND.map(l => (
+            <AttendanceStatusBadge key={l.label} status={l.status} label={l.label} compact />
+          ))}
         </div>
       </div>
 
@@ -934,7 +944,7 @@ export default function MyAttendancePage({ setActiveTab }) {
                 onClick={() => openForm(selectedDay)}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95"
               >
-                <FileText size={12} className="text-primary" />
+                
                 <span>{selectedDayData?.isManual ? 'Ubah Keterangan' : 'Ajukan Keterangan'}</span>
               </button>
             </div>

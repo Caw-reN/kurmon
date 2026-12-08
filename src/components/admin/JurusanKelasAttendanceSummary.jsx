@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { 
-  GraduationCap, Layers, BarChart2, TrendingUp, CheckCircle2, 
-  Users, ChevronRight, Sparkles, Filter, Search, Award 
-} from 'lucide-react';
-import { getClassBadge } from '../monitoring/ui/SharedDashboardLogs.jsx';
+  GraduationCap, Layers, BarChart2, 
+  Users, Search, Award 
+} from '../ui/publicIconComponents.js';
 
 const pct = (v, t) => (t > 0 ? Math.min(100, Math.round((v / t) * 100)) : 0);
 

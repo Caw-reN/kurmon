@@ -1,8 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { 
-  Activity, ClipboardList, ShieldHalf, BarChart3, Calendar, Mail, ShieldCheck,
-  PlusCircle, BookOpen, Clock, Users, ArrowRight, Home
-} from 'lucide-react';
+  Activity, ClipboardList, ShieldHalf, BarChart3, ShieldCheck
+} from '../../components/ui/publicIconComponents.js';
 import PanelPiket from './PanelPiket.jsx';
 import RekapKedisiplinan from './RekapKedisiplinan.jsx';
 import DashboardBPBK from './DashboardBPBK.jsx';
@@ -193,7 +192,7 @@ export default function KedisiplinanHub({
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                   }`}
                 >
-                  <ClipboardList size={15} />
+                  
                   <span>Input Pelanggaran Cepat</span>
                 </button>
 
@@ -206,7 +205,7 @@ export default function KedisiplinanHub({
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                   }`}
                 >
-                  <Calendar size={15} />
+                  
                   <span>Jadwal Petugas Piket</span>
                 </button>
               </div>
@@ -251,7 +250,7 @@ export default function KedisiplinanHub({
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                   }`}
                 >
-                  <ShieldHalf size={15} />
+                  
                   <span>Sesi Konseling Siswa</span>
                 </button>
 
@@ -264,7 +263,7 @@ export default function KedisiplinanHub({
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                   }`}
                 >
-                  <Mail size={15} />
+                  
                   <span>Surat Panggilan &amp; SP</span>
                 </button>
 
@@ -277,7 +276,7 @@ export default function KedisiplinanHub({
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                   }`}
                 >
-                  <Home size={15} />
+                  
                   <span>Kunjungan Rumah (Home Visit)</span>
                 </button>
               </div>

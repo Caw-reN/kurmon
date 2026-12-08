@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { X, Fingerprint, XCircle, HelpCircle, CheckCircle2, Clock, Info, MapPin, QrCode, Camera, RefreshCw } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
-import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import { isAcademicWeekend } from '../../../utils/academicCalendar.js';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
@@ -340,25 +339,25 @@ const StudentAbsensi = () => {
       {toastMsg && (
         <div className={`p-4 rounded-[var(--ui-radius-card)] text-white font-bold text-xs flex items-center justify-between shadow-sm fixed top-5 right-5 z-[110] animate-in fade-in slide-in-from-top-3 max-w-xs sm:max-w-sm ${toastType === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`}>
           <div className="flex items-center gap-2">
-            <img src={toastType === 'error' ? publicIcons.statusDanger : publicIcons.statusSuccess} alt="" className="h-[18px] w-[18px] object-contain brightness-0 invert" />
+            {toastType === 'error' ? <XCircle className="h-[18px] w-[18px]" /> : <CheckCircle2 className="h-[18px] w-[18px]" />}
             <span>{toastMsg}</span>
           </div>
           <button type="button" onClick={() => setToastMsg(null)} className="text-white/80 hover:text-white border-none bg-transparent cursor-pointer ml-2 shrink-0">
-            <img src={publicIcons.close} alt="" className="h-4 w-4 object-contain brightness-0 invert" />
+            <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
       {/* ── 1. HEADER & TOP BANNER (MATCHES THEME SETTINGS) ── */}
       <div className="space-y-2">
-        <PageHeader showOnMobile title="Absensi" iconSrc={studentIcons.absensi} />
+        <PageHeader showOnMobile title="Absensi" icon={Fingerprint} />
         <section className="ui-card min-w-0 bg-white p-3.5 sm:p-4" aria-label="Presensi hari ini">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] md:items-center">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold leading-snug break-words text-slate-900">{studentName}</h2>
               <p className="mt-0.5 text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
               <p className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-700">
-                <img src={publicIcons.fingerprint} alt="" className="h-[15px] w-[15px] shrink-0 object-contain" />
+                <Fingerprint className="h-[15px] w-[15px] shrink-0" />
                 {attendanceMode === 'pkl' ? companyName : attendanceMode === 'school' ? 'Fingerprint sekolah' : 'Sumber presensi belum tersedia'}
               </p>
             </div>
@@ -386,9 +385,9 @@ const StudentAbsensi = () => {
             }}
             className="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
           >
-            <img src={publicIcons.fingerprint} alt="" className="h-[17px] w-[17px] object-contain brightness-0 invert" />
+            
             <span>{isPklActive ? 'Presensi Sekarang' : 'Penempatan PKL belum aktif'}</span>
-            <img src={publicIcons.arrowRight} alt="" className="h-[15px] w-[15px] object-contain brightness-0 invert" />
+            
           </button> : null}
         </section>
       </div>
@@ -397,7 +396,7 @@ const StudentAbsensi = () => {
       {loadError && (
         <div className="ui-card flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-rose-800">
           <p className="flex items-start gap-2" role="alert">
-            <img src={publicIcons.statusDanger} alt="" className="mt-0.5 h-4 w-4 shrink-0 object-contain" />
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
             {loadError}
           </p>
           <button type="button" onClick={fetchAbsensiData}
@@ -409,13 +408,13 @@ const StudentAbsensi = () => {
 
       <section aria-label="Rekap kehadiran bulan ini" className="ui-card grid grid-cols-4 gap-0 bg-white p-2">
         {[
-          { label: 'Tepat', value: totalHadir, iconSrc: publicIcons.statusSuccess, color: 'text-emerald-700' },
-          { label: 'Telat', value: totalTerlambat, iconSrc: publicIcons.statusLate, color: 'text-amber-700' },
-          { label: 'Izin', value: totalIzinSakit, iconSrc: publicIcons.statusInfo, color: 'text-sky-700' },
-          { label: 'Alpa', value: totalAlpa, iconSrc: publicIcons.statusDanger, color: 'text-rose-700' },
-        ].map(({ label, value, iconSrc, color }, index) => (
+          { label: 'Tepat', value: totalHadir, Icon: CheckCircle2, color: 'text-emerald-700' },
+          { label: 'Telat', value: totalTerlambat, Icon: Clock, color: 'text-amber-700' },
+          { label: 'Izin', value: totalIzinSakit, Icon: Info, color: 'text-sky-700' },
+          { label: 'Alpa', value: totalAlpa, Icon: XCircle, color: 'text-rose-700' },
+        ].map(({ label, value, Icon: StatIcon, color }, index) => (
           <div key={label} className={index === 3 ? 'min-w-0 px-2 py-1' : 'min-w-0 border-r border-slate-100 px-2 py-1'}>
-            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><img src={iconSrc} alt="" className="h-[13px] w-[13px] object-contain" />{label}</p>
+            <p className={'flex items-center gap-1 text-[10px] font-semibold ' + color}><StatIcon className="h-[13px] w-[13px]" />{label}</p>
             <p className="mt-1 text-lg font-bold leading-none tabular-nums text-slate-900">{value}</p>
           </div>
         ))}
@@ -462,7 +461,7 @@ const StudentAbsensi = () => {
 
         {/* Legend Badges */}
         <details className="text-xs text-slate-600">
-          <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[var(--ui-primary)]"><img src={publicIcons.help} alt="" className="h-3.5 w-3.5 object-contain" /> Keterangan warna kalender</summary>
+          <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[var(--ui-primary)]"><HelpCircle className="h-3.5 w-3.5" /> Keterangan warna kalender</summary>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <AttendanceStatusBadge status="hadir" />
           <AttendanceStatusBadge status="terlambat" />
@@ -571,8 +570,8 @@ const StudentAbsensi = () => {
                       Hari Ini
                     </span>
                   )}
-                  {!isToday && visualKey === 'hadir' && <img src={publicIcons.statusSuccess} alt="" className="hidden h-3.5 w-3.5 shrink-0 object-contain lg:block" />}
-                  {!isToday && visualKey === 'terlambat' && <img src={publicIcons.statusLate} alt="" className="hidden h-3.5 w-3.5 shrink-0 object-contain lg:block" />}
+                  {!isToday && visualKey === 'hadir' && <CheckCircle2 className="hidden h-3.5 w-3.5 shrink-0 lg:block" />}
+                  {!isToday && visualKey === 'terlambat' && <Clock className="hidden h-3.5 w-3.5 shrink-0 lg:block" />}
                 </div>
 
                 <div className="mt-1 hidden max-w-full lg:block">
@@ -621,11 +620,11 @@ const StudentAbsensi = () => {
           <div className="bg-white w-full max-w-lg rounded-[var(--ui-radius-card)] p-5 sm:p-6 space-y-5 shadow-sm border border-slate-100" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <img src={publicIcons.mapPin} alt="" className="h-5 w-5 object-contain" />
+                <MapPin className="h-5 w-5" />
                 <h3 className="text-base font-semibold leading-snug text-slate-800">Konfirmasi Absen Sharelok</h3>
               </div>
               <button type="button" onClick={() => setShowFormModal(false)} className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 border-none cursor-pointer">
-                <img src={publicIcons.close} alt="" className="h-4 w-4 object-contain" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -633,10 +632,10 @@ const StudentAbsensi = () => {
             <div className="bg-slate-50 p-4 rounded-[var(--ui-radius-small)] border border-slate-200 space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-slate-600 flex items-center gap-1.5">
-                  <img src={publicIcons.scan} alt="" className="h-3.5 w-3.5 object-contain" /> Posisi GPS Anda:
+                  <QrCode className="h-3.5 w-3.5" /> Posisi GPS Anda:
                 </span>
                 <button type="button" onClick={getLiveLocation} className="text-xs text-emerald-700 font-bold hover:underline bg-transparent border-none cursor-pointer flex items-center gap-1">
-                  <img src={publicIcons.refresh} alt="" className={`h-3 w-3 object-contain ${locatingGPS ? 'animate-spin' : ''}`} /> {locatingGPS ? 'Mencari...' : 'Refresh GPS'}
+                  <RefreshCw className={`h-3 w-3 ${locatingGPS ? 'animate-spin' : ''}`} /> {locatingGPS ? 'Mencari...' : 'Refresh GPS'}
                 </button>
               </div>
 
@@ -659,18 +658,18 @@ const StudentAbsensi = () => {
             {metode?.selfie && (
               <div className="space-y-2">
                 <label className="text-xs font-black text-slate-700 flex items-center gap-1">
-                  <img src={publicIcons.camera} alt="" className="h-3.5 w-3.5 object-contain" /> Foto Selfie Mandatory
+                  <Camera className="h-3.5 w-3.5" /> Foto Selfie Mandatory
                 </label>
                 {selfiePhoto ? (
                   <div className="relative w-full h-36 rounded-[var(--ui-radius-small)] overflow-hidden border border-slate-200">
                     <img src={selfiePhoto} alt="Selfie" className="w-full h-full object-cover" />
                     <button type="button" onClick={() => setSelfiePhoto(null)} className="absolute top-2 right-2 p-1.5 rounded-full bg-slate-900/70 text-white border-none cursor-pointer">
-                      <img src={publicIcons.close} alt="" className="h-3.5 w-3.5 object-contain brightness-0 invert" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ) : (
                   <label className="flex flex-col items-center justify-center h-28 rounded-[var(--ui-radius-small)] border-2 border-dashed border-slate-200 bg-slate-50/50 cursor-pointer hover:bg-slate-100/50 transition-colors">
-                    <img src={publicIcons.camera} alt="" className="mb-1 h-6 w-6 object-contain" />
+                    <Camera className="mb-1 h-6 w-6" />
                     <span className="text-xs font-bold text-slate-600">Ambil / Upload Foto Selfie</span>
                     <input type="file" accept="image/*" capture="user" onChange={handlePhotoUpload} className="hidden" />
                   </label>

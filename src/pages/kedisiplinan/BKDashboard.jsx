@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, BarChart3, ShieldHalf } from 'lucide-react';
+import { Activity, BarChart3, ShieldHalf } from '../../components/ui/publicIconComponents.js';
 import DashboardBPBK from './DashboardBPBK.jsx';
 import RekapKedisiplinan from './RekapKedisiplinan.jsx';
 import { PageHeader } from '../../components/monitoring/ui/index.js';

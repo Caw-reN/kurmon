@@ -4,7 +4,7 @@ import { drawKopSurat } from '../../../utils/pdfHelpers.js';
 import { Button, TablePagination } from '../../../components/ui.jsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import useAuthStore from'../../../store/monitoring/authStore';
-import { Users, Filter, Search, Printer, FileText, X, Calendar, Award, Plus, Download, FileSpreadsheet, Share2, ArrowUpDown, AlertTriangle, UserX, UserCheck, Clock, Edit2, Eye, CheckCircle2, RefreshCw, Sparkles, Info, Check, Sunrise, Mail, PlusCircle, FileCheck, Minus } from 'lucide-react';
+import { Users, Search, Printer, X, Calendar, Award, FileSpreadsheet, ArrowUpDown, AlertTriangle, UserX, UserCheck, Clock, Eye, CheckCircle2, RefreshCw, Info, Check, Sunrise, Mail, PlusCircle, FileCheck, Minus } from '../../../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
@@ -18,7 +18,6 @@ import { useDataStore } from '../../../store/useDataStore.js';
 import { compareTableValues, formatAttendanceTime, getHolidayInfoForDate } from '../../../utils/adminHelpers.js';
 import SuperAdminAttendanceOverrideModal from '../../../components/admin/SuperAdminAttendanceOverrideModal.jsx';
 import AbsensiGuruStaff from './AbsensiGuruStaff.jsx';
-import { Shield } from 'lucide-react';
 
 
 export default function HikvisionTeacherReport({ isNested = false }) {
@@ -1708,7 +1707,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                 disabled={sendingWA}
                 className="px-3.5 py-2 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-800 border-emerald-200 flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer"
               >
-                <Share2 size={14} className="shrink-0 text-emerald-600" />
+                
                 <span>{sendingWA ?"Kirim..." :"Kirim WA"}</span>
               </Button>
               {waDropdownOpen && (
@@ -1739,7 +1738,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                 className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white border-slate-900 flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer shadow-xs"
                 title="Koreksi Jam Absensi (Khusus Super Admin)"
               >
-                <Shield size={14} className="shrink-0 text-amber-400" />
+                
                 <span>Koreksi Jam</span>
               </Button>
             )}
@@ -1765,7 +1764,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
               disabled={loading || data.length === 0}
               className="px-3.5 py-2 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-700 border-emerald-200/90 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
             >
-              <FileSpreadsheet size={14} className="shrink-0 text-emerald-600" />
+              
               <span>Excel</span>
             </Button>
 
@@ -1776,7 +1775,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
               disabled={loading || data.length === 0}
               className="px-3.5 py-2 bg-rose-50/90 hover:bg-rose-100 text-rose-700 border-rose-200/90 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
             >
-              <FileText size={14} className="shrink-0 text-rose-600" />
+              
               <span>PDF</span>
             </Button>
 
@@ -1787,7 +1786,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
               disabled={loading || data.length === 0}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
             >
-              <Printer size={14} className="shrink-0" />
+              
               <span>Cetak Per Periode</span>
             </Button>
           </div>
@@ -2255,7 +2254,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                     : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                 }`}
               >
-                <UserCheck size={14} className="shrink-0 text-emerald-600" />
+                
                 <span>Masuk ({presentTeachersToday.length})</span>
               </button>
               <button
@@ -2267,7 +2266,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                     : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                 }`}
               >
-                <Clock size={14} className="shrink-0 text-amber-600" />
+                
                 <span>Terlambat ({lateTeachersToday.length})</span>
               </button>
               <button
@@ -2279,7 +2278,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                     : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
                 }`}
               >
-                <UserX size={14} className="shrink-0 text-rose-600" />
+                
                 <span>Belum Hadir ({absentTeachersToday.length})</span>
               </button>
             </div>
@@ -2457,7 +2456,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                             onClick={() => setSelectedTeacherForRapor(d)}
                             className="flex items-center justify-center gap-1 mx-auto cursor-pointer text-xs font-bold"
                           >
-                            <Printer size={12} /> Cetak Rapor
+                            Cetak Rapor
                           </Button>
                         </td>
                       </tr>
@@ -2487,7 +2486,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
           <div className="bg-white rounded-[var(--ui-radius-card)] shadow-sm w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
               <h3 className="font-bold text-slate-800 flex items-center gap-2 text-sm">
-                <FileText size={16} className="text-rose-500" />
+                
                 <span>Cetak Rapor Evaluasi Kinerja Guru</span>
               </h3>
               <button 
@@ -2549,7 +2548,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                   }} 
                   className="px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 rounded-[var(--ui-radius-small)] border-slate-300 text-slate-800 hover:bg-slate-50 cursor-pointer"
                 >
-                  <Download size={13} /> Unduh PDF
+                  Unduh PDF
                 </Button>
                 <Button 
                   type="button" 
@@ -2559,7 +2558,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                   }} 
                   className="px-3.5 py-1.5 text-xs font-black bg-[var(--ui-primary)] hover:opacity-90 text-white flex items-center gap-1.5 rounded-[var(--ui-radius-small)] shadow-xs cursor-pointer border-none"
                 >
-                  <Printer size={13} /> Cetak Rapor
+                  Cetak Rapor
                 </Button>
               </div>
             </div>
@@ -2698,7 +2697,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                  onClick={handlePrintPeriod}
                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[var(--ui-radius-small)] text-xs font-black shadow-xs flex items-center gap-1.5 cursor-pointer"
                >
-                 <Printer size={15} />
+                 
                  <span>Cetak Sekarang</span>
                </Button>
              </div>

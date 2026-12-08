@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, ChevronDown, CloudDrizzle, CloudLightning, CloudRain, CloudSun, Droplets, MapPin, Moon, RefreshCw, Sun, SunMedium, Wind, X } from 'lucide-react';
+import { Bell, ChevronDown, CloudDrizzle, CloudLightning, CloudRain, CloudSun, Droplets, MapPin, Moon, RefreshCw, Sun, SunMedium, Wind, X } from '../ui/publicIconComponents.js';
 import { resolveSchoolName } from '../../utils/schoolIdentity.js';
 import './weather-modal.css';
 

@@ -1,15 +1,14 @@
 import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useMemo, useEffect } from "react";
 import { 
-  FileBarChart2, FileSpreadsheet, Calendar, Search, Filter, 
-  Download, Trash2, CheckCircle2, Clock, ChevronLeft, ChevronRight, 
-  AlertCircle, Users, BookOpen, GraduationCap, Building2, Eye,
+  FileBarChart2, Calendar, Search, CheckCircle2, 
+  AlertCircle, BookOpen, GraduationCap, Building2,
   PieChart, FileText, Settings
-} from 'lucide-react';
+} from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from "file-saver";
 import useAuthStore from "../../../store/monitoring/authStore";
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
-import { Button, Modal } from '../../../components/ui.jsx';
+import { Button } from '../../../components/ui.jsx';
 import { usePagination } from '../../../components/ui/PaginationControls.jsx';
 
 const getToken = () => {
@@ -262,7 +261,7 @@ const LaporanAdmin = ({ students = [], teachers = [], readOnly, activeTab = 'pkl
             disabled={generating}
             className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
           >
-            <Download size={13} strokeWidth={2.5} />
+            
             <span>{generating ? 'Mengekspor...' : 'Ekspor Excel'}</span>
           </Button>
         }

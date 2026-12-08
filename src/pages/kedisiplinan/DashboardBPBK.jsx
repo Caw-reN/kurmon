@@ -1,15 +1,13 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { 
-  BookOpen, Search, ShieldAlert, CheckCircle2, History, MessageSquare, 
-  Download, Users, TrendingUp, AlertOctagon, Printer, X, Trash2, Plus, 
-  FileText, Home, Calendar, Clock, AlertTriangle, ShieldCheck, HeartHandshake, 
-  Eye, Send, AlertCircle, Edit2, User, Filter, RotateCcw, Award, ChevronRight,
-  ExternalLink, Check, Sparkles, UserCheck, PhoneCall, MapPin
-} from 'lucide-react';
-import { Button, Modal, UISelect, TablePagination } from '../../components/ui.jsx';
+import { Search, ShieldAlert, CheckCircle2, MessageSquare, 
+  Download, Trash2, 
+  FileText, Home, Calendar, Clock, ShieldCheck, 
+  Eye, AlertCircle, Edit2, User, Filter, RotateCcw, MapPin
+} from '../../components/ui/publicIconComponents.js';
+import { Button, Modal, TablePagination } from '../../components/ui.jsx';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
-import { StatCard, PageHeader } from '../../components/monitoring/ui/index.js';
+import { StatCard } from '../../components/monitoring/ui/index.js';
 import useAuthStore from "../../store/monitoring/authStore.js";
 import { useAuthToken } from "../../hooks/useAuthToken.js";
 import { useAppStore } from "../../store/useAppStore.js";
@@ -1296,7 +1294,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
               <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2.5 pb-3 border-b border-slate-100">
                 <div>
                   <h3 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                    <AlertTriangle size={18} className="text-amber-500" />
+                    
                     <span>Early Warning System (Poin Pelanggaran Ambang Batas SP)</span>
                   </h3>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -1406,7 +1404,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                           className="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 rounded-[var(--ui-radius-small)] text-xs font-bold transition-all border border-emerald-200 cursor-pointer flex items-center gap-1 shadow-xs"
                           title="Catat sesi konseling untuk siswa ini"
                         >
-                          <Plus size={13} />
+                          
                           <span>Sesi BK</span>
                         </button>
 
@@ -1416,7 +1414,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                           className="px-2.5 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-[var(--ui-radius-small)] text-xs font-bold transition-all border border-rose-200 cursor-pointer flex items-center gap-1 shadow-xs"
                           title="Terbitkan surat panggilan/SP"
                         >
-                          <FileText size={13} />
+                          
                           <span>{st.total_poin >= 75 ? 'Terbit SP' : 'Surat Ortu'}</span>
                         </button>
 
@@ -1439,7 +1437,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
             {/* Right Col: Category Distribution & BK Quick Summary */}
             <div className="bg-white rounded-[var(--ui-radius-card)] p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col gap-4">
               <h3 className="font-black text-slate-800 text-sm flex items-center gap-2 pb-3 border-b border-slate-100">
-                <TrendingUp size={17} className="text-[var(--ui-primary)]" />
+                
                 <span>Distribusi Kategori Konseling</span>
               </h3>
 
@@ -1519,7 +1517,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                   }}
                   className="px-3.5 py-2 text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white rounded-[var(--ui-radius-small)]"
                 >
-                  <Plus size={14} strokeWidth={2.5} />
+                  
                   <span>+ Catat Sesi Baru</span>
                 </Button>
 
@@ -1529,7 +1527,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                   onClick={handleExportExcel}
                   className="px-3 py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs bg-white text-slate-700"
                 >
-                  <Download size={13} />
+                  
                   <span>Export Excel</span>
                 </Button>
               </div>
@@ -1883,7 +1881,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                   }}
                   className="px-4 py-2 text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer bg-purple-600 hover:bg-purple-700 text-white rounded-[var(--ui-radius-small)]"
                 >
-                  <Plus size={15} strokeWidth={2.5} />
+                  
                   <span>+ Terbitkan Surat Baru</span>
                 </Button>
               </div>
@@ -2180,7 +2178,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                   }}
                   className="px-4 py-2 text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer bg-sky-600 hover:bg-sky-700 text-white rounded-[var(--ui-radius-small)]"
                 >
-                  <Plus size={15} strokeWidth={2.5} />
+                  
                   <span>+ Catat Home Visit</span>
                 </Button>
               </div>
@@ -2810,7 +2808,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                   Batal
                 </Button>
                 <Button type="submit" className="font-bold bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-1.5 shadow-xs">
-                  <Printer size={14} />
+                  
                   <span>{editingLetter ? 'Simpan & Pratinjau Surat' : 'Terbitkan & Pratinjau Surat'}</span>
                 </Button>
               </div>
@@ -2897,7 +2895,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                     className="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100"
                     title="Cetak langsung menggunakan dialog printer"
                   >
-                    <Printer size={14} className="text-slate-600" />
+                    
                     <span>Cetak Langsung</span>
                   </Button>
                   <Button
@@ -2906,7 +2904,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                     className="flex items-center gap-1.5 text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs"
                     title="Unduh file PDF resmi dokumen ini"
                   >
-                    <Download size={14} />
+                    
                     <span>Unduh PDF</span>
                   </Button>
                   <Button
@@ -3306,7 +3304,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                 onClick={() => { setShowDossierModal(false); openSessionWithStudent(dossierStudent); }}
                 className="p-2 rounded-[var(--ui-radius-small)] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
               >
-                <Plus size={13} />
+                
                 <span>+ Sesi BK</span>
               </button>
               <button
@@ -3314,7 +3312,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                 onClick={() => { setShowDossierModal(false); openVisitWithStudent(dossierStudent); }}
                 className="p-2 rounded-[var(--ui-radius-small)] bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
               >
-                <Home size={13} />
+                
                 <span>+ Home Visit</span>
               </button>
               <button
@@ -3322,7 +3320,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
                 onClick={() => { setShowDossierModal(false); openLetterWithStudent(dossierStudent); }}
                 className="p-2 rounded-[var(--ui-radius-small)] bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
               >
-                <Printer size={13} />
+                
                 <span>+ Surat Ortu</span>
               </button>
             </div>

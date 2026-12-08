@@ -3,9 +3,8 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { 
   KeyRound, ShieldCheck, Shield, Key, History, Search, 
-  RefreshCw, CheckCircle2, AlertTriangle, Download, 
-  Lock, Eye, EyeOff, User, Clock, LayoutDashboard
-} from 'lucide-react';
+  RefreshCw, CheckCircle2, AlertTriangle, Eye, EyeOff, User, Clock, LayoutDashboard
+} from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { hashPassword } from '../../../utils/auth.js';
@@ -368,7 +367,7 @@ export default function TabLogPassword(props) {
                 className="text-xs font-bold gap-1.5 bg-white shadow-2xs text-slate-700 hover:text-indigo-700"
                 title="Ekspor CSV"
               >
-                <Download size={13} />
+                
                 <span>Ekspor CSV</span>
               </Button>
             </div>
@@ -611,7 +610,7 @@ export default function TabLogPassword(props) {
                       <td className="px-4 py-2.5 text-right">
                         {user.category === 'Admin' ? (
                           <Button size="sm" variant="outline" onClick={() => setActiveTab?.('keamanan')} className="h-7 px-2.5 text-[11px] font-bold text-sky-700">
-                            <ShieldCheck size={11} /> Keamanan Akun
+                            Keamanan Akun
                           </Button>
                         ) : (
                         <Button
@@ -625,7 +624,7 @@ export default function TabLogPassword(props) {
                           className="h-7 px-2.5 text-[11px] font-bold text-slate-600 hover:text-emerald-700 gap-1 shadow-2xs bg-white"
                           title="Reset kata sandi pengguna ini"
                         >
-                          <Lock size={11} />
+                          
                           <span>Reset</span>
                         </Button>
                         )}

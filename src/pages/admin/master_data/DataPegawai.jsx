@@ -1,5 +1,5 @@
 import { useState } from'react';
-import { Users, Briefcase } from'lucide-react';
+import { Users, Briefcase } from'../../../components/ui/publicIconComponents.js';
 import MasterDataGuru from'./MasterDataGuru.jsx';
 import MasterDataKaryawan from'./MasterDataKaryawan.jsx';
 import { PageHeader } from'../../../components/monitoring/ui/index.js';

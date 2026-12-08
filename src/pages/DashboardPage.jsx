@@ -9,21 +9,12 @@ import {
   School,
   DoorOpen,
   TrendingUp,
-  TrendingDown,
   Activity,
-  Printer,
-  RefreshCw,
   CheckCircle2,
-  Trash2,
-  ArrowRight,
-  MoreHorizontal,
   GraduationCap,
   LayoutGrid,
   Building2,
   AlertTriangle,
-  Settings,
-  LogIn,
-  UserX,
   Clock,
   Clock3,
   Shield,
@@ -32,15 +23,11 @@ import {
   Trophy,
   Briefcase,
   BarChart3,
-  Edit3,
-  UserCheck,
-  Search,
-  Loader2, MessageSquare, ChevronLeft, ChevronRight, ChevronDown, Megaphone, Bell, BellRing, Sliders, Zap, MoreVertical, Pin, Layers, Tv, LogOut, User, Plus
-} from 'lucide-react';
+  UserCheck, MessageSquare, ChevronLeft, ChevronRight, ChevronDown, Megaphone, Bell, BellRing, Zap, Pin
+} from '../components/ui/publicIconComponents.js';
 import { useAppStore } from "../store/useAppStore";
 import { useDataStore } from "../store/useDataStore.js";
 import { SharedDashboardLogs } from "../components/monitoring/ui/index.js";
-import { getAttendanceStatusTone } from "../utils/adminHelpers.js";
 import KepsekExecutiveDashboard from "../components/admin/KepsekExecutiveDashboard.jsx";
 import LiveUserActivityLog from "../components/admin/LiveUserActivityLog.jsx";
 import InteractiveMascot from "../components/InteractiveMascot.jsx";
@@ -272,7 +259,7 @@ function TeachingScheduleCard({
               onClick={() => setActiveTab('jurnal_harian')}
               className="px-3.5 py-1.5 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all flex items-center gap-1.5 border-none"
             >
-              <FileText size={13} strokeWidth={2.2} />
+              
               <span>Buka Jurnal KBM</span>
             </button>
             <button
@@ -1136,7 +1123,7 @@ export default function DashboardPage({
                       className={`py-1.5 px-2 text-[10.5px] flex items-center justify-center gap-1 shrink-0 ${(localStorage.getItem('kurmon_tabbar_style') || 'floating') !== 'floating' ? 'text-slate-500' : ''
                         }`}
                     >
-                      <Layers size={13} strokeWidth={2.2} /> Mengambang
+                      Mengambang
                     </Button>
                     <Button
                       variant={localStorage.getItem('kurmon_tabbar_style') === 'stay' ? 'primary' : 'ghost'}
@@ -1147,7 +1134,7 @@ export default function DashboardPage({
                       className={`py-1.5 px-2 text-[10.5px] flex items-center justify-center gap-1.5 shrink-0 ${localStorage.getItem('kurmon_tabbar_style') !== 'stay' ? 'text-slate-500' : ''
                         }`}
                     >
-                      <Pin size={13} strokeWidth={2.2} /> Menempel
+                      Menempel
                     </Button>
                   </div>
                 </div>
@@ -1161,7 +1148,7 @@ export default function DashboardPage({
                     }}
                     className="w-full py-2.5 px-3 rounded-[var(--ui-radius-control)] bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer border border-[var(--ui-border-soft)] active:scale-98"
                   >
-                    <User size={14} strokeWidth={2.2} /> Edit Profil &amp; Kata Sandi
+                    Edit Profil &amp; Kata Sandi
                   </button>
 
                   <button
@@ -1172,7 +1159,7 @@ export default function DashboardPage({
                     }}
                     className="w-full py-2.5 px-3 rounded-[var(--ui-radius-control)] bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer border border-rose-200/70 active:scale-98"
                   >
-                    <LogOut size={14} strokeWidth={2.5} /> Keluar Akun (Logout)
+                    Keluar Akun (Logout)
                   </button>
                 </div>
               </div>
@@ -1476,7 +1463,7 @@ export default function DashboardPage({
               title="Panduan Guru"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ui-radius-control)] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition-all cursor-pointer active:scale-95 backdrop-blur-xs"
             >
-              <HelpCircle size={14} strokeWidth={2.2} />
+              
               <span>Panduan</span>
             </button>
           </div>
@@ -1505,7 +1492,7 @@ export default function DashboardPage({
             <div className="ui-card bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 flex flex-col">
               <div className="flex items-center justify-between mb-2.5">
                 <h3 className="text-xs sm:text-sm font-bold text-slate-800 tracking-tight flex items-center gap-1.5">
-                  <Megaphone size={14} className="text-rose-500" /> Pengumuman Baru
+                  Pengumuman Baru
                 </h3>
                 {dashboardMessages && dashboardMessages.length > 0 && (
                   <span className="text-[9.5px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded-md border border-slate-200/80">
@@ -1545,7 +1532,7 @@ export default function DashboardPage({
             <div className="ui-card bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 flex flex-col gap-2.5 shadow-2xs">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs sm:text-sm font-bold text-slate-800 tracking-tight flex items-center gap-1.5">
-                  <UserCheck size={14} className="text-emerald-600" /> Presensi &amp; Agenda Saya
+                  Presensi &amp; Agenda Saya
                 </h3>
                 <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 border ${
                   myAttendanceInfo.isAttended
@@ -1625,7 +1612,7 @@ export default function DashboardPage({
                   onClick={() => setActiveTab('absensiguru')}
                   className="flex-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] rounded-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1 shadow-2xs"
                 >
-                  <CheckCircle2 size={12} strokeWidth={2.4} />
+                  
                   <span>Presensi Mandiri</span>
                 </button>
                 <button
@@ -1634,7 +1621,7 @@ export default function DashboardPage({
                   className="py-1.5 px-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[10.5px] border border-slate-200/80 rounded-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1"
                   title="Buka Kalender Akademik"
                 >
-                  <CalendarDays size={12} strokeWidth={2.2} />
+                  
                   <span>Kalender</span>
                 </button>
               </div>
@@ -1703,7 +1690,7 @@ export default function DashboardPage({
                   className="shrink-0 flex items-center gap-1 px-2 py-0.5 bg-white border border-slate-200/90 rounded-md text-[10px] font-semibold text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors cursor-pointer active:scale-95"
                   title="Cetak Beban Mengajar"
                 >
-                  <Printer size={10} /> Cetak
+                  Cetak
                 </button>
               </div>
               {myTeachingLoads.length === 0 ? (
@@ -1757,7 +1744,7 @@ export default function DashboardPage({
               <div className="p-2.5 px-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/40">
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs sm:text-sm font-bold text-slate-800 tracking-tight flex items-center gap-1.5 truncate">
-                    <CalendarDays size={14} className="text-indigo-600 shrink-0" /> Jadwal Mengajar Hari Ini
+                    Jadwal Mengajar Hari Ini
                   </h3>
                 </div>
                 <span className="shrink-0 text-[9.5px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-1.5 py-0.2 rounded-md">
@@ -1813,7 +1800,7 @@ export default function DashboardPage({
                   onClick={() => setActiveTab('jurnal_harian')}
                   className="w-full py-1.5 px-2 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-md text-[10px] font-bold text-slate-700 hover:text-indigo-600 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                 >
-                  <FileText size={11} className="text-indigo-600" />
+                  
                   <span>Buka Jurnal KBM &amp; Absensi</span>
                 </button>
               </div>
@@ -1861,7 +1848,7 @@ export default function DashboardPage({
                       <BellRing className="w-3.5 h-3.5" strokeWidth={2.5} />
                     </div>
                     <div className="flex flex-col min-w-0 text-left">
-                      <span className="text-[11.5px] font-black text-slate-800 leading-tight truncate">Notifikasi Realtime</span>
+                      <span className="text-[11.5px] font-black text-slate-800 leading-tight truncate">Notifikasi</span>
                       <span className="text-[10px] font-medium text-slate-500 truncate">Info absensi &amp; jadwal instan</span>
                     </div>
                   </div>
@@ -1875,7 +1862,7 @@ export default function DashboardPage({
                       onClick={() => {
                         if ("Notification" in window) {
                           Notification.requestPermission().then(p => {
-                            if (p === 'granted') alert('Notifikasi realtime diaktifkan!');
+                            if (p === 'granted') alert('Notifikasi diaktifkan.');
                           });
                         }
                       }}
@@ -2574,7 +2561,7 @@ export default function DashboardPage({
             title="Panduan Aplikasi"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ui-radius-control)] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition-all cursor-pointer active:scale-95 backdrop-blur-xs"
           >
-            <HelpCircle size={14} strokeWidth={2.2} />
+            
             <span>Panduan</span>
           </button>
         </div>
@@ -2887,7 +2874,7 @@ export default function DashboardPage({
                     <BellRing className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </div>
                   <div className="flex flex-col min-w-0 text-left">
-                    <span className="text-[11.5px] font-black text-slate-800 leading-tight truncate">Notifikasi Realtime</span>
+                    <span className="text-[11.5px] font-black text-slate-800 leading-tight truncate">Notifikasi</span>
                     <span className="text-[10px] font-medium text-slate-500 truncate">Info absensi &amp; jadwal instan</span>
                   </div>
                 </div>
@@ -2901,7 +2888,7 @@ export default function DashboardPage({
                     onClick={() => {
                       if ("Notification" in window) {
                         Notification.requestPermission().then(p => {
-                          if (p === 'granted') alert('Notifikasi realtime diaktifkan!');
+                          if (p === 'granted') alert('Notifikasi diaktifkan.');
                         });
                       }
                     }}
@@ -2963,7 +2950,7 @@ export default function DashboardPage({
                   <span className="text-[10px] font-medium text-slate-500 truncate">
                     {typeof Notification !== 'undefined' && Notification.permission === 'granted'
                       ? 'Izin notifikasi browser sudah aktif'
-                      : 'Aktifkan notifikasi realtime di atas untuk info instan'}
+                      : 'Aktifkan notifikasi di atas untuk menerima pembaruan'}
                   </span>
                 </div>
               </div>
@@ -3673,7 +3660,7 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
                 <div className="min-w-0">
                   <h3 className="text-xs sm:text-[13px] font-bold text-slate-800 flex items-center gap-1 truncate">
                     Kehadiran Guru
-                    <ArrowRight size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    
                   </h3>
                   <p className="text-[9px] sm:text-[10px] text-slate-400 font-medium truncate">
                     {guruStats.totalMasuk}/{guruStats.totalGuru} guru terdata
@@ -3734,7 +3721,7 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
                 <div className="min-w-0">
                   <h3 className="text-xs sm:text-[13px] font-bold text-slate-800 flex items-center gap-1 truncate">
                     Kehadiran Karyawan
-                    <ArrowRight size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    
                   </h3>
                   <p className="text-[9px] sm:text-[10px] text-slate-400 font-medium truncate">
                     {karyawanStats.totalMasuk}/{karyawanStats.totalKaryawan} karyawan terdata
@@ -3805,7 +3792,7 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
                   <div className="min-w-0">
                     <h3 className="text-xs sm:text-[13px] font-bold text-slate-800 flex items-center gap-1 truncate">
                       Kehadiran Siswa
-                      <ArrowRight size={12} className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                      
                     </h3>
                     <p className="text-[9px] sm:text-[10px] text-slate-400 font-medium truncate">
                       {siswaStats.totalSiswaInSchool > 0
@@ -3975,7 +3962,7 @@ const PanduanModal = ({ isOpen, onClose, role, division }) => {
             Butuh bantuan lebih lanjut? Hubungi Tim IT / Administrator
           </p>
           <button onClick={onClose} className="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-[var(--ui-radius-small)] font-bold text-xs transition-all cursor-pointer flex items-center border-none gap-2">
-            <CheckCircle2 size={14} /> Saya Mengerti
+            Saya Mengerti
           </button>
         </div>
       </div>

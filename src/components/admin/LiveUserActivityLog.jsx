@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
-  LogIn, UploadCloud, BookOpen, Shield, Activity, RefreshCw, Clock, 
-  ChevronRight, ChevronLeft, Settings, Download, Compass, 
-  FileText, CheckCircle2, User, ArrowUpRight, Sparkles
-} from 'lucide-react';
+  LogIn, UploadCloud, BookOpen, Activity, RefreshCw, 
+  ChevronRight, ChevronLeft, Settings, Download, Compass
+} from '../ui/publicIconComponents.js';
 import useAuthStore from '../../store/monitoring/authStore';
 import { useDataStore } from '../../store/useDataStore';
 
@@ -546,7 +545,7 @@ export default function LiveUserActivityLog({ onNavigateTab }) {
                 className="text-[10.5px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer ml-1 py-1 px-2 rounded-lg hover:bg-emerald-50/60 transition-colors"
               >
                 <span>Audit Log Lengkap</span>
-                <ArrowUpRight size={12} />
+                
               </button>
             )}
           </div>

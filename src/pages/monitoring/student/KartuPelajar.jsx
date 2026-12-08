@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Star, ChevronRight, X, User, Upload, CheckCircle2, Info, RefreshCw, CreditCard, XCircle } from '../../../components/ui/publicIconComponents.js';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
-import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
-import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import './student-card-preview.css';
 import { useAppStore } from '../../../store/useAppStore.js';
@@ -385,13 +384,13 @@ const KartuPelajarSiswa = () => {
           toast.type === 'info' ? 'bg-sky-50 border-sky-200 text-sky-800' :
           'bg-emerald-50 border-emerald-200 text-emerald-800'
         }`}>
-          <img src={toast.type === 'error' ? publicIcons.statusDanger : toast.type === 'info' ? publicIcons.statusInfo : publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain" />
+          {toast.type === 'error' ? <XCircle className="h-4 w-4 shrink-0" /> : toast.type === 'info' ? <Info className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}
           <span>{toast.message}</span>
         </div>
       )}
 
       {/* ── 1. HEADER BANNER MATCHING DASHBOARD DESIGN ── */}
-      <PageHeader showOnMobile title="Kartu Pelajar" iconSrc={studentIcons.kartu}>
+      <PageHeader showOnMobile title="Kartu Pelajar" icon={CreditCard}>
         <button type="button" onClick={() => setShowModalForm(true)}
           className="rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-3 py-2 font-semibold text-white">
           Kelola kartu
@@ -401,13 +400,13 @@ const KartuPelajarSiswa = () => {
       {hasApprovedRequest && (
         <div className="p-4 rounded-[var(--ui-radius-card,20px)] bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[var(--ui-primary)] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <img src={publicIcons.star} alt="" className="h-[18px] w-[18px] object-contain brightness-0 invert" />
+            <div className="w-9 h-9 rounded-full bg-white border border-emerald-200 flex items-center justify-center shrink-0 shadow-xs">
+              <Star className="h-[18px] w-[18px]" />
             </div>
             <div>
-              <p className="text-xs font-black">Data Kartu Terbaru Disetujui (ACC)!</p>
+              <p className="text-xs font-black">Pembaruan Kartu Disetujui</p>
               <p className="text-xs text-emerald-700 font-medium mt-0.5">
-                Pembaruan data/foto Anda telah divalidasi oleh Tata Usaha. Anda dapat langsung mengunduh kartu digital beresolusi tinggi di bawah.
+                Data dan foto terbaru sudah divalidasi Tata Usaha dan siap diunduh.
               </p>
             </div>
           </div>
@@ -417,7 +416,7 @@ const KartuPelajarSiswa = () => {
             disabled={isDownloadingPdf}
             className="shrink-0 px-3.5 py-2 bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-black rounded-[var(--ui-radius-control,16px)] shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-98 transition-all"
           >
-            <img src={publicIcons.download} alt="" className="h-3.5 w-3.5 object-contain brightness-0 invert" />
+            
             <span>Download Kartu Baru (PDF)</span>
           </button>
         </div>
@@ -431,7 +430,7 @@ const KartuPelajarSiswa = () => {
           
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold leading-snug text-slate-900">
-              <img src={publicIcons.star} alt="" className="h-4 w-4 object-contain" /> Pratinjau Kartu
+              Pratinjau Kartu
             </h2>
 
             {/* Toggle Card Flip Side */}
@@ -493,7 +492,7 @@ const KartuPelajarSiswa = () => {
                 onClick={() => setCardSide(prev => prev === 'front' ? 'back' : 'front')}
                 className="px-3.5 py-2 rounded-[var(--ui-radius-control,16px)] bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold border border-slate-200 shadow-xs flex items-center gap-2 cursor-pointer transition-all active:scale-98"
               >
-                <img src={publicIcons.swap} alt="" className="h-3.5 w-3.5 object-contain" />
+                
                 <span>Putar kartu</span>
               </button>
 
@@ -503,7 +502,7 @@ const KartuPelajarSiswa = () => {
                 disabled={isDownloadingPdf}
                 className="px-4 py-2 rounded-[var(--ui-radius-control,16px)] bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-black shadow-xs flex items-center gap-2 cursor-pointer transition-all active:scale-98 disabled:opacity-50"
               >
-                <img src={publicIcons.download} alt="" className="h-3.5 w-3.5 object-contain brightness-0 invert" />
+                
                 <span>{isDownloadingPdf ? 'Mengunduh...' : 'Download PDF'}</span>
               </button>
 
@@ -512,7 +511,7 @@ const KartuPelajarSiswa = () => {
                 onClick={handlePrintCard}
                 className="px-3.5 py-2 rounded-[var(--ui-radius-control,16px)] bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold shadow-xs flex items-center gap-2 cursor-pointer transition-all active:scale-98"
               >
-                <img src={publicIcons.printer} alt="" className="h-3.5 w-3.5 object-contain brightness-0 invert" />
+                
                 <span>Cetak Fisik</span>
               </button>
             </div>
@@ -526,18 +525,18 @@ const KartuPelajarSiswa = () => {
           
           <section aria-label="Data kartu pelajar" className="ui-card bg-white p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><img src={publicIcons.account} alt="" className="h-4 w-4 object-contain" /> Data Kartu</h3>
-              <button type="button" onClick={reloadStudentProfile} disabled={loadingProfile} title="Muat ulang data kartu" aria-label="Muat ulang data kartu" className="cursor-pointer rounded-[var(--ui-radius-small)] p-1 text-slate-500 hover:bg-slate-50"><img src={publicIcons.refresh} alt="" className={`h-[15px] w-[15px] object-contain ${loadingProfile ? 'animate-spin' : ''}`} /></button>
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">Data Kartu</h3>
+              <button type="button" onClick={reloadStudentProfile} disabled={loadingProfile} title="Muat ulang data kartu" aria-label="Muat ulang data kartu" className="cursor-pointer rounded-[var(--ui-radius-small)] p-1 text-slate-500 hover:bg-slate-50"><RefreshCw className={`h-[15px] w-[15px] ${loadingProfile ? 'animate-spin' : ''}`} /></button>
             </div>
             <p className="mt-2 truncate text-sm font-bold text-slate-900" title={studentName}>{studentName}</p>
             <p className="text-xs text-slate-600">NIS {studentNis} · {studentClass}</p>
-            <Link to="/student/profil" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ui-primary)] hover:underline">Lihat data lengkap <img src={publicIcons.chevronRight} alt="" className="h-[13px] w-[13px] object-contain" /></Link>
+            <Link to="/student/profil" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ui-primary)] hover:underline">Lihat data lengkap <ChevronRight className="h-[13px] w-[13px]" /></Link>
           </section>
           {/* History / Status Pengajuan Cetak Card */}
           <div className="ui-card space-y-2 bg-white p-3.5">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-semibold leading-snug text-slate-900">
-                <img src={publicIcons.clock} alt="" className="h-4 w-4 object-contain" /> Riwayat Pengajuan ({cardRequests.length})
+                Riwayat Pengajuan ({cardRequests.length})
               </h3>
               <button
                 type="button"
@@ -546,7 +545,7 @@ const KartuPelajarSiswa = () => {
                 className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer p-1"
                 title="Refresh Riwayat"
               >
-                <img src={publicIcons.refresh} alt="" className={`h-[13px] w-[13px] object-contain ${loadingRequests ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`h-[13px] w-[13px] ${loadingRequests ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
@@ -630,7 +629,7 @@ const KartuPelajarSiswa = () => {
                         <div className={`p-2 rounded-[var(--ui-radius-small,10px)] text-xs font-semibold flex items-start gap-1.5 ${
                           isRejected ? 'bg-rose-100/70 text-rose-800' : 'bg-emerald-100/70 text-emerald-800'
                         }`}>
-                          <img src={isRejected ? publicIcons.statusDanger : publicIcons.info} alt="" className="mt-0.5 h-[13px] w-[13px] shrink-0 object-contain" />
+                          {isRejected ? <XCircle className="mt-0.5 h-[13px] w-[13px] shrink-0" /> : <Info className="mt-0.5 h-[13px] w-[13px] shrink-0" />}
                           <span>Respon TU/Admin: {req.admin_note}</span>
                         </div>
                       )}
@@ -643,7 +642,7 @@ const KartuPelajarSiswa = () => {
                           disabled={isDownloadingPdf}
                           className="w-full py-1.5 px-3 rounded-[var(--ui-radius-small,12px)] bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-98"
                         >
-                          <img src={publicIcons.download} alt="" className="h-[13px] w-[13px] object-contain brightness-0 invert" />
+                          
                           <span>Unduh Kartu PDF Terbaru</span>
                         </button>
                       )}
@@ -666,14 +665,14 @@ const KartuPelajarSiswa = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                  <img src={publicIcons.camera} alt="" className="h-[18px] w-[18px] object-contain" /> Form Permohonan Data &amp; Kartu
+                  Form Permohonan Data &amp; Kartu
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-0.5">
                   Pengajuan akan ditinjau oleh Admin / Tata Usaha. Setelah di-ACC, kartu langsung diperbarui.
                 </p>
               </div>
               <button type="button" onClick={() => setShowModalForm(false)} aria-label="Tutup formulir kartu pelajar" className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer p-1">
-                <img src={publicIcons.close} alt="" className="h-5 w-5 object-contain" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
@@ -721,14 +720,14 @@ const KartuPelajarSiswa = () => {
                         {studentPhoto ? (
                           <img src={studentPhoto} alt="Foto Lama" className="w-full h-full object-cover" />
                         ) : (
-                          <img src={publicIcons.account} alt="" className="h-6 w-6 object-contain" />
+                          <User className="h-6 w-6" />
                         )}
                       </div>
                       <span className="text-xs text-slate-500 font-bold block mt-1">Saat Ini</span>
                     </div>
 
                     {/* Arrow Divider */}
-                    <img src={publicIcons.chevronRight} alt="" className="h-[18px] w-[18px] shrink-0 object-contain" />
+                    <ChevronRight className="h-[18px] w-[18px] shrink-0" />
 
                     {/* Foto Baru Preview / Dropzone */}
                     <label className="flex-1 cursor-pointer">
@@ -757,7 +756,7 @@ const KartuPelajarSiswa = () => {
                           </>
                         ) : (
                           <div className="text-center">
-                            <img src={publicIcons.upload} alt="" className="mx-auto mb-0.5 h-[18px] w-[18px] object-contain" />
+                            <Upload className="mx-auto mb-0.5 h-[18px] w-[18px]" />
                             <span className="text-xs font-bold text-slate-600 block">Pilih Pas Foto Baru</span>
                             <span className="text-xs text-slate-600 block">Klik di sini</span>
                           </div>
@@ -802,7 +801,7 @@ const KartuPelajarSiswa = () => {
 
                   {computedFormattedTtl() && (
                     <div className="p-2 rounded-[var(--ui-radius-small,10px)] bg-emerald-50/70 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 mt-1">
-                      <img src={publicIcons.statusSuccess} alt="" className="h-[13px] w-[13px] shrink-0 object-contain" />
+                      <CheckCircle2 className="h-[13px] w-[13px] shrink-0" />
                       <span>Hasil Format: <strong>{computedFormattedTtl()}</strong></span>
                     </div>
                   )}
@@ -843,7 +842,7 @@ const KartuPelajarSiswa = () => {
 
               <div className="p-3.5 rounded-[var(--ui-radius-control,16px)] bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold space-y-1">
                 <p className="font-bold flex items-center gap-1.5">
-                  <img src={publicIcons.info} alt="" className="h-3.5 w-3.5 object-contain" /> Catatan Approval Otomatis
+                  <Info className="h-3.5 w-3.5" /> Catatan Approval Otomatis
                 </p>
                 <p>Setelah pengajuan disetujui (ACC) oleh bagian Tata Usaha, kartu digital Anda langsung terupdate otomatis dan Anda bisa langsung men-download berkas PDF resminya.</p>
               </div>

@@ -1,5 +1,5 @@
 import { useOutletContext } from'react-router-dom';
-import { User, Users } from'lucide-react';
+import { User, Users } from'../components/ui/publicIconComponents.js';
 import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
 
 

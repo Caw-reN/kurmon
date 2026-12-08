@@ -1,5 +1,5 @@
 import { Button } from '../../../components/ui.jsx';
-import { Clock, Calendar, FileSpreadsheet, Settings, SlidersHorizontal, Plus, Trash2, Upload, Copy, Wand2, Edit2 } from'lucide-react';
+import { Clock, Calendar, FileSpreadsheet, Settings, SlidersHorizontal, Trash2, Edit2 } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 
 
@@ -85,7 +85,7 @@ return (
             }}
             className="w-full md:w-auto"
           >
-            <Plus size={16} /> Tambah</Button>
+            Tambah</Button>
         </div>
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           {days.map((day, idx) => (
@@ -138,27 +138,27 @@ return (
               variant="secondary"
               className="flex-1 md:flex-none"
             >
-              <Upload size={14} className="inline-block mr-1" /> Import
+              Import
               Data</Button>
             <Button variant="outline"
               onClick={() =>openModal("copy_waktu")}
               variant="secondary"
               className="flex-1 md:flex-none"
             >
-              <Copy size={14} className="inline-block mr-1" /> Salin
+              Salin
               Dari...</Button>
             <Button variant="outline"
               onClick={() =>openModal("generate_slots")}
               variant="accent"
               className="flex-1 md:flex-none"
             >
-              <Wand2 size={14} className="inline-block mr-1" /> Otomatis</Button>
+              Otomatis</Button>
             <Button variant="outline"
               onClick={() =>openModal("waktu","add")}
               variant="primary"
               className="flex-1 md:flex-none"
             >
-              <Plus size={14} /> Tambah</Button>
+              Tambah</Button>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto custom-scrollbar pr-2">

@@ -2,12 +2,8 @@ import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  UserMinus, Search, RotateCcw, AlertCircle, CheckCircle2, 
-  User, Calendar, FileText, ArrowRight, X, ShieldAlert,
-  LogOut, Filter, Info, Sparkles, Download, AlertTriangle,
-  GraduationCap, RefreshCw, Layers, Plus, Trash2, ShieldCheck,
-  Archive, ArrowLeft, ArrowUpRight, Clock, HelpCircle, Check
-} from 'lucide-react';
+  UserMinus, Search, RotateCcw, AlertCircle, CheckCircle2, Calendar, FileText, X, Download, RefreshCw, Layers, Trash2, ShieldCheck, Clock
+} from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
@@ -440,7 +436,7 @@ export default function SiswaKeluar() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Archive size={14} className={activeNavTab === 'riwayat' ? 'text-emerald-600' : 'text-slate-400'} />
+            
             <span>Riwayat Keluar</span>
             <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
               activeNavTab === 'riwayat' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
@@ -458,7 +454,7 @@ export default function SiswaKeluar() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <RotateCcw size={14} className={activeNavTab === 'trash' ? 'text-rose-600' : 'text-slate-400'} />
+            
             <span>Sistem Restore</span>
             {trashStudents.length > 0 && (
               <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-100 text-rose-700">
@@ -486,7 +482,7 @@ export default function SiswaKeluar() {
             onClick={() => setIsFormOpen(true)}
             className="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[var(--ui-radius-small)] font-black text-xs flex items-center justify-center gap-2 transition-all shadow-sm shadow-emerald-600/30 cursor-pointer active:scale-95"
           >
-            <Plus size={15} />
+            
             <span>Catat Mutasi Keluar</span>
           </button>
         </div>
@@ -642,7 +638,7 @@ export default function SiswaKeluar() {
                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--ui-radius-small)] border border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-600 hover:text-white font-extrabold text-xs shadow-xs active:scale-95 transition-all cursor-pointer"
                             title="Pulihkan siswa menjadi siswa aktif kembali"
                           >
-                            <RotateCcw size={13} />
+                            
                             <span>Aktifkan</span>
                           </button>
                           
@@ -654,7 +650,7 @@ export default function SiswaKeluar() {
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 font-extrabold text-xs shadow-xs active:scale-95 transition-all cursor-pointer"
                             title="Pindahkan ke Kotak Sampah (dapat dipulihkan kapan saja)"
                           >
-                            <Trash2 size={13} />
+                            
                             <span>Hapus</span>
                           </button>
                         </div>
@@ -719,7 +715,7 @@ export default function SiswaKeluar() {
                         onClick={() => executeRestoreToActive(student)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--ui-radius-small)] border border-emerald-200 bg-white text-emerald-700 font-extrabold text-xs shadow-xs active:scale-95 transition-all cursor-pointer"
                       >
-                        <RotateCcw size={12} />
+                        
                         <span>Aktifkan</span>
                       </button>
                       <button 
@@ -728,7 +724,7 @@ export default function SiswaKeluar() {
                         onClick={() => executeSoftDelete(student)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white text-slate-600 hover:text-rose-600 font-extrabold text-xs shadow-xs active:scale-95 transition-all cursor-pointer"
                       >
-                        <Trash2 size={12} />
+                        
                         <span>Hapus</span>
                       </button>
                     </div>
@@ -773,7 +769,7 @@ export default function SiswaKeluar() {
                   onClick={() => setConfirmModal('restore_all')}
                   className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[var(--ui-radius-small)] font-black text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                 >
-                  <RotateCcw size={13} />
+                  
                   <span>Pulihkan Semua</span>
                 </button>
                 <button
@@ -781,7 +777,7 @@ export default function SiswaKeluar() {
                   onClick={() => setConfirmModal('empty_trash')}
                   className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-[var(--ui-radius-small)] font-black text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                 >
-                  <Trash2 size={13} />
+                  
                   <span>Kosongkan</span>
                 </button>
               </div>
@@ -881,7 +877,7 @@ export default function SiswaKeluar() {
                       className="px-3 py-1.5 bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 rounded-[var(--ui-radius-small)] font-black text-xs flex items-center gap-1.5 transition-all shadow-xs active:scale-95 cursor-pointer"
                       title="Pulihkan ke Arsip Riwayat Siswa Keluar"
                     >
-                      <RotateCcw size={12} />
+                      
                       <span>Pulihkan ke Arsip</span>
                     </button>
 
@@ -892,7 +888,7 @@ export default function SiswaKeluar() {
                       className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[var(--ui-radius-small)] font-black text-xs flex items-center gap-1.5 transition-all shadow-xs active:scale-95 cursor-pointer"
                       title="Pulihkan langsung menjadi siswa aktif kembali"
                     >
-                      <GraduationCap size={13} />
+                      
                       <span>Aktifkan Siswa</span>
                     </button>
 

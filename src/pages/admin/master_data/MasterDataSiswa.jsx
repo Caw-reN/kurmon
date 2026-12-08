@@ -1,7 +1,7 @@
 import { memo, useState, useEffect, useMemo } from'react';
-import { GraduationCap } from'lucide-react';
+import { GraduationCap } from'../../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore';
-import { HardDrive, Link2, CheckCircle2, XCircle, Edit2, Trash2, X, RefreshCw, AlertTriangle, Users } from'lucide-react';
+import { HardDrive, CheckCircle2, XCircle, Edit2, Trash2, X, RefreshCw, AlertTriangle, Users } from'../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Modal, Button } from '../../../components/ui.jsx';
 
@@ -190,7 +190,7 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
         onClick={handleImportFromHikvision} 
         className="text-xs gap-1.5"
       >
-        <HardDrive size={13} /> Tarik dari Mesin
+        Tarik dari Mesin
       </Button>
       <Button 
         type="button" 
@@ -198,7 +198,7 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
         onClick={() => setShowSyncModal(true)} 
         className="text-xs gap-1.5"
       >
-        <Link2 size={13} /> Sinkron Hikvision
+        Sinkron Hikvision
       </Button>
     </>
   ) : null;
@@ -389,7 +389,7 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
           <div className="p-6 w-full max-w-[420px]">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <Link2 size={20} className="text-emerald-600" />
+                
                 Sinkronisasi Kelas Hikvision
               </h3>
               <Button variant="outline" disabled={isSyncing} onClick={() =>setShowSyncModal(false)}>

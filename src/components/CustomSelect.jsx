@@ -1,6 +1,6 @@
 import { Fragment, useState, useRef, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Search, Check } from 'lucide-react';
+import { ChevronDown, Search, Check } from './ui/publicIconComponents.js';
 import { cn } from '@/lib/utils';
 
 

@@ -2,11 +2,9 @@ import { getSchoolDate } from '../../utils/schoolDate.js';
 import { drawKopSurat } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
-  MessageSquare, X, AlertCircle, Plus, Users, Search, ChevronRight, ChevronLeft, 
-  Download, Calendar, Edit2, Trash2, CheckCircle2, Link as LinkIcon, Printer, 
-  Filter, Award, ShieldAlert, BookOpen, HeartPulse, UserCheck, UserX, Clock, 
-  ArrowUpDown, Check, RotateCcw, Sparkles, Star, Hourglass
-} from 'lucide-react';
+  MessageSquare, X, AlertCircle, Users, Search, ChevronRight, ChevronLeft, Calendar, Edit2, Trash2, CheckCircle2, Link as LinkIcon, Printer, 
+  Filter, Award, ShieldAlert, BookOpen, HeartPulse, UserCheck, UserX, Star, Hourglass
+} from '../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../store/monitoring/authStore.js';
 import { saveAs } from 'file-saver';
 
@@ -1070,7 +1068,7 @@ export default function CatatanWaliKelas({
             onClick={() => setMobileTab('siswa')}
             className={`flex-1 shrink-0 ${mobileTab !== 'siswa' ? 'text-slate-500' : ''}`}
           >
-            <Users size={15} />
+            
             <span>1. Siswa Binaan ({filteredStudents.length})</span>
           </Button>
           <Button
@@ -1078,7 +1076,7 @@ export default function CatatanWaliKelas({
             onClick={() => setMobileTab('catatan')}
             className={`flex-1 shrink-0 ${mobileTab !== 'catatan' ? 'text-slate-500' : ''}`}
           >
-            <MessageSquare size={15} />
+            
             <span>2. Catatan ({filteredCatatan.length})</span>
           </Button>
         </div>
@@ -1107,7 +1105,7 @@ export default function CatatanWaliKelas({
                   className="text-[10px] font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-[var(--ui-radius-pill)] border border-rose-200 transition-colors flex items-center gap-1 cursor-pointer"
                   title="Reset semua filter siswa"
                 >
-                  <RotateCcw size={10} /> Reset
+                  Reset
                 </button>
               )}
               <span className="text-[10px] font-black text-slate-600 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-[var(--ui-radius-pill)]">
@@ -1150,7 +1148,7 @@ export default function CatatanWaliKelas({
                 }`}
                 title="Tampilkan / Sembunyikan Filter"
               >
-                <Filter size={13} />
+                
                 <span>Filter</span>
                 {isLeftFiltered && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
               </button>
@@ -1455,7 +1453,7 @@ export default function CatatanWaliKelas({
                         })}
                         className="bg-white text-emerald-800 hover:bg-emerald-50 border-none font-black text-xs px-3 py-1.5 h-8 cursor-pointer rounded-[var(--ui-radius-small)] flex items-center gap-1 shrink-0 shadow-xs"
                       >
-                        <Plus size={13} strokeWidth={2.5} />
+                        
                         <span>+ Catat</span>
                       </Button>
                     )}
@@ -1498,7 +1496,7 @@ export default function CatatanWaliKelas({
                         className="py-1.5 px-3 rounded-[var(--ui-radius-small)] font-black text-xs text-white flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
                         style={{ background: "var(--ui-primary)" }}
                       >
-                        <Plus size={14} strokeWidth={2.5} />
+                        
                         <span>Tambah Catatan</span>
                       </button>
                     )}
@@ -1508,7 +1506,7 @@ export default function CatatanWaliKelas({
                       className="py-1.5 px-2.5 rounded-[var(--ui-radius-small)] font-bold text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 flex items-center justify-center gap-1 transition-all shadow-xs cursor-pointer shrink-0"
                       title="Export data catatan ke Excel"
                     >
-                      <Download size={13} className="text-slate-500" />
+                      
                       <span>Excel</span>
                     </button>
                     <button
@@ -1517,7 +1515,7 @@ export default function CatatanWaliKelas({
                       className="py-1.5 px-2.5 rounded-[var(--ui-radius-small)] font-bold text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 flex items-center justify-center gap-1 transition-all shadow-xs cursor-pointer shrink-0"
                       title="Export Rekapitulasi Kelas ke Excel"
                     >
-                      <Download size={13} className="text-emerald-600" />
+                      
                       <span>Rekap</span>
                     </button>
                   </div>

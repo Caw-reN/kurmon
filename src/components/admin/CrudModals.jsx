@@ -1,7 +1,7 @@
 import { Button } from '../../components/ui.jsx';
 import { classifyAcademicEvent, getVisibleAcademicEvents, isAcademicWeekend } from '../../utils/academicCalendar.js';
 import { normalizeUserRole, ROLE_OPTIONS, WAKA_DIVISION_OPTIONS, SUBROLE_OPTIONS_BY_DIVISION } from '../../utils/constants.js';
-import { CheckCircle2, Sparkles, Users, Check, CalendarDays } from 'lucide-react';
+import { CheckCircle2, Users, Check, CalendarDays } from '../ui/publicIconComponents.js';
 import { Modal, UISelect } from'../ui.jsx';
 ;
 
@@ -1030,7 +1030,6 @@ export default function CrudModals({
                 {isHolidayVal && (
                   <div className="bg-amber-50/70 border border-amber-200/90 rounded-[var(--ui-radius-card)] p-3 space-y-2">
                     <div className="flex items-center gap-1.5 text-[10.5px] font-black text-amber-900 uppercase tracking-wider">
-                      <Sparkles size={13} className="text-amber-600" />
                       Keterangan Khusus Absensi (Otomatis Masuk Laporan Kehadiran):
                     </div>
                     <input

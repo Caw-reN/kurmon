@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Lock, ShieldAlert } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldAlert } from '../../../components/ui/publicIconComponents.js';
 import { Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { changePasswordViaServer } from '../../../utils/authApi.js';
