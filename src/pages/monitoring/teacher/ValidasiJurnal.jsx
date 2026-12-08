@@ -1,8 +1,8 @@
 import { Button } from '../../../components/ui.jsx';
 import { useState, useEffect } from'react';
-import { BookOpen } from'lucide-react';
-import { X, Badge, ChevronUp, ChevronDown, XCircle, Loader2, CheckCircle2, Calendar } from'lucide-react';
-import { Avatar, EmptyState } from'../../../components/monitoring/ui/index.js';
+import { Avatar, Badge, EmptyState } from'../../../components/monitoring/ui/index.js';
+import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
+import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 
 
 /**
@@ -35,7 +35,7 @@ const RejectModal = ({ jurnal, siswa, onConfirm, onCancel }) => {
 
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-slate-800">Tolak / Minta Revisi</h3>
-          <Button variant="outline" onClick={onCancel} ><X size={18} className="text-slate-500" /></Button>
+          <Button variant="outline" onClick={onCancel} aria-label="Tutup formulir revisi"><img src={publicIcons.close} alt="" className="h-[18px] w-[18px] object-contain" /></Button>
         </div>
 
         <div className="bg-rose-50 border border-rose-200 rounded-[var(--ui-radius-small)] p-3 mb-4">
@@ -100,7 +100,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
       } else {
         showToast(data.error ||'Gagal menyetujui jurnal','error');
       }
-    } catch (err) {
+    } catch {
       showToast('Gagal tersambung ke server','error');
     } finally {
       setLoading(null);
@@ -124,7 +124,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
       } else {
         showToast(data.error ||'Gagal mengirim penolakan/revisi','error');
       }
-    } catch (err) {
+    } catch {
       showToast('Gagal tersambung ke server','error');
     } finally {
       setLoading(null);
@@ -148,7 +148,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           </div>
           <p className="text-xs text-slate-400">{siswa?.kelas}</p>
           <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1.5">
-            <Calendar size={13} className="text-slate-500 shrink-0" />
+            <img src={publicIcons.calendar} alt="" className="h-[13px] w-[13px] shrink-0 object-contain" />
             <span>{new Date(jurnal.tanggal).toLocaleDateString('id-ID', {
               weekday:'long', day:'numeric', month:'long',
             })}</span>
@@ -158,7 +158,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           </p>
         </div>
         <div className="flex-shrink-0 text-slate-400 mt-1">
-          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          <img src={publicIcons.chevronRight} alt="" className={`h-4 w-4 object-contain transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
         </div>
       </button>
 
@@ -213,7 +213,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
                 disabled={loading !== null}
                 className="flex-1"
               >
-                <XCircle size={16} />
+                <img src={publicIcons.statusDanger} alt="" className="h-4 w-4 object-contain brightness-0 invert" />
                 Tolak / Revisi</Button>
               <Button variant="primary"
                 onClick={handleApprove}
@@ -221,11 +221,11 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
                 className="flex-1"
               >
                 {loading ==='approve' ? (
-                  <Loader2 size={16} className="animate-spin" />
+                  <img src={publicIcons.loading} alt="" className="h-4 w-4 animate-spin object-contain brightness-0 invert" />
                 ) : (
-                  <CheckCircle2 size={16} />
+                  <img src={publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain brightness-0 invert" />
                 )}
-                {loading ==='approve' ?'Menyimpan...' :'Setujui'}
+                {loading ==='approve' ?'Memuat…' :'Setujui'}
               </Button>
             </div>
           )}
@@ -234,14 +234,14 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           {localStatus ==='approved' && (
             <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200
               rounded-[var(--ui-radius-small)] px-4 py-3">
-              <CheckCircle2 size={16} className="text-emerald-600" />
+              <img src={publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain" />
               <p className="text-sm font-semibold text-emerald-700">Jurnal telah disetujui</p>
             </div>
           )}
           {localStatus ==='revision' && (
             <div className="flex items-center gap-2 bg-rose-50 border border-rose-200
               rounded-[var(--ui-radius-small)] px-4 py-3">
-              <XCircle size={16} className="text-rose-600" />
+              <img src={publicIcons.statusDanger} alt="" className="h-4 w-4 object-contain" />
               <p className="text-sm font-semibold text-rose-700">Jurnal dikembalikan untuk revisi</p>
             </div>
           )}
@@ -298,11 +298,11 @@ const ValidasiJurnal = () => {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-slate-800">Validasi Jurnal</h1>
-        <p className="text-sm text-slate-400 mt-1">
-          {loading ?'Memuat jurnal...' : pendingCount > 0
+        {!loading && <p className="text-sm text-slate-400 mt-1">
+          {pendingCount > 0
             ? `${pendingCount} jurnal menunggu validasi Anda`
             :'Semua jurnal sudah divalidasi'}
-        </p>
+        </p>}
       </div>
 
       {/* Filter tabs */}
@@ -330,9 +330,11 @@ const ValidasiJurnal = () => {
 
       {/* Jurnal list */}
       <div className="space-y-3">
-        {filtered.length === 0 ? (
+        {loading ? (
+          <DataStateNotice state="loading" title="Memuat jurnal untuk validasi" />
+        ) : filtered.length === 0 ? (
           <EmptyState
-            icon={BookOpen}
+            iconSrc={publicIcons.document}
             title="Tidak ada jurnal"
             description={`Belum ada jurnal dengan status"${filterStatus}" saat ini.`}
           />

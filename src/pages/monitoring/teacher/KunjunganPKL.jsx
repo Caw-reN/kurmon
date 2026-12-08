@@ -2,7 +2,7 @@ import { Button, UISelect } from '../../../components/ui.jsx';
 import { useState, useEffect } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { compressImage } from '../../../utils/imageUtils.js';
-import { MapPin, CheckCircle2, Crosshair, Camera } from 'lucide-react';
+import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 
 
 // Calculate distance in meters using Haversine formula
@@ -139,7 +139,7 @@ export default function KunjunganPKL() {
       } else {
         showToast(data.error || "Gagal menyimpan check-in kunjungan.", "error");
       }
-    } catch (err) {
+    } catch {
       showToast("Terjadi kesalahan koneksi saat menyimpan.", "error");
     } finally {
       setIsSubmitting(false);
@@ -150,14 +150,14 @@ export default function KunjunganPKL() {
     <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-300">
       <div className="bg-white p-6 rounded-[var(--ui-radius-card)] shadow-sm border-none">
         <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
-          <MapPin className="text-[var(--ui-primary)]" /> Check-in Kunjungan PKL
+          <img src={publicIcons.mapPin} alt="" className="h-6 w-6 object-contain" /> Check-in Kunjungan PKL
         </h1>
         <p className="text-sm text-slate-500 mt-1">Sistem deteksi lokasi (GPS) dan radius kunjungan otomatis.</p>
       </div>
 
       {success ? (
         <div className="bg-emerald-50 border border-emerald-200 p-8 rounded-[var(--ui-radius-small)] text-center space-y-4">
-          <CheckCircle2 size={48} className="mx-auto text-emerald-500" />
+          <img src={publicIcons.statusSuccess} alt="" className="mx-auto h-12 w-12 object-contain" />
           <h2 className="text-xl font-bold text-emerald-800">Check-in Berhasil!</h2>
           <p className="text-sm text-emerald-600">Data kunjungan Anda beserta foto telah tersimpan di sistem.</p>
           <Button variant="outline" onClick={() =>{ setSuccess(false); setLocation(null); setPhoto(null); setNotes(""); }}>
@@ -190,13 +190,13 @@ export default function KunjunganPKL() {
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">2. Deteksi Lokasi (Wajib)</label>
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center p-4 bg-slate-50 rounded-[var(--ui-radius-small)] border-none">
               <Button type="button" variant="outline" onClick={getGPSLocation} disabled={loadingLoc} className="flex items-center gap-2 shrink-0">
-                <Crosshair size={16} /> {loadingLoc ? 'Mendeteksi...' : 'Ambil Koordinat GPS'}
+                <img src={loadingLoc ? publicIcons.loading : publicIcons.scan} alt="" className={`h-4 w-4 object-contain ${loadingLoc ? 'animate-spin' : ''}`} /> {loadingLoc ? 'Mencari GPS…' : 'Ambil Koordinat GPS'}
               </Button>
               
               <div className="flex-1">
                 {location ? (
                   <div className="text-sm text-slate-700">
-                    <p className="font-bold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={14}/> Lokasi Ditemukan</p>
+                    <p className="font-bold text-emerald-600 flex items-center gap-1"><img src={publicIcons.statusSuccess} alt="" className="h-3.5 w-3.5 object-contain" /> Lokasi Ditemukan</p>
                     <p className="font-mono text-xs mt-1 text-slate-500">Lat: {location.lat.toFixed(6)}, Lng: {location.lng.toFixed(6)}</p>
                     {Number.isFinite(companyLat) && Number.isFinite(companyLng) ? (() => {
                       const dist = Math.round(getDistance(location.lat, location.lng, companyLat, companyLng));
@@ -222,12 +222,12 @@ export default function KunjunganPKL() {
                 <>
                   <img src={photo} alt="Preview" className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <p className="text-white font-bold text-sm flex items-center gap-2"><Camera size={16}/> Ganti Foto</p>
+                    <p className="text-white font-bold text-sm flex items-center gap-2"><img src={publicIcons.camera} alt="" className="h-4 w-4 object-contain brightness-0 invert" /> Ganti Foto</p>
                   </div>
                 </>
               ) : (
                 <div className="flex flex-col items-center gap-2 text-slate-400">
-                  <Camera size={32} />
+                  <img src={publicIcons.camera} alt="" className="h-8 w-8 object-contain" />
                   <span className="text-sm font-bold text-slate-600">Ambil Foto / Pilih dari Galeri</span>
                   <span className="text-xs">Foto bukti kunjungan langsung ke lokasi DUDI</span>
                 </div>

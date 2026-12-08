@@ -41,4 +41,11 @@ export const publicIcons = Object.freeze({
   shield: '/icons/013-shield.svg',
   phone: '/icons/053-mobile phone.svg',
   pencil: '/icons/023-pencil.svg',
+  home: '/icons/058-website.svg',
+  checklist: '/icons/079-checklist.svg',
+  report: '/icons/046-report.svg',
+  trendUp: '/icons/118-trend-up.svg',
+  trendDown: '/icons/119-trend-down.svg',
+  minus: '/icons/120-minus.svg',
+  logoutDanger: '/icons/121-logout-danger.svg',
 });

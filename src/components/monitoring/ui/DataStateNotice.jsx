@@ -10,6 +10,14 @@ const STATE = {
 export default function DataStateNotice({ state, title, description, onRetry, onAction, actionLabel, className = '' }) {
   const config = STATE[state] || STATE.empty;
   const action = onAction || onRetry;
+  if (state === 'loading') {
+    return (
+      <div role="status" aria-label={title || config.title} className={cn('flex min-w-0 items-center gap-2 rounded-[var(--ui-radius-card)] border px-3 py-2 text-xs font-medium', config.tone, className)}>
+        <img src={config.iconSrc} alt="" className="h-4 w-4 shrink-0 animate-spin object-contain" />
+        <span aria-hidden="true">Memuat…</span>
+      </div>
+    );
+  }
   return (
     <div role={state === 'error' ? 'alert' : 'status'} className={cn('flex min-w-0 items-start gap-3 rounded-[var(--ui-radius-card)] border p-4 text-sm', config.tone, className)}>
       <img src={config.iconSrc} alt="" className={cn('mt-0.5 h-[18px] w-[18px] shrink-0 object-contain', state === 'loading' && 'animate-spin')} />

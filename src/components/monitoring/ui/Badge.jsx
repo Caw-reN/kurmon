@@ -6,6 +6,8 @@
  */
 
 const variantMap = {
+  aktif:       { bg:'bg-emerald-100', text:'text-emerald-700', dot:'bg-emerald-500' },
+  nonaktif:    { bg:'bg-slate-100', text:'text-slate-700', dot:'bg-slate-500' },
   // Status Kehadiran
   hadir:       { bg:'bg-emerald-100', text:'text-emerald-700', dot:'bg-emerald-500' },
   tepat_waktu: { bg:'bg-emerald-100', text:'text-emerald-700', dot:'bg-emerald-500' },

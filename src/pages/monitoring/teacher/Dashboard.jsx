@@ -1,8 +1,7 @@
 import { useState, useEffect } from'react';
-import { Users, Clock, CheckCircle2, AlertTriangle } from'lucide-react';
 import useAuthStore from'../../../store/monitoring/authStore.js';
-import { Badge, Loader2 } from'lucide-react';
-import { StatCard, Avatar, PageHeader, SharedDashboardLogs } from'../../../components/monitoring/ui/index.js';
+import { Badge, StatCard, Avatar, PageHeader, SharedDashboardLogs } from'../../../components/monitoring/ui/index.js';
+import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 
 
 /**
@@ -51,7 +50,7 @@ const TeacherDashboard = () => {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        icon={Users}
+        iconSrc={publicIcons.account}
         title="Dashboard Guru"
         description={today}
       >
@@ -67,13 +66,12 @@ const TeacherDashboard = () => {
           <div className="bg-amber-600 rounded-[var(--ui-radius-small)] p-4 md:p-6 text-white shadow-xs flex items-center justify-between border border-amber-500">
              <div>
                 <h2 className="font-bold text-lg mb-1 flex items-center gap-2">
-                   <Clock size={20}/> Pengingat Jadwal Piket
+                   <img src={publicIcons.statusLate} alt="" className="h-5 w-5 object-contain brightness-0 invert" /> Pengingat Jadwal Piket
                 </h2>
                 <p className="text-white/90 text-sm">
                    Anda memiliki jadwal piket mingguan pada hari: <strong className="font-black bg-white/20 px-2 py-0.5 rounded-[var(--ui-radius-small)] ml-1">{jadwalPiket.map(j => j.hari).join(',')}</strong>
                 </p>
              </div>
-             <AlertTriangle size={32} className="opacity-20" />
           </div>
         )}
 
@@ -83,7 +81,7 @@ const TeacherDashboard = () => {
         <StatCard
           label="Siswa Bimbingan"
           value={loading ?'-' : siswas.length}
-          icon={Users}
+          iconSrc={publicIcons.education}
           iconBg="bg-[var(--ui-primary)]/10"
           iconColor="text-[var(--ui-primary)]"
         />
@@ -91,21 +89,21 @@ const TeacherDashboard = () => {
           label="Jurnal Pending"
           value={loading ?'-' : jurnalPending.length}
           sub="perlu divalidasi"
-          icon={Clock}
+          iconSrc={publicIcons.statusLate}
           iconBg="bg-amber-100"
           iconColor="text-amber-600"
         />
         <StatCard
           label="Siswa Aktif"
           value={loading ?'-' : siswas.filter(s => s.status ==='aktif').length}
-          icon={CheckCircle2}
+          iconSrc={publicIcons.statusSuccess}
           iconBg="bg-emerald-100"
           iconColor="text-emerald-600"
         />
         <StatCard
           label="Tidak Aktif"
           value={loading ?'-' : siswas.filter(s => s.status !=='aktif').length}
-          icon={AlertTriangle}
+          iconSrc={publicIcons.statusDanger}
           iconBg="bg-rose-100"
           iconColor="text-rose-600"
         />
@@ -122,8 +120,8 @@ const TeacherDashboard = () => {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center p-12">
-            <Loader2 className="animate-spin text-[var(--ui-primary)]" size={24} />
+          <div role="status" aria-label="Memuat siswa PKL" className="flex items-center justify-center p-8">
+            <img src={publicIcons.loading} alt="" className="h-6 w-6 animate-spin object-contain" />
           </div>
         ) : siswas.length === 0 ? (
           <div className="p-8 text-center text-slate-500">

@@ -171,9 +171,9 @@ const StudentDashboard = () => {
           <div className="min-w-0 flex-1 sm:order-2">
             <h1 className="truncate text-base font-bold leading-tight sm:hidden">Hai, {firstName}!</h1>
             <h2 className="hidden truncate text-lg font-bold leading-tight sm:block">Selamat Datang, {rawName}!</h2>
-            <p className="mt-1 line-clamp-2 text-xs text-white/90 sm:hidden">{attendanceEnabled ? attendancePresentation.headline : 'Semangat belajar hari ini'}</p>
+            <p className="mt-1 line-clamp-2 text-xs text-white/90 sm:hidden">{attendanceEnabled ? (attendanceLoading ? 'Memuat…' : attendancePresentation.headline) : 'Semangat belajar hari ini'}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>
+              {(!attendanceEnabled || !attendanceLoading) && <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>}
               <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold"><img src={publicIcons.education} alt="" className="mr-1 h-[13px] w-[13px] object-contain brightness-0 invert" /> {studentClass}</span>
               <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold"><img src={publicIcons.calendar} alt="" className="mr-1 h-3 w-3 object-contain brightness-0 invert" />{dateFormatted}</span>
             </div>
@@ -185,10 +185,10 @@ const StudentDashboard = () => {
       <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-4">
         {attendanceEnabled && <section aria-label="Kehadiran hari ini" className="ui-card min-w-0 bg-white p-3.5 lg:col-span-3">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.absensi} alt="" className="h-4 w-4 object-contain" /> Kehadiran Hari Ini</h2>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={attendanceLoading ? publicIcons.loading : studentIcons.absensi} alt="" className={`h-4 w-4 object-contain ${attendanceLoading ? 'animate-spin' : ''}`} /> Kehadiran Hari Ini</h2>
           </div>
-          <p className="hidden text-xs font-semibold text-slate-700 sm:block">{attendancePresentation.headline}</p>
-          <p className="mt-1 hidden text-xs leading-snug text-slate-500 sm:block">{attendancePresentation.detail}</p>
+          {!attendanceLoading && <p className="hidden text-xs font-semibold text-slate-700 sm:block">{attendancePresentation.headline}</p>}
+          {!attendanceLoading && <p className="mt-1 hidden text-xs leading-snug text-slate-500 sm:block">{attendancePresentation.detail}</p>}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-[var(--ui-radius-small)] border border-slate-200 bg-slate-50 p-2">
               <p className="text-[11px] text-slate-500">Masuk</p>
@@ -218,7 +218,7 @@ const StudentDashboard = () => {
         {sidePanelsEnabled && <div className={attendanceEnabled ? 'flex min-w-0 flex-col gap-3 lg:col-span-3' : 'flex min-w-0 flex-col gap-3 lg:col-span-4'}>
           {isFiturAktif('lokasi_pkl') && <section aria-label="Penempatan PKL" className="ui-card min-w-0 bg-white p-3.5">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><img src={studentIcons.pkl} alt="" className="h-4 w-4 object-contain" /> Penempatan PKL</h2>
-            <p className="mt-2 truncate text-sm font-semibold text-slate-800" title={pklLocationName}>{loading ? 'Memuat penempatan…' : pklLocationName}</p>
+            <p className="mt-2 truncate text-sm font-semibold text-slate-800" title={loading ? undefined : pklLocationName}>{loading ? <span role="status" aria-label="Memuat penempatan PKL"><img src={publicIcons.loading} alt="" className="h-4 w-4 animate-spin object-contain" /></span> : pklLocationName}</p>
             <p className="mt-1 text-xs text-slate-500">{isPklActive ? 'Aktif' : 'Belum aktif'}{pklData?.teacher_name ? ' · ' + pklData.teacher_name : ''}</p>
             {pklData?.start_date && pklData?.end_date && <p className="mt-1 text-xs text-slate-500">{formatPklDate(pklData.start_date)} – {formatPklDate(pklData.end_date)}</p>}
             <button type="button" onClick={() => navigate('/student/lokasi')} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Lihat lokasi <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] object-contain" /></button>
@@ -238,7 +238,7 @@ const StudentDashboard = () => {
           <button type="button" onClick={() => navigate('/student/riwayat')} className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold text-[var(--ui-primary)] hover:underline">Riwayat lengkap <img src={publicIcons.arrowRight} alt="" className="h-[13px] w-[13px] object-contain" /></button>
         </div>
         {attendanceLoading || attendanceError || attendanceSummary.total === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">{attendanceLoading ? 'Memuat rekap kehadiran…' : attendanceError ? 'Rekap belum dapat dimuat.' : 'Belum ada catatan kehadiran bulan ini.'}</p>
+          <p className="mt-2 text-xs text-slate-500">{attendanceLoading ? <span role="status" aria-label="Memuat rekap kehadiran"><img src={publicIcons.loading} alt="" className="h-4 w-4 animate-spin object-contain" /></span> : attendanceError ? 'Rekap belum dapat dimuat.' : 'Belum ada catatan kehadiran bulan ini.'}</p>
         ) : <>
           <div className="mt-3 grid grid-cols-4 gap-2">
             {[

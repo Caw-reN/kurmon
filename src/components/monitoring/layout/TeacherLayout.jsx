@@ -1,10 +1,9 @@
 import { useEffect } from'react';
 import { useNavigate } from'react-router-dom';
-import { LayoutDashboard, BookCheck, Users, MapPin, FolderOpen, BarChart2 } from'lucide-react';
+import { publicIcons } from '../ui/publicIcons.js';
 import useAuthStore from'../../../store/monitoring/authStore';
 import useFiturStore from'../../../store/monitoring/fiturStore';
 import { NavLink, Outlet } from'react-router-dom';
-import { GraduationCap, LogOut } from'lucide-react';
 
 
 /**
@@ -33,19 +32,19 @@ const TeacherLayout = () => {
         if (session?.authToken) {
           await fetch('/api/auth/logout', { method:'POST', headers: {'Authorization': `Bearer ${session.authToken}` } });
         }
-      } catch (e) {}
+      } catch {}
       logout();
       navigate('/');
     }
   };
 
   const allNavItems = [
-    { to:'/pkl-teacher',             label:'Beranda',       icon: LayoutDashboard, end: true,  fiturKey: null },
-    { to:'/pkl-teacher/kunjungan',    label:'Kunjungan',     icon: MapPin,                      fiturKey: null },
-    { to:'/pkl-teacher/validasi',     label:'Validasi',      icon: BookCheck,                  fiturKey:'validasi_jurnal' },
-    { to:'/pkl-teacher/siswa',        label:'Binaan',        icon: Users,                      fiturKey: null },
-    { to:'/pkl-teacher/administrasi', label:'Berkas',        icon: FolderOpen,                  fiturKey: null },
-    { to:'/pkl-teacher/laporan',      label:'Laporan',       icon: BarChart2,                   fiturKey:'laporan' },
+    { to:'/pkl-teacher',             label:'Beranda',       iconSrc: publicIcons.home,      end: true, fiturKey: null },
+    { to:'/pkl-teacher/kunjungan',    label:'Kunjungan',     iconSrc: publicIcons.mapPin,   fiturKey: null },
+    { to:'/pkl-teacher/validasi',     label:'Validasi',      iconSrc: publicIcons.checklist, fiturKey:'validasi_jurnal' },
+    { to:'/pkl-teacher/siswa',        label:'Binaan',        iconSrc: publicIcons.account,  fiturKey: null },
+    { to:'/pkl-teacher/administrasi', label:'Berkas',        iconSrc: publicIcons.document, fiturKey: null },
+    { to:'/pkl-teacher/laporan',      label:'Laporan',       iconSrc: publicIcons.report,   fiturKey:'laporan' },
   ];
 
   const navItems = allNavItems.filter(
@@ -61,7 +60,7 @@ const TeacherLayout = () => {
       <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#e5e5e5] flex-shrink-0 z-10">
         <div className="p-5 border-b border-[var(--ui-border-soft,#e5e5e5)] flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[var(--ui-primary,#58cc02)] flex items-center justify-center flex-shrink-0">
-            <GraduationCap size={18} className="text-white" />
+            <img src={publicIcons.education} alt="" className="h-[18px] w-[18px] object-contain brightness-0 invert" />
           </div>
           <div>
             <p className="font-bold text-[15px] text-[var(--ui-text,#4b4b4b)] leading-tight">PKL Monitor</p>
@@ -79,11 +78,11 @@ const TeacherLayout = () => {
                 isActive 
                   ?'bg-[var(--ui-primary,#58cc02)] text-white' 
                   :'text-[#777777] hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:text-[var(--ui-text,#4b4b4b)]'
-              ].join('')}
+              ].join(' ')}
             >
               {({ isActive }) => (
                 <>
-                  <item.icon size={18} className={isActive ?'text-white' :'text-slate-400'} />
+                  <img src={item.iconSrc} alt="" className={`h-[18px] w-[18px] object-contain ${isActive ? 'brightness-0 invert' : 'opacity-70'}`} />
                   <span>{item.label ==='Beranda' ?'Dashboard' : item.label ==='Berkas' ?'Administrasi' : item.label ==='Binaan' ?'Siswa Binaan' : item.label}</span>
                 </>
               )}
@@ -102,7 +101,7 @@ const TeacherLayout = () => {
              </div>
           </div>
           <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] hover:bg-rose-100 transition-colors border border-rose-100 h-10 px-4 text-sm font-bold">
-            <LogOut size={14} /> Keluar Akun
+            <img src={publicIcons.logoutDanger} alt="" className="h-3.5 w-3.5 object-contain" /> Keluar Akun
           </button>
         </div>
       </aside>
@@ -122,8 +121,8 @@ const TeacherLayout = () => {
             <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] flex items-center justify-center">
               <span className="text-xs font-bold text-white">{initials}</span>
             </div>
-            <button onClick={handleLogout} className="w-9 h-9 flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] border border-rose-100">
-              <LogOut size={16} />
+            <button onClick={handleLogout} aria-label="Keluar akun" className="w-9 h-9 flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] border border-rose-100">
+              <img src={publicIcons.logoutDanger} alt="" className="h-4 w-4 object-contain" />
             </button>
           </div>
         </header>
@@ -151,11 +150,7 @@ const TeacherLayout = () => {
                 {({ isActive }) => (
                   <>
                     <div className="h-6 w-6 flex items-center justify-center">
-                      <item.icon 
-                        size={21} 
-                        strokeWidth={isActive ? 2.2 : 1.85}
-                        className={isActive ? 'text-[var(--ui-primary)]' : 'text-slate-500'} 
-                      />
+                      <img src={item.iconSrc} alt="" className={`h-[21px] w-[21px] object-contain ${isActive ? '' : 'opacity-65'}`} />
                     </div>
                     <span className={`mt-1 block text-center text-[11px] leading-tight tracking-tight ${
                       isActive ? 'text-slate-900 font-extrabold' : 'text-slate-500 font-medium'

@@ -13,6 +13,7 @@ import { publicIcons } from './publicIcons.js';
  */
 const EmptyState = ({
   icon: Icon,
+  iconSrc,
   title ='Tidak ada data',
   description ='',
   action,
@@ -23,7 +24,7 @@ const EmptyState = ({
       className={`flex flex-col items-center justify-center py-16 px-8 text-center ${className}`}
     >
       <div className="w-16 h-16 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 flex items-center justify-center mb-4">
-        {Icon ? <Icon size={32} className="text-[var(--ui-primary)]" /> : <img src={publicIcons.inbox} alt="" className="h-8 w-8 object-contain" />}
+        {iconSrc ? <img src={iconSrc} alt="" className="h-8 w-8 object-contain" /> : Icon ? <Icon size={32} className="text-[var(--ui-primary)]" /> : <img src={publicIcons.inbox} alt="" className="h-8 w-8 object-contain" />}
       </div>
       <h3 className="font-bold text-slate-800 mb-1">{title}</h3>
       {description && <p className="text-sm text-slate-400 max-w-xs">{description}</p>}
