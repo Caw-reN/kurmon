@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
+import { publicIcons } from '../../../components/monitoring/ui/publicIcons.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Circle, Popup } from 'react-leaflet';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { CheckCircle2, AlertCircle, Navigation, MapPin, RefreshCw, Crosshair, X } from 'lucide-react';
 
 /**
  * student/LokasiPKL.jsx
@@ -256,7 +256,7 @@ const LokasiPKL = () => {
         <div className={`fixed top-5 right-5 z-[110] px-4 py-3 rounded-[var(--ui-radius-card)] shadow-sm border text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top-3 ${
           toast.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
         }`}>
-          <CheckCircle2 size={16} className={toast.type === 'error' ? 'text-rose-600' : 'text-emerald-600'} />
+          <img src={toast.type === 'error' ? publicIcons.statusDanger : publicIcons.statusSuccess} alt="" className="h-4 w-4 object-contain" />
           <span>{toast.message}</span>
         </div>
       )}
@@ -298,7 +298,7 @@ const LokasiPKL = () => {
             <div className="ui-card space-y-3 p-3.5 sm:p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                  <Crosshair size={16} className="text-[var(--ui-primary)]" /> Jarak ke lokasi PKL
+                  <img src={publicIcons.scan} alt="" className="h-4 w-4 object-contain" /> Jarak ke lokasi PKL
                 </h3>
 
                 <button
@@ -307,7 +307,7 @@ const LokasiPKL = () => {
                   onClick={handleCheckLiveDistance}
                   className="px-3.5 py-1.5 rounded-[var(--ui-radius-control,16px)] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
                 >
-                  <Navigation size={13} className={checkingDistance ? 'animate-spin' : ''} />
+                  <img src={publicIcons.navigation} alt="" className={`h-[13px] w-[13px] object-contain ${checkingDistance ? 'animate-spin' : ''}`} />
                   <span>{checkingDistance ? 'Mengecek...' : 'Cek Posisi Saya'}</span>
                 </button>
               </div>
@@ -323,12 +323,12 @@ const LokasiPKL = () => {
                   <p className="text-xs font-semibold flex items-center gap-1.5">
                     {isWithinRadius ? (
                       <>
-                        <CheckCircle2 size={13} className="text-emerald-700 shrink-0" />
+                        <img src={publicIcons.statusSuccess} alt="" className="h-[13px] w-[13px] shrink-0 object-contain" />
                         <span>Anda berada dalam radius presensi GPS perusahaan PKL.</span>
                       </>
                     ) : (
                       <>
-                        <AlertCircle size={13} className="text-amber-700 shrink-0" />
+                        <img src={publicIcons.statusLate} alt="" className="h-[13px] w-[13px] shrink-0 object-contain" />
                         <span>Anda berada di luar radius presensi GPS perusahaan tempat PKL.</span>
                       </>
                     )}
@@ -353,7 +353,7 @@ const LokasiPKL = () => {
           <div className="lg:col-span-7 ui-card flex flex-col justify-between space-y-3 p-3.5 sm:p-4">
             <div className="flex items-center justify-between px-1 pt-1">
               <h2 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                <MapPin size={16} className="text-[var(--ui-primary)]" /> Peta lokasi
+                <img src={publicIcons.mapPin} alt="" className="h-4 w-4 object-contain" /> Peta lokasi
               </h2>
               <span className="text-xs text-slate-500">OpenStreetMap</span>
             </div>
@@ -399,7 +399,7 @@ const LokasiPKL = () => {
               ) : (
                 <div className="flex items-center justify-center bg-slate-50 p-4 text-center">
                   <div>
-                    <MapPin size={28} className="mx-auto text-slate-300 mb-2" />
+                    <img src={publicIcons.mapPin} alt="" className="mx-auto mb-2 h-7 w-7 object-contain opacity-50" />
                     <p className="text-xs font-bold text-slate-600">Koordinat lokasi PKL belum tersedia</p>
                     <p className="text-xs text-slate-600 mt-1">Hubungi pembimbing atau ajukan pembaruan lokasi.</p>
                   </div>
@@ -419,10 +419,10 @@ const LokasiPKL = () => {
           <div className="max-h-[90dvh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-[var(--ui-radius-card)] border border-slate-100 bg-white p-4 shadow-[var(--ui-shadow-modal)] sm:rounded-[var(--ui-radius-card)] sm:p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
-                <RefreshCw size={18} className="text-emerald-600" /> Permohonan Perubahan Lokasi PKL
+                <img src={publicIcons.refresh} alt="" className="h-[18px] w-[18px] object-contain" /> Permohonan Perubahan Lokasi PKL
               </h3>
-              <button type="button" onClick={() => setShowUpdateModal(false)} className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer">
-                <X size={18} />
+              <button type="button" onClick={() => setShowUpdateModal(false)} aria-label="Tutup permohonan perubahan lokasi" className="text-slate-600 hover:text-slate-600 border-none bg-transparent cursor-pointer">
+                <img src={publicIcons.close} alt="" className="h-[18px] w-[18px] object-contain" />
               </button>
             </div>
 
@@ -460,7 +460,7 @@ const LokasiPKL = () => {
                     disabled={gettingGPS}
                     className="text-xs font-bold text-emerald-600 hover:underline cursor-pointer border-none bg-transparent flex items-center gap-1"
                   >
-                    <Navigation size={12} />
+                    <img src={publicIcons.navigation} alt="" className="h-3 w-3 object-contain" />
                     <span>{gettingGPS ? 'Membaca GPS...' : 'Ambil GPS Sekarang'}</span>
                   </button>
                 </div>
