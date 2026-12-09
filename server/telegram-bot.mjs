@@ -18,6 +18,12 @@ import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
 import os from 'os';
 import net from 'node:net';
 import { decryptPassword, HikvisionAPI } from './hikvision-api.mjs';
+import {
+  describeTcpProbeError,
+  findTrackerEntryForDevice,
+  probeDeviceTcp,
+  resolveRelayDeviceHealth
+} from './device-health.mjs';
 
 /**
  * Pengecekan koneksi TCP port socket dengan diagnosa mendalam untuk status mesin
@@ -1134,6 +1140,7 @@ async function _cmdStatusMesin(chatId) {
     `, [todayJkt]);
 
     const statMap = new Map(logStats.map(s => [s.device_id, s]));
+    await loadDeviceStatusTracker();
 
     let onlineCount = 0;
     let offlineCount = 0;
@@ -1144,8 +1151,40 @@ async function _cmdStatusMesin(chatId) {
       const ip = dev.ip_address;
       const port = 80;
 
+      if (dev.relay_only) {
+        const relayHealth = resolveRelayDeviceHealth(findTrackerEntryForDevice(_deviceStatusTracker, dev), now);
+        const latencyStr = relayHealth.latency !== null ? `${relayHealth.latency} ms` : 'via Relay';
+        if (relayHealth.isOnline) {
+          onlineCount++;
+          deviceReports.push(
+            `🟢 <b>[ID ${dev.id}] ${escapeHtml(dev.location || 'Mesin')}</b>\n` +
+            `   <code>${escapeHtml(ip)}</code> (${latencyStr}) • <b>${stats.today_logs}</b> scan hari ini`
+          );
+        } else {
+          offlineCount++;
+          const offlineSinceTs = relayHealth.offlineSince ? Date.parse(relayHealth.offlineSince) : null;
+          let offlineSuffix = '';
+          if (offlineSinceTs && Number.isFinite(offlineSinceTs)) {
+            const downtimeMs = Math.max(0, now - offlineSinceTs);
+            const offlineSinceDate = new Date(offlineSinceTs);
+            const offlineSinceTimeStr = offlineSinceDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
+            const isSameDay = offlineSinceDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }) === todayJkt;
+            const offlineSinceDisplay = isSameDay
+              ? `pk ${offlineSinceTimeStr} WIB`
+              : `${offlineSinceDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })} pk ${offlineSinceTimeStr} WIB`;
+            offlineSuffix = ` • Mati: ${offlineSinceDisplay} (${formatDowntimeDuration(downtimeMs)})`;
+          }
+          deviceReports.push(
+            `🔴 <b>[ID ${dev.id}] ${escapeHtml(dev.location || 'Mesin')}</b>\n` +
+            `   <code>${escapeHtml(ip)}</code>${offlineSuffix}\n` +
+            `   ⚠️ <i>${escapeHtml(relayHealth.healthError || 'Offline (via Relay)')}</i>`
+          );
+        }
+        continue;
+      }
+
       // 1. TCP Socket Ping / Probe
-      const probeRes = await _probeDeviceTcp(ip, port, 2500);
+      const probeRes = await probeDeviceTcp(ip, port, 2500);
 
       let statusIcon = '🟢';
       let statusBadge = 'ONLINE';
@@ -1158,18 +1197,7 @@ async function _cmdStatusMesin(chatId) {
         statusIcon = '🔴';
         statusBadge = 'OFFLINE / TERPUTUS';
         offlineCount++;
-
-        if (probeRes.code === 'EHOSTUNREACH') {
-          errDesc = 'Host Unreachable (Jalur router terputus)';
-        } else if (probeRes.code === 'ENETUNREACH') {
-          errDesc = 'Network Unreachable (Subnet tidak terjangkau)';
-        } else if (probeRes.code === 'ETIMEDOUT') {
-          errDesc = 'Connection Timeout (Mesin mati / kabel terlepas)';
-        } else if (probeRes.code === 'ECONNREFUSED') {
-          errDesc = 'Port 80 Ditutup (Service restart/crash)';
-        } else {
-          errDesc = probeRes.message || 'Gagal terhubung';
-        }
+        errDesc = describeTcpProbeError(probeRes);
       } else {
         // TCP OK -> Cek Autentikasi ISAPI
         try {
@@ -1273,6 +1301,7 @@ export async function sendScheduledDeviceStatusReport(timeSlot = '05:00', target
       GROUP BY device_id
     `, [todayJkt]).catch(() => ({ rows: [] }));
     const statMap = new Map(logStats.map(s => [s.device_id, s]));
+    await loadDeviceStatusTracker();
 
     let onlineCount = 0;
     let offlineCount = 0;
@@ -1283,8 +1312,40 @@ export async function sendScheduledDeviceStatusReport(timeSlot = '05:00', target
       const ip = dev.ip_address;
       const port = 80;
 
+      if (dev.relay_only) {
+        const relayHealth = resolveRelayDeviceHealth(findTrackerEntryForDevice(_deviceStatusTracker, dev), now);
+        const latencyStr = relayHealth.latency !== null ? `${relayHealth.latency} ms` : 'via Relay';
+        if (relayHealth.isOnline) {
+          onlineCount++;
+          deviceReports.push(
+            `🟢 <b>[ID ${dev.id}] ${escapeHtml(dev.location || 'Mesin')}</b>\n` +
+            `   <code>${escapeHtml(ip)}</code> (${latencyStr}) • <b>${stats.today_logs}</b> scan hari ini`
+          );
+        } else {
+          offlineCount++;
+          const offlineSinceTs = relayHealth.offlineSince ? Date.parse(relayHealth.offlineSince) : null;
+          let offlineSuffix = '';
+          if (offlineSinceTs && Number.isFinite(offlineSinceTs)) {
+            const downtimeMs = Math.max(0, now - offlineSinceTs);
+            const offlineSinceDate = new Date(offlineSinceTs);
+            const offlineSinceTimeStr = offlineSinceDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
+            const isSameDay = offlineSinceDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }) === todayJkt;
+            const offlineSinceDisplay = isSameDay
+              ? `pk ${offlineSinceTimeStr} WIB`
+              : `${offlineSinceDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })} pk ${offlineSinceTimeStr} WIB`;
+            offlineSuffix = ` • Mati: ${offlineSinceDisplay} (${formatDowntimeDuration(downtimeMs)})`;
+          }
+          deviceReports.push(
+            `🔴 <b>[ID ${dev.id}] ${escapeHtml(dev.location || 'Mesin')}</b>\n` +
+            `   <code>${escapeHtml(ip)}</code>${offlineSuffix}\n` +
+            `   ⚠️ <i>${escapeHtml(relayHealth.healthError || 'Offline (via Relay)')}</i>`
+          );
+        }
+        continue;
+      }
+
       // Probe TCP
-      const probeRes = await _probeDeviceTcp(ip, port, 3000);
+      const probeRes = await probeDeviceTcp(ip, port, 3000);
       let isOk = probeRes.ok;
       let latencyStr = probeRes.latency !== null ? `${probeRes.latency} ms` : '-';
       let errDesc = '';

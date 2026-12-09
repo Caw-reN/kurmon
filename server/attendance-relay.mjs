@@ -1,6 +1,13 @@
 import { mkdir, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  describeTcpProbeError,
+  loadDeviceHealthTracker,
+  probeDeviceTcp,
+  saveDeviceHealthTracker,
+  updateDeviceHealthEntry
+} from './device-health.mjs';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const statePath = resolve(rootDir, 'data', 'attendance-relay-state.json');
@@ -74,5 +81,79 @@ export async function pushAttendanceRelay(dbPool, { maxBatches = 100, stateFile 
       await unlink(lockPath).catch(() => {});
     }
     running = false;
+  }
+}
+
+let heartbeatRunning = false;
+
+/**
+ * Probe semua mesin Hikvision lokal via TCP port 80 lalu kirim status kesehatannya
+ * (online/offline, latency, offline_since) ke server utama via /api/hikvision/relay/heartbeat.
+ */
+export async function pushDeviceHealthRelay(
+  dbPool,
+  { fetchImpl = fetch, probeFn = probeDeviceTcp, timeoutMs = 2500 } = {}
+) {
+  const url = process.env.ATTENDANCE_RELAY_URL;
+  const token = process.env.ATTENDANCE_RELAY_TOKEN;
+  if (!url || !token || heartbeatRunning) return { skipped: true };
+  if (token.length < 32) throw new Error('ATTENDANCE_RELAY_TOKEN harus minimal 32 karakter.');
+  const target = new URL(url);
+  if (target.protocol !== 'https:' || target.pathname !== '/api/hikvision/relay/logs') {
+    throw new Error('ATTENDANCE_RELAY_URL harus berupa HTTPS dengan path /api/hikvision/relay/logs.');
+  }
+  const heartbeatUrl = new URL('/api/hikvision/relay/heartbeat', target.origin);
+
+  heartbeatRunning = true;
+  try {
+    const { rows: devices } = await dbPool.query(
+      'SELECT id, ip_address, location, device_type FROM hikvision_devices WHERE relay_only = false ORDER BY id'
+    );
+    if (!devices.length) return { sent: 0 };
+
+    const tracker = await loadDeviceHealthTracker(dbPool);
+    const now = Date.now();
+    const payloadDevices = await Promise.all(devices.map(async (dev) => {
+      const probeRes = await probeFn(dev.ip_address, 80, timeoutMs);
+      const errMsg = probeRes.ok ? '' : describeTcpProbeError(probeRes);
+      const entry = updateDeviceHealthEntry(tracker, {
+        deviceId: dev.id,
+        ip: dev.ip_address,
+        isOnline: probeRes.ok,
+        errorMsg: errMsg,
+        latency: probeRes.latency,
+        loc: dev.location,
+        type: dev.device_type,
+        source: 'direct_tcp',
+        checkedAt: now
+      }, now);
+
+      return {
+        ip_address: dev.ip_address,
+        location: dev.location || dev.ip_address,
+        device_type: dev.device_type || 'siswa',
+        is_online: Boolean(entry.isOnline),
+        latency: entry.latency ?? null,
+        error: entry.lastError || '',
+        offline_since: entry.offlineSince ? new Date(entry.offlineSince).toISOString() : null,
+        checked_at: new Date(now).toISOString()
+      };
+    }));
+
+    await saveDeviceHealthTracker(dbPool, tracker);
+
+    const response = await fetchImpl(heartbeatUrl, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ devices: payloadDevices }),
+      signal: AbortSignal.timeout(15000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) {
+      throw new Error(`Heartbeat relay HTTP ${response.status}: ${result?.error || 'respons tidak valid'}`);
+    }
+    return { sent: payloadDevices.length };
+  } finally {
+    heartbeatRunning = false;
   }
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import pg from 'pg';
-import { pushAttendanceRelay } from '../server/attendance-relay.mjs';
+import { pushAttendanceRelay, pushDeviceHealthRelay } from '../server/attendance-relay.mjs';
 
 try {
   for (const line of readFileSync(resolve('.env'), 'utf8').split(/\r?\n/)) {
@@ -28,6 +28,10 @@ const pool = new pg.Pool({
 try {
   const result = await pushAttendanceRelay(pool, { maxBatches: 1000 });
   console.info(`Relay absensi selesai: ${result.sent || 0} log dikirim.`);
+  const hb = await pushDeviceHealthRelay(pool);
+  if (!hb?.skipped) {
+    console.info(`Heartbeat status mesin selesai: ${hb.sent || 0} mesin dilaporkan.`);
+  }
 } catch (error) {
   console.error('Relay absensi gagal:', error.message);
   process.exitCode = 1;

@@ -587,7 +587,8 @@ export default function HikvisionDashboard({
                   const devSyncRes = syncMessage?.results?.find(r => r.ip === device.ip_address);
                   const isSyncFailed = devSyncRes?.is_online === false;
                   const isOnline = !isSyncFailed && device.is_online === true;
-                  const downtime = !isOnline ? formatDowntime(device.offline_since || device.last_seen || (isSyncFailed ? new Date().toISOString() : null)) : null;
+                  const downtime = !isOnline ? formatDowntime(device.offline_since || (isSyncFailed ? new Date().toISOString() : null)) : null;
+                  const offlineNote = !isOnline && !downtime ? (device.health_error || 'Tidak terhubung') : null;
 
                   return (
                     <div 
@@ -610,11 +611,15 @@ export default function HikvisionDashboard({
                             <span>{device.ip_address}</span>
                             <span className="text-[9.5px] text-slate-400 font-sans">p:80</span>
                           </div>
-                          {downtime && (
-                            <div className="text-[9.5px] text-rose-700 font-bold mt-0.5 truncate">
+                          {downtime ? (
+                            <div className="text-[9.5px] text-rose-700 font-bold mt-0.5 truncate" title={device.health_error || undefined}>
                               Mati: {downtime.durationText}
                             </div>
-                          )}
+                          ) : offlineNote ? (
+                            <div className="text-[9.5px] text-rose-700 font-semibold mt-0.5 truncate" title={offlineNote}>
+                              {offlineNote}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
 

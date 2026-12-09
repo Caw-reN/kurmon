@@ -3,6 +3,15 @@ import { getRoleTimeConfig, isSecurityStaff } from '../utils/attendanceTimeConfi
 import { hasConfirmedPklParticipation } from '../utils/studentAttendanceSource.mjs';
 import { encryptPassword, decryptPassword, HikvisionAPI } from '../hikvision-api.mjs';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import {
+  describeTcpProbeError,
+  findTrackerEntryForDevice,
+  loadDeviceHealthTracker,
+  probeDeviceTcp,
+  resolveRelayDeviceHealth,
+  saveDeviceHealthTracker,
+  updateDeviceHealthEntry
+} from '../device-health.mjs';
 
 export async function autoLinkHikvisionStudents(dbPool) {
   if (!dbPool) return;
@@ -275,6 +284,88 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
       }
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/hikvision/relay/heartbeat') {
+      const secret = process.env.ATTENDANCE_RELAY_TOKEN || '';
+      const supplied = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      const expectedHash = createHash('sha256').update(secret).digest();
+      const suppliedHash = createHash('sha256').update(supplied).digest();
+      if (secret.length < 32 || !timingSafeEqual(expectedHash, suppliedHash)) {
+        return send(req, res, 403, { ok: false, error: 'Heartbeat relay absensi tidak diizinkan.' });
+      }
+      let devices;
+      try {
+        const body = await readJsonBody(req, 128 * 1024);
+        devices = body?.devices;
+      } catch {
+        return send(req, res, 400, { ok: false, error: 'Payload heartbeat relay tidak valid atau terlalu besar.' });
+      }
+      if (!Array.isArray(devices) || devices.length === 0 || devices.length > 100 || devices.some(d =>
+        !d || typeof d.ip_address !== 'string' || !/^[a-zA-Z0-9.:-]{1,100}$/.test(d.ip_address) ||
+        typeof d.is_online !== 'boolean' ||
+        (d.device_type != null && !['siswa', 'guru', 'karyawan', 'staff'].includes(d.device_type)) ||
+        (d.location != null && (typeof d.location !== 'string' || d.location.length > 255))
+      )) {
+        return send(req, res, 400, { ok: false, error: 'Format heartbeat perangkat tidak valid.' });
+      }
+      try {
+        const tracker = await loadDeviceHealthTracker(dbPool);
+        const now = Date.now();
+        global._deviceOnlineStatus = global._deviceOnlineStatus || {};
+        global._deviceOfflineSince = global._deviceOfflineSince || {};
+
+        for (const item of devices) {
+          const existing = await dbPool.query(
+            'SELECT id, location, device_type FROM hikvision_devices WHERE ip_address = $1 ORDER BY id LIMIT 1',
+            [item.ip_address]
+          );
+          let deviceId;
+          let loc = item.location || item.ip_address;
+          let dtype = item.device_type || 'siswa';
+          if (existing.rows.length) {
+            deviceId = existing.rows[0].id;
+            loc = existing.rows[0].location || loc;
+            dtype = existing.rows[0].device_type || dtype;
+            await dbPool.query('UPDATE hikvision_devices SET relay_only = true WHERE id = $1', [deviceId]);
+          } else {
+            const ins = await dbPool.query(
+              `INSERT INTO hikvision_devices (ip_address, location, username, encrypted_password, iv_vector, device_type, relay_only)
+               VALUES ($1, $2, 'relay', '', '', $3, true) RETURNING id`,
+              [item.ip_address, loc, dtype]
+            );
+            deviceId = ins.rows[0]?.id;
+          }
+
+          const checkedAtMs = item.checked_at ? Date.parse(item.checked_at) : now;
+          const offlineSinceMs = item.offline_since ? Date.parse(item.offline_since) : null;
+          const entry = updateDeviceHealthEntry(tracker, {
+            deviceId,
+            ip: item.ip_address,
+            isOnline: item.is_online,
+            errorMsg: typeof item.error === 'string' ? item.error.slice(0, 200) : '',
+            latency: item.latency != null && Number.isFinite(Number(item.latency)) ? Number(item.latency) : null,
+            loc,
+            type: dtype,
+            source: 'relay_heartbeat',
+            checkedAt: Number.isFinite(checkedAtMs) ? checkedAtMs : now,
+            offlineSinceOverride: Number.isFinite(offlineSinceMs) ? offlineSinceMs : null
+          }, now);
+
+          global._deviceOnlineStatus[item.ip_address] = Boolean(entry.isOnline);
+          if (entry.isOnline) {
+            delete global._deviceOfflineSince[item.ip_address];
+          } else if (entry.offlineSince) {
+            global._deviceOfflineSince[item.ip_address] = new Date(entry.offlineSince).toISOString();
+          }
+        }
+
+        await saveDeviceHealthTracker(dbPool, tracker);
+        global._hikvDashCache = null;
+        return send(req, res, 200, { ok: true, updated: devices.length });
+      } catch (error) {
+        return sendDatabaseError(req, res, error);
+      }
+    }
+
     if (req.method === "GET" && url.pathname === "/api/hikvision/dashboard") {
       if (!requireAuthenticated(req, res)) return;
       try {
@@ -284,8 +375,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           return send(req, res, 200, global._hikvDashCache.data);
         }
 
-        // Run devices query + attendance config + all log queries IN PARALLEL
-        const [devicesResult, hConfig, recentLogsRes, staffLogsRes, teacherLogsRes, lastSeenRes] = await Promise.all([
+        // Run devices query + attendance config + all log queries + health tracker IN PARALLEL
+        const [devicesResult, hConfig, recentLogsRes, staffLogsRes, teacherLogsRes, lastSeenRes, deviceTracker] = await Promise.all([
           dbPool.query(`SELECT d.* FROM hikvision_devices d ORDER BY d.device_type, d.location`),
           getHikvisionConfig(),
           // Siswa logs: use precomputed first-scan via subquery in SQL (avoid full table scan in JS)
@@ -363,7 +454,9 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             SELECT device_id, MAX(timestamp) as last_seen
             FROM hikvision_logs
             GROUP BY device_id
-          `).catch(() => ({ rows: [] }))
+          `).catch(() => ({ rows: [] })),
+          // Unified device health tracker (shared with Telegram Bot & Relay Heartbeat)
+          loadDeviceHealthTracker(dbPool)
         ]);
 
         const devicesRows = devicesResult.rows;
@@ -378,37 +471,60 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         global._deviceOnlineStatus = global._deviceOnlineStatus || {};
         global._deviceOfflineSince = global._deviceOfflineSince || {};
 
-        // Check device online status IN PARALLEL with reasonable timeout
+        // Check device online status IN PARALLEL using unified TCP probe (direct) or Relay Heartbeat (relay_only)
+        const nowMs = Date.now();
+        let trackerMutated = false;
         await Promise.all(devicesRows.map(async (dev) => {
-          dev.is_online = false;
           const devLastSeen = lastSeenMap[String(dev.id)] || null;
-          if (global._deviceOnlineStatus && global._deviceOnlineStatus[dev.ip_address] !== undefined) {
-            dev.is_online = global._deviceOnlineStatus[dev.ip_address];
-          }
+          const existingTrack = findTrackerEntryForDevice(deviceTracker, dev);
+
           if (dev.relay_only) {
-            dev.is_online = Boolean(devLastSeen && Date.now() - new Date(devLastSeen).getTime() < 15 * 60 * 1000);
-          } else try {
-            const r = await fetch(`http://${dev.ip_address}`, { signal: AbortSignal.timeout(1000) });
-            dev.is_online = r.status < 500 || r.status === 401 || r.status === 403;
-          } catch (e) {
-            const errCode = String(e?.cause?.code || e?.code || '');
-            dev.is_online = errCode.includes('CERT') || errCode === 'DEPTH_ZERO_SELF_SIGNED_CERT';
+            const relayHealth = resolveRelayDeviceHealth(existingTrack, nowMs);
+            dev.is_online = relayHealth.isOnline;
+            dev.offline_since = relayHealth.offlineSince;
+            dev.latency = relayHealth.latency;
+            dev.health_source = relayHealth.healthSource;
+            dev.health_error = relayHealth.healthError;
+            dev.heartbeat_at = relayHealth.heartbeatAt;
+          } else {
+            const probeRes = await probeDeviceTcp(dev.ip_address, 80, 2500);
+            const errMsg = probeRes.ok ? '' : describeTcpProbeError(probeRes);
+            const updatedEntry = updateDeviceHealthEntry(deviceTracker, {
+              deviceId: dev.id,
+              ip: dev.ip_address,
+              isOnline: probeRes.ok,
+              errorMsg: errMsg,
+              latency: probeRes.latency,
+              loc: dev.location,
+              type: dev.device_type,
+              source: 'direct_tcp',
+              checkedAt: nowMs
+            }, nowMs);
+            trackerMutated = true;
+
+            dev.is_online = Boolean(updatedEntry.isOnline);
+            dev.offline_since = updatedEntry.isOnline
+              ? null
+              : (updatedEntry.offlineSince ? new Date(updatedEntry.offlineSince).toISOString() : null);
+            dev.latency = updatedEntry.latency ?? null;
+            dev.health_source = 'direct_tcp';
+            dev.health_error = updatedEntry.lastError || '';
+            dev.heartbeat_at = new Date(nowMs).toISOString();
           }
-          global._deviceOnlineStatus = global._deviceOnlineStatus || {};
-          global._deviceOnlineStatus[dev.ip_address] = Boolean(dev.is_online);
 
           dev.last_seen = devLastSeen;
-
+          global._deviceOnlineStatus[dev.ip_address] = Boolean(dev.is_online);
           if (dev.is_online) {
             delete global._deviceOfflineSince[dev.ip_address];
-            dev.offline_since = null;
+          } else if (dev.offline_since) {
+            global._deviceOfflineSince[dev.ip_address] = dev.offline_since;
           } else {
-            if (!global._deviceOfflineSince[dev.ip_address]) {
-              global._deviceOfflineSince[dev.ip_address] = devLastSeen ? new Date(devLastSeen).toISOString() : new Date().toISOString();
-            }
-            dev.offline_since = global._deviceOfflineSince[dev.ip_address];
+            delete global._deviceOfflineSince[dev.ip_address];
           }
         }));
+        if (trackerMutated) {
+          saveDeviceHealthTracker(dbPool, deviceTracker).catch(() => {});
+        }
 
         const siswaMasukLate = (hConfig?.siswa?.masuk_late || "07:15") + ":00";
         const siswaMasukClose = (hConfig?.siswa?.masuk_end || hConfig?.siswa?.masuk_close || hConfig?.masuk_close || "11:00") + ":00";
@@ -485,12 +601,30 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
     if (req.method === "GET" && url.pathname === "/api/hikvision/devices") {
       if (!requireAuthenticated(req, res)) return;
       try {
-        const { rows } = await dbPool.query("SELECT * FROM hikvision_devices ORDER BY device_type, location, id");
+        const [{ rows }, deviceTracker] = await Promise.all([
+          dbPool.query("SELECT * FROM hikvision_devices ORDER BY device_type, location, id"),
+          loadDeviceHealthTracker(dbPool)
+        ]);
+        const nowMs = Date.now();
         global._deviceOnlineStatus = global._deviceOnlineStatus || {};
         global._deviceOfflineSince = global._deviceOfflineSince || {};
         for (const dev of rows) {
-          dev.is_online = global._deviceOnlineStatus[dev.ip_address] || false;
-          dev.offline_since = global._deviceOfflineSince[dev.ip_address] || null;
+          const track = findTrackerEntryForDevice(deviceTracker, dev);
+          if (dev.relay_only) {
+            const relayHealth = resolveRelayDeviceHealth(track, nowMs);
+            dev.is_online = relayHealth.isOnline;
+            dev.offline_since = relayHealth.offlineSince;
+            dev.health_source = relayHealth.healthSource;
+            dev.health_error = relayHealth.healthError;
+          } else if (track) {
+            dev.is_online = Boolean(track.isOnline);
+            dev.offline_since = track.isOnline ? null : (track.offlineSince ? new Date(track.offlineSince).toISOString() : null);
+            dev.health_source = track.source || 'direct_tcp';
+            dev.health_error = track.lastError || '';
+          } else {
+            dev.is_online = global._deviceOnlineStatus[dev.ip_address] || false;
+            dev.offline_since = global._deviceOfflineSince[dev.ip_address] || null;
+          }
         }
         send(req, res, 200, { ok: true, data: rows, devices: rows });
       } catch (err) {

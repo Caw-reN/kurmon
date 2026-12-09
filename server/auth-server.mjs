@@ -23,7 +23,7 @@ import { initTelegramBot, handleTelegramBotRoutes, sendTelegramAlert, reloadTele
 import { generateStudentCardToken, verifyStudentCardToken } from "./utils/studentCardSecurity.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
-import { pushAttendanceRelay } from "./attendance-relay.mjs";
+import { pushAttendanceRelay, pushDeviceHealthRelay } from "./attendance-relay.mjs";
 import { readFileSync } from "node:fs";
 import zlib from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -6437,6 +6437,7 @@ cron.schedule('*/5 * * * *', async () => {
   try {
     await pullHikvisionLogs();
     try { await pushAttendanceRelay(dbPool); } catch (error) { console.error('[Attendance Relay]', error.message); }
+    try { await pushDeviceHealthRelay(dbPool); } catch (error) { console.error('[Attendance Relay Heartbeat]', error.message); }
     await autoSyncGuruAttendanceToAppData();
     await autoSyncStudentAttendanceToAppData();
   } catch (e) {
