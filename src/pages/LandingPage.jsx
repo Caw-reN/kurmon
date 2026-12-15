@@ -1056,19 +1056,17 @@ export default function LandingPage() {
     <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] overflow-x-hidden font-sans" style={{ '--accent-color': accentColor || '#a3e635', '--ui-primary': primaryColor || '#064e3b' }}>
 
       {/* GLOBAL DECORATIVE BACKGROUND (DESKTOP) */}
-      <div className="hidden md:block absolute top-0 left-0 w-full h-[620px] lg:h-[680px] pointer-events-none z-0 overflow-hidden select-none bg-[#1e4164]">
+      <div className="hidden md:block absolute top-0 left-0 w-full h-[620px] lg:h-[680px] pointer-events-none z-0 overflow-hidden select-none">
         {/* Background Image Sekolah */}
         <img
           src={appSettings?.heroImage || '/hero_illustration.jpg'}
           fetchpriority="high"
           loading="eager"
-          className={`w-full h-full pointer-events-none opacity-100 transition-all duration-700 ${appSettings?.heroImage ? 'object-cover object-center' : 'object-contain object-right'}`}
+          className="w-full h-full pointer-events-none opacity-100 transition-all duration-700 object-cover object-center"
           alt="Hero Background"
           onError={(e) => {
             if (e.currentTarget.src !== window.location.origin + '/hero_illustration.jpg') {
               e.currentTarget.src = '/hero_illustration.jpg';
-              e.currentTarget.style.objectFit = 'contain';
-              e.currentTarget.style.objectPosition = 'right center';
             }
           }}
         />
@@ -1457,7 +1455,7 @@ export default function LandingPage() {
         
         {/* 1. AREA HEADER (ATAS - BACKGROUND GAMBAR SEKOLAH DARI KUSTOMISASI ADMIN WEB) */}
         <div 
-          className="relative w-full h-[38vh] min-h-[255px] flex flex-col justify-center items-center overflow-hidden text-white shrink-0 bg-[#1e4164]"
+          className="relative w-full h-[38vh] min-h-[255px] flex flex-col justify-center items-center overflow-hidden text-white shrink-0 bg-slate-900"
         >
           {/* Background Image dari Kustomisasi Web Admin Desktop (Terlihat Jelas seperti di Desktop) */}
           <img 
@@ -1465,12 +1463,10 @@ export default function LandingPage() {
             alt="School Hero Background" 
             fetchpriority="high"
             loading="eager"
-            className={`absolute inset-0 w-full h-full z-0 pointer-events-none transition-transform duration-700 ${appSettings?.heroImage ? 'object-cover object-[center_30%]' : 'object-contain object-right'}`}
+            className="absolute inset-0 w-full h-full object-cover object-[center_30%] z-0 pointer-events-none transition-transform duration-700" 
             onError={(e) => {
               if (e.currentTarget.src !== window.location.origin + '/hero_illustration.jpg') {
                 e.currentTarget.src = '/hero_illustration.jpg';
-                e.currentTarget.style.objectFit = 'contain';
-                e.currentTarget.style.objectPosition = 'right center';
               }
             }}
           />
