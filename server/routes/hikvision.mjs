@@ -831,13 +831,27 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         const allPulledNis = new Set();
         let allDevicesSuccessful = true;
+        const relayTracker = devices.some(device => device.relay_only)
+          ? await loadDeviceHealthTracker(dbPool)
+          : null;
 
         // 2. Loop Semua Perangkat (Sync Wajah & Sync Log Mentah)
         for (const device of devices) {
           const dtype = device.device_type || 'siswa';
           if (device.relay_only) {
             allDevicesSuccessful = false;
-            syncResults.push({ ip: device.ip_address, type: dtype, status: 'Data masuk melalui relay lokal; tarik mesin dari server dilewati.', is_online: true, skipped: true });
+            const health = resolveRelayDeviceHealth(findTrackerEntryForDevice(relayTracker, device));
+            syncResults.push({
+              ip: device.ip_address,
+              type: dtype,
+              status: health.healthSource === 'relay_stale'
+                ? `Relay lokal terputus. ${health.healthError}; tarik langsung dilewati.`
+                : `Mesin dikelola relay lokal; tarik langsung dilewati. ${health.isOnline ? 'Heartbeat aktif.' : health.healthError}`,
+              is_online: health.isOnline,
+              skipped: true,
+              health_source: health.healthSource,
+              heartbeat_at: health.heartbeatAt
+            });
             continue;
           }
           try {
@@ -1193,6 +1207,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         // Update central device health tracker in telegram-bot.mjs (reported at 05:00 & 20:00)
         import('../telegram-bot.mjs').then(({ updateDeviceHealthStatus }) => {
           for (const r of syncResults) {
+            if (r.skipped) continue;
             const isFail = !r.is_online;
             const matchedDev = devices.find(d => d.ip_address === r.ip || d.id === r.deviceId);
             updateDeviceHealthStatus(
@@ -1207,15 +1222,21 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         }).catch(() => {});
 
         const failedDevices = syncResults.filter(r => !r.is_online);
+        const disconnectedRelays = syncResults.filter(r => r.skipped && r.health_source === 'relay_stale');
+        const offlineRelayDevices = syncResults.filter(r => r.skipped && !r.is_online && r.health_source !== 'relay_stale');
         const partialDevices = syncResults.filter(r => r.user_sync_error);
         const attemptedDevices = syncResults.filter(r => !r.skipped);
-        const allFailed = devices.length === 0 || (attemptedDevices.length > 0 && failedDevices.length === attemptedDevices.length);
+        const allFailed = devices.length === 0 || (attemptedDevices.length > 0 && attemptedDevices.every(r => !r.is_online));
         const message = devices.length === 0
           ? 'Belum ada mesin absensi terdaftar.'
           : allFailed
             ? 'Semua mesin gagal dihubungi. Data absensi belum berhasil ditarik.'
             : attemptedDevices.length === 0
-              ? 'Mesin dikelola relay lokal. Data masuk otomatis dari komputer sekolah.'
+              ? disconnectedRelays.length
+                ? `${disconnectedRelays.length} mesin relay tidak melaporkan status aktif. Periksa backend dan koneksi relay lokal.`
+                : offlineRelayDevices.length
+                  ? `${offlineRelayDevices.length} mesin dilaporkan offline oleh relay lokal. Periksa jaringan atau daya mesin.`
+                : 'Mesin dikelola relay lokal. Heartbeat aktif; tarik langsung dari server dilewati.'
             : failedDevices.length || partialDevices.length
               ? `Penarikan selesai sebagian: ${failedDevices.length} mesin gagal, ${partialDevices.length} daftar pengguna gagal.`
               : 'Penarikan data absensi selesai.';
