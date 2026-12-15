@@ -38,7 +38,8 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const userDivision = String(currentUser?.division || '').toLowerCase().trim();
   const userJabatan = String(currentUser?.jabatan || '').toLowerCase().trim();
 
-  const isSuperAdmin = ['admin', 'superadmin', 'super_admin', 'kepsek'].includes(userRole) || currentUser?.username === 'admin' || Boolean(currentUser?.isSuperAdmin);
+  const isAdminOnly = ['admin', 'superadmin', 'super_admin'].includes(userRole) || currentUser?.username === 'admin' || Boolean(currentUser?.isSuperAdmin) || Boolean(currentUser?.isAdmin);
+  const isSuperAdmin = isAdminOnly || ['kepsek'].includes(userRole);
 
   // Wewenang persetujuan (ACC):
   // Guru -> Wewenang Bagian Kurikulum
@@ -99,6 +100,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const [formStartDate, setFormStartDate] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }));
   const [formEndDate, setFormEndDate] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }));
   const [formNote, setFormNote] = useState('');
+  const [formAdminNote, setFormAdminNote] = useState('');
   const [formFileData, setFormFileData] = useState('');
   const [formFileName, setFormFileName] = useState('');
   const [formError, setFormError] = useState('');
@@ -106,16 +108,21 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   // Edit State
   const [editStatus, setEditStatus] = useState('Izin');
   const [editNote, setEditNote] = useState('');
+  const [editAdminNote, setEditAdminNote] = useState('');
   const [editFileData, setEditFileData] = useState('');
   const [editFileName, setEditFileName] = useState('');
 
   const canInputActiveType = activePersonType === 'karyawan' ? canInputForKaryawan : canInputForGuru;
   const openInputModal = () => {
     if (!canInputActiveType) return;
+    const todayWib = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
     setFormPersonType(activePersonType);
     setSelectedPersonCode('');
     setPersonSearchQuery('');
+    setFormStartDate(todayWib);
+    setFormEndDate(todayWib);
     setFormNote('');
+    setFormAdminNote('');
     setFormFileData('');
     setFormFileName('');
     setFormError('');
@@ -328,6 +335,11 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       setFormError('Pilih pegawai / pendidik yang bersangkutan.');
       return;
     }
+    const resolvedEndDate = formDateMode === 'range' ? (formEndDate || formStartDate) : formStartDate;
+    if (formDateMode === 'range' && resolvedEndDate < formStartDate) {
+      setFormError('Tanggal akhir tidak boleh lebih awal dari tanggal mulai.');
+      return;
+    }
     setFormError('');
     setActionLoading(true);
 
@@ -337,9 +349,10 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
         personType: formPersonType,
         teacherCode: selectedPersonCode,
         startDate: formStartDate,
-        endDate: formDateMode === 'range' ? formEndDate : formStartDate,
+        endDate: resolvedEndDate,
         status: formStatus,
         note: formNote.trim(),
+        ...(isAdminOnly ? { adminNote: formAdminNote.trim() } : {}),
         fileData: formFileData || null
       };
 
@@ -356,13 +369,27 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       if (res.ok && json.ok) {
         showToast(json.message || 'Surat izin/sakit berhasil disimpan.');
         setShowInputModal(false);
+        // Sinkronkan filter bulan/tahun ke tanggal yang baru disimpan agar langsung terlihat
+        const savedYear = Number(String(formStartDate || '').slice(0, 4));
+        const savedMonth = Number(String(formStartDate || '').slice(5, 7));
+        const filterChanged =
+          (savedYear && savedYear !== filterYear) ||
+          (savedMonth && savedMonth !== filterMonth) ||
+          formPersonType !== activePersonType ||
+          Boolean(filterTanggal);
+        if (formPersonType !== activePersonType) setActivePersonType(formPersonType);
+        if (savedYear && savedYear !== filterYear) setFilterYear(savedYear);
+        if (savedMonth && savedMonth !== filterMonth) setFilterMonth(savedMonth);
+        if (filterTanggal) setFilterTanggal('');
+
         // Reset form
         setSelectedPersonCode('');
         setPersonSearchQuery('');
         setFormNote('');
+        setFormAdminNote('');
         setFormFileData('');
         setFormFileName('');
-        fetchData();
+        if (!filterChanged) fetchData();
       } else {
         setFormError(json.error || 'Gagal menyimpan data.');
       }
@@ -379,6 +406,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     setEditItem(item);
     setEditStatus(item.status || 'Izin');
     setEditNote(item.note || '');
+    setEditAdminNote(item.admin_note || '');
     setEditFileData(item.gdrive_url || '');
     setEditFileName('');
   };
@@ -401,6 +429,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           recordId: editItem.record_id,
           status: editStatus,
           note: editNote.trim(),
+          ...(isAdminOnly ? { adminNote: editAdminNote.trim() } : {}),
           fileData: editFileData || null
         })
       });
@@ -910,6 +939,15 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                               return displayNote || <span className="text-slate-400 italic">Tanpa catatan</span>;
                             })()}
                           </span>
+                          {isAdminOnly && item.admin_note && (
+                            <div className="mt-1 inline-flex items-start gap-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-2 py-1 text-[10.5px] text-indigo-800">
+                              <ShieldCheck size={12} className="text-indigo-600 shrink-0 mt-0.5" />
+                              <span className="font-semibold leading-snug">
+                                <span className="font-black uppercase tracking-wider text-[9.5px] mr-1">Catatan Admin:</span>
+                                {item.admin_note}
+                              </span>
+                            </div>
+                          )}
                           {hasFile && (
                             <button
                               type="button"
@@ -1067,6 +1105,16 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                       </p>
                     ) : null;
                   })()}
+
+                  {isAdminOnly && item.admin_note && (
+                    <div className="flex items-start gap-1.5 rounded-[var(--ui-radius-small)] border border-indigo-200/80 bg-indigo-50/70 p-2 text-[11px] text-indigo-900">
+                      <ShieldCheck size={13} className="text-indigo-600 shrink-0 mt-0.5" />
+                      <span className="leading-snug">
+                        <span className="font-black uppercase tracking-wider text-[9.5px] mr-1">Catatan Admin:</span>
+                        {item.admin_note}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Status & Actions Footer */}
                   <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
@@ -1436,7 +1484,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setFormDateMode('range')}
+                          onClick={() => {
+                            setFormDateMode('range');
+                            if (!formEndDate || formEndDate < formStartDate) {
+                              setFormEndDate(formStartDate);
+                            }
+                          }}
                           className={`text-[10px] font-black px-2 py-0.5 rounded-[var(--ui-radius-small)] transition-all cursor-pointer ${
                             formDateMode === 'range'
                               ? 'bg-white text-slate-800 shadow-2xs'
@@ -1456,7 +1509,13 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                         <input
                           type="date"
                           value={formStartDate}
-                          onChange={e => setFormStartDate(e.target.value)}
+                          onChange={e => {
+                            const nextStart = e.target.value;
+                            setFormStartDate(nextStart);
+                            if (formDateMode === 'single' || !formEndDate || formEndDate < nextStart) {
+                              setFormEndDate(nextStart);
+                            }
+                          }}
                           required
                           className="w-full h-9 bg-slate-50 border border-slate-200 px-3 rounded-[var(--ui-radius-small)] text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 transition-all"
                         />
@@ -1475,6 +1534,11 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                         </div>
                       )}
                     </div>
+                    {formDateMode === 'range' && formStartDate && formEndDate && formEndDate >= formStartDate && (
+                      <p className="text-[10.5px] font-bold text-emerald-700">
+                        Total rentang terpilih: {Math.floor((new Date(`${formEndDate}T00:00:00Z`) - new Date(`${formStartDate}T00:00:00Z`)) / 86400000) + 1} hari ({formStartDate} s/d {formEndDate})
+                      </p>
+                    )}
                   </div>
 
                   {/* 5. Keterangan / Alasan */}
@@ -1490,6 +1554,28 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                       className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-[var(--ui-radius-small)] text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 transition-all resize-none"
                     />
                   </div>
+
+                  {/* Catatan Khusus Admin (hanya tampil untuk role Admin) */}
+                  {isAdminOnly && (
+                    <div className="space-y-1.5 rounded-[var(--ui-radius-small)] border border-indigo-200/80 bg-indigo-50/50 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[11px] font-black text-indigo-800 uppercase tracking-wider flex items-center gap-1.5">
+                          <ShieldCheck size={13} className="text-indigo-600" />
+                          <span>Catatan Khusus Admin (Internal)</span>
+                        </label>
+                        <span className="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-indigo-100 text-indigo-700 border border-indigo-200">
+                          Khusus Admin
+                        </span>
+                      </div>
+                      <textarea
+                        value={formAdminNote}
+                        onChange={e => setFormAdminNote(e.target.value)}
+                        rows={2}
+                        placeholder="Catatan internal hanya terlihat oleh role Admin (opsional)..."
+                        className="w-full bg-white border border-indigo-200 p-2.5 rounded-[var(--ui-radius-small)] text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500 transition-all resize-none"
+                      />
+                    </div>
+                  )}
 
                   {/* 6. Upload Bukti Surat / Foto */}
                   <div className="space-y-1.5">
@@ -1648,6 +1734,27 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                   className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-[var(--ui-radius-small)] text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 resize-none transition-all"
                 />
               </div>
+
+              {isAdminOnly && (
+                <div className="rounded-[var(--ui-radius-small)] border border-indigo-200/80 bg-indigo-50/50 p-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[10px] font-black text-indigo-800 uppercase tracking-wider flex items-center gap-1">
+                      <ShieldCheck size={12} className="text-indigo-600" />
+                      <span>Catatan Khusus Admin</span>
+                    </label>
+                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-100 text-indigo-700 border border-indigo-200">
+                      Khusus Admin
+                    </span>
+                  </div>
+                  <textarea
+                    value={editAdminNote}
+                    onChange={e => setEditAdminNote(e.target.value)}
+                    rows={2}
+                    placeholder="Catatan internal khusus role Admin..."
+                    className="w-full bg-white border border-indigo-200 p-2 rounded-[var(--ui-radius-small)] text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500 resize-none transition-all"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">Perbarui Lampiran Surat</label>

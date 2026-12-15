@@ -12,6 +12,12 @@ import {
   saveDeviceHealthTracker,
   updateDeviceHealthEntry
 } from '../device-health.mjs';
+import {
+  expandPermitDateRange,
+  isStrictAdminSession,
+  loadPermitAdminNotes,
+  savePermitAdminNotes
+} from '../utils/guruPermitRange.mjs';
 
 export async function autoLinkHikvisionStudents(dbPool) {
   if (!dbPool) return;
@@ -1578,6 +1584,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         query += " ORDER BY gar.tanggal DESC, gar.created_at DESC LIMIT 600";
 
         const { rows } = await dbPool.query(query, params);
+        const canReadAdminNotes = isStrictAdminSession(session);
+        const adminNotesMap = canReadAdminNotes ? await loadPermitAdminNotes(dbPool) : {};
 
         // Map nama & NIP dari mst_teachers dan mst_staffs
         const teachersRes = await dbPool.query("SELECT id, payload FROM mst_teachers");
@@ -1603,13 +1611,19 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           const codeKey = String(r.teacher_code || '').trim().toLowerCase();
           const isStaff = r.person_type === 'karyawan';
           const personData = isStaff ? (staffMap[codeKey] || teacherMap[codeKey]) : (teacherMap[codeKey] || staffMap[codeKey]);
+          const adminNoteEntry = canReadAdminNotes ? adminNotesMap[r.record_id] : null;
           
           return {
             ...r,
             name: personData?.name || personData?.nama || r.teacher_code,
             nip: personData?.nip || personData?.code || r.teacher_code,
             division: personData?.division || personData?.type || (isStaff ? 'Tenaga Kependidikan' : 'Guru Pendidik'),
-            phone: personData?.phone || personData?.notify_phone || ''
+            phone: personData?.phone || personData?.notify_phone || '',
+            ...(canReadAdminNotes ? {
+              admin_note: adminNoteEntry?.note || '',
+              admin_note_by: adminNoteEntry?.updatedBy || '',
+              admin_note_at: adminNoteEntry?.updatedAt || ''
+            } : {})
           };
         });
 
@@ -1618,7 +1632,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             String(item.name || '').toLowerCase().includes(search) ||
             String(item.nip || '').toLowerCase().includes(search) ||
             String(item.teacher_code || '').toLowerCase().includes(search) ||
-            String(item.note || '').toLowerCase().includes(search)
+            String(item.note || '').toLowerCase().includes(search) ||
+            (canReadAdminNotes && String(item.admin_note || '').toLowerCase().includes(search))
           );
         }
 
@@ -1639,7 +1654,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const userDivision = String(session.division || '').toLowerCase().trim();
         const userJabatan = String(session.jabatan || '').toLowerCase().trim();
 
-        const isSuperAdmin = ['admin', 'superadmin', 'super_admin', 'kepsek'].includes(userRole) || session.username === 'admin' || Boolean(session.isSuperAdmin) || Boolean(session.isAdmin);
+        const isStrictAdmin = isStrictAdminSession(session);
+        const isSuperAdmin = isStrictAdmin || ['kepsek'].includes(userRole);
 
         // Wewenang persetujuan (ACC):
         // Guru -> Wewenang Bagian Kurikulum
@@ -1739,6 +1755,23 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
              WHERE record_id = $4`,
             [newStatus, newNote, newGdrive, body.recordId || body.id]
           );
+          if (isStrictAdmin && body.adminNote !== undefined) {
+            const notesMap = await loadPermitAdminNotes(dbPool);
+            const targetId = String(body.recordId || body.id);
+            const cleanedAdminNote = String(body.adminNote || '').trim();
+            if (cleanedAdminNote) {
+              notesMap[targetId] = {
+                note: cleanedAdminNote,
+                updatedBy: session.name || session.username || 'Admin',
+                updatedAt: new Date().toISOString()
+              };
+            } else {
+              delete notesMap[targetId];
+            }
+            await savePermitAdminNotes(dbPool, notesMap);
+          }
+          global._matrixCache = {};
+          global._hikvDashCache = null;
           send(req, res, 200, { ok: true, message: "Data surat izin/sakit berhasil diperbarui." });
           return;
         }
@@ -1753,6 +1786,16 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             return send(req, res, 403, { ok: false, error: "Akses ditolak untuk menghapus data izin/sakit." });
           }
           await dbPool.query("DELETE FROM guru_attendance_records WHERE record_id = ANY($1::text[])", [ids]);
+          try {
+            const notesMap = await loadPermitAdminNotes(dbPool);
+            let changed = false;
+            for (const id of ids) {
+              if (notesMap[id]) { delete notesMap[id]; changed = true; }
+            }
+            if (changed) await savePermitAdminNotes(dbPool, notesMap);
+          } catch {}
+          global._matrixCache = {};
+          global._hikvDashCache = null;
           send(req, res, 200, { ok: true, deletedCount: ids.length, message: `${ids.length} data izin/sakit berhasil dihapus.` });
           return;
         }
@@ -1804,6 +1847,16 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             }
           }
           await dbPool.query("DELETE FROM guru_attendance_records WHERE record_id = $1", [body.recordId || body.id]);
+          try {
+            const targetId = String(body.recordId || body.id);
+            const notesMap = await loadPermitAdminNotes(dbPool);
+            if (notesMap[targetId]) {
+              delete notesMap[targetId];
+              await savePermitAdminNotes(dbPool, notesMap);
+            }
+          } catch {}
+          global._matrixCache = {};
+          global._hikvDashCache = null;
           send(req, res, 200, { ok: true, message: "Data izin/sakit berhasil dihapus." });
           return;
         }
@@ -1837,12 +1890,17 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const approvedById = isApproverForThisType ? (session.id || 'admin') : null;
         const approvedByName = isApproverForThisType ? `${session.name || session.username || 'Admin'} (${roleTag})` : null;
 
-        const startD = new Date(startDate);
-        const endD = endDate ? new Date(endDate) : new Date(startDate);
+        let permitDates = [];
+        try {
+          permitDates = expandPermitDateRange(startDate, endDate || startDate);
+        } catch (rangeErr) {
+          return send(req, res, 400, { ok: false, error: rangeErr.message });
+        }
 
-        for (let d = new Date(startD); d <= endD; d.setDate(d.getDate() + 1)) {
-          const dateStr = d.toISOString().split('T')[0];
+        const savedRecordIds = [];
+        for (const dateStr of permitDates) {
           const recId = `hik-manual-${teacherCode}-${dateStr}`;
+          savedRecordIds.push(recId);
 
           await dbPool.query(
             `INSERT INTO guru_attendance_records 
@@ -1860,11 +1918,27 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           );
         }
 
+        if (isStrictAdmin && typeof body.adminNote === 'string' && body.adminNote.trim()) {
+          const notesMap = await loadPermitAdminNotes(dbPool);
+          const cleanedAdminNote = body.adminNote.trim();
+          const nowIso = new Date().toISOString();
+          const authorName = session.name || session.username || 'Admin';
+          for (const recId of savedRecordIds) {
+            notesMap[recId] = { note: cleanedAdminNote, updatedBy: authorName, updatedAt: nowIso };
+          }
+          await savePermitAdminNotes(dbPool, notesMap);
+        }
+
+        global._matrixCache = {};
+        global._hikvDashCache = null;
+
         send(req, res, 200, { 
           ok: true, 
+          savedCount: permitDates.length,
+          dates: permitDates,
           message: isApproverForThisType 
-            ? `Surat izin/sakit untuk ${teacherCode} berhasil dicatat dan disetujui.` 
-            : `Pengajuan surat izin/sakit untuk ${teacherCode} berhasil dikirim. Menunggu persetujuan ${roleTag}.`
+            ? `Surat ${status} untuk ${teacherCode} (${permitDates.length} hari) berhasil dicatat dan disetujui.` 
+            : `Pengajuan surat ${status} untuk ${teacherCode} (${permitDates.length} hari) berhasil dikirim. Menunggu persetujuan ${roleTag}.`
         });
       } catch (err) {
         sendDatabaseError(req, res, err);
