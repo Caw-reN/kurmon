@@ -1131,9 +1131,17 @@ export default function AdminSidebar({
               </span>
             </div>
             {isSuperAdminRole(activeUserRole) && appVersion.commit && appVersion.commit !== 'dev' && (
-              <div className="flex items-center justify-between gap-2 text-[10px]">
-                <span className="font-mono select-text">{appVersion.commit}</span>
-                {appVersion.date && <span className="truncate">{appVersion.date}</span>}
+              <div className="space-y-0.5 text-[10px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Commit</span>
+                  <span className="font-mono select-text">{appVersion.commit}</span>
+                </div>
+                {(appVersion.date || appVersion.time) && (
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="shrink-0">Update</span>
+                    <span className="text-right tabular-nums">{[appVersion.date, appVersion.time].filter(Boolean).join(', ')}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>

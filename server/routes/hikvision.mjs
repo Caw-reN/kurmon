@@ -3124,7 +3124,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             let totalPkl = 0;
             let totalMutasi = 0;
 
-            Object.values(item.days).forEach(dayData => {
+            Object.entries(item.days).forEach(([day, dayData]) => {
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const hasRealTaps = (Array.isArray(dayData.taps) && dayData.taps.length > 0) ||
+                  /^\d{1,2}:\d{2}/.test(String(dayData.in || '')) ||
+                  /^\d{1,2}:\d{2}/.test(String(dayData.out || ''));
+                // Sel matriks menampilkan Libur untuk kelas yang diliburkan tanpa scan.
+                // Total IZN harus memakai status efektif yang sama dengan sel tersebut.
+                if ((dayData.status === 'Libur' || dayData.isHoliday || isHolidayOrWeekend(dateStr, item)) && !hasRealTaps) return;
                 if (dayData.status) {
                   if (dayData.status === "Mutasi" || dayData.isMutasi) {
                     totalMutasi++;

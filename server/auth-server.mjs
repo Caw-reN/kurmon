@@ -6437,12 +6437,16 @@ cron.schedule('*/5 * * * *', async () => {
   try {
     await pullHikvisionLogs();
     try { await pushAttendanceRelay(dbPool); } catch (error) { console.error('[Attendance Relay]', error.message); }
-    try { await pushDeviceHealthRelay(dbPool); } catch (error) { console.error('[Attendance Relay Heartbeat]', error.message); }
     await autoSyncGuruAttendanceToAppData();
     await autoSyncStudentAttendanceToAppData();
   } catch (e) {
     console.error(e);
   }
+});
+
+// Status mesin harus tetap terkirim meski penarikan atau pengiriman log tertunda.
+cron.schedule('*/5 * * * *', async () => {
+  try { await pushDeviceHealthRelay(dbPool); } catch (error) { console.error('[Attendance Relay Heartbeat]', error.message); }
 });
 
 cron.schedule('0 12 * * *', () => {

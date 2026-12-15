@@ -26,15 +26,22 @@ const pool = new pg.Pool({
 });
 
 try {
-  const result = await pushAttendanceRelay(pool, { maxBatches: 1000 });
-  console.info(`Relay absensi selesai: ${result.sent || 0} log dikirim.`);
-  const hb = await pushDeviceHealthRelay(pool);
-  if (!hb?.skipped) {
-    console.info(`Heartbeat status mesin selesai: ${hb.sent || 0} mesin dilaporkan.`);
+  const [logs, heartbeat] = await Promise.allSettled([
+    pushAttendanceRelay(pool, { maxBatches: 1000 }),
+    pushDeviceHealthRelay(pool)
+  ]);
+  if (logs.status === 'fulfilled') {
+    console.info(`Relay absensi selesai: ${logs.value.sent || 0} log dikirim.`);
+  } else {
+    console.error('Relay absensi gagal:', logs.reason.message);
+    process.exitCode = 1;
   }
-} catch (error) {
-  console.error('Relay absensi gagal:', error.message);
-  process.exitCode = 1;
+  if (heartbeat.status === 'fulfilled') {
+    if (!heartbeat.value?.skipped) console.info(`Heartbeat status mesin selesai: ${heartbeat.value.sent || 0} mesin dilaporkan.`);
+  } else {
+    console.error('Heartbeat relay gagal:', heartbeat.reason.message);
+    process.exitCode = 1;
+  }
 } finally {
   await pool.end();
 }
