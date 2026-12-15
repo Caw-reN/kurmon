@@ -77,6 +77,13 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const [filterTanggal, setFilterTanggal] = useState('');
   const [filterMonth, setFilterMonth] = useState(() => new Date().getMonth() + 1);
   const [filterYear, setFilterYear] = useState(() => new Date().getFullYear());
+  const [selectedIds, setSelectedIds] = useState([]);
+
+  useEffect(() => {
+    setActivePersonType(personType);
+  }, [personType]);
+
+  const canBulkManage = canApproveGuru || canApproveKaryawan || isSuperAdmin;
   
   // Data state
   const [items, setItems] = useState([]);
@@ -211,13 +218,72 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
 
   useEffect(() => {
     setCurrentPage(1);
+    setSelectedIds([]);
   }, [search, filterTanggal, filterStatus, activePersonType, filterMonth, filterYear]);
+
+  // Bersihkan selectedIds jika item sudah terhapus/berubah
+  useEffect(() => {
+    const validSet = new Set(items.map(i => i.record_id));
+    setSelectedIds(prev => prev.filter(id => validSet.has(id)));
+  }, [items]);
 
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage) || 1;
   const paginatedItems = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
     return filteredItems.slice(start, start + itemsPerPage);
   }, [filteredItems, currentPage, itemsPerPage]);
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const allPageSelected = paginatedItems.length > 0 && paginatedItems.every(i => selectedSet.has(i.record_id));
+  const allFilteredSelected = filteredItems.length > 0 && filteredItems.every(i => selectedSet.has(i.record_id));
+
+  const toggleSelectOne = (recordId) => {
+    setSelectedIds(prev => (prev.includes(recordId) ? prev.filter(id => id !== recordId) : [...prev, recordId]));
+  };
+
+  const toggleSelectPage = () => {
+    const pageIds = paginatedItems.map(i => i.record_id).filter(Boolean);
+    if (allPageSelected) {
+      const pageSet = new Set(pageIds);
+      setSelectedIds(prev => prev.filter(id => !pageSet.has(id)));
+    } else {
+      setSelectedIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    }
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedIds(filteredItems.map(i => i.record_id).filter(Boolean));
+  };
+
+  const handleBulkDelete = async () => {
+    if (!canBulkManage || selectedIds.length === 0) return;
+    if (!window.confirm(`Hapus ${selectedIds.length} data surat izin/sakit yang dipilih secara permanen?`)) return;
+    setActionLoading(true);
+    try {
+      const token = getAuthToken();
+      const res = await fetch('/api/hikvision/guru-permits', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ action: 'bulk_delete', recordIds: selectedIds })
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        showToast(json.message || `${selectedIds.length} data izin/sakit berhasil dihapus.`);
+        setSelectedIds([]);
+        fetchData();
+      } else {
+        showToast(json.error || 'Gagal menghapus data terpilih.', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Terjadi kesalahan jaringan.', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   // Handle Approve / ACC
   const handleApprove = async (recordId) => {
@@ -235,6 +301,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       const json = await res.json();
       if (res.ok && json.ok) {
         showToast(json.message || 'Surat izin/sakit berhasil disetujui (ACC).');
+        if (filterStatus === 'pending' && counts.pending <= 1) setFilterStatus('all');
         fetchData();
       } else {
         showToast(json.error || 'Gagal menyetujui izin.', 'error');
@@ -369,7 +436,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       if (res.ok && json.ok) {
         showToast(json.message || 'Surat izin/sakit berhasil disimpan.');
         setShowInputModal(false);
-        // Sinkronkan filter bulan/tahun ke tanggal yang baru disimpan agar langsung terlihat
+        // Sinkronkan filter bulan/tahun & reset filterStatus ke 'all' agar data baru langsung terlihat
         const savedYear = Number(String(formStartDate || '').slice(0, 4));
         const savedMonth = Number(String(formStartDate || '').slice(5, 7));
         const filterChanged =
@@ -377,6 +444,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           (savedMonth && savedMonth !== filterMonth) ||
           formPersonType !== activePersonType ||
           Boolean(filterTanggal);
+        if (filterStatus !== 'all') setFilterStatus('all');
         if (formPersonType !== activePersonType) setActivePersonType(formPersonType);
         if (savedYear && savedYear !== filterYear) setFilterYear(savedYear);
         if (savedMonth && savedMonth !== filterMonth) setFilterMonth(savedMonth);
@@ -844,7 +912,16 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           </div>
 
           {/* Action CTA Buttons */}
-          <div className="flex items-center gap-2 w-full md:w-auto shrink-0 justify-end">
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto shrink-0 justify-end">
+            {canBulkManage && filteredItems.length > 0 && (
+              <button
+                type="button"
+                onClick={allFilteredSelected ? () => setSelectedIds([]) : selectAllFiltered}
+                className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-[var(--ui-radius-small)] shadow-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <span>{allFilteredSelected ? 'Batal Pilih Semua' : `Pilih Semua (${filteredItems.length})`}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={exportExcel}
@@ -867,11 +944,58 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           </div>
         </div>
 
+        {/* Bulk Action Bar */}
+        {canBulkManage && selectedIds.length > 0 && (
+          <div className="px-4 py-2.5 bg-rose-50/80 border-b border-rose-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-black text-rose-800">{selectedIds.length} data dipilih</span>
+              {!allFilteredSelected && filteredItems.length > selectedIds.length && (
+                <button
+                  type="button"
+                  onClick={selectAllFiltered}
+                  className="text-[11px] font-extrabold text-indigo-700 hover:underline cursor-pointer"
+                >
+                  Pilih semua {filteredItems.length} data
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="px-3 py-1.5 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                disabled={actionLoading}
+                className="px-3.5 py-1.5 rounded-[var(--ui-radius-small)] bg-rose-600 hover:bg-rose-700 text-white font-extrabold flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
+              >
+                <Trash2 size={13} />
+                <span>Hapus Terpilih ({selectedIds.length})</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Desktop Table View */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                {canBulkManage && (
+                  <th className="py-3 px-3 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={allPageSelected}
+                      onChange={toggleSelectPage}
+                      aria-label="Pilih semua data di halaman ini"
+                      className="rounded border-slate-300 accent-emerald-600 cursor-pointer"
+                    />
+                  </th>
+                )}
                 <th className="py-3 px-4 w-12 text-center">No</th>
                 <th className="py-3 px-4 w-28">Tanggal</th>
                 <th className="py-3 px-4">Nama & NIP</th>
@@ -885,15 +1009,27 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
             <tbody className="text-xs font-medium text-slate-700 divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="p-3"><DataStateNotice state="loading" title="Memuat surat izin/sakit" /></td>
+                  <td colSpan={canBulkManage ? 9 : 8} className="p-3"><DataStateNotice state="loading" title="Memuat surat izin/sakit" /></td>
                 </tr>
               ) : loadError ? (
                 <tr>
-                  <td colSpan="8" className="p-3"><DataStateNotice state="error" title="Surat izin/sakit gagal dimuat" description={loadError} onRetry={fetchData} /></td>
+                  <td colSpan={canBulkManage ? 9 : 8} className="p-3"><DataStateNotice state="error" title="Surat izin/sakit gagal dimuat" description={loadError} onRetry={fetchData} /></td>
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="p-3"><DataStateNotice state="empty" title="Belum ada surat izin/sakit" description={canInputActiveType ? 'Coba ubah periode atau filter, atau catat permohonan baru.' : 'Coba ubah periode atau filter.'} onAction={canInputActiveType ? openInputModal : undefined} actionLabel="Input surat izin/sakit" /></td>
+                  <td colSpan={canBulkManage ? 9 : 8} className="p-3">
+                    <DataStateNotice
+                      state="empty"
+                      title={items.length > 0 ? 'Tidak ada data pada filter status ini' : 'Belum ada surat izin/sakit'}
+                      description={
+                        items.length > 0
+                          ? `Terdapat ${items.length} data lain pada periode ini. Klik tombol di bawah untuk menampilkan semua.`
+                          : (canInputActiveType ? 'Coba ubah periode atau filter, atau catat permohonan baru.' : 'Coba ubah periode atau filter.')
+                      }
+                      onAction={items.length > 0 ? () => { setFilterStatus('all'); setFilterTanggal(''); } : (canInputActiveType ? openInputModal : undefined)}
+                      actionLabel={items.length > 0 ? `Tampilkan Semua (${items.length})` : 'Input surat izin/sakit'}
+                    />
+                  </td>
                 </tr>
               ) : (
                 paginatedItems.map((item, idx) => {
@@ -905,9 +1041,21 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                   const approverLabel = isKaryawan ? 'Tata Usaha' : 'Kurikulum';
                   const canApprove = canApproveItem(item);
                   const isOwn = String(item.teacher_code) === String(currentUser?.code || currentUser?.id);
+                  const isSelected = selectedSet.has(item.record_id);
 
                   return (
-                    <tr key={item.record_id || idx} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={item.record_id || idx} className={`transition-colors ${isSelected ? 'bg-rose-50/40' : 'hover:bg-slate-50/80'}`}>
+                      {canBulkManage && (
+                        <td className="py-3.5 px-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectOne(item.record_id)}
+                            aria-label={`Pilih ${item.name || item.teacher_code}`}
+                            className="rounded border-slate-300 accent-emerald-600 cursor-pointer"
+                          />
+                        </td>
+                      )}
                       <td className="py-3.5 px-4 text-center font-bold text-slate-400">
                         {(currentPage - 1) * itemsPerPage + idx + 1}
                       </td>
@@ -1064,7 +1212,17 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           ) : loadError ? (
             <DataStateNotice state="error" title="Surat izin/sakit gagal dimuat" description={loadError} onRetry={fetchData} />
           ) : filteredItems.length === 0 ? (
-            <DataStateNotice state="empty" title="Belum ada surat izin/sakit" description={canInputActiveType ? 'Coba ubah periode atau filter, atau catat permohonan baru.' : 'Coba ubah periode atau filter.'} onAction={canInputActiveType ? openInputModal : undefined} actionLabel="Input surat izin/sakit" />
+            <DataStateNotice
+              state="empty"
+              title={items.length > 0 ? 'Tidak ada data pada filter status ini' : 'Belum ada surat izin/sakit'}
+              description={
+                items.length > 0
+                  ? `Terdapat ${items.length} data lain pada periode ini. Klik tombol di bawah untuk menampilkan semua.`
+                  : (canInputActiveType ? 'Coba ubah periode atau filter, atau catat permohonan baru.' : 'Coba ubah periode atau filter.')
+              }
+              onAction={items.length > 0 ? () => { setFilterStatus('all'); setFilterTanggal(''); } : (canInputActiveType ? openInputModal : undefined)}
+              actionLabel={items.length > 0 ? `Tampilkan Semua (${items.length})` : 'Input surat izin/sakit'}
+            />
           ) : (
             paginatedItems.map((item, idx) => {
               const isPending = item.approval_status === 'pending';
@@ -1074,13 +1232,25 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
               const approverLabel = isKaryawan ? 'Tata Usaha' : 'Kurikulum';
               const canApprove = canApproveItem(item);
               const isOwn = String(item.teacher_code) === String(currentUser?.code || currentUser?.id);
+              const isSelected = selectedSet.has(item.record_id);
 
               return (
-                <div key={item.record_id || idx} className="p-3.5 bg-white border border-slate-200/80 rounded-[var(--ui-radius-card)] shadow-xs flex flex-col gap-2.5">
+                <div key={item.record_id || idx} className={`p-3.5 bg-white border rounded-[var(--ui-radius-card)] shadow-xs flex flex-col gap-2.5 ${isSelected ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200/80'}`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-slate-800">
-                      {new Date(item.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {canBulkManage && (
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(item.record_id)}
+                          aria-label={`Pilih ${item.name || item.teacher_code}`}
+                          className="rounded border-slate-300 accent-emerald-600 cursor-pointer"
+                        />
+                      )}
+                      <span className="text-xs font-black text-slate-800">
+                        {new Date(item.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
+                      </span>
+                    </div>
                     <AttendanceStatusBadge status={item.status} label={attendanceStatusKey(item.status) === 'unknown' ? item.status : undefined} compact />
                   </div>
 

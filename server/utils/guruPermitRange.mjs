@@ -2,9 +2,9 @@ export const GURU_PERMIT_ADMIN_NOTES_KEY = 'guru_permit_admin_notes';
 
 /**
  * Validasi dan ekspansi rentang tanggal izin/sakit guru/karyawan secara UTC-safe
- * (bebas pergeseran timezone dan tidak pernah mengembalikan 0 hari secara diam-diam).
+ * (bebas pergeseran timezone, tanpa batas maksimal hari, dan tidak pernah 0 hari secara diam-diam).
  */
-export function expandPermitDateRange(startDate, endDate, maxDays = 62) {
+export function expandPermitDateRange(startDate, endDate) {
   const isoPattern = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
   const startStr = String(startDate || '').trim();
   const endStr = String(endDate || startStr).trim();
@@ -29,9 +29,6 @@ export function expandPermitDateRange(startDate, endDate, maxDays = 62) {
   }
 
   const totalDays = Math.floor((end - start) / 86400000) + 1;
-  if (totalDays > maxDays) {
-    throw new Error(`Rentang tanggal maksimal ${maxDays} hari dalam sekali simpan.`);
-  }
 
   const dates = [];
   for (let i = 0; i < totalDays; i++) {

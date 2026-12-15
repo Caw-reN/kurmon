@@ -1581,7 +1581,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         if (conditions.length > 0) {
           query += " AND " + conditions.join(" AND ");
         }
-        query += " ORDER BY gar.tanggal DESC, gar.created_at DESC LIMIT 600";
+        query += " ORDER BY gar.tanggal DESC, gar.created_at DESC LIMIT 2000";
 
         const { rows } = await dbPool.query(query, params);
         const canReadAdminNotes = isStrictAdminSession(session);
@@ -1897,15 +1897,18 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           return send(req, res, 400, { ok: false, error: rangeErr.message });
         }
 
-        const savedRecordIds = [];
-        for (const dateStr of permitDates) {
-          const recId = `hik-manual-${teacherCode}-${dateStr}`;
-          savedRecordIds.push(recId);
+        const savedRecordIds = permitDates.map((dateStr) => `hik-manual-${teacherCode}-${dateStr}`);
+        const finalNote = note || `Input ${status} oleh ${session.name || 'Admin'}`;
 
+        // Bulk upsert dalam batch 500 hari per query agar rentang ratusan/ribuan hari tetap cepat & aman
+        for (let offset = 0; offset < permitDates.length; offset += 500) {
+          const chunkDates = permitDates.slice(offset, offset + 500);
+          const chunkIds = savedRecordIds.slice(offset, offset + 500);
           await dbPool.query(
             `INSERT INTO guru_attendance_records 
              (record_id, teacher_code, tanggal, waktu, session_name, status, mode, note, approval_status, approved_by_id, approved_by_name, gdrive_url, person_type)
-             VALUES ($1, $2, $3, '07:00:00', 'Manual', $4, 'manual', $5, $6, $7, $8, $9, $10)
+             SELECT rec_id, $3, dt::date, '07:00:00', 'Manual', $4, 'manual', $5, $6, $7, $8, $9, $10
+             FROM UNNEST($1::text[], $2::text[]) AS t(rec_id, dt)
              ON CONFLICT (record_id) DO UPDATE SET 
                status = EXCLUDED.status,
                note = EXCLUDED.note,
@@ -1914,7 +1917,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                approved_by_name = EXCLUDED.approved_by_name,
                gdrive_url = COALESCE(EXCLUDED.gdrive_url, guru_attendance_records.gdrive_url),
                person_type = EXCLUDED.person_type`,
-            [recId, teacherCode, dateStr, status, note || `Input ${status} oleh ${session.name || 'Admin'}`, approvalStatus, approvedById, approvedByName, gdriveUrl, personType]
+            [chunkIds, chunkDates, teacherCode, status, finalNote, approvalStatus, approvedById, approvedByName, gdriveUrl, personType]
           );
         }
 

@@ -17,7 +17,11 @@ test('expandPermitDateRange expands cross-month ranges safely in UTC and rejects
   assert.deepEqual(expandPermitDateRange('2026-12-16', ''), ['2026-12-16']);
   assert.throws(() => expandPermitDateRange('2026-12-20', '2026-12-16'), /lebih awal/);
   assert.throws(() => expandPermitDateRange('2026-02-30', '2026-03-01'), /tidak ditemukan/);
-  assert.throws(() => expandPermitDateRange('2026-01-01', '2026-06-01'), /maksimal 62 hari/);
+  // Tanpa batas maksimal hari: rentang 1 tahun penuh (365 hari) harus diizinkan
+  const fullYear = expandPermitDateRange('2026-01-01', '2026-12-31');
+  assert.equal(fullYear.length, 365);
+  assert.equal(fullYear[0], '2026-01-01');
+  assert.equal(fullYear.at(-1), '2026-12-31');
 });
 
 test('isStrictAdminSession grants access only to admin/superadmin roles', () => {
@@ -45,8 +49,19 @@ test('POST & GET /api/hikvision/guru-permits saves full date range and restricts
         dbPool: {
           query: async (sql, params = []) => {
             if (sql.includes('INSERT INTO guru_attendance_records')) {
-              insertedRecords.push({ record_id: params[0], teacher_code: params[1], tanggal: params[2], status: params[3], note: params[4], person_type: params[9] });
-              return { rows: [], rowCount: 1 };
+              const ids = params[0];
+              const dates = params[1];
+              for (let i = 0; i < ids.length; i++) {
+                insertedRecords.push({ record_id: ids[i], teacher_code: params[2], tanggal: dates[i], status: params[3], note: params[4], person_type: params[9] });
+              }
+              return { rows: [], rowCount: ids.length };
+            }
+            if (sql.includes('DELETE FROM guru_attendance_records WHERE record_id = ANY')) {
+              const delSet = new Set(params[0]);
+              for (let i = insertedRecords.length - 1; i >= 0; i--) {
+                if (delSet.has(insertedRecords[i].record_id)) insertedRecords.splice(i, 1);
+              }
+              return { rows: [], rowCount: delSet.size };
             }
             if (sql.includes('SELECT data FROM app_data') && params[0] === GURU_PERMIT_ADMIN_NOTES_KEY) {
               return { rows: [{ data: savedAdminNotes }] };
@@ -100,4 +115,15 @@ test('POST & GET /api/hikvision/guru-permits saves full date range and restricts
   await handleHikvisionRoutes({ method: 'GET' }, {}, { pathname: '/api/hikvision/guru-permits', searchParams: new URLSearchParams('person_type=guru') }, nonAdminGet.ctx);
   assert.equal(nonAdminGet.responses[0].status, 200);
   assert.equal(nonAdminGet.responses[0].body.data[0].admin_note, undefined);
+
+  // 5. bulk_delete removes all selected records and cleans up their admin notes
+  const bulkDel = makeCtx(
+    { id: '1', role: 'admin', name: 'Super Admin' },
+    { action: 'bulk_delete', recordIds: ['hik-manual-G1-2026-12-16', 'hik-manual-G1-2026-12-17', 'hik-manual-G1-2026-12-18'] }
+  );
+  await handleHikvisionRoutes({ method: 'POST' }, {}, { pathname: '/api/hikvision/guru-permits' }, bulkDel.ctx);
+  assert.equal(bulkDel.responses[0].status, 200);
+  assert.equal(bulkDel.responses[0].body.deletedCount, 3);
+  assert.equal(insertedRecords.length, 0);
+  assert.equal(Object.keys(savedAdminNotes).length, 0);
 });
