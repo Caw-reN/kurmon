@@ -11,8 +11,14 @@ export default function AttendanceQuickPrint({ type, filter, authToken, search, 
   const [weekStart, setWeekStart] = useState(today);
   const [weekEnd, setWeekEnd] = useState(today);
   const [printing, setPrinting] = useState(false);
+  const [showFormatChoice, setShowFormatChoice] = useState(false);
+  const [format, setFormat] = useState('summary');
 
   const handlePrint = async () => {
+    setShowFormatChoice(true);
+  };
+
+  const confirmPrint = async () => {
     let startDate;
     let endDate;
     if (mode === 'three_months') {
@@ -30,11 +36,12 @@ export default function AttendanceQuickPrint({ type, filter, authToken, search, 
         return;
       }
     }
+    setShowFormatChoice(false);
     setPrinting(true);
     try {
       await printAttendanceQuickSummary({
         type, authToken, className: filter.class_name || 'all', search,
-        startDate, endDate, academicCalendar, calendarCategories
+        startDate, endDate, academicCalendar, calendarCategories, format
       });
     } catch (error) {
       onError?.(error.message);
@@ -86,6 +93,23 @@ export default function AttendanceQuickPrint({ type, filter, authToken, search, 
         className="flex w-full items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] bg-indigo-600 px-3 py-2 text-[11px] font-black text-white shadow-xs hover:bg-indigo-700 disabled:opacity-60 cursor-pointer">
         <Printer size={13} />{printing ? 'Menyiapkan rekap...' : 'Cetak Rekap Cepat'}
       </button>
+      {showFormatChoice && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Pilih jenis rekap">
+          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl space-y-4 text-slate-800">
+            <div><h3 className="text-sm font-black">Pilih jenis rekap sebelum mencetak</h3><p className="mt-1 text-xs text-slate-600">Pilihan ini menentukan isi dan orientasi kertas. Periode yang sudah dipilih tetap digunakan.</p></div>
+            <div className="space-y-2">
+              {[['summary', 'Ringkas', 'Satu baris per orang: jumlah hadir, terlambat, izin, sakit, alpa, dan persentase. Cocok untuk rekap umum; kertas portrait.'], ['detail', 'Detail dengan jam', 'Satu baris per orang per tanggal: status, jam masuk, jam pulang, dan keterangan. Cocok untuk pemeriksaan presensi; kertas landscape.']].map(([value, title, description]) => (
+                <label key={value} className={`flex cursor-pointer gap-2 rounded-lg border p-3 ${format === value ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'}`}>
+                  <input type="radio" name="quick-recap-format" value={value} checked={format === value} onChange={() => setFormat(value)} className="mt-0.5" />
+                  <span><strong className="block text-xs">{title}</strong><span className="mt-1 block text-[11px] leading-relaxed text-slate-600">{description}</span></span>
+                </label>
+              ))}
+            </div>
+            <p className="text-[11px] text-slate-600">Jam hanya tampil jika tercatat di data absensi. Hari libur tanpa scan tidak masuk rekap.</p>
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowFormatChoice(false)} className="rounded-lg border px-3 py-2 text-xs font-bold">Batal</button><button type="button" onClick={confirmPrint} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Lanjut Cetak</button></div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

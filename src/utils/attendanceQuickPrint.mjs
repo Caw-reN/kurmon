@@ -24,7 +24,7 @@ export function summarizeAttendanceReports(reports, startDate, endDate, academic
       if (!key) continue;
       const summary = people.get(key) || {
         id: key, name: person.name || key, className: person.class_name || '', hadir: 0,
-        terlambat: 0, izin: 0, sakit: 0, alpa: 0, pkl: 0
+        terlambat: 0, izin: 0, sakit: 0, alpa: 0, pkl: 0, details: []
       };
       for (const [day, record] of Object.entries(person.days || {})) {
         const dateStr = `${report.year}-${String(report.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -37,6 +37,7 @@ export function summarizeAttendanceReports(reports, startDate, endDate, academic
         if ((record.isHoliday || record.status === 'Libur' || scheduledHoliday) && !hasScan) continue;
         if (record.isMutasi || record.status === 'Mutasi') continue;
         const status = String(record.status || '');
+        if (status || hasScan) summary.details.push({ date: dateStr, status: status || 'Hadir', in: record.in || '', out: record.out || '', note: record.note || '' });
         if (status === 'Sakit') summary.sakit++;
         else if (['Izin', 'Dispensasi', 'Dinas Luar', 'Cuti'].includes(status)) summary.izin++;
         else if (status === 'Alpa') summary.alpa++;
@@ -54,7 +55,8 @@ export function summarizeAttendanceReports(reports, startDate, endDate, academic
   return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'id'));
 }
 
-export async function printAttendanceQuickSummary({ type, authToken, className = 'all', search = '', startDate, endDate, academicCalendar, calendarCategories }) {
+export async function printAttendanceQuickSummary({ type, authToken, className = 'all', search = '', startDate, endDate, academicCalendar, calendarCategories, format = 'summary' }) {
+  if (!['summary', 'detail'].includes(format)) throw new Error('Jenis rekap tidak valid.');
   const start = new Date(`${startDate}T00:00:00Z`);
   const end = new Date(`${endDate}T00:00:00Z`);
   const spanDays = (end - start) / 86400000 + 1;
@@ -92,9 +94,11 @@ export async function printAttendanceQuickSummary({ type, authToken, className =
       const assessed = row.hadir + row.izin + row.sakit + row.alpa;
       return assessed ? `${Math.round(row.hadir / assessed * 100)}%` : '-';
     };
+    const detail = format === 'detail';
+    const detailRows = detail ? rows.flatMap(person => person.details.sort((a, b) => a.date.localeCompare(b.date)).map(entry => ({ ...entry, person }))) : [];
     printWindow.document.open();
     printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Kehadiran ${label}</title><style>
-      ${printPageStyle(settings, 'portrait')}
+      ${printPageStyle(settings, detail ? 'landscape' : 'portrait')}
       body{font-family:Arial,sans-serif;color:#0f172a;background:#fff;font-size:10px;margin:12mm}
       h1{text-align:center;font-size:14px;margin:0 0 3mm;break-after:avoid}
       .meta{display:flex;justify-content:space-between;gap:6mm;margin-bottom:5mm;font-size:10px;break-after:avoid}
@@ -106,13 +110,13 @@ export async function printAttendanceQuickSummary({ type, authToken, className =
       .signatures{display:flex;justify-content:space-between;gap:12mm;margin-top:10mm;break-inside:avoid}
       .signature{text-align:center;width:50%;font-size:10px}.signature .space{height:18mm}
     </style></head><body>
-      ${printLetterhead(settings, 'portrait')}
-      <h1>REKAP KEHADIRAN ${label}</h1>
+      ${printLetterhead(settings, detail ? 'landscape' : 'portrait')}
+      <h1>REKAP KEHADIRAN ${label} ${detail ? 'DETAIL' : 'RINGKAS'}</h1>
       <div class="meta"><span>Periode: ${dateLabel(startDate)} – ${dateLabel(endDate)}</span><span>${type === 'siswa' ? `Kelas: ${escapeHtml(className === 'all' ? 'Semua Kelas' : className)}` : `${rows.length} orang`}</span></div>
-      <table><thead><tr><th style="width:7mm">No</th><th style="width:21mm">${type === 'siswa' ? 'NIS' : 'ID'}</th><th>Nama</th>${type === 'siswa' ? '<th style="width:22mm">Kelas</th>' : ''}<th style="width:9mm">H</th><th style="width:9mm">T</th><th style="width:9mm">I</th><th style="width:9mm">S</th><th style="width:9mm">A</th><th style="width:10mm">%</th></tr></thead><tbody>
+      ${detail ? `<table><thead><tr><th style="width:8mm">No</th><th style="width:22mm">${type === 'siswa' ? 'NIS' : 'ID'}</th><th>Nama</th>${type === 'siswa' ? '<th style="width:24mm">Kelas</th>' : ''}<th style="width:25mm">Tanggal</th><th style="width:21mm">Status</th><th style="width:17mm">Masuk</th><th style="width:17mm">Pulang</th><th>Keterangan</th></tr></thead><tbody>${detailRows.map((row, index) => `<tr><td class="num">${index + 1}</td><td>${escapeHtml(row.person.id)}</td><td>${escapeHtml(row.person.name)}</td>${type === 'siswa' ? `<td>${escapeHtml(row.person.className)}</td>` : ''}<td class="num">${escapeHtml(dateLabel(row.date))}</td><td class="num">${escapeHtml(row.status)}</td><td class="num">${escapeHtml(row.in || '-')}</td><td class="num">${escapeHtml(row.out || '-')}</td><td>${escapeHtml(row.note)}</td></tr>`).join('')}</tbody></table>` : `<table><thead><tr><th style="width:7mm">No</th><th style="width:21mm">${type === 'siswa' ? 'NIS' : 'ID'}</th><th>Nama</th>${type === 'siswa' ? '<th style="width:22mm">Kelas</th>' : ''}<th style="width:9mm">H</th><th style="width:9mm">T</th><th style="width:9mm">I</th><th style="width:9mm">S</th><th style="width:9mm">A</th><th style="width:10mm">%</th></tr></thead><tbody>
       ${rows.map((row, index) => `<tr><td class="num">${index + 1}</td><td>${escapeHtml(row.id)}</td><td class="name">${escapeHtml(row.name)}</td>${type === 'siswa' ? `<td>${escapeHtml(row.className)}</td>` : ''}<td class="num">${row.hadir}</td><td class="num">${row.terlambat}</td><td class="num">${row.izin}</td><td class="num">${row.sakit}</td><td class="num">${row.alpa}</td><td class="num">${percent(row)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><th colspan="${type === 'siswa' ? 4 : 3}">Jumlah</th><th>${totals.hadir}</th><th>${totals.terlambat}</th><th>${totals.izin}</th><th>${totals.sakit}</th><th>${totals.alpa}</th><th>${percent(totals)}</th></tr></tfoot></table>
-      <div class="note">H = hadir (termasuk PKL), T = terlambat (bagian dari H), I = izin, S = sakit, A = alpa. Libur tanpa scan tidak dihitung.</div>
+      </tbody><tfoot><tr><th colspan="${type === 'siswa' ? 4 : 3}">Jumlah</th><th>${totals.hadir}</th><th>${totals.terlambat}</th><th>${totals.izin}</th><th>${totals.sakit}</th><th>${totals.alpa}</th><th>${percent(totals)}</th></tr></tfoot></table>`}
+      <div class="note">${detail ? 'Jam masuk dan pulang ditampilkan jika tercatat. Tanda - berarti belum ada jam. Libur tanpa scan tidak ditampilkan.' : 'H = hadir (termasuk PKL), T = terlambat (bagian dari H), I = izin, S = sakit, A = alpa. Libur tanpa scan tidak dihitung.'}</div>
       <div class="signatures"><div class="signature">Mengetahui,<br>${type === 'siswa' ? 'Wali Kelas' : 'Kepala Sekolah'}<div class="space"></div>( ________________________ )</div><div class="signature">Dicetak oleh,<br>Pengelola Absensi<div class="space"></div>( ________________________ )</div></div>
       </body></html>`);
     printWindow.document.close();

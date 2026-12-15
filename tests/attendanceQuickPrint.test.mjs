@@ -58,3 +58,23 @@ test('three month print fetches only selected months and uses portrait letterhea
     globalThis.fetch = priorFetch;
   }
 });
+
+test('detail print shows daily hours and escaped notes on landscape paper', async () => {
+  const priorWindow = globalThis.window;
+  const priorFetch = globalThis.fetch;
+  let html = '';
+  const document = { images: [], open() { html = ''; }, write(chunk) { html += chunk; }, close() {} };
+  globalThis.window = { open: () => ({ document, focus() {}, print() {}, close() {} }) };
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, data: [{ nis: '123', name: 'A', days: { 1: { status: 'Hadir', in: '06:45', out: '14:10', note: '<catatan>' } } }] }) });
+  try {
+    await printAttendanceQuickSummary({ type: 'siswa', authToken: 'test', startDate: '2026-12-01', endDate: '2026-12-01', format: 'detail' });
+    assert.match(html, /A4 landscape/);
+    assert.match(html, /06:45/);
+    assert.match(html, /14:10/);
+    assert.match(html, /&lt;catatan&gt;/);
+    assert.match(html, /DETAIL/);
+  } finally {
+    globalThis.window = priorWindow;
+    globalThis.fetch = priorFetch;
+  }
+});
