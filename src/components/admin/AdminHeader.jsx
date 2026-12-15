@@ -12,6 +12,7 @@ import { useAppStore } from '../../store/useAppStore.js';
 import { isSuperAdminRole } from '../../utils/constants.js';
 import { requestPushPermissionAndSubscribe, checkPushSubscription, testPushNotification, testScheduleReminderNotification } from '../../utils/pushUtils.js';
 import { MENU_REGISTRY } from '../../utils/menuRegistry.js';
+import ThemeToggleButton from '../ui/ThemeToggleButton.jsx';
 
 
 const GuidePortalButton = ({ onClick }) => {
@@ -555,6 +556,17 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
             <span className="hidden sm:inline">Panduan</span>
           </Button>
         )}
+
+        {/* Theme Toggle Button (Dark / Light Mode with Liquid Wave) */}
+        <ThemeToggleButton
+          size={16}
+          className={cn(
+            "rounded-xl",
+            isPrimaryHeader
+              ? "bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border-slate-200/90 sm:border-white/25 sm:hover:border-white/40 dark:bg-[#18181b] dark:sm:bg-[#18181b] dark:hover:bg-[#27272a] dark:text-emerald-400 dark:sm:text-emerald-400 dark:border-zinc-800"
+              : ""
+          )}
+        />
 
         {/* Bell button (Desktop & Tablet) */}
         <div className="relative hidden sm:block">

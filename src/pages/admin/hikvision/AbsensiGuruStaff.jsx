@@ -75,8 +75,8 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const [filterStatus, setFilterStatus] = useState('all'); // all | pending | Izin | Sakit | Dinas Luar | Cuti | Alpa | rejected
   const [search, setSearch] = useState('');
   const [filterTanggal, setFilterTanggal] = useState('');
-  const [filterMonth, setFilterMonth] = useState(() => new Date().getMonth() + 1);
-  const [filterYear, setFilterYear] = useState(() => new Date().getFullYear());
+  const [filterMonth, setFilterMonth] = useState('all');
+  const [filterYear, setFilterYear] = useState('all');
   const [selectedIds, setSelectedIds] = useState([]);
 
   useEffect(() => {
@@ -119,11 +119,11 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const [editFileData, setEditFileData] = useState('');
   const [editFileName, setEditFileName] = useState('');
 
-  const canInputActiveType = activePersonType === 'karyawan' ? canInputForKaryawan : canInputForGuru;
+  const canInputActiveType = activePersonType === 'karyawan' ? canInputForKaryawan : (activePersonType === 'all' ? (canInputForGuru || canInputForKaryawan) : canInputForGuru);
   const openInputModal = () => {
     if (!canInputActiveType) return;
     const todayWib = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-    setFormPersonType(activePersonType);
+    setFormPersonType(activePersonType === 'karyawan' ? 'karyawan' : 'guru');
     setSelectedPersonCode('');
     setPersonSearchQuery('');
     setFormStartDate(todayWib);
@@ -436,18 +436,24 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       if (res.ok && json.ok) {
         showToast(json.message || 'Surat izin/sakit berhasil disimpan.');
         setShowInputModal(false);
-        // Sinkronkan filter bulan/tahun & reset filterStatus ke 'all' agar data baru langsung terlihat
+        // Sinkronkan filter agar data baru langsung terlihat (tetap pertahankan 'all' bila sudah menampilkan semua)
         const savedYear = Number(String(formStartDate || '').slice(0, 4));
         const savedMonth = Number(String(formStartDate || '').slice(5, 7));
+        const endMonth = Number(String(resolvedEndDate || formStartDate || '').slice(5, 7));
+        const endYear = Number(String(resolvedEndDate || formStartDate || '').slice(0, 4));
+        const spansMultipleMonths = Boolean(savedMonth && endMonth && (savedMonth !== endMonth || savedYear !== endYear));
+        const nextYear = filterYear === 'all' ? 'all' : (savedYear && savedYear !== filterYear ? (spansMultipleMonths && savedYear !== endYear ? 'all' : savedYear) : filterYear);
+        const nextMonth = filterMonth === 'all' ? 'all' : (spansMultipleMonths ? 'all' : (savedMonth && savedMonth !== filterMonth ? savedMonth : filterMonth));
+        const nextPersonType = activePersonType === 'all' ? 'all' : formPersonType;
         const filterChanged =
-          (savedYear && savedYear !== filterYear) ||
-          (savedMonth && savedMonth !== filterMonth) ||
-          formPersonType !== activePersonType ||
+          nextYear !== filterYear ||
+          nextMonth !== filterMonth ||
+          nextPersonType !== activePersonType ||
           Boolean(filterTanggal);
         if (filterStatus !== 'all') setFilterStatus('all');
-        if (formPersonType !== activePersonType) setActivePersonType(formPersonType);
-        if (savedYear && savedYear !== filterYear) setFilterYear(savedYear);
-        if (savedMonth && savedMonth !== filterMonth) setFilterMonth(savedMonth);
+        if (nextPersonType !== activePersonType) setActivePersonType(nextPersonType);
+        if (nextYear !== filterYear) setFilterYear(nextYear);
+        if (nextMonth !== filterMonth) setFilterMonth(nextMonth);
         if (filterTanggal) setFilterTanggal('');
 
         // Reset form

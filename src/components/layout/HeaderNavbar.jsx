@@ -3,6 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { X, Menu, ExternalLink, Sun, SunMedium, CloudSun, CloudRain, CloudDrizzle, CloudLightning, Moon } from '../ui/publicIconComponents.js';
 import { PublicHelpModal } from '../landing/LandingModals.jsx';
 import { resolveSchoolName } from '../../utils/schoolIdentity.js';
+import ThemeToggleButton from '../ui/ThemeToggleButton.jsx';
 
 const InstagramIcon = ({ size = 14, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -354,8 +355,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               <div className="flex flex-col text-left">
                 <div className="flex items-baseline">
                   <span 
-                    className="text-base lg:text-lg font-black tracking-tight leading-none"
-                    style={{ color: '#0f172a' }}
+                    className="text-base lg:text-lg font-black tracking-tight leading-none text-slate-900"
                   >
                     {appName}
                   </span>
@@ -364,8 +364,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                   </span>
                 </div>
                 <span 
-                  className="text-[8.5px] lg:text-[9px] font-black uppercase tracking-[0.18em] mt-0.5 leading-none font-mono"
-                  style={{ color: '#64748b' }}
+                  className="text-[8.5px] lg:text-[9px] font-black uppercase tracking-[0.18em] mt-0.5 leading-none font-mono text-slate-500"
                 >
                   {appSettings?.logoSmallText || t("SISTEM INFORMASI AKADEMIK", "ACADEMIC INFORMATION SYSTEM")}
                 </span>
@@ -381,8 +380,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                       key={item.id}
                       type="button"
                       onClick={(e) => handleMenuItemClick(item, e)}
-                      className="text-xs font-bold transition-colors cursor-pointer bg-transparent border-none p-0 hover:text-[var(--ui-primary)] flex items-center gap-1"
-                      style={{ color: '#334155' }}
+                      className="text-xs font-bold text-slate-700 transition-colors cursor-pointer bg-transparent border-none p-0 hover:text-[var(--ui-primary)] flex items-center gap-1"
                     >
                       <span>{item.label}</span>
                       {item.type === 'external' && <ExternalLink size={11} className="text-slate-400" />}
@@ -421,12 +419,9 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                     onClick={() => setActiveLang('ID')}
                     className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all cursor-pointer border-none ${
                       activeLang === 'ID'
-                        ? 'bg-white shadow-2xs font-extrabold'
-                        : 'bg-transparent hover:text-slate-900 font-semibold'
+                        ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                        : 'bg-transparent text-slate-500 hover:text-slate-900 font-semibold'
                     }`}
-                    style={{
-                      color: activeLang === 'ID' ? '#0f172a' : '#64748b'
-                    }}
                     title="Bahasa Indonesia"
                   >
                     <IndoFlagMini />
@@ -437,12 +432,9 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                     onClick={() => setActiveLang('EN')}
                     className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all cursor-pointer border-none ${
                       activeLang === 'EN'
-                        ? 'bg-white shadow-2xs font-extrabold'
-                        : 'bg-transparent hover:text-slate-900 font-semibold'
+                        ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                        : 'bg-transparent text-slate-500 hover:text-slate-900 font-semibold'
                     }`}
-                    style={{
-                      color: activeLang === 'EN' ? '#0f172a' : '#64748b'
-                    }}
                     title="English"
                   >
                     <UKFlagMini />
@@ -450,6 +442,9 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                   </button>
                 </div>
               )}
+
+              {/* Dark / Light Theme Toggle (Desktop) */}
+              <ThemeToggleButton size={15} className="w-8 h-8 rounded-lg" />
 
               {/* Tombol Masuk Akun */}
               {showLoginBtn && (
@@ -497,6 +492,9 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                 </div>
               )}
               
+              {/* Dark / Light Theme Toggle (Mobile) */}
+              <ThemeToggleButton size={16} className="w-9 h-9 rounded-xl" />
+
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

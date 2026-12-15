@@ -32,6 +32,19 @@
 
     <!-- PWA Primary -->
     <meta name="application-name" content="KG2School" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('color-scheme');
+          var valid = stored === 'dark' || stored === 'light' ? stored : null;
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', valid || 'light dark');
+          var isDark = valid ? valid === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch (e) {}
+      })();
+    </script>
     <meta name="theme-color" content="#064e3b" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 

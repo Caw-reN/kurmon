@@ -1,5 +1,18 @@
 export const GURU_PERMIT_ADMIN_NOTES_KEY = 'guru_permit_admin_notes';
 
+export function normalizePermitPersonType(rawType) {
+  return String(rawType || '').toLowerCase().trim() === 'karyawan' ? 'karyawan' : 'guru';
+}
+
+export function resolvePermitPersonType(code, storedType, teacherMap = {}, staffMap = {}) {
+  const codeKey = String(code || '').trim().toLowerCase();
+  const inStaff = Boolean(codeKey && staffMap && staffMap[codeKey]);
+  const inTeacher = Boolean(codeKey && teacherMap && teacherMap[codeKey]);
+  if (inStaff && !inTeacher) return 'karyawan';
+  if (inTeacher && !inStaff) return 'guru';
+  return normalizePermitPersonType(storedType);
+}
+
 /**
  * Validasi dan ekspansi rentang tanggal izin/sakit guru/karyawan secara UTC-safe
  * (bebas pergeseran timezone, tanpa batas maksimal hari, dan tidak pernah 0 hari secara diam-diam).

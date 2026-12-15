@@ -5,6 +5,7 @@ import { Home, MapPin, ClipboardCheck, Users, FileText, FileBarChart2, LogOut, G
 import useAuthStore from'../../../store/monitoring/authStore';
 import useFiturStore from'../../../store/monitoring/fiturStore';
 import { NavLink, Outlet } from'react-router-dom';
+import ThemeToggleButton from '../../ui/ThemeToggleButton.jsx';
 
 
 /**
@@ -63,10 +64,11 @@ const TeacherLayout = () => {
           <div className="w-9 h-9 rounded-lg bg-[color-mix(in_srgb,var(--ui-primary,#58cc02)_12%,white)] border border-[var(--ui-border-soft,#e5e5e5)] flex items-center justify-center flex-shrink-0">
             <GraduationCap className="h-[18px] w-[18px]" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-bold text-[15px] text-[var(--ui-text,#4b4b4b)] leading-tight">PKL Monitor</p>
             <p className="text-[11px] text-[#777777] font-medium mt-0.5">Panel Guru</p>
           </div>
+          <ThemeToggleButton size={15} className="w-8 h-8" />
         </div>
         
         <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-1 custom-scrollbar">
@@ -118,7 +120,8 @@ const TeacherLayout = () => {
               {user?.nama ||'Guru Pembimbing'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <ThemeToggleButton size={15} />
             <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] flex items-center justify-center">
               <span className="text-xs font-bold text-white">{initials}</span>
             </div>

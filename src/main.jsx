@@ -3,9 +3,12 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource/plus-jakarta-sans';
 import '@fontsource-variable/plus-jakarta-sans';
 import './index.css';
+import { initThemeController } from './utils/themeController.mjs';
 import App from './App.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+
+initThemeController();
 
 // Global fallback safety nets for runtime tab identifiers
 if (typeof window !== 'undefined') {

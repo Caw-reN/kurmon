@@ -8,6 +8,7 @@ import useFiturStore from'../../../store/monitoring/fiturStore';
 import { useAppStore } from'../../../store/useAppStore.js';
 import { NavLink, Outlet } from'react-router-dom';
 import { Avatar, Button } from'../ui/index.js';
+import ThemeToggleButton from '../../ui/ThemeToggleButton.jsx';
 
 
 /**
@@ -196,6 +197,9 @@ const AdminLayout = () => {
           </Button>
 
           <div className="flex-1" />
+
+          {/* Theme Toggle */}
+          <ThemeToggleButton size={16} />
 
           {/* Notification */}
           <Button

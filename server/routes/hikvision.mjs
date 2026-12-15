@@ -16,6 +16,8 @@ import {
   expandPermitDateRange,
   isStrictAdminSession,
   loadPermitAdminNotes,
+  normalizePermitPersonType,
+  resolvePermitPersonType,
   savePermitAdminNotes
 } from '../utils/guruPermitRange.mjs';
 
@@ -1396,7 +1398,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           division.includes('tu') || division.includes('tata_usaha') || division.includes('tata usaha') ||
           jabatan.includes('tu') || jabatan.includes('tata_usaha') || jabatan.includes('tata usaha');
 
-        const personType = String(body.personType || 'guru').toLowerCase();
+        const personType = normalizePermitPersonType(body.personType);
         const userSelfCode = String(session.code || session.id || session.username || '').toLowerCase();
         const isSelf = userSelfCode === String(teacherCode).toLowerCase();
 
@@ -1430,6 +1432,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
           [recordId, teacherCode, date, new Date().toTimeString().substring(0, 5), 'Manual', status, 'manual', note || `Pengajuan ${status} oleh ${session.name || 'Guru'}`, approvalStatus, approvedById, approvedByName, gdriveUrl, personType]
         );
+        global._matrixCache = {};
+        global._hikvDashCache = null;
 
         // 2. WHATSAPP NOTIFIKASI
         // Ambil data guru atau karyawan yang bersangkutan
@@ -1557,10 +1561,6 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const conditions = [];
         const params = [];
 
-        if (personType && personType !== "all") {
-          params.push(personType);
-          conditions.push(`COALESCE(gar.person_type, 'guru') = $${params.length}`);
-        }
         if (month && month !== "all") {
           params.push(parseInt(month));
           conditions.push(`EXTRACT(MONTH FROM gar.tanggal) = $${params.length}`);
@@ -1596,6 +1596,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           const p = t.payload || {};
           const code = String(p.code || t.id).trim().toLowerCase();
           teacherMap[code] = p;
+          if (t.id) teacherMap[String(t.id).trim().toLowerCase()] = p;
           if (p.nip) teacherMap[String(p.nip).trim().toLowerCase()] = p;
         });
 
@@ -1604,17 +1605,20 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           const p = s.payload || {};
           const code = String(p.code || s.id).trim().toLowerCase();
           staffMap[code] = p;
+          if (s.id) staffMap[String(s.id).trim().toLowerCase()] = p;
           if (p.nip) staffMap[String(p.nip).trim().toLowerCase()] = p;
         });
 
         let enriched = rows.map(r => {
           const codeKey = String(r.teacher_code || '').trim().toLowerCase();
-          const isStaff = r.person_type === 'karyawan';
+          const effectivePersonType = resolvePermitPersonType(r.teacher_code, r.person_type, teacherMap, staffMap);
+          const isStaff = effectivePersonType === 'karyawan';
           const personData = isStaff ? (staffMap[codeKey] || teacherMap[codeKey]) : (teacherMap[codeKey] || staffMap[codeKey]);
           const adminNoteEntry = canReadAdminNotes ? adminNotesMap[r.record_id] : null;
           
           return {
             ...r,
+            person_type: effectivePersonType,
             name: personData?.name || personData?.nama || r.teacher_code,
             nip: personData?.nip || personData?.code || r.teacher_code,
             division: personData?.division || personData?.type || (isStaff ? 'Tenaga Kependidikan' : 'Guru Pendidik'),
@@ -1626,6 +1630,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             } : {})
           };
         });
+
+        if (personType && personType !== "all") {
+          const wantedType = normalizePermitPersonType(personType);
+          enriched = enriched.filter(item => item.person_type === wantedType);
+        }
 
         if (search) {
           enriched = enriched.filter(item => 
@@ -1862,7 +1871,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         }
 
         // FITUR INPUT SURAT IZIN / SAKIT (OLEH ADMIN, KURIKULUM, TU MAUPUN PEGAWAI SENDIRI)
-        const { personType = 'guru', teacherCode, startDate, endDate, status, note, fileData, gdrive_url } = body;
+        const { teacherCode, startDate, endDate, status, note, fileData, gdrive_url } = body;
+        const personType = normalizePermitPersonType(body.personType);
         if (!teacherCode || !startDate || !status) {
           return send(req, res, 400, { ok: false, error: "Pilih person/pegawai, tanggal, dan status terlebih dahulu." });
         }
@@ -1994,10 +2004,21 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           await dbPool.query("DELETE FROM guru_attendance_records WHERE teacher_code = $1 AND tanggal = $2", [personId, date]);
           
           const recId = `override-${personId}-${date}`;
+          const normalizedType = normalizePermitPersonType(personType);
           await dbPool.query(
-            "INSERT INTO guru_attendance_records (record_id, teacher_code, tanggal, waktu, session_name, status, mode, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (record_id) DO UPDATE SET waktu = EXCLUDED.waktu, status = EXCLUDED.status, note = EXCLUDED.note",
-            [recId, personId, date, validTime.substring(0, 5), 'Reguler', finalStatus, 'override', (note && note.trim()) ? note.trim() : null]
+            `INSERT INTO guru_attendance_records
+             (record_id, teacher_code, tanggal, waktu, session_name, status, mode, note, approval_status, person_type)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'approved', $9)
+             ON CONFLICT (record_id) DO UPDATE SET
+               waktu = EXCLUDED.waktu,
+               status = EXCLUDED.status,
+               note = EXCLUDED.note,
+               approval_status = 'approved',
+               person_type = EXCLUDED.person_type`,
+            [recId, personId, date, validTime.substring(0, 5), 'Reguler', finalStatus, 'override', (note && note.trim()) ? note.trim() : null, normalizedType]
           );
+          global._matrixCache = {};
+          global._hikvDashCache = null;
 
           if (deviceId) {
             try {

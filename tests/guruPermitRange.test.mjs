@@ -4,6 +4,8 @@ import {
   expandPermitDateRange,
   GURU_PERMIT_ADMIN_NOTES_KEY,
   isStrictAdminSession,
+  normalizePermitPersonType,
+  resolvePermitPersonType,
 } from '../server/utils/guruPermitRange.mjs';
 import { handleHikvisionRoutes } from '../server/routes/hikvision.mjs';
 
@@ -31,6 +33,21 @@ test('isStrictAdminSession grants access only to admin/superadmin roles', () => 
   assert.equal(isStrictAdminSession({ role: 'kurikulum' }), false);
   assert.equal(isStrictAdminSession({ role: 'tu' }), false);
   assert.equal(isStrictAdminSession({ role: 'kepsek' }), false);
+});
+
+test('normalizePermitPersonType and resolvePermitPersonType prevent karyawan permits from disappearing', () => {
+  assert.equal(normalizePermitPersonType('karyawan'), 'karyawan');
+  assert.equal(normalizePermitPersonType('all'), 'guru');
+  assert.equal(normalizePermitPersonType(''), 'guru');
+
+  const teacherMap = { g1: { name: 'Guru 1' } };
+  const staffMap = { k13: { name: 'Sunarto' } };
+
+  // Record karyawan dengan person_type NULL atau salah 'guru' tetap dikenali sebagai 'karyawan'
+  assert.equal(resolvePermitPersonType('K13', null, teacherMap, staffMap), 'karyawan');
+  assert.equal(resolvePermitPersonType('K13', 'guru', teacherMap, staffMap), 'karyawan');
+  assert.equal(resolvePermitPersonType('G1', 'karyawan', teacherMap, staffMap), 'guru');
+  assert.equal(resolvePermitPersonType('UNKNOWN', 'karyawan', teacherMap, staffMap), 'karyawan');
 });
 
 test('POST & GET /api/hikvision/guru-permits saves full date range and restricts adminNote strictly to admin role', async () => {
