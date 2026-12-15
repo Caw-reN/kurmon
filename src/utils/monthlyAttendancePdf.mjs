@@ -10,15 +10,22 @@ const STATUS_LEGEND_ITEMS = [
   [[219, 234, 254], 'Izin / Dinas (I)'],
   [[254, 249, 195], 'Sakit (S)'],
   [[254, 226, 226], 'Alpa (A)'],
-  [[243, 232, 255], 'Libur'],
+  [[220, 38, 38], 'Tanggal Merah / Libur'],
   [[223, 244, 255], 'PKL'],
 ];
 
-const VIOLATION_LEGEND_ITEMS = [
-  [[254, 240, 138], 'Kuning: Peringatan (>= 3x)'],
-  [[253, 186, 116], 'Oranye: Sedang (>= 5x)'],
-  [[248, 113, 113], 'Merah: Berat (>= 7x)'],
+const STUDENT_VIOLATION_LEGEND_ITEMS = [
+  [[254, 240, 138], 'Kuning: Peringatan (3–4x)'],
+  [[253, 186, 116], 'Oranye: Sedang (5–6x)'],
+  [[248, 113, 113], 'Merah: Berat (7–9x)'],
   [[136, 19, 55], 'Merah Gelap: SP (>= 10x)'],
+];
+
+const STAFF_VIOLATION_LEGEND_ITEMS = [
+  [[254, 240, 138], 'Kuning: Perlu Perhatian (3–4x)'],
+  [[253, 186, 116], 'Oranye: Sering Telat/Alpa (5–6x)'],
+  [[248, 113, 113], 'Merah: Telat/Alpa Berulang (7–9x)'],
+  [[136, 19, 55], 'Marun: Sangat Sering Telat/Tidak Masuk (>= 10x)'],
 ];
 
 export const PAPER_FORMATS = {
@@ -122,14 +129,19 @@ function getViolationLevel(totalAlpa, totalTerlambat) {
   return 0;
 }
 
-export function monthlyPdfCell(record, { detailMode = 'time' } = {}) {
-  if (!record) return { content: '-' };
+export function monthlyPdfCell(record, { detailMode = 'time', isWeekend = false } = {}) {
+  if (!record) {
+    if (isWeekend) {
+      return { content: '-', styles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: 'bold' } };
+    }
+    return { content: '-' };
+  }
   const status = String(record.status || '');
   const incoming = time(record.in);
   const outgoing = time(record.out);
   const hasScan = Boolean(incoming || outgoing || (Array.isArray(record.taps) && record.taps.length));
   if ((record.isHoliday || status === 'Libur') && !hasScan) {
-    return { content: 'LIBUR', styles: { fillColor: [243, 232, 255], textColor: [107, 33, 168] } };
+    return { content: 'LIBUR', styles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: 'bold' } };
   }
   if (status === 'Sakit') return { content: 'S', styles: { fillColor: [254, 249, 195], textColor: [133, 77, 14] } };
   if (['Izin', 'Dinas Luar', 'Dispensasi', 'Cuti'].includes(status)) {
@@ -206,32 +218,205 @@ export function sortPdfPeople(people, sortBy = '', sortDir = 'asc') {
   });
 }
 
+function isWeekendYmd(year, month, day) {
+  const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return dow === 0 || dow === 6;
+}
+
+function calcPct(part, total) {
+  const t = Number(total || 0);
+  if (t <= 0) return null;
+  return Math.round((Number(part || 0) / t) * 1000) / 10;
+}
+
+function formatPct(pct) {
+  if (pct == null || !Number.isFinite(pct)) return '-';
+  return Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1)}%`;
+}
+
+function pctCellStyle(pct) {
+  if (pct == null) return { fontStyle: 'bold', textColor: [100, 116, 139] };
+  if (pct >= 95) return { fontStyle: 'bold', fillColor: [220, 252, 231], textColor: [22, 101, 52] };
+  if (pct >= 80) return { fontStyle: 'bold', fillColor: [255, 237, 213], textColor: [154, 52, 18] };
+  return { fontStyle: 'bold', fillColor: [254, 226, 226], textColor: [153, 27, 27] };
+}
+
+export function buildAttendanceAnalytics(reports) {
+  const personMap = new Map();
+  for (const report of (reports || [])) {
+    const metrics = report?.table?.peopleMetrics || report?.peopleMetrics || [];
+    for (const m of metrics) {
+      const key = String(m.nis || m.name || '').trim().toLowerCase();
+      if (!key) continue;
+      if (!personMap.has(key)) {
+        personMap.set(key, {
+          name: m.name || '-',
+          nis: m.nis || '',
+          class_name: m.class_name || '',
+          hadir: 0,
+          terlambat: 0,
+          izin: 0,
+          sakit: 0,
+          alpa: 0,
+        });
+      }
+      const acc = personMap.get(key);
+      acc.hadir += Number(m.hadir || 0);
+      acc.terlambat += Number(m.terlambat || 0);
+      acc.izin += Number(m.izin || 0);
+      acc.sakit += Number(m.sakit || 0);
+      acc.alpa += Number(m.alpa || 0);
+    }
+  }
+
+  const all = Array.from(personMap.values()).map((p) => {
+    const tepatWaktu = Math.max(0, p.hadir - p.terlambat);
+    const effectiveDays = p.hadir + p.izin + p.sakit + p.alpa;
+    const attendancePct = calcPct(p.hadir, effectiveDays);
+    const onTimePct = calcPct(tepatWaktu, p.hadir);
+    const latePct = calcPct(p.terlambat, p.hadir);
+    return {
+      ...p,
+      tepatWaktu,
+      effectiveDays,
+      attendancePct: attendancePct ?? 0,
+      onTimePct: onTimePct ?? 0,
+      latePct: latePct ?? 0,
+    };
+  });
+
+  const totalHadir = all.reduce((s, p) => s + p.hadir, 0);
+  const totalTepatWaktu = all.reduce((s, p) => s + p.tepatWaktu, 0);
+  const totalTerlambat = all.reduce((s, p) => s + p.terlambat, 0);
+  const totalIzin = all.reduce((s, p) => s + p.izin, 0);
+  const totalSakit = all.reduce((s, p) => s + p.sakit, 0);
+  const totalAlpa = all.reduce((s, p) => s + p.alpa, 0);
+  const totalEffective = totalHadir + totalIzin + totalSakit + totalAlpa;
+
+  const perfectBest = all
+    .filter((p) => p.hadir > 0 && p.terlambat === 0 && p.alpa === 0)
+    .sort((a, b) => b.attendancePct - a.attendancePct || b.hadir - a.hadir || a.name.localeCompare(b.name, 'id'));
+
+  const bestAttendance = (perfectBest.length > 0
+    ? perfectBest
+    : all.filter((p) => p.hadir > 0).sort((a, b) => b.attendancePct - a.attendancePct || (a.terlambat + a.alpa) - (b.terlambat + b.alpa) || a.name.localeCompare(b.name, 'id')).slice(0, 10)
+  );
+
+  const frequentLate = all
+    .filter((p) => p.terlambat >= 1)
+    .sort((a, b) => b.terlambat - a.terlambat || b.latePct - a.latePct || a.name.localeCompare(b.name, 'id'));
+
+  const frequentAbsent = all
+    .filter((p) => p.alpa >= 1)
+    .sort((a, b) => b.alpa - a.alpa || a.attendancePct - b.attendancePct || a.name.localeCompare(b.name, 'id'));
+
+  const topIssues = all
+    .filter((p) => (p.terlambat + p.alpa) >= 1)
+    .sort((a, b) => (b.terlambat + b.alpa) - (a.terlambat + a.alpa) || b.alpa - a.alpa || b.terlambat - a.terlambat || a.name.localeCompare(b.name, 'id'))
+    .slice(0, 6);
+
+  const dailySeries = [];
+  for (const report of (reports || [])) {
+    const dm = report?.table?.dailyMetrics || report?.dailyMetrics || [];
+    for (const d of dm) dailySeries.push(d);
+  }
+  // Ambil maksimal 31 hari terakhir agar grafik tren harian tetap tajam dan terbaca
+  const chartDailySeries = dailySeries.slice(-31);
+
+  return {
+    totalPeople: all.length,
+    totalEffective,
+    totalHadir,
+    totalTepatWaktu,
+    totalTerlambat,
+    totalIzin,
+    totalSakit,
+    totalAlpa,
+    overallAttendancePct: calcPct(totalHadir, totalEffective) ?? 0,
+    overallOnTimePct: calcPct(totalTepatWaktu, totalHadir) ?? 0,
+    overallLatePct: calcPct(totalTerlambat, totalHadir) ?? 0,
+    overallIzinSakitPct: calcPct(totalIzin + totalSakit, totalEffective) ?? 0,
+    overallAlpaPct: calcPct(totalAlpa, totalEffective) ?? 0,
+    bestAttendance,
+    frequentLate,
+    frequentAbsent,
+    topIssues,
+    dailySeries: chartDailySeries,
+  };
+}
+
 export function monthlyPdfTable(data, year, month, search = '', { detailMode = 'time', sortBy = '', sortDir = 'asc' } = {}) {
   const days = Array.from({ length: new Date(Date.UTC(year, month, 0)).getUTCDate() }, (_, index) => index + 1);
   const query = search.trim().toLocaleLowerCase('id');
   const filtered = (data || []).filter(person => !query || `${person.nis || person.id || ''} ${person.name || ''} ${person.class_name || ''}`.toLocaleLowerCase('id').includes(query));
   const people = sortPdfPeople(filtered, sortBy, sortDir);
   const totals = monthlyAttendanceTotals(people, days);
-  const head = ['No', 'Nama / ID', 'H', 'T', 'I', 'S', 'A', ...days.map(String)];
+  const head = ['No', 'Nama / ID', 'H', 'T', 'I', 'S', 'A', '%H', ...days.map(String)];
+  const redDateFlags = days.map((day) => {
+    if (isWeekendYmd(year, month, day)) return true;
+    return people.length > 0 && people.some((p) => p.days?.[day]?.isHoliday || p.days?.[day]?.status === 'Libur');
+  });
   const violationLevels = people.map(person => getViolationLevel(person.total_alpa, person.total_terlambat));
-  const body = people.map((person, index) => [
-    String(index + 1),
-    `${person.name || '-'}\n${person.nis || person.id || ''}`,
-    ...[person.total_hadir, person.total_terlambat, person.total_izin, person.total_sakit, person.total_alpa].map(value => String(value || 0)),
-    ...days.map(day => monthlyPdfCell(person.days?.[day], { detailMode })),
-  ]);
+  const peopleMetrics = people.map((person) => ({
+    name: person.name || '-',
+    nis: person.nis || person.code || person.id || '',
+    class_name: person.class_name || '',
+    hadir: Number(person.total_hadir || 0),
+    terlambat: Number(person.total_terlambat || 0),
+    izin: Number(person.total_izin || 0),
+    sakit: Number(person.total_sakit || 0),
+    alpa: Number(person.total_alpa || 0),
+  }));
+
+  const body = people.map((person, index) => {
+    const m = peopleMetrics[index];
+    const eff = m.hadir + m.izin + m.sakit + m.alpa;
+    const pct = calcPct(m.hadir, eff);
+    return [
+      String(index + 1),
+      `${person.name || '-'}\n${person.nis || person.id || ''}`,
+      ...[m.hadir, m.terlambat, m.izin, m.sakit, m.alpa].map(String),
+      { content: formatPct(pct), styles: pctCellStyle(pct) },
+      ...days.map((day, dIdx) => monthlyPdfCell(person.days?.[day], { detailMode, isWeekend: redDateFlags[dIdx] && isWeekendYmd(year, month, day) })),
+    ];
+  });
+
+  const sumField = (field) => days.reduce((sum, day) => sum + totals[field][day], 0);
+  const sumH = sumField('hadir');
+  const sumEff = sumH + sumField('izin') + sumField('sakit') + sumField('alpa');
+  const overallPctStr = formatPct(calcPct(sumH, sumEff));
+
   for (const [label, field] of [['TOTAL HADIR', 'hadir'], ['TOTAL TELAT', 'terlambat'], ['TOTAL IZIN', 'izin'], ['TOTAL SAKIT', 'sakit'], ['TOTAL ALPA', 'alpa']]) {
     const rowTone = TOTAL_ROW_STYLES[field];
     body.push([
       { content: label, colSpan: 2, styles: { fontStyle: 'bold', halign: 'left', ...rowTone } },
       ...['hadir', 'terlambat', 'izin', 'sakit', 'alpa'].map(column => ({
-        content: column === field ? String(days.reduce((sum, day) => sum + totals[field][day], 0)) : '',
+        content: column === field ? String(sumField(field)) : '',
         styles: { fontStyle: 'bold', ...rowTone },
       })),
+      { content: field === 'hadir' ? overallPctStr : '', styles: { fontStyle: 'bold', ...rowTone } },
       ...days.map(day => ({ content: String(totals[field][day]), styles: { fontStyle: 'bold', ...rowTone } })),
     ]);
   }
-  return { head, body, count: people.length, days, violationLevels };
+  const dailyMetrics = days.map((day, dIdx) => {
+    const hadir = Number(totals.hadir[day] || 0);
+    const terlambat = Number(totals.terlambat[day] || 0);
+    const izin = Number(totals.izin[day] || 0);
+    const sakit = Number(totals.sakit[day] || 0);
+    const alpa = Number(totals.alpa[day] || 0);
+    return {
+      label: String(day),
+      hadir,
+      terlambat,
+      tepatWaktu: Math.max(0, hadir - terlambat),
+      izin,
+      sakit,
+      alpa,
+      isRedDate: Boolean(redDateFlags[dIdx]),
+    };
+  });
+
+  return { head, body, count: people.length, days, violationLevels, redDateFlags, peopleMetrics, dailyMetrics };
 }
 
 export function dateRangePdfTable(monthDatasets, dates, search = '', { detailMode = 'time', sortBy = '', sortDir = 'asc' } = {}) {
@@ -297,7 +482,23 @@ export function dateRangePdfTable(monthDatasets, dates, search = '', { detailMod
     alpa: dates.map(() => 0),
   };
 
+  const redDateFlags = dates.map((d) => {
+    if (isWeekendYmd(d.year, d.month, d.day)) return true;
+    return people.length > 0 && people.some((p) => p.byDate?.[d.iso]?.isHoliday || p.byDate?.[d.iso]?.status === 'Libur');
+  });
+
   const violationLevels = [];
+  const peopleMetrics = people.map((person) => ({
+    name: person.name || '-',
+    nis: person.nis || '',
+    class_name: person.class_name || '',
+    hadir: Number(person.total_hadir || 0),
+    terlambat: Number(person.total_terlambat || 0),
+    izin: Number(person.total_izin || 0),
+    sakit: Number(person.total_sakit || 0),
+    alpa: Number(person.total_alpa || 0),
+  }));
+
   const body = people.map((person, index) => {
     const cells = person._buckets.map(({ rec, bucket }, dIdx) => {
       if (bucket === 'hadir') {
@@ -312,9 +513,12 @@ export function dateRangePdfTable(monthDatasets, dates, search = '', { detailMod
       } else if (bucket === 'alpa') {
         dailyTotals.alpa[dIdx]++;
       }
-      return monthlyPdfCell(rec, { detailMode });
+      const d = dates[dIdx];
+      return monthlyPdfCell(rec, { detailMode, isWeekend: isWeekendYmd(d.year, d.month, d.day) });
     });
     violationLevels.push(getViolationLevel(person.total_alpa, person.total_terlambat));
+    const eff = person.total_hadir + person.total_izin + person.total_sakit + person.total_alpa;
+    const pct = calcPct(person.total_hadir, eff);
     return [
       String(index + 1),
       `${person.name}\n${person.nis}`,
@@ -323,28 +527,56 @@ export function dateRangePdfTable(monthDatasets, dates, search = '', { detailMod
       String(person.total_izin),
       String(person.total_sakit),
       String(person.total_alpa),
+      { content: formatPct(pct), styles: pctCellStyle(pct) },
       ...cells,
     ];
   });
+
+  const sumRange = (field) => dailyTotals[field].reduce((sum, n) => sum + n, 0);
+  const sumH = sumRange('hadir');
+  const sumEff = sumH + sumRange('izin') + sumRange('sakit') + sumRange('alpa');
+  const overallPctStr = formatPct(calcPct(sumH, sumEff));
 
   for (const [label, field] of [['TOTAL HADIR', 'hadir'], ['TOTAL TELAT', 'terlambat'], ['TOTAL IZIN', 'izin'], ['TOTAL SAKIT', 'sakit'], ['TOTAL ALPA', 'alpa']]) {
     const rowTone = TOTAL_ROW_STYLES[field];
     body.push([
       { content: label, colSpan: 2, styles: { fontStyle: 'bold', halign: 'left', ...rowTone } },
       ...['hadir', 'terlambat', 'izin', 'sakit', 'alpa'].map(column => ({
-        content: column === field ? String(dailyTotals[field].reduce((sum, n) => sum + n, 0)) : '',
+        content: column === field ? String(sumRange(field)) : '',
         styles: { fontStyle: 'bold', ...rowTone },
       })),
+      { content: field === 'hadir' ? overallPctStr : '', styles: { fontStyle: 'bold', ...rowTone } },
       ...dailyTotals[field].map(val => ({ content: String(val), styles: { fontStyle: 'bold', ...rowTone } })),
     ]);
   }
 
+  const dailyMetrics = dates.map((d, dIdx) => {
+    const hadir = Number(dailyTotals.hadir[dIdx] || 0);
+    const terlambat = Number(dailyTotals.terlambat[dIdx] || 0);
+    const izin = Number(dailyTotals.izin[dIdx] || 0);
+    const sakit = Number(dailyTotals.sakit[dIdx] || 0);
+    const alpa = Number(dailyTotals.alpa[dIdx] || 0);
+    return {
+      label: d.label,
+      hadir,
+      terlambat,
+      tepatWaktu: Math.max(0, hadir - terlambat),
+      izin,
+      sakit,
+      alpa,
+      isRedDate: Boolean(redDateFlags[dIdx]),
+    };
+  });
+
   return {
-    head: ['No', 'Nama / ID', 'H', 'T', 'I', 'S', 'A', ...dates.map(d => d.label)],
+    head: ['No', 'Nama / ID', 'H', 'T', 'I', 'S', 'A', '%H', ...dates.map(d => d.label)],
     body,
     count: people.length,
     days: dates.map(d => d.label),
     violationLevels,
+    redDateFlags,
+    peopleMetrics,
+    dailyMetrics,
   };
 }
 
@@ -384,6 +616,7 @@ export async function downloadMonthlyAttendancePdf({
   detailMode = 'time',
   showLegend = true,
   highlightViolations = true,
+  includeSummary = true,
   sortBy = '',
   sortDir = 'asc',
   settings = {},
@@ -593,16 +826,20 @@ export async function downloadMonthlyAttendancePdf({
     doc.setLineWidth(0.2);
     doc.roundedRect(marginLeft, yPos, usableWidth, 5.4, 1.0, 1.0, 'FD');
 
+    const isStudent = type === 'siswa';
+    const items = isStudent ? STUDENT_VIOLATION_LEGEND_ITEMS : STAFF_VIOLATION_LEGEND_ITEMS;
+    const warnPrefix = isStudent ? 'Sorotan Baris (Telat+Alpa):' : 'Sorotan Telat/Tidak Masuk:';
+
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.8);
+    doc.setFontSize(5.7);
     doc.setTextColor(30, 41, 59);
-    const warnPrefix = 'Sorotan Baris:';
     doc.text(warnPrefix, marginLeft + 2.0, yPos + 3.5);
-    let curX = marginLeft + 2.0 + doc.getTextWidth(warnPrefix) + 2.8;
+    let curX = marginLeft + 2.0 + doc.getTextWidth(warnPrefix) + 2.5;
 
     doc.setFont('helvetica', 'normal');
-    for (const [rgb, label] of VIOLATION_LEGEND_ITEMS) {
-      const itemW = doc.getTextWidth(label) + 7.2;
+    doc.setFontSize(orientation === 'portrait' ? 5.2 : 5.7);
+    for (const [rgb, label] of items) {
+      const itemW = doc.getTextWidth(label) + 6.5;
       if (curX + itemW > pageWidth - marginRight - 1.2) break;
       doc.setFillColor(rgb[0], rgb[1], rgb[2]);
       doc.setDrawColor(180, 192, 208);
@@ -620,10 +857,11 @@ export async function downloadMonthlyAttendancePdf({
 
   for (const [index, report] of reports.entries()) {
     const dayCount = Math.max(1, report.table.days.length);
-    const noWidth = orientation === 'portrait' ? 5.6 : 6.4;
-    const nameWidth = orientation === 'portrait' ? 28 : (usableWidth >= 300 ? 39 : 34);
-    const statWidth = orientation === 'portrait' ? 5.2 : 6.0;
-    const fixedWidth = noWidth + nameWidth + 5 * statWidth;
+    const noWidth = orientation === 'portrait' ? 5.2 : 6.0;
+    const nameWidth = orientation === 'portrait' ? 26 : (usableWidth >= 300 ? 37 : 32);
+    const statWidth = orientation === 'portrait' ? 4.8 : 5.6;
+    const pctWidth = orientation === 'portrait' ? 7.0 : 8.4;
+    const fixedWidth = noWidth + nameWidth + 5 * statWidth + pctWidth;
     const dayColWidth = Number(((usableWidth - fixedWidth) / dayCount).toFixed(3));
 
     const widths = {
@@ -631,7 +869,8 @@ export async function downloadMonthlyAttendancePdf({
       1: { cellWidth: nameWidth, halign: 'left' },
     };
     for (let column = 2; column <= 6; column++) widths[column] = { cellWidth: statWidth };
-    for (let d = 0; d < dayCount; d++) widths[7 + d] = { cellWidth: dayColWidth };
+    widths[7] = { cellWidth: pctWidth };
+    for (let d = 0; d < dayCount; d++) widths[8 + d] = { cellWidth: dayColWidth };
 
     const baseTableOpts = {
       margin: { top: tableTop, bottom: footerReserve, left: marginLeft, right: marginRight },
@@ -683,6 +922,13 @@ export async function downloadMonthlyAttendancePdf({
           body: rows,
           startY: tableTop,
           didParseCell: (data) => {
+            if (data.section === 'head' && data.column.index >= 8) {
+              if (report.table.redDateFlags?.[data.column.index - 8]) {
+                data.cell.styles.fillColor = [220, 38, 38];
+                data.cell.styles.textColor = [255, 255, 255];
+              }
+              return;
+            }
             if (data.section !== 'body') return;
             const isPersonRow = data.row.index < size;
             if (highlightViolations && isPersonRow && data.column.index <= 6) {
@@ -751,6 +997,13 @@ export async function downloadMonthlyAttendancePdf({
       body: report.table.body,
       startY: sectionStartY,
       didParseCell: (data) => {
+        if (data.section === 'head' && data.column.index >= 8) {
+          if (report.table.redDateFlags?.[data.column.index - 8]) {
+            data.cell.styles.fillColor = [220, 38, 38];
+            data.cell.styles.textColor = [255, 255, 255];
+          }
+          return;
+        }
         if (data.section !== 'body') return;
         const isPersonRow = data.row.index < report.table.count;
         if (highlightViolations && isPersonRow && data.column.index <= 6) {
@@ -782,6 +1035,495 @@ export async function downloadMonthlyAttendancePdf({
         cursorY = drawViolationBanner(boxY);
       }
     }
+  }
+
+  // Halaman / Bagian Ringkasan Analitik & Persentase (3 Tabel Terpisah)
+  if (includeSummary) {
+    const analytics = buildAttendanceAnalytics(reports);
+    const ensureSpace = (neededHeight) => {
+      if (cursorY + neededHeight > pageHeight - footerReserve) {
+        doc.addPage();
+        drawPageHeader();
+        cursorY = tableTop;
+      }
+    };
+
+    // Mulai ringkasan di halaman baru (kecuali masih sangat lega >= 80mm di halaman aktif)
+    const lastTableBottom = doc.lastAutoTable?.finalY || cursorY;
+    const summaryStartCandidate = Math.max(cursorY, lastTableBottom) + 4;
+    if (summaryStartCandidate + 80 <= pageHeight - footerReserve) {
+      cursorY = summaryStartCandidate;
+    } else {
+      doc.addPage();
+      drawPageHeader();
+      cursorY = tableTop;
+    }
+
+    // Banner Ringkasan Analitik (compact)
+    doc.setFillColor(15, 23, 42);
+    doc.setDrawColor(15, 23, 42);
+    doc.roundedRect(marginLeft, cursorY, usableWidth, 4.8, 0.9, 0.9, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text('RINGKASAN ANALITIK & PERSENTASE KEHADIRAN', marginLeft + 2.5, cursorY + 3.3);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.8);
+    doc.setTextColor(203, 213, 225);
+    doc.text(
+      `Periode: ${overallCaption}  •  Hari Efektif: ${analytics.totalEffective} hari-orang (tanpa libur)`,
+      pageWidth - marginRight - 2.5,
+      cursorY + 3.3,
+      { align: 'right' }
+    );
+    cursorY += 6.2;
+
+    // 6 Kartu KPI Persentase (compact 10.2mm)
+    const kpiCards = [
+      { label: 'TOTAL DATA', value: `${analytics.totalPeople} Orang`, sub: `${analytics.totalHadir} hadir total`, bg: [248, 250, 252], border: [203, 213, 225], text: [15, 23, 42] },
+      { label: '% KEHADIRAN', value: formatPct(analytics.overallAttendancePct), sub: `${analytics.totalHadir} / ${analytics.totalEffective} hari`, bg: [236, 253, 245], border: [167, 243, 208], text: [6, 95, 70] },
+      { label: '% TEPAT WAKTU', value: formatPct(analytics.overallOnTimePct), sub: `${analytics.totalTepatWaktu} hari tepat`, bg: [240, 253, 250], border: [153, 246, 228], text: [17, 94, 89] },
+      { label: '% TERLAMBAT', value: formatPct(analytics.overallLatePct), sub: `${analytics.totalTerlambat}x telat (${analytics.frequentLate.length} org)`, bg: [255, 247, 237], border: [254, 215, 170], text: [154, 52, 18] },
+      { label: '% IZIN / SAKIT', value: formatPct(analytics.overallIzinSakitPct), sub: `${analytics.totalIzin} izin • ${analytics.totalSakit} sakit`, bg: [239, 246, 255], border: [191, 219, 254], text: [30, 64, 175] },
+      { label: '% TIDAK MASUK (ALPA)', value: formatPct(analytics.overallAlpaPct), sub: `${analytics.totalAlpa}x alpa (${analytics.frequentAbsent.length} org)`, bg: [254, 242, 242], border: [254, 202, 202], text: [153, 27, 27] },
+    ];
+    const gap = 2.0;
+    const cardW = (usableWidth - gap * (kpiCards.length - 1)) / kpiCards.length;
+    const cardH = 10.2;
+    kpiCards.forEach((card, idx) => {
+      const cx = marginLeft + idx * (cardW + gap);
+      doc.setFillColor(...card.bg);
+      doc.setDrawColor(...card.border);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(cx, cursorY, cardW, cardH, 1.1, 1.1, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(4.9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(card.label, cx + 2.0, cursorY + 2.8);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.4);
+      doc.setTextColor(...card.text);
+      doc.text(card.value, cx + 2.0, cursorY + 6.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(4.9);
+      doc.setTextColor(71, 85, 105);
+      doc.text(card.sub, cx + 2.0, cursorY + 9.1);
+    });
+    cursorY += cardH + 2.6;
+
+    // ── BAGAN VISUAL 1 & 2 (Side-by-Side, compact 30mm) ──
+    const chartRowH = 30;
+    ensureSpace(chartRowH + 2);
+    const chartGap = 2.5;
+    const halfW = (usableWidth - chartGap) / 2;
+
+    // Card Kiri: Bagan Komposisi Kehadiran
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.2);
+    doc.roundedRect(marginLeft, cursorY, halfW, chartRowH, 1.3, 1.3, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.3);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Bagan Komposisi Kehadiran', marginLeft + 2.6, cursorY + 3.8);
+
+    const effTotal = Math.max(1, analytics.totalEffective);
+    const compItems = [
+      { label: 'Tepat Waktu', count: analytics.totalTepatWaktu, color: [16, 185, 129], text: [6, 95, 70] },
+      { label: 'Terlambat', count: analytics.totalTerlambat, color: [245, 158, 11], text: [154, 52, 18] },
+      { label: 'Izin / Dinas', count: analytics.totalIzin, color: [59, 130, 246], text: [30, 64, 175] },
+      { label: 'Sakit', count: analytics.totalSakit, color: [234, 179, 8], text: [133, 77, 14] },
+      { label: 'Alpa', count: analytics.totalAlpa, color: [239, 68, 68], text: [153, 27, 27] },
+    ];
+
+    const stackX = marginLeft + 2.6;
+    const stackY = cursorY + 5.4;
+    const stackW = halfW - 5.2;
+    const stackH = 3.2;
+    doc.setFillColor(241, 245, 249);
+    doc.roundedRect(stackX, stackY, stackW, stackH, 0.7, 0.7, 'F');
+    let segX = stackX;
+    compItems.forEach((item) => {
+      const segW = (item.count / effTotal) * stackW;
+      if (segW > 0.3) {
+        doc.setFillColor(...item.color);
+        doc.rect(segX, stackY, Math.min(segW, stackX + stackW - segX), stackH, 'F');
+        segX += segW;
+      }
+    });
+
+    let barY = stackY + 5.2;
+    const labelColW = 24;
+    const valColW = 22;
+    const trackW = Math.max(18, stackW - labelColW - valColW);
+    compItems.forEach((item) => {
+      const pct = calcPct(item.count, analytics.totalEffective) ?? 0;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(5.3);
+      doc.setTextColor(...item.text);
+      doc.text(item.label, stackX, barY + 2.1);
+
+      const tx = stackX + labelColW;
+      doc.setFillColor(241, 245, 249);
+      doc.roundedRect(tx, barY, trackW, 2.3, 0.6, 0.6, 'F');
+      const fillW = Math.max(item.count > 0 ? 1.0 : 0, (pct / 100) * trackW);
+      if (fillW > 0) {
+        doc.setFillColor(...item.color);
+        doc.roundedRect(tx, barY, Math.min(fillW, trackW), 2.3, 0.6, 0.6, 'F');
+      }
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.2);
+      doc.setTextColor(51, 65, 85);
+      doc.text(`${item.count} (${formatPct(pct)})`, stackX + stackW, barY + 2.0, { align: 'right' });
+      barY += 3.7;
+    });
+
+    // Card Kanan: Grafik Top 6 Sering Terlambat & Tidak Masuk
+    const rightX = marginLeft + halfW + chartGap;
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.2);
+    doc.roundedRect(rightX, cursorY, halfW, chartRowH, 1.3, 1.3, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.3);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Top 6 Terlambat & Tidak Masuk (Alpa)', rightX + 2.6, cursorY + 3.8);
+
+    doc.setFillColor(245, 158, 11);
+    doc.roundedRect(rightX + halfW - 26, cursorY + 1.8, 2.0, 2.0, 0.35, 0.35, 'F');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.1);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Telat', rightX + halfW - 23.3, cursorY + 3.5);
+    doc.setFillColor(225, 29, 72);
+    doc.roundedRect(rightX + halfW - 14, cursorY + 1.8, 2.0, 2.0, 0.35, 0.35, 'F');
+    doc.text('Alpa', rightX + halfW - 11.3, cursorY + 3.5);
+
+    if (!analytics.topIssues.length) {
+      doc.setFillColor(236, 253, 245);
+      doc.roundedRect(rightX + 2.6, cursorY + 11, halfW - 5.2, 8.5, 1.0, 1.0, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.1);
+      doc.setTextColor(6, 95, 70);
+      doc.text('Seluruh data disiplin: 0 telat & 0 alpa.', rightX + halfW / 2, cursorY + 16.3, { align: 'center' });
+    } else {
+      const maxIssue = Math.max(1, ...analytics.topIssues.map((p) => p.terlambat + p.alpa));
+      const iLabelW = 34;
+      const iValW = 22;
+      const iTrackW = Math.max(18, halfW - 5.2 - iLabelW - iValW);
+      let iy = cursorY + 6.4;
+      analytics.topIssues.forEach((p, idx) => {
+        const shortName = `${idx + 1}. ${String(p.name || '-').slice(0, 18)}`;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(5.2);
+        doc.setTextColor(30, 41, 59);
+        doc.text(shortName, rightX + 2.6, iy + 2.1);
+
+        const tx = rightX + 2.6 + iLabelW;
+        doc.setFillColor(241, 245, 249);
+        doc.roundedRect(tx, iy, iTrackW, 2.4, 0.6, 0.6, 'F');
+
+        const lateW = (p.terlambat / maxIssue) * iTrackW;
+        const alpaW = (p.alpa / maxIssue) * iTrackW;
+        if (lateW > 0) {
+          doc.setFillColor(245, 158, 11);
+          doc.rect(tx, iy, lateW, 2.4, 'F');
+        }
+        if (alpaW > 0) {
+          doc.setFillColor(225, 29, 72);
+          doc.rect(tx + lateW, iy, Math.min(alpaW, iTrackW - lateW), 2.4, 'F');
+        }
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.1);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`${p.terlambat}T + ${p.alpa}A (${p.terlambat + p.alpa}x)`, rightX + halfW - 2.6, iy + 2.0, { align: 'right' });
+        iy += 3.8;
+      });
+    }
+    cursorY += chartRowH + 2.5;
+
+    // ── BAGAN VISUAL 3 (Full Width, compact 24mm): Grafik Tren Kehadiran Harian ──
+    if (analytics.dailySeries.length > 0) {
+      const trendH = 24;
+      ensureSpace(trendH + 2);
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(marginLeft, cursorY, usableWidth, trendH, 1.3, 1.3, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.3);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Grafik Distribusi Kehadiran Harian (${analytics.dailySeries.length} Hari)`, marginLeft + 2.6, cursorY + 3.8);
+
+      const tLegend = [
+        [[16, 185, 129], 'Tepat'],
+        [[245, 158, 11], 'Telat'],
+        [[59, 130, 246], 'Izin/Sakit'],
+        [[239, 68, 68], 'Alpa'],
+        [[220, 38, 38], 'Libur'],
+      ];
+      let lx = pageWidth - marginRight - 2.6;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.0);
+      for (let i = tLegend.length - 1; i >= 0; i--) {
+        const [rgb, lbl] = tLegend[i];
+        const w = doc.getTextWidth(lbl) + 5.0;
+        lx -= w;
+        doc.setFillColor(...rgb);
+        doc.roundedRect(lx, cursorY + 1.8, 1.8, 1.8, 0.3, 0.3, 'F');
+        doc.setTextColor(71, 85, 105);
+        doc.text(lbl, lx + 2.4, cursorY + 3.4);
+      }
+
+      const plotX = marginLeft + 9;
+      const plotY = cursorY + 6.0;
+      const plotW = usableWidth - 11.5;
+      const plotH = 12.6;
+
+      [0, 0.5, 1].forEach((ratio) => {
+        const gy = plotY + plotH * (1 - ratio);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.14);
+        doc.line(plotX, gy, plotX + plotW, gy);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(4.6);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`${Math.round(ratio * 100)}%`, plotX - 1.3, gy + 1.1, { align: 'right' });
+      });
+
+      const slotW = plotW / analytics.dailySeries.length;
+      const barW = Math.min(5.0, Math.max(1.8, slotW * 0.62));
+      analytics.dailySeries.forEach((d, idx) => {
+        const bx = plotX + idx * slotW + (slotW - barW) / 2;
+        const dayTotal = d.tepatWaktu + d.terlambat + d.izin + d.sakit + d.alpa;
+
+        if (d.isRedDate && dayTotal === 0) {
+          doc.setFillColor(254, 226, 226);
+          doc.rect(bx, plotY + plotH - 1.3, barW, 1.3, 'F');
+        } else if (dayTotal > 0) {
+          let curBottom = plotY + plotH;
+          const segments = [
+            { val: d.tepatWaktu, color: [16, 185, 129] },
+            { val: d.terlambat, color: [245, 158, 11] },
+            { val: d.izin + d.sakit, color: [59, 130, 246] },
+            { val: d.alpa, color: [239, 68, 68] },
+          ];
+          segments.forEach((seg) => {
+            const h = (seg.val / dayTotal) * plotH;
+            if (h > 0.2) {
+              doc.setFillColor(...seg.color);
+              doc.rect(bx, curBottom - h, barW, h, 'F');
+              curBottom -= h;
+            }
+          });
+        }
+
+        doc.setFont('helvetica', d.isRedDate ? 'bold' : 'normal');
+        doc.setFontSize(analytics.dailySeries.length > 24 ? 4.5 : 5.0);
+        doc.setTextColor(d.isRedDate ? 220 : 100, d.isRedDate ? 38 : 116, d.isRedDate ? 38 : 139);
+        doc.text(String(d.label), bx + barW / 2, plotY + plotH + 3.2, { align: 'center' });
+      });
+
+      cursorY += trendH + 3.0;
+    }
+
+    const lateCategory = (n) => {
+      if (n >= 10) return 'Sangat Sering (>=10x)';
+      if (n >= 7) return 'Berulang (7–9x)';
+      if (n >= 5) return 'Sering (5–6x)';
+      if (n >= 3) return 'Perhatian (3–4x)';
+      return 'Ringan (1–2x)';
+    };
+
+    // Hitung anggaran baris ketat agar seluruh Ringkasan Analitik MAKSIMAL 2 lembar
+    const singlePageUsableH = Math.max(100, pageHeight - tableTop - footerReserve);
+    const remainingOnFirstSummaryPage = Math.max(0, (pageHeight - footerReserve) - cursorY);
+    const totalBudgetHeight = remainingOnFirstSummaryPage + singlePageUsableH;
+    const overheadFor3Tables = 34; // 3 judul + 3 header tabel + spasi antar tabel
+    const compactRowH = 4.0;
+    const maxTotalRows = Math.max(15, Math.min(48, Math.floor((totalBudgetHeight - overheadFor3Tables) / compactRowH)));
+
+    // Alokasi dinamis antar 3 tabel (prioritaskan Telat & Alpa, sisa ke Kehadiran Terbaik)
+    const allocateCaps = (bestLen, lateLen, absentLen, budget) => {
+      const counts = [bestLen, lateLen, absentLen];
+      const baseCaps = [Math.floor(budget * 0.28), Math.floor(budget * 0.38), budget - Math.floor(budget * 0.28) - Math.floor(budget * 0.38)];
+      const caps = [0, 0, 0];
+      let spare = 0;
+      for (let i = 0; i < 3; i++) {
+        if (counts[i] <= baseCaps[i]) {
+          caps[i] = counts[i];
+          spare += baseCaps[i] - counts[i];
+        } else {
+          caps[i] = baseCaps[i];
+        }
+      }
+      // Distribusikan sisa slot ke tabel yang masih punya data lebih (prioritas Telat -> Alpa -> Terbaik)
+      for (const idx of [1, 2, 0]) {
+        if (spare <= 0) break;
+        const need = Math.max(0, counts[idx] - caps[idx]);
+        const add = Math.min(spare, need);
+        caps[idx] += add;
+        spare -= add;
+      }
+      return caps;
+    };
+
+    const [capBest, capLate, capAbsent] = allocateCaps(
+      analytics.bestAttendance.length,
+      analytics.frequentLate.length,
+      analytics.frequentAbsent.length,
+      maxTotalRows
+    );
+
+    const trimWithNote = (rows, cap, colCount) => {
+      if (rows.length <= cap) return rows;
+      const keep = Math.max(1, cap - 1);
+      const hidden = rows.length - keep;
+      return [
+        ...rows.slice(0, keep),
+        [{
+          content: `... dan ${hidden} orang lainnya (rincian lengkap tersedia pada tabel matriks utama)`,
+          colSpan: colCount,
+          styles: { fontStyle: 'italic', fillColor: [248, 250, 252], textColor: [100, 116, 139], halign: 'left' },
+        }],
+      ];
+    };
+
+    const drawSummarySection = (heading, headFill, headText, emptyMsg, headCols, rowsData, colStyles) => {
+      ensureSpace(14);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.setTextColor(...headText);
+      doc.text(heading, marginLeft, cursorY + 2.5);
+      cursorY += 3.6;
+
+      if (!rowsData.length) {
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.2);
+        doc.roundedRect(marginLeft, cursorY, usableWidth, 4.8, 0.9, 0.9, 'FD');
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.8);
+        doc.setTextColor(71, 85, 105);
+        doc.text(emptyMsg, marginLeft + 2.2, cursorY + 3.2);
+        cursorY += 6.8;
+        return;
+      }
+
+      autoTable(doc, {
+        head: [headCols],
+        body: rowsData,
+        startY: cursorY,
+        margin: { top: tableTop, bottom: footerReserve, left: marginLeft, right: marginRight },
+        tableWidth: usableWidth,
+        columnStyles: colStyles,
+        theme: 'grid',
+        showHead: 'everyPage',
+        styles: {
+          font: 'helvetica',
+          fontSize: 5.5,
+          cellPadding: { top: 0.4, right: 0.55, bottom: 0.4, left: 0.55 },
+          minCellHeight: 3.7,
+          halign: 'center',
+          valign: 'middle',
+          lineWidth: 0.1,
+          lineColor: [203, 213, 225],
+        },
+        headStyles: {
+          fillColor: headFill,
+          textColor: headText,
+          fontStyle: 'bold',
+          fontSize: 5.6,
+          minCellHeight: 4.4,
+        },
+        didDrawPage: drawPageHeader,
+      });
+      cursorY = (doc.lastAutoTable?.finalY || cursorY + 10) + 3.0;
+    };
+
+    // Tabel 1: Kehadiran Terbaik (Tepat Waktu)
+    const bestRowsAll = analytics.bestAttendance.map((p, idx) => [
+      String(idx + 1),
+      p.name,
+      p.nis || '-',
+      String(p.hadir),
+      String(p.tepatWaktu),
+      `${p.izin}/${p.sakit}`,
+      { content: formatPct(p.attendancePct), styles: { fontStyle: 'bold', fillColor: [220, 252, 231], textColor: [22, 101, 52] } },
+      { content: formatPct(p.onTimePct), styles: { fontStyle: 'bold', textColor: [17, 94, 89] } },
+    ]);
+    drawSummarySection(
+      `1. Kehadiran Terbaik / Tepat Waktu (${analytics.bestAttendance.length} Orang)`,
+      [220, 252, 231],
+      [22, 101, 52],
+      'Belum ada data kehadiran sempurna pada periode ini.',
+      ['No', 'Nama', 'NIP / ID', 'Hadir', 'Tepat Waktu', 'Izin / Sakit', '% Kehadiran', '% Tepat Waktu'],
+      trimWithNote(bestRowsAll, capBest, 8),
+      { 0: { cellWidth: 8 }, 1: { halign: 'left' }, 2: { cellWidth: 24 } }
+    );
+
+    // Tabel 2: Daftar Sering Terlambat
+    const lateRowsAll = analytics.frequentLate.map((p, idx) => {
+      const warnStyle = p.terlambat >= 5
+        ? { fontStyle: 'bold', fillColor: [253, 186, 116], textColor: [124, 45, 18] }
+        : p.terlambat >= 3
+          ? { fontStyle: 'bold', fillColor: [254, 240, 138], textColor: [113, 63, 18] }
+          : { fontStyle: 'bold', fillColor: [255, 237, 213], textColor: [154, 52, 18] };
+      return [
+        String(idx + 1),
+        p.name,
+        p.nis || '-',
+        { content: `${p.terlambat}x`, styles: warnStyle },
+        String(p.hadir),
+        { content: formatPct(p.latePct), styles: warnStyle },
+        formatPct(p.attendancePct),
+        lateCategory(p.terlambat),
+      ];
+    });
+    drawSummarySection(
+      `2. Daftar Sering Terlambat (${analytics.frequentLate.length} Orang — urut terbanyak)`,
+      [255, 237, 213],
+      [154, 52, 18],
+      'Tidak ada keterlambatan pada periode ini.',
+      ['No', 'Nama', 'NIP / ID', 'Jumlah Telat', 'Total Hadir', '% Telat', '% Kehadiran', 'Kategori'],
+      trimWithNote(lateRowsAll, capLate, 8),
+      { 0: { cellWidth: 8 }, 1: { halign: 'left' }, 2: { cellWidth: 24 }, 7: { cellWidth: 32 } }
+    );
+
+    // Tabel 3: Daftar Sering Tidak Masuk (Alpa)
+    const absentRowsAll = analytics.frequentAbsent.map((p, idx) => {
+      const warnStyle = p.alpa >= 5
+        ? { fontStyle: 'bold', fillColor: [248, 113, 113], textColor: [255, 255, 255] }
+        : { fontStyle: 'bold', fillColor: [254, 226, 226], textColor: [153, 27, 27] };
+      return [
+        String(idx + 1),
+        p.name,
+        p.nis || '-',
+        { content: `${p.alpa}x`, styles: warnStyle },
+        String(p.izin),
+        String(p.sakit),
+        String(p.hadir),
+        { content: formatPct(p.attendancePct), styles: pctCellStyle(p.attendancePct) },
+        lateCategory(p.alpa),
+      ];
+    });
+    drawSummarySection(
+      `3. Daftar Sering Tidak Masuk / Alpa (${analytics.frequentAbsent.length} Orang — urut terbanyak)`,
+      [254, 226, 226],
+      [153, 27, 27],
+      'Tidak ada catatan alpa (tanpa keterangan) pada periode ini.',
+      ['No', 'Nama', 'NIP / ID', 'Jumlah Alpa', 'Izin', 'Sakit', 'Hadir', '% Kehadiran', 'Kategori'],
+      trimWithNote(absentRowsAll, capAbsent, 9),
+      { 0: { cellWidth: 8 }, 1: { halign: 'left' }, 2: { cellWidth: 24 }, 8: { cellWidth: 32 } }
+    );
   }
 
   const filename = isDateRange

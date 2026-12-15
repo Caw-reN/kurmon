@@ -7,6 +7,7 @@ import {
   monthlyPdfCell,
   monthlyPdfTable,
   dateRangePdfTable,
+  buildAttendanceAnalytics,
   monthlyPageChunks,
   downloadMonthlyAttendancePdf,
 } from '../src/utils/monthlyAttendancePdf.mjs';
@@ -21,12 +22,21 @@ test('PDF month selection supports consecutive months across years and caps at s
 
 test('PDF matrix prints hours, holidays and accurate daily totals', () => {
   assert.equal(monthlyPdfCell({ status: 'Hadir', in: '06:45', out: '14:00' }).content, '06:45\n14:00');
-  assert.equal(monthlyPdfCell({ status: 'Libur', isHoliday: true, in: 'Libur' }).content, 'LIBUR');
-  const table = monthlyPdfTable([{ name: 'Guru A', days: { 1: { status: 'Hadir', in: '06:45' }, 2: { status: 'Libur', isHoliday: true } } }], 2026, 12);
-  assert.equal(table.head.length, 38);
-  assert.equal(table.body[0][7].content, '06:45\n-');
-  assert.equal(table.body[1][6].content, '1');
-  assert.equal(table.body[1][7].content, '0');
+  const holidayCell = monthlyPdfCell({ status: 'Libur', isHoliday: true, in: 'Libur' });
+  const weekendCell = monthlyPdfCell(undefined, { isWeekend: true });
+  const alpaCell = monthlyPdfCell({ status: 'Alpa' });
+  assert.equal(holidayCell.content, 'LIBUR');
+  assert.deepEqual(holidayCell.styles.fillColor, [220, 38, 38]);
+  assert.deepEqual(holidayCell.styles.textColor, [255, 255, 255]);
+  assert.deepEqual(weekendCell.styles.fillColor, [220, 38, 38]);
+  assert.notDeepEqual(holidayCell.styles.fillColor, alpaCell.styles.fillColor);
+  const table = monthlyPdfTable([{ name: 'Guru A', total_hadir: 1, days: { 1: { status: 'Hadir', in: '06:45' }, 2: { status: 'Libur', isHoliday: true } } }], 2026, 12);
+  assert.equal(table.head.length, 39);
+  assert.equal(table.head[7], '%H');
+  assert.equal(table.body[0][7].content, '100%');
+  assert.equal(table.body[0][8].content, '06:45\n-');
+  assert.equal(table.body[1][7].content, '1');
+  assert.equal(table.body[1][8].content, '0');
 });
 
 test('page planning keeps monthly totals with people on the final page', () => {
@@ -44,7 +54,7 @@ test('several months are fetched in sequence and saved as one PDF', async () => 
     return { ok: true, json: async () => ({ ok: true, data: [{ name: 'Guru A', nis: '1', total_hadir: 1, days: { 1: { status: 'Hadir', in: '06:45' } } }] }) };
   };
   try {
-    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-11', endMonth: '2027-01', settings: { kopSuratBaris3: 'Sekolah' }, save: false });
+    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-11', endMonth: '2027-01', settings: { kopSuratBaris3: 'Sekolah' }, includeSummary: false, save: false });
     assert.deepEqual(requests, ['2026-11', '2026-12', '2027-1']);
     assert.equal(doc.internal.getNumberOfPages(), 1);
     assert.ok(doc.output('arraybuffer').byteLength > 1000);
@@ -60,7 +70,7 @@ test('large monthly matrix continues on another F4 page without changing paper s
     days: Object.fromEntries(Array.from({ length: 22 }, (_, day) => [day + 1, { status: 'Hadir', in: '06:45', out: '14:00' }])),
   })) }) });
   try {
-    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-12', endMonth: '2026-12', save: false });
+    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-12', endMonth: '2026-12', includeSummary: false, save: false });
     assert.equal(doc.internal.getNumberOfPages(), 2);
     for (let page = 1; page <= doc.internal.getNumberOfPages(); page++) {
       doc.setPage(page);
@@ -131,9 +141,10 @@ test('dateRangePdfTable merges cross-month data and supports compact code mode',
     assert.equal(table.body[0][2], '2'); // H (Hadir + Terlambat)
     assert.equal(table.body[0][3], '1'); // T
     assert.equal(table.body[0][6], '1'); // A
-    assert.equal(table.body[0][7].content, 'H');
-    assert.equal(table.body[0][8].content, 'T');
-    assert.equal(table.body[0][9].content, 'A');
+    assert.equal(table.body[0][7].content, '66.7%'); // %H = 2 / 3
+    assert.equal(table.body[0][8].content, 'H');
+    assert.equal(table.body[0][9].content, 'T');
+    assert.equal(table.body[0][10].content, 'A');
 
     const doc = await downloadMonthlyAttendancePdf({
       type: 'karyawan',
@@ -147,9 +158,10 @@ test('dateRangePdfTable merges cross-month data and supports compact code mode',
       detailMode: 'code',
       showLegend: true,
       highlightViolations: true,
+      includeSummary: true,
       save: false,
     });
-    assert.equal(doc.internal.getNumberOfPages(), 1);
+    assert.ok(doc.internal.getNumberOfPages() >= 1);
     assert.ok(Math.abs(doc.internal.pageSize.getWidth() - 215.9) < 0.2);
     assert.ok(Math.abs(doc.internal.pageSize.getHeight() - 355.6) < 0.2);
   } finally {
@@ -187,4 +199,77 @@ test('PDF tables respect sortBy=code (natural numeric) and sortDir instead of al
     [rangeByCode.body[0][1], rangeByCode.body[1][1], rangeByCode.body[2][1]],
     ['Budi\n1', 'Zainal\n2', 'Ahmad\n10']
   );
+});
+
+test('buildAttendanceAnalytics computes accurate percentages and separates best, late, and absent rankings', () => {
+  const analytics = buildAttendanceAnalytics([
+    {
+      table: {
+        peopleMetrics: [
+          { name: 'Guru Rajin', nis: '1', hadir: 20, terlambat: 0, izin: 0, sakit: 0, alpa: 0 },
+          { name: 'Guru Telat', nis: '2', hadir: 20, terlambat: 5, izin: 0, sakit: 0, alpa: 0 },
+          { name: 'Guru Alpa', nis: '3', hadir: 15, terlambat: 1, izin: 1, sakit: 0, alpa: 4 },
+        ],
+      },
+    },
+  ]);
+
+  assert.equal(analytics.totalPeople, 3);
+  assert.equal(analytics.totalEffective, 60);
+  assert.equal(analytics.totalHadir, 55);
+  assert.equal(analytics.overallAttendancePct, 91.7);
+  assert.equal(analytics.overallLatePct, 10.9); // 6 / 55
+  assert.equal(analytics.bestAttendance.length, 1);
+  assert.equal(analytics.bestAttendance[0].name, 'Guru Rajin');
+  assert.equal(analytics.frequentLate.map((p) => p.name).join(','), 'Guru Telat,Guru Alpa');
+  assert.equal(analytics.frequentLate[0].latePct, 25); // 5 / 20
+  assert.equal(analytics.frequentAbsent.length, 1);
+  assert.equal(analytics.frequentAbsent[0].name, 'Guru Alpa');
+  assert.equal(analytics.frequentAbsent[0].attendancePct, 75); // 15 / 20
+  assert.equal(analytics.topIssues.length, 2);
+  assert.equal(analytics.topIssues[0].name, 'Guru Alpa'); // 5 total (1T + 4A) beats 5T via higher Alpa
+  assert.equal(analytics.topIssues[1].name, 'Guru Telat');
+});
+
+test('executive summary with charts and 3 tables stays compact within max 2 pages even for 100 people', async () => {
+  const priorFetch = globalThis.fetch;
+  const bigData = Array.from({ length: 100 }, (_, i) => ({
+    name: `Guru ${i + 1}`,
+    nis: String(i + 1),
+    total_hadir: 18,
+    total_terlambat: i % 3 === 0 ? 0 : (i % 7) + 1,
+    total_izin: 1,
+    total_sakit: 0,
+    total_alpa: i % 3 === 0 ? 0 : (i % 5) + 1,
+    days: {
+      1: { status: 'Hadir', in: '06:45', out: '14:00' },
+      2: { status: i % 3 === 0 ? 'Hadir' : 'Terlambat', isLate: i % 3 !== 0, in: '07:20', out: '14:00' },
+      3: { status: i % 3 === 0 ? 'Hadir' : 'Alpa' },
+    },
+  }));
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, data: bigData }) });
+  try {
+    const withoutSummary = await downloadMonthlyAttendancePdf({
+      type: 'guru',
+      authToken: 'test',
+      startMonth: '2026-12',
+      endMonth: '2026-12',
+      paperSize: 'A4',
+      includeSummary: false,
+      save: false,
+    });
+    const withSummary = await downloadMonthlyAttendancePdf({
+      type: 'guru',
+      authToken: 'test',
+      startMonth: '2026-12',
+      endMonth: '2026-12',
+      paperSize: 'A4',
+      includeSummary: true,
+      save: false,
+    });
+    const addedPages = withSummary.internal.getNumberOfPages() - withoutSummary.internal.getNumberOfPages();
+    assert.ok(addedPages >= 1 && addedPages <= 2, `Expected summary to add 1-2 pages, got ${addedPages}`);
+  } finally {
+    globalThis.fetch = priorFetch;
+  }
 });

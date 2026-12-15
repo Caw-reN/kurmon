@@ -182,7 +182,7 @@ export function drawCompactAttendanceHeader(doc, {
     [[219, 234, 254], 'Izin / Dinas (I)'],
     [[254, 249, 195], 'Sakit (S)'],
     [[254, 226, 226], 'Alpa (A)'],
-    [[243, 232, 255], 'Libur'],
+    [[220, 38, 38], 'Tanggal Merah / Libur'],
     [[234, 218, 203], 'Tanpa Scan Masuk'],
   ];
   if (includePkl) items.push([[223, 244, 255], 'PKL']);

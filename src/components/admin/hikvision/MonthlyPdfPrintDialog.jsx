@@ -62,6 +62,7 @@ function loadSavedPrefs(defaultPaper = 'F4') {
       detailMode: ['time', 'code'].includes(parsed.detailMode) ? parsed.detailMode : 'time',
       showLegend: parsed.showLegend !== false,
       highlightViolations: parsed.highlightViolations !== false,
+      includeSummary: parsed.includeSummary !== false,
     };
   } catch {
     return {
@@ -71,6 +72,7 @@ function loadSavedPrefs(defaultPaper = 'F4') {
       detailMode: 'time',
       showLegend: true,
       highlightViolations: true,
+      includeSummary: true,
     };
   }
 }
@@ -108,6 +110,7 @@ export default function MonthlyPdfPrintDialog({
   const [detailMode, setDetailMode] = useState(initialPrefs.detailMode);
   const [showLegend, setShowLegend] = useState(initialPrefs.showLegend);
   const [highlightViolations, setHighlightViolations] = useState(initialPrefs.highlightViolations);
+  const [includeSummary, setIncludeSummary] = useState(initialPrefs.includeSummary);
 
   const [busyAction, setBusyAction] = useState('');
   const [localError, setLocalError] = useState('');
@@ -126,9 +129,10 @@ export default function MonthlyPdfPrintDialog({
         detailMode,
         showLegend,
         highlightViolations,
+        includeSummary,
       }));
     } catch {}
-  }, [paperSize, orientation, margins, detailMode, showLegend, highlightViolations]);
+  }, [paperSize, orientation, margins, detailMode, showLegend, highlightViolations, includeSummary]);
 
   useEffect(() => {
     return () => {
@@ -197,6 +201,7 @@ export default function MonthlyPdfPrintDialog({
       detailMode,
       showLegend,
       highlightViolations,
+      includeSummary,
       sortBy,
       sortDir,
       settings: {
@@ -549,9 +554,28 @@ export default function MonthlyPdfPrintDialog({
                     className="mt-0.5 rounded border-slate-300 accent-[var(--ui-primary)]"
                   />
                   <div>
-                    <div className="font-bold text-slate-800">Sorotan Peringatan Baris</div>
+                    <div className="font-bold text-slate-800">
+                      {type === 'siswa' ? 'Sorotan Peringatan Baris' : 'Sorotan Sering Telat / Tidak Masuk'}
+                    </div>
                     <div className="text-[10.5px] text-slate-500">
-                      Beri warna Kuning / Oranye / Merah / SP pada baris dengan akumulasi telat/alpa tinggi.
+                      {type === 'siswa'
+                        ? 'Beri warna Kuning / Oranye / Merah / SP pada baris dengan akumulasi telat/alpa tinggi.'
+                        : 'Tandai baris guru/karyawan yang sering terlambat atau tidak masuk (3x, 5x, 7x, >=10x).'}
+                    </div>
+                  </div>
+                </label>
+
+                <label className="sm:col-span-2 flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={includeSummary}
+                    onChange={(e) => setIncludeSummary(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 accent-[var(--ui-primary)]"
+                  />
+                  <div>
+                    <div className="font-bold text-slate-800">Halaman Ringkasan & Persentase (3 Tabel Terpisah)</div>
+                    <div className="text-[10.5px] text-slate-500">
+                      Sertakan kartu persentase keseluruhan + daftar terpisah Kehadiran Terbaik, Sering Terlambat, dan Sering Tidak Masuk (Alpa) di bagian akhir PDF.
                     </div>
                   </div>
                 </label>
