@@ -1,5 +1,12 @@
 import MonthlyPdfPrintDialog from '../../../components/admin/hikvision/MonthlyPdfPrintDialog.jsx';
 import { drawKopSurat } from '../../../utils/pdfHelpers.js';
+import {
+  buildCompactPdfFooters,
+  computeCompactAttendancePdfLayout,
+  drawCompactAttendanceHeader,
+  drawCompactAttendanceLegend,
+  drawCompactPageFooters,
+} from '../../../utils/attendanceReportPdfLayout.mjs';
 import { useDataStore } from '../../../store/useDataStore.js';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore';
@@ -983,15 +990,11 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       });
 
       const monthName = new Date(filter.year, filter.month - 1).toLocaleString('id-ID', { month: 'long' });
-      const startY = drawKopSurat(doc);
-
-      doc.setFont("Helvetica", "bold");
-      doc.setFontSize(14);
-      doc.text(`LAPORAN KINERJA & KEHADIRAN SISWA`, 14, startY + 6);
-
-      doc.setFontSize(10);
-      doc.setFont("Helvetica", "normal");
-      doc.text(`Kelas: ${filter.class_name === 'all' ? 'Semua Kelas' : filter.class_name} | Periode: ${monthName} ${filter.year}`, 14, startY + 12);
+      const snapSettings = getDatabaseSnapshot()?.appSettings || {};
+      const schoolName = snapSettings.kopSuratBaris3 || snapSettings.schoolProfile?.nama_sekolah || snapSettings.schoolName || 'SEKOLAH';
+      const paperLabel = snapSettings.defaultPaperSize === 'F4' ? 'F4 Landscape' : 'A4 Landscape';
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
 
       let exportDays = [];
       if (viewMode === "monthly") {
@@ -1001,6 +1004,22 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         const endDay = Math.min(selectedWeek * 7, daysInMonth);
         for (let i = startDay; i <= endDay; i++) exportDays.push(i);
       }
+
+      const layout = computeCompactAttendancePdfLayout({
+        pageWidth,
+        pageHeight,
+        dayCount: exportDays.length,
+        hasClassColumn: true,
+      });
+      const tableStartY = drawCompactAttendanceHeader(doc, {
+        title: 'LAPORAN KINERJA & KEHADIRAN SISWA',
+        subtitle: `Kelas: ${filter.class_name === 'all' ? 'Semua Kelas' : filter.class_name}  •  Periode: ${monthName} ${filter.year}`,
+        schoolName,
+        paperLabel,
+        includePkl: true,
+        marginX: layout.marginX,
+        pageWidth,
+      });
 
       const headers = [["NIS", "Nama Siswa", "Kelas", "H", "T"]];
       exportDays.forEach(i => {
@@ -1083,7 +1102,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
             if (content.includes(':')) {
               row.push({
                 content,
-                styles: { fillColor, textColor, fontSize: 4, cellPadding: 0.5 }
+                styles: { fillColor, textColor, ...layout.timeCellStyles }
               });
             } else {
               row.push({
@@ -1096,31 +1115,27 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         return row;
       });
 
-      const pdfFooters = [
-        ["TOTAL HADIR (HDR)", "", "", String(filteredData.reduce((a, s) => a + (s.total_hadir || 0), 0)), String(filteredData.reduce((a, s) => a + (s.total_terlambat || 0), 0)), ...exportDays.map(day => String(dailyTotals.hadir[day] || 0))],
-        ["TOTAL TERLAMBAT (TLT)", "", "", "-", "-", ...exportDays.map(day => String(dailyTotals.terlambat[day] || 0))],
-        ["TOTAL IZIN (IZN)", "", "", "-", "-", ...exportDays.map(day => String(dailyTotals.izin[day] || 0))],
-        ["TOTAL SAKIT (SKT)", "", "", "-", "-", ...exportDays.map(day => String(dailyTotals.sakit[day] || 0))],
-        ["TOTAL ALPA (ALP)", "", "", "-", "-", ...exportDays.map(day => String(dailyTotals.alpa[day] || 0))]
-      ];
+      const pdfFooters = buildCompactPdfFooters({
+        totalHadir: filteredData.reduce((a, s) => a + (s.total_hadir || 0), 0),
+        totalTerlambat: filteredData.reduce((a, s) => a + (s.total_terlambat || 0), 0),
+        dailyTotals,
+        exportDays,
+        labelColSpan: layout.labelColSpan,
+      });
 
       autoTable(doc, {
-        startY: startY + 16,
+        startY: tableStartY,
+        margin: layout.margin,
+        tableWidth: layout.usableWidth,
         head: headers,
         body: body,
         foot: pdfFooters,
         showFoot: 'lastPage',
         theme: 'grid',
-        styles: { fontSize: 6, cellPadding: 1, halign: 'center', valign: 'middle', lineColor: [203, 213, 225], lineWidth: 0.1 },
-        headStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: 'bold' },
-        footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 5 },
-        columnStyles: {
-          0: { halign: 'left', cellWidth: 15 },
-          1: { halign: 'left', cellWidth: 35 },
-          2: { halign: 'left', cellWidth: 12 },
-          3: { cellWidth: 6 },
-          4: { cellWidth: 6 },
-        },
+        styles: layout.styles,
+        headStyles: layout.headStyles,
+        footStyles: layout.footStyles,
+        columnStyles: layout.columnStyles,
         didParseCell: function (data) {
           if (data.section === 'body') {
             const rowItem = filteredData[data.row.index];
@@ -1184,46 +1199,16 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         }
       });
 
-      let finalY = (doc.lastAutoTable?.finalY || 120) + 6;
-      const pageHeight = doc.internal.pageSize.getHeight();
-      if (finalY + 18 > pageHeight) {
-        doc.addPage();
-        finalY = 16;
-      }
-
-      doc.setFontSize(7.5);
-      doc.setFont("Helvetica", "bold");
-      doc.setTextColor(30, 41, 59);
-      doc.text("Keterangan Status & Sorotan Peringatan:", 14, finalY);
-
-      doc.setFont("Helvetica", "normal");
-      doc.setFontSize(7);
-      const drawLegendRow = (items, yPos) => {
-        let curX = 14;
-        items.forEach(([rgb, label]) => {
-          doc.setFillColor(rgb[0], rgb[1], rgb[2]);
-          doc.setDrawColor(203, 213, 225);
-          doc.rect(curX, yPos - 2.6, 3.2, 3.2, 'FD');
-          doc.setTextColor(51, 65, 85);
-          doc.text(label, curX + 4.5, yPos);
-          curX += doc.getTextWidth(label) + 12;
-        });
-      };
-
-      drawLegendRow([
-        [[220, 252, 231], "Hadir (H)"],
-        [[255, 237, 213], "Terlambat (T)"],
-        [[219, 234, 254], "Izin (I)"],
-        [[254, 249, 195], "Sakit (S)"],
-        [[254, 226, 226], "Alpa (A)"],
-      ], finalY + 5);
-
-      drawLegendRow([
-        [[254, 240, 138], "Kuning: Peringatan (>= 3x)"],
-        [[253, 186, 116], "Oranye: Pelanggaran Sedang (>= 5x)"],
-        [[248, 113, 113], "Merah: Pelanggaran Berat (>= 7x)"],
-        [[136, 19, 55], "Merah Gelap: SP (>= 10x)"],
-      ], finalY + 10.5);
+      drawCompactAttendanceLegend(doc, {
+        startY: doc.lastAutoTable?.finalY || 120,
+        marginX: layout.marginX,
+        pageHeight,
+      });
+      drawCompactPageFooters(doc, {
+        marginX: layout.marginX,
+        pageWidth,
+        pageHeight,
+      });
 
       doc.save(`Laporan_Absensi_Siswa_${filter.class_name}_${filter.year}_${filter.month}.pdf`);
       showToast("Laporan PDF Siswa berhasil diunduh!", "success");
@@ -2081,12 +2066,12 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
               <button
                 type="button"
-                onClick={() => handleExportPDF(exportMode === 'detailed')}
+                onClick={() => setShowPrintModal(true)}
                 disabled={loading || data.length === 0}
-                className="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 font-black text-[9.5px] transition-all cursor-pointer disabled:opacity-50 active:scale-95 shadow-2xs"
-                title="Export PDF"
+                className="px-2.5 py-1.5 rounded-lg bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] text-white border border-transparent font-black text-[9.5px] transition-all cursor-pointer disabled:opacity-50 active:scale-95 shadow-2xs"
+                title="Cetak / Export PDF"
               >
-                PDF
+                Cetak / PDF
               </button>
               <button
                 type="button"
@@ -2409,23 +2394,12 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                 <Button
                   variant="outline"
                   type="button"
-                  onClick={() => handleExportPDF(exportMode === 'detailed')}
-                  disabled={loading || data.length === 0}
-                  className="px-3.5 py-2 bg-rose-50/90 hover:bg-rose-100 text-rose-700 border-rose-200/90 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
-                >
-                  
-                  <span>PDF</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  type="button"
                   onClick={() => setShowPrintModal(true)}
                   disabled={loading || data.length === 0}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] text-white border-transparent flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer shadow-xs disabled:opacity-50"
                 >
-                  
-                  <span>Cetak Per Periode</span>
+                  <Printer size={14} />
+                  <span>Cetak / PDF</span>
                 </Button>
               </div>
             </div>
@@ -3950,7 +3924,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         </Modal>
       )}
       {/* Modal Cetak Laporan Per Periode */}
-      {showPrintModal && <MonthlyPdfPrintDialog type="siswa" filter={filter} authToken={authToken} search={search} className={filter.class_name === 'none' ? (user?.walasClass || 'all') : (filter.class_name || 'all')} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
+      {showPrintModal && <MonthlyPdfPrintDialog type="siswa" filter={filter} authToken={authToken} search={search} className={filter.class_name === 'none' ? (user?.walasClass || 'all') : (filter.class_name || 'all')} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
       {/* Modal Konfirmasi Hapus Siswa dari Mesin & Data */}
       {targetDeleteStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 p-4">

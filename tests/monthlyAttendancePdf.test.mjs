@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectedMonths, monthlyPdfCell, monthlyPdfTable, downloadMonthlyAttendancePdf } from '../src/utils/monthlyAttendancePdf.mjs';
+import {
+  selectedMonths,
+  selectedDateRange,
+  normalizePdfMargins,
+  monthlyPdfCell,
+  monthlyPdfTable,
+  dateRangePdfTable,
+  monthlyPageChunks,
+  downloadMonthlyAttendancePdf,
+} from '../src/utils/monthlyAttendancePdf.mjs';
 
 test('PDF month selection supports consecutive months across years and caps at six', () => {
   assert.deepEqual(selectedMonths('2026-11', '2027-01'), [
@@ -16,8 +25,14 @@ test('PDF matrix prints hours, holidays and accurate daily totals', () => {
   const table = monthlyPdfTable([{ name: 'Guru A', days: { 1: { status: 'Hadir', in: '06:45' }, 2: { status: 'Libur', isHoliday: true } } }], 2026, 12);
   assert.equal(table.head.length, 38);
   assert.equal(table.body[0][7].content, '06:45\n-');
-  assert.equal(table.body[1][6], '1');
-  assert.equal(table.body[1][7], '0');
+  assert.equal(table.body[1][6].content, '1');
+  assert.equal(table.body[1][7].content, '0');
+});
+
+test('page planning keeps monthly totals with people on the final page', () => {
+  assert.deepEqual(monthlyPageChunks(52), [18, 17, 17]);
+  assert.deepEqual(monthlyPageChunks(55), [19, 18, 18]);
+  assert.deepEqual(monthlyPageChunks(0), []);
 });
 
 test('several months are fetched in sequence and saved as one PDF', async () => {
@@ -31,7 +46,7 @@ test('several months are fetched in sequence and saved as one PDF', async () => 
   try {
     const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-11', endMonth: '2027-01', settings: { kopSuratBaris3: 'Sekolah' }, save: false });
     assert.deepEqual(requests, ['2026-11', '2026-12', '2027-1']);
-    assert.equal(doc.internal.getNumberOfPages(), 3);
+    assert.equal(doc.internal.getNumberOfPages(), 1);
     assert.ok(doc.output('arraybuffer').byteLength > 1000);
   } finally {
     globalThis.fetch = priorFetch;
@@ -46,7 +61,7 @@ test('large monthly matrix continues on another F4 page without changing paper s
   })) }) });
   try {
     const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-12', endMonth: '2026-12', save: false });
-    assert.ok(doc.internal.getNumberOfPages() > 1);
+    assert.equal(doc.internal.getNumberOfPages(), 2);
     for (let page = 1; page <= doc.internal.getNumberOfPages(); page++) {
       doc.setPage(page);
       assert.equal(doc.internal.pageSize.getWidth(), 330);
@@ -55,4 +70,121 @@ test('large monthly matrix continues on another F4 page without changing paper s
   } finally {
     globalThis.fetch = priorFetch;
   }
+});
+
+test('selectedDateRange supports cross-month ranges and rejects invalid dates', () => {
+  const cross = selectedDateRange('2026-11-28', '2026-12-03');
+  assert.equal(cross.isCrossMonth, true);
+  assert.equal(cross.singleTable, true);
+  assert.equal(cross.dates.length, 6);
+  assert.deepEqual(cross.months, [{ year: 2026, month: 11 }, { year: 2026, month: 12 }]);
+  assert.equal(cross.dates[0].label, '28/11');
+  assert.equal(cross.dates[5].label, '3/12');
+
+  const longRange = selectedDateRange('2026-10-01', '2026-11-15');
+  assert.equal(longRange.singleTable, false);
+  assert.throws(() => selectedDateRange('2026-12-10', '2026-12-01'), /setelah tanggal awal/);
+  assert.throws(() => selectedDateRange('2026-02-30', '2026-03-01'), /tidak valid/);
+});
+
+test('normalizePdfMargins clamps values safely between 4mm and 30mm', () => {
+  assert.deepEqual(normalizePdfMargins({ top: 2, right: 50, bottom: 10, left: 'abc' }), {
+    top: 4,
+    right: 30,
+    bottom: 10,
+    left: 6,
+  });
+});
+
+test('dateRangePdfTable merges cross-month data and supports compact code mode', async () => {
+  const priorFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, options) => {
+    const { month } = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({
+        ok: true,
+        data: [
+          {
+            name: 'Karyawan A',
+            nis: 'K1',
+            days: month === 11
+              ? { 30: { status: 'Hadir', in: '06:45', out: '16:00' } }
+              : { 1: { status: 'Terlambat', isLate: true, in: '07:20', out: '16:00' }, 2: { status: 'Alpa' } },
+          },
+        ],
+      }),
+    };
+  };
+
+  try {
+    const range = selectedDateRange('2026-11-30', '2026-12-02');
+    const table = dateRangePdfTable(
+      [
+        { ymKey: '2026-11', data: [{ name: 'Karyawan A', nis: 'K1', days: { 30: { status: 'Hadir', in: '06:45', out: '16:00' } } }] },
+        { ymKey: '2026-12', data: [{ name: 'Karyawan A', nis: 'K1', days: { 1: { status: 'Terlambat', isLate: true, in: '07:20', out: '16:00' }, 2: { status: 'Alpa' } } }] },
+      ],
+      range.dates,
+      '',
+      { detailMode: 'code' }
+    );
+    assert.equal(table.body[0][2], '2'); // H (Hadir + Terlambat)
+    assert.equal(table.body[0][3], '1'); // T
+    assert.equal(table.body[0][6], '1'); // A
+    assert.equal(table.body[0][7].content, 'H');
+    assert.equal(table.body[0][8].content, 'T');
+    assert.equal(table.body[0][9].content, 'A');
+
+    const doc = await downloadMonthlyAttendancePdf({
+      type: 'karyawan',
+      authToken: 'test',
+      periodMode: 'date_range',
+      startDate: '2026-11-30',
+      endDate: '2026-12-02',
+      paperSize: 'Legal',
+      orientation: 'portrait',
+      margins: { top: 10, right: 10, bottom: 10, left: 10 },
+      detailMode: 'code',
+      showLegend: true,
+      highlightViolations: true,
+      save: false,
+    });
+    assert.equal(doc.internal.getNumberOfPages(), 1);
+    assert.ok(Math.abs(doc.internal.pageSize.getWidth() - 215.9) < 0.2);
+    assert.ok(Math.abs(doc.internal.pageSize.getHeight() - 355.6) < 0.2);
+  } finally {
+    globalThis.fetch = priorFetch;
+  }
+});
+
+test('PDF tables respect sortBy=code (natural numeric) and sortDir instead of alphabetical order', () => {
+  const sample = [
+    { name: 'Ahmad', nis: '10', total_hadir: 20, days: {} },
+    { name: 'Zainal', nis: '2', total_hadir: 18, days: {} },
+    { name: 'Budi', nis: '1', total_hadir: 22, days: {} },
+  ];
+
+  const byCodeAsc = monthlyPdfTable(sample, 2026, 12, '', { sortBy: 'code', sortDir: 'asc' });
+  assert.deepEqual(
+    [byCodeAsc.body[0][1], byCodeAsc.body[1][1], byCodeAsc.body[2][1]],
+    ['Budi\n1', 'Zainal\n2', 'Ahmad\n10']
+  );
+
+  const byCodeDesc = monthlyPdfTable(sample, 2026, 12, '', { sortBy: 'code', sortDir: 'desc' });
+  assert.deepEqual(
+    [byCodeDesc.body[0][1], byCodeDesc.body[1][1], byCodeDesc.body[2][1]],
+    ['Ahmad\n10', 'Zainal\n2', 'Budi\n1']
+  );
+
+  const range = selectedDateRange('2026-12-01', '2026-12-02');
+  const rangeByCode = dateRangePdfTable(
+    [{ ymKey: '2026-12', data: sample }],
+    range.dates,
+    '',
+    { sortBy: 'code', sortDir: 'asc' }
+  );
+  assert.deepEqual(
+    [rangeByCode.body[0][1], rangeByCode.body[1][1], rangeByCode.body[2][1]],
+    ['Budi\n1', 'Zainal\n2', 'Ahmad\n10']
+  );
 });
