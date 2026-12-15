@@ -103,5 +103,9 @@ export const drawKopSurat = (doc) => {
     doc.setLineDashPattern([],0);
     if (h.divider === 'double') { y+=1; doc.line(h.side,y,width-h.side,y); }
   }
+  // Reset graphic state so subsequent boxes/lines/text never inherit Kop Surat divider styling
+  doc.setDrawColor(148, 163, 184);
+  doc.setLineWidth(0.25);
+  doc.setTextColor(15, 23, 42);
   return y+h.spacing+2;
 };

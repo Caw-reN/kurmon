@@ -334,7 +334,10 @@ const KartuPelajarSiswa = () => {
         allowTaint: true,
         logging: false,
         backgroundColor: null,
-        imageTimeout: 5000
+        imageTimeout: 5000,
+        onclone: (clonedDoc) => {
+          clonedDoc.documentElement.classList.remove('dark');
+        }
       });
 
       const imgData = canvas.toDataURL('image/png');

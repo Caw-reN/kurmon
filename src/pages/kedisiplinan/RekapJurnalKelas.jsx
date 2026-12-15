@@ -505,10 +505,12 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
         ]],
         body: tableRows,
         theme: 'grid',
+        rowPageBreak: 'avoid',
         styles: {
           fontSize: 7,
           cellPadding: 2,
           valign: 'middle',
+          overflow: 'linebreak',
           lineColor: [210, 215, 225],
           lineWidth: 0.1,
           textColor: [30, 41, 59]
@@ -520,6 +522,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
           halign: 'center',
           fontSize: 7.5
         },
+        margin: { left: 14, right: 14, bottom: 12 },
         columnStyles: {
           0: { halign: 'center', cellWidth: 8 },
           1: { cellWidth: 26 },
@@ -527,12 +530,18 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
           3: { fontStyle: 'bold', cellWidth: 28 },
           4: { cellWidth: 32 },
           5: { cellWidth: 42 },
-          6: { cellWidth: 48 },
+          6: { cellWidth: 'auto' },
           7: { halign: 'center', cellWidth: 20 },
           8: { cellWidth: 26 },
           9: { halign: 'center', cellWidth: 23 }
         },
-        alternateRowStyles: { fillColor: [248, 250, 252] }
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        didDrawPage: () => {
+          doc.setFontSize(7);
+          doc.setTextColor(140, 140, 140);
+          doc.text(`Halaman ${doc.internal.getNumberOfPages()}`, pageWidth - 14, pageHeight - 5, { align: 'right' });
+          doc.text(`Dicetak pada ${new Date().toLocaleString('id-ID')}`, 14, pageHeight - 5);
+        }
       });
 
       let finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : yPos) + 12;
@@ -563,8 +572,9 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
         doc.text(`NIP. ${currentClassInfo.walasNip}`, 50, nameY + 4, { align: 'center' });
       }
 
-      const kepsekName = schoolProfile?.principalName || '( ........................................ )';
-      const kepsekNip = schoolProfile?.principalNip ? `NIP. ${schoolProfile.principalNip}` : '';
+      const kepsekName = schoolProfile?.kepala_sekolah || schoolProfile?.nama_kepala_sekolah || schoolProfile?.principalName || appSettings?.namaKepalaSekolah || '( ........................................ )';
+      const rawKepsekNip = schoolProfile?.nip_kepala_sekolah || schoolProfile?.principalNip || appSettings?.nipKepalaSekolah || '';
+      const kepsekNip = rawKepsekNip && rawKepsekNip !== '-' ? `NIP. ${rawKepsekNip}` : '';
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.5);
       doc.text(kepsekName, rightColX, nameY, { align: 'center' });

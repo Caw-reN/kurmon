@@ -91,7 +91,7 @@ return (
                   </div>
                 </div>
                 {/* KELAS X RABU */}
-                <div className="bg-white border-none rounded-[var(--ui-radius-card)] p-3 shadow-sm flex items-center justify-between border-l-4 border-l-[var(--ui-accent)]">
+                <div className="bg-white border-none rounded-[var(--ui-radius-card)] p-3 flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-sm font-black text-slate-700">
                       Tingkat X (Khusus Rabu)
@@ -150,7 +150,7 @@ return (
                   </div>
                 </div>
                 {/* KELAS XI RABU */}
-                <div className="bg-white border-none rounded-[var(--ui-radius-card)] p-3 shadow-sm flex items-center justify-between border-l-4 border-l-[var(--ui-accent)]">
+                <div className="bg-white border-none rounded-[var(--ui-radius-card)] p-3 flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-sm font-black text-slate-700">
                       Tingkat XI (Khusus Rabu)
@@ -209,7 +209,7 @@ return (
                   </div>
                 </div>
                 {/* KELAS XII RABU */}
-                <div className="bg-white border-none rounded-[var(--ui-radius-card)] p-3 shadow-sm flex items-center justify-between border-l-4 border-l-[var(--ui-accent)]">
+                <div className="bg-white border-none rounded-[var(--ui-radius-card)] p-3 flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-sm font-black text-slate-700">
                       Tingkat XII (Khusus Rabu)

@@ -1,5 +1,5 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
-import { drawKopSurat } from '../../utils/pdfHelpers.js';
+import { drawKopSurat, getPrimaryColorRgb } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   MessageSquare, X, AlertCircle, Users, Search, ChevronRight, ChevronLeft, Calendar, Edit2, Trash2, CheckCircle2, Link as LinkIcon, Printer, 
@@ -788,7 +788,9 @@ export default function CatatanWaliKelas({
       format: appSettings.defaultPaperSize === 'F4' ? [215, 330] : 'a4'
     });
 
-    const pageWidth = 210;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const primaryRgb = getPrimaryColorRgb();
     const name = getStudentName(selectedSiswa);
     const nis = getStudentNis(selectedSiswa);
     const kelas = getStudentClass(selectedSiswa);
@@ -809,35 +811,50 @@ export default function CatatanWaliKelas({
     
     yPos += 16;
 
-    // Student Info Block
-    doc.setFont("Helvetica", "bold");
-    doc.text("IDENTITAS SISWA", 15, yPos);
-    doc.setFont("Helvetica", "normal");
-
-    doc.text(`Nama Siswa`, 15, yPos + 6);
-    doc.text(`: ${name}`, 45, yPos + 6);
-    doc.text(`NIS`, 15, yPos + 11);
-    doc.text(`: ${nis}`, 45, yPos + 11);
-    doc.text(`Kelas`, 15, yPos + 16);
-    doc.text(`: ${kelas}`, 45, yPos + 16);
-
+    // Student Info Block (Modern Rounded Card)
     const studentPoinRecords = riwayatPoin.filter(p => String(p.siswa_nis) === String(nis));
     const totalPoin = studentPoinRecords.reduce((sum, p) => sum + (parseInt(p.poin) || 0), 0);
     const finalScore = Math.max(0, 100 - totalPoin);
-    
-    doc.text(`Skor Awal: 100`, 110, yPos + 6);
-    doc.text(`Total Poin Pelanggaran: ${totalPoin}`, 110, yPos + 11);
-    
-    doc.setFont("Helvetica", "bold");
-    doc.text(`Total Skor Akhir: ${finalScore}`, 110, yPos + 16);
-    doc.setFont("Helvetica", "normal");
-    
-    yPos += 26;
 
-    // 1. Kehadiran Section
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(15, yPos - 2, pageWidth - 30, 23, 2, 2, 'FD');
+
+    doc.setTextColor(15, 23, 42);
     doc.setFont("Helvetica", "bold");
-    doc.text("I. REKAPITULASI KEHADIRAN", 15, yPos);
+    doc.setFontSize(9);
+    doc.text("IDENTITAS SISWA", 19, yPos + 3);
     doc.setFont("Helvetica", "normal");
+    doc.setFontSize(8.5);
+
+    doc.text("Nama Siswa", 19, yPos + 9);
+    doc.setFont("Helvetica", "bold");
+    doc.text(`: ${name}`, 44, yPos + 9);
+    doc.setFont("Helvetica", "normal");
+    doc.text("NIS", 19, yPos + 13.5);
+    doc.text(`: ${nis}`, 44, yPos + 13.5);
+    doc.text("Kelas", 19, yPos + 18);
+    doc.text(`: ${kelas}`, 44, yPos + 18);
+
+    const rightInfoX = pageWidth / 2 + 8;
+    doc.text("Skor Awal", rightInfoX, yPos + 9);
+    doc.text(": 100 Poin", rightInfoX + 34, yPos + 9);
+    doc.text("Poin Pelanggaran", rightInfoX, yPos + 13.5);
+    doc.text(`: ${totalPoin} Poin`, rightInfoX + 34, yPos + 13.5);
+    doc.setFont("Helvetica", "bold");
+    doc.setTextColor(...primaryRgb);
+    doc.text("Skor Akhir", rightInfoX, yPos + 18);
+    doc.text(`: ${finalScore} / 100`, rightInfoX + 34, yPos + 18);
+    doc.setTextColor(15, 23, 42);
+    doc.setFont("Helvetica", "normal");
+
+    yPos += 27;
+
+    // 1. Kehadiran Section (Modern Pastel KPI Cards)
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.text("I. REKAPITULASI KEHADIRAN", 15, yPos);
 
     const sAbs = absensiList.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Sakit' || String(a.status).toLowerCase() === 'sakit') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
     const iAbs = absensiList.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Izin' || String(a.status).toLowerCase() === 'izin') && (a.approval_status === 'approved' || a.approval_status === 'otomatis')).length;
@@ -845,30 +862,30 @@ export default function CatatanWaliKelas({
     const tAbs = absensiList.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Terlambat' || String(a.status).toLowerCase() === 'terlambat')).length;
     const totalHadir = absensiList.filter(a => String(a.siswa_nis) === String(nis) && (a.status === 'Hadir' || String(a.status).toLowerCase() === 'hadir')).length;
 
-    doc.rect(15, yPos + 4, pageWidth - 30, 16);
-    doc.line(15, yPos + 12, pageWidth - 15, yPos + 12);
-
-    const colWidth = (pageWidth - 30) / 5;
-    doc.line(15 + colWidth, yPos + 4, 15 + colWidth, yPos + 20);
-    doc.line(15 + colWidth * 2, yPos + 4, 15 + colWidth * 2, yPos + 20);
-    doc.line(15 + colWidth * 3, yPos + 4, 15 + colWidth * 3, yPos + 20);
-    doc.line(15 + colWidth * 4, yPos + 4, 15 + colWidth * 4, yPos + 20);
-
-    doc.setFont("Helvetica", "bold");
-    doc.text("Hadir", 15 + colWidth / 2, yPos + 9, { align: "center" });
-    doc.text("Terlambat", 15 + colWidth * 1.5, yPos + 9, { align: "center" });
-    doc.text("Sakit", 15 + colWidth * 2.5, yPos + 9, { align: "center" });
-    doc.text("Izin", 15 + colWidth * 3.5, yPos + 9, { align: "center" });
-    doc.text("Alpa", 15 + colWidth * 4.5, yPos + 9, { align: "center" });
-
+    const kpiItems = [
+      { label: 'Hadir', value: `${totalHadir} hari`, bg: [236, 247, 235], text: [46, 139, 39] },
+      { label: 'Terlambat', value: `${tAbs} kali`, bg: [254, 249, 195], text: [161, 98, 7] },
+      { label: 'Sakit', value: `${sAbs} hari`, bg: [255, 247, 237], text: [194, 65, 12] },
+      { label: 'Izin', value: `${iAbs} hari`, bg: [239, 246, 255], text: [29, 78, 216] },
+      { label: 'Alpa', value: `${aAbs} hari`, bg: [255, 241, 242], text: [190, 18, 60] },
+    ];
+    const gap = 2.5;
+    const cardW = (pageWidth - 30 - gap * 4) / 5;
+    kpiItems.forEach((item, i) => {
+      const cx = 15 + i * (cardW + gap);
+      doc.setFillColor(...item.bg);
+      doc.roundedRect(cx, yPos + 3, cardW, 14, 1.8, 1.8, 'F');
+      doc.setTextColor(...item.text);
+      doc.setFont("Helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.text(item.label.toUpperCase(), cx + cardW / 2, yPos + 8, { align: "center" });
+      doc.setFontSize(10);
+      doc.text(item.value, cx + cardW / 2, yPos + 14, { align: "center" });
+    });
+    doc.setTextColor(15, 23, 42);
     doc.setFont("Helvetica", "normal");
-    doc.text(`${totalHadir} hari`, 15 + colWidth / 2, yPos + 17, { align: "center" });
-    doc.text(`${tAbs} kali`, 15 + colWidth * 1.5, yPos + 17, { align: "center" });
-    doc.text(`${sAbs} hari`, 15 + colWidth * 2.5, yPos + 17, { align: "center" });
-    doc.text(`${iAbs} hari`, 15 + colWidth * 3.5, yPos + 17, { align: "center" });
-    doc.text(`${aAbs} hari`, 15 + colWidth * 4.5, yPos + 17, { align: "center" });
-    
-    yPos += 26;
+
+    yPos += 23;
 
     // 2. SKOR KREDIT
     doc.setFont("Helvetica", "bold");
@@ -889,20 +906,33 @@ export default function CatatanWaliKelas({
       head: [["No", "Tanggal Kejadian", "Pelanggaran", "Poin", "Pelapor / Petugas"]],
       body: pointBody,
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255] },
+      margin: { left: 15, right: 15, bottom: 14 },
+      styles: { fontSize: 8, cellPadding: 2, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.15 },
+      headStyles: { fillColor: primaryRgb, textColor: [255, 255, 255], fontStyle: 'bold' },
       columnStyles: {
         0: { cellWidth: 8, halign: 'center' },
-        1: { cellWidth: 30, halign: 'center' },
-        2: { cellWidth: 90 },
+        1: { cellWidth: 28, halign: 'center' },
+        2: { cellWidth: 'auto' },
         3: { cellWidth: 15, halign: 'center', fontStyle: 'bold' },
-        4: { cellWidth: 39 }
+        4: { cellWidth: 36 }
+      },
+      didDrawPage: () => {
+        doc.setFontSize(7);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`Halaman ${doc.internal.getNumberOfPages()}`, pageWidth - 15, pageHeight - 6, { align: 'right' });
       }
     });
 
     // 3. CATATAN PEMBINAAN & HASIL KONSELING
+    let sec3Y = (doc.lastAutoTable?.finalY || yPos) + 10;
+    if (sec3Y > pageHeight - 36) {
+      doc.addPage();
+      sec3Y = 18;
+    }
+    doc.setTextColor(15, 23, 42);
     doc.setFont("Helvetica", "bold");
-    doc.text("III. CATATAN PEMBINAAN WALI KELAS & KONSULTASI BK", 15, doc.lastAutoTable.finalY + 10);
+    doc.setFontSize(10);
+    doc.text("III. CATATAN PEMBINAAN WALI KELAS & KONSULTASI BK", 15, sec3Y);
 
     const studentNotes = catatanList.filter(c => String(c.siswa_nis) === String(nis));
     const studentCounseling = konselingList.filter(k => String(k.siswa_nis) === String(nis));
@@ -938,28 +968,34 @@ export default function CatatanWaliKelas({
       : [["-", "-", "-", "-", "Tidak ada catatan pembinaan atau sesi konseling.", "-"]];
 
     autoTable(doc, {
-      startY: doc.lastAutoTable.finalY + 12,
+      startY: sec3Y + 3,
       head: [["No", "Tanggal", "Tipe / Oleh", "Kategori / Kasus", "Catatan Pembinaan", "Tindak Lanjut"]],
       body: notesBody,
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255] },
+      margin: { left: 15, right: 15, bottom: 14 },
+      styles: { fontSize: 8, cellPadding: 2, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.15 },
+      headStyles: { fillColor: primaryRgb, textColor: [255, 255, 255], fontStyle: 'bold' },
       columnStyles: {
         0: { cellWidth: 8, halign: 'center' },
         1: { cellWidth: 22, halign: 'center' },
-        2: { cellWidth: 32 },
-        3: { cellWidth: 28 },
-        4: { cellWidth: 55 },
-        5: { cellWidth: 35 }
+        2: { cellWidth: 30 },
+        3: { cellWidth: 26 },
+        4: { cellWidth: 'auto' },
+        5: { cellWidth: 34 }
+      },
+      didDrawPage: () => {
+        doc.setFontSize(7);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`Halaman ${doc.internal.getNumberOfPages()}`, pageWidth - 15, pageHeight - 6, { align: 'right' });
       }
     });
 
     const finalY = doc.lastAutoTable.finalY + 5;
-    let sigY = finalY + 20;
+    let sigY = finalY + 16;
 
-    if (sigY > 260) {
+    if (sigY + 28 > pageHeight - 10) {
       doc.addPage();
-      sigY = 30;
+      sigY = 25;
     }
 
     doc.setFont("Helvetica", "normal");

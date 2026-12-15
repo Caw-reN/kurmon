@@ -851,7 +851,10 @@ export default function KartuPelajar({ students: propStudents = [] }) {
             allowTaint: true,
             logging: false,
             backgroundColor: null,
-            imageTimeout: 5000
+            imageTimeout: 5000,
+            onclone: (clonedDoc) => {
+              clonedDoc.documentElement.classList.remove('dark');
+            }
           });
           const imgData = canvas.toDataURL('image/png');
           if (i > 0) pdf.addPage([85.6, 54], 'landscape');

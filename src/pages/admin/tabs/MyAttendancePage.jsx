@@ -9,7 +9,7 @@ import {
   Calendar, Upload, Trash2, CheckCircle2, AlertCircle 
 } from '../../../components/ui/publicIconComponents.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
-import { drawKopSurat } from '../../../utils/pdfHelpers.js';
+import { drawKopSurat, getPrimaryColorRgb } from '../../../utils/pdfHelpers.js';
 
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const DAY_NAMES_FULL = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -152,6 +152,8 @@ export default function MyAttendancePage({ setActiveTab }) {
       ]);
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: getDatabaseSnapshot()?.appSettings?.defaultPaperSize === 'F4' ? [215, 330] : 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const primaryRgb = getPrimaryColorRgb();
       const monthLabel = MONTH_NAMES[filter.month - 1];
       const contentTop = drawKopSurat(doc);
 
@@ -232,7 +234,7 @@ export default function MyAttendancePage({ setActiveTab }) {
         head: [['Tanggal', 'Hari', 'Jam Masuk', 'Jam Pulang', 'Status', 'Keterangan']],
         body: tableRows,
         styles: { fontSize: 8, cellPadding: 2.5, valign: 'middle', textColor: [30, 41, 59] },
-        headStyles: { fillColor: [30, 64, 175], textColor: 255, fontStyle: 'bold', fontSize: 8 },
+        headStyles: { fillColor: primaryRgb, textColor: 255, fontStyle: 'bold', fontSize: 8 },
         alternateRowStyles: { fillColor: [248, 250, 252] },
         columnStyles: {
           0: { cellWidth: 34 },
@@ -252,11 +254,21 @@ export default function MyAttendancePage({ setActiveTab }) {
             else if (v === 'Alpa')  { data.cell.styles.textColor = [239, 68, 68]; }
           }
         },
-        margin: { left: 14, right: 14 },
+        margin: { left: 14, right: 14, bottom: 14 },
+        didDrawPage: () => {
+          doc.setFontSize(7);
+          doc.setFont('Helvetica', 'normal');
+          doc.setTextColor(148, 163, 184);
+          doc.text(`Halaman ${doc.internal.getNumberOfPages()}`, pageW - 14, pageH - 6, { align: 'right' });
+        },
       });
 
       // Footer
-      const finalY = (doc.lastAutoTable?.finalY || 120) + 8;
+      let finalY = (doc.lastAutoTable?.finalY || 120) + 7;
+      if (finalY > pageH - 12) {
+        doc.addPage();
+        finalY = 16;
+      }
       doc.setTextColor(100, 116, 139);
       doc.setFontSize(7);
       doc.setFont('Helvetica', 'italic');

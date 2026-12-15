@@ -855,7 +855,8 @@ export default function HikvisionTeacherReport({ isNested = false }) {
         format: size === 'A4' ? 'a4' : [215, 330]
       });
 
-      const pageWidth = size === 'A4' ? 210 : 215;
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
 
       const contentTop = drawKopSurat(doc);
 
@@ -959,6 +960,10 @@ export default function HikvisionTeacherReport({ isNested = false }) {
 
       // Signature Block
       let currentY = contentTop + 150;
+      if (currentY + 34 > pageHeight - 10) {
+        doc.addPage();
+        currentY = 25;
+      }
       doc.text("Mengetahui,", 20, currentY);
       doc.text("Guru Bersangkutan,", pageWidth - 60, currentY);
 

@@ -6,6 +6,7 @@ import { useDataStore } from '../../store/useDataStore.js';
 import { CheckCircle2, AlertTriangle, CalendarIcon, Users, Trash2, Search, X } from '../../components/ui/publicIconComponents.js';
 import { Modal, Button } from '../../components/ui.jsx';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
+import PrintOptionsModal from '../../components/ui/PrintOptionsModal.jsx';
 
 
 const DAYS = ["Senin","Selasa","Rabu","Kamis","Jumat"];
@@ -206,6 +207,8 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
      });
   };
 
+  const [showPrintModal, setShowPrintModal] = useState(false);
+
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-300">
       
@@ -223,7 +226,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
          <div className="w-full sm:w-auto">
             <Button variant="outline" 
               type="button"
-              onClick={() => window.print()}
+              onClick={() => setShowPrintModal(true)}
               className="w-full sm:w-auto flex items-center justify-center gap-2 cursor-pointer font-bold text-xs py-2.5 shadow-xs"
             >
               
@@ -249,18 +252,18 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
       </div>
 
       {/* PRINT HEADER FOR PIKET */}
-      <div className="hidden print:block text-center mb-6">
-        <h2 className="text-xl font-black uppercase text-slate-800">Jadwal Piket Guru - {filterKampus}</h2>
-        <p className="text-xs text-slate-500 font-semibold mt-1">Dicetak pada: {new Date().toLocaleDateString("id-ID")}</p>
+      <div className="hidden print:block text-center mb-4 pb-2 print-keep-border border-b-2 border-slate-800">
+        <h2 className="text-lg font-black uppercase text-slate-900">JADWAL PIKET GURU — {filterKampus}</h2>
+        <p className="text-[10px] text-slate-600 font-semibold mt-0.5">Dicetak pada: {new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}</p>
       </div>
 
       {/* Grid Hari */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 gap-6 print:gap-3">
          {DAYS.map(day => {
             const jadwalHariIni = schedules.find(s => s.hari === day && s.kampus === filterKampus);
             
             return (
-               <div key={day} className="ui-card flex flex-col overflow-hidden">
+               <div key={day} className="ui-card flex flex-col overflow-hidden print:break-inside-avoid print-keep-border print:border print:border-slate-300">
                   <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                      <h2 className="font-bold text-slate-800 flex items-center gap-2">
                         <CalendarIcon size={18} className="text-[var(--ui-primary)]"/> {day}
@@ -452,6 +455,16 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
           </form>
         </Modal>
       )}
+      <PrintOptionsModal
+        isOpen={showPrintModal}
+        onClose={() => setShowPrintModal(false)}
+        title="Cetak Jadwal Piket Guru"
+        subtitle={`Atur kertas & margin untuk mencetak jadwal piket ${filterKampus}.`}
+        defaultPaper="A4"
+        defaultOrientation="landscape"
+        defaultMargin="8"
+        defaultScale="100"
+      />
     </div>
   );
 }

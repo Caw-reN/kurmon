@@ -1,6 +1,7 @@
 import { getSchoolDate } from '../utils/schoolDate.js';
 import { Button } from '../components/ui.jsx';
 import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
+import PrintOptionsModal from '../components/ui/PrintOptionsModal.jsx';
 /*  */import React, { lazy, Suspense, useMemo, useState, useEffect, useCallback } from "react";
 import {
   Users, HelpCircle, X, X as CloseIcon, FileText,
@@ -453,6 +454,7 @@ export default function DashboardPage({
   const today = useMemo(() => new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), []);
   const todayShort = useMemo(() => new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }), []);
   const todayLong = useMemo(() => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), []);
+  const [showPrintBebanModal, setShowPrintBebanModal] = useState(false);
 
   const {
     majorCount,
@@ -1688,12 +1690,22 @@ export default function DashboardPage({
                 </div>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => setShowPrintBebanModal(true)}
                   className="shrink-0 flex items-center gap-1 px-2 py-0.5 bg-white border border-slate-200/90 rounded-md text-[10px] font-semibold text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors cursor-pointer active:scale-95"
                   title="Cetak Beban Mengajar"
                 >
                   Cetak
                 </button>
+                <PrintOptionsModal
+                  isOpen={showPrintBebanModal}
+                  onClose={() => setShowPrintBebanModal(false)}
+                  title="Cetak Beban Mengajar"
+                  subtitle="Atur ukuran kertas, orientasi, dan margin sebelum mencetak."
+                  defaultPaper="A4"
+                  defaultOrientation="portrait"
+                  defaultMargin="10"
+                  defaultScale="100"
+                />
               </div>
               {myTeachingLoads.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-6 bg-white">

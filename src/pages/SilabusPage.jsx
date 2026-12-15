@@ -6,6 +6,7 @@ import { loadInitialState } from'../utils/state.js';
 import { base64ToBlobUrl, downloadFile } from'../utils/fileHelper.js';
 import { Search, BookOpen, Eye } from'../components/ui/publicIconComponents.js';
 import { UISelect, Button, Modal } from'../components/ui.jsx';
+import PrintOptionsModal from '../components/ui/PrintOptionsModal.jsx';
 
 
 export default function SilabusPage() {
@@ -19,6 +20,7 @@ export default function SilabusPage() {
   const [dataVersion, setDataVersion] = useState(0);
   const [uploadedDocs, setUploadedDocs] = useState([]);
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [showPrintModal, setShowPrintModal] = useState(false);
   const [subjectSearchQuery, setSubjectSearchQuery] = useState("");
   
   const syllabuses = useAppStore((state) => state.syllabuses) || [];
@@ -137,6 +139,15 @@ export default function SilabusPage() {
         {/* ACTIVE SUBJECT DETAILS PANEL */}
         <div className="flex flex-col gap-5 animate-in fade-in duration-300">
 
+          <div className="hidden print:block text-center pb-3 mb-2 print-keep-border border-b-2 border-slate-800">
+            <h1 className="text-lg font-extrabold uppercase text-slate-900">
+              SILABUS & MODUL AJAR — {activeSubject || "SEMUA MATA PELAJARAN"}
+            </h1>
+            <p className="text-[10px] text-slate-600 font-semibold mt-0.5">
+              Semester: {selectedSemester} • Dicetak pada: {new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}
+            </p>
+          </div>
+
           <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-4 border-b border-slate-100 print-hidden">
             <div className="flex-grow">
               <div className="flex flex-wrap items-center gap-3 mt-1">
@@ -144,7 +155,7 @@ export default function SilabusPage() {
                   {activeSubject ? activeSubject : "Semua Mata Pelajaran"}
                 </h2>
                 <Button
-                  onClick={() => window.print()}
+                  onClick={() => setShowPrintModal(true)}
                   data-slot="button"
                   data-variant="primary"
                   className="btn-primary-theme"
@@ -382,6 +393,16 @@ export default function SilabusPage() {
             </div>
         </Modal>
       )}
+      <PrintOptionsModal
+        isOpen={showPrintModal}
+        onClose={() => setShowPrintModal(false)}
+        title="Cetak Silabus & Modul Ajar"
+        subtitle="Atur ukuran kertas, orientasi, dan margin sebelum mencetak."
+        defaultPaper="A4"
+        defaultOrientation="portrait"
+        defaultMargin="10"
+        defaultScale="100"
+      />
     </div>
   );
 }

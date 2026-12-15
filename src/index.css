@@ -373,13 +373,7 @@
 
   /* Global Micro-animation for Table Rows */
   tbody tr {
-    @apply transition-all duration-200 ease-out;
-  }
-  tbody tr:hover {
-    @apply -translate-y-[1px];
-    box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
-    position: relative;
-    z-index: 10;
+    @apply transition-colors duration-150 ease-out;
   }
 
   /* Global Premium Stroke for Lucide Icons */
@@ -895,7 +889,7 @@ a[class*="active:scale"]:active {
     padding: 3px 2px !important;
   }
 
-  table td div {
+  table.schedule-print-table td div {
     font-size: 7.5px !important;
     padding: 2px !important;
     border-radius: 2px !important;
@@ -905,11 +899,11 @@ a[class*="active:scale"]:active {
     text-overflow: ellipsis !important;
   }
 
-  table td div .font-bold {
+  table.schedule-print-table td div .font-bold {
     font-size: 8px !important;
   }
 
-  table td div span {
+  table.schedule-print-table td div span {
     font-size: 7px !important;
   }
 
@@ -1256,8 +1250,8 @@ input::-ms-clear {
   padding: 6px 10px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  border: 1px solid #cbd5e1 !important;
-  background-color: #f8fafc !important;
+  border: none !important;
+  background-color: #f1f5f9 !important;
   border-radius: 8px !important;
   color: #0f172a !important;
   outline: none !important;
@@ -2457,13 +2451,13 @@ html[data-theme-transition="to-light"]::view-transition-old(root) {
 }
 
 .theme-paint-to-dark .theme-paint-pop-ring {
-  border: 2.5px solid rgba(52, 211, 153, 0.75);
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+  border: 2.5px solid rgba(61, 170, 55, 0.78);
+  box-shadow: 0 0 20px rgba(46, 139, 39, 0.35);
 }
 
 .theme-paint-to-light .theme-paint-pop-ring {
-  border: 2.5px solid rgba(110, 231, 183, 0.8);
-  box-shadow: 0 0 18px rgba(52, 211, 153, 0.3);
+  border: 2.5px solid rgba(255, 204, 42, 0.82);
+  box-shadow: 0 0 18px rgba(204, 170, 0, 0.32);
 }
 
 /* Pecahan tetesan cat yang menyebar ke segala arah dan memudar */
@@ -2523,32 +2517,63 @@ html[data-theme-transition="to-light"]::view-transition-old(root) {
 }
 
 /* ============================================================================
-   FINAL OVERRIDE: ZERO BOX OUTLINES & CRISP CONTRAST (LIGHT & DARK MODE)
-   Diletakkan paling akhir dengan spesifisitas tinggi agar mengalahkan semua
-   .glass-solid, .glass-strong, .card-bordered, .card-elevated, dan border-*
+   FINAL OVERRIDE: ZERO BOX OUTLINES, ZERO CARD DIVIDERS & CRISP CONTRAST
+   Berlaku menyeluruh di Light Mode & Dark Mode (kecuali sel tabel, dropzone,
+   checkbox/radio, dan pratinjau dokumen cetak resmi)
    ============================================================================ */
-html .border:not(.border-dashed):not(th):not(td):not(hr),
-html .border-2:not(.border-dashed):not(th):not(td):not(hr),
-html .ring-1:not(.border-dashed),
+html .border:not(.border-dashed):not(th):not(td):not(hr):not([type="checkbox"]):not([type="radio"]):not(.print-keep-border),
+html .border-2:not(.border-dashed):not(th):not(td):not(hr):not([type="checkbox"]):not([type="radio"]):not(.print-keep-border),
+html .border-4:not(.border-dashed):not(th):not(td):not(hr):not(.print-keep-border),
+html .border-b:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html .border-t:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html .border-l:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html .border-r:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html .border-x:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html .border-y:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-["]:not(.border-dashed):not(th):not(td):not(hr):not(.print-keep-border),
 html .ring:not(.border-dashed),
-html.dark .border:not(.border-dashed):not(th):not(td):not(hr),
-html.dark .border-2:not(.border-dashed):not(th):not(td):not(hr),
-html.dark .ring-1:not(.border-dashed),
+html .ring-1:not(.border-dashed),
+html .ring-2:not(.border-dashed),
+html .ring-4:not(.border-dashed),
+html .outline-1,
+html .outline-2,
+html.dark .border:not(.border-dashed):not(th):not(td):not(hr):not([type="checkbox"]):not([type="radio"]):not(.print-keep-border),
+html.dark .border-2:not(.border-dashed):not(th):not(td):not(hr):not([type="checkbox"]):not([type="radio"]):not(.print-keep-border),
+html.dark .border-4:not(.border-dashed):not(th):not(td):not(hr):not(.print-keep-border),
+html.dark .border-b:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark .border-t:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark .border-l:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark .border-r:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark .border-x:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark .border-y:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-["]:not(.border-dashed):not(th):not(td):not(hr):not(.print-keep-border),
 html.dark .ring:not(.border-dashed),
-html [class*="border-slate-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html [class*="border-gray-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html [class*="border-zinc-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html [class*="border-border"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-slate-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-gray-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-zinc-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-emerald-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-amber-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-rose-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-blue-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-indigo-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-purple-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
-html.dark [class*="border-white"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark .ring-1:not(.border-dashed),
+html.dark .ring-2:not(.border-dashed),
+html.dark .ring-4:not(.border-dashed),
+html.dark .outline-1,
+html.dark .outline-2,
+html [class*="border-slate-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-gray-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-zinc-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-emerald-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-amber-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-rose-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-blue-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-indigo-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-purple-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-white"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html [class*="border-border"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-slate-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-gray-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-zinc-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-emerald-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-amber-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-rose-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-blue-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-indigo-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-purple-"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
+html.dark [class*="border-white"]:not(.border-dashed):not(th):not(td):not(tr):not(hr):not(.print-keep-border),
 html .ui-card,
 html.dark .ui-card,
 html .app-shell .ui-card,
@@ -2578,18 +2603,62 @@ html.dark .ui-control {
   outline: none !important;
   box-shadow: none !important;
   --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-inset-ring-shadow: 0 0 #0000 !important;
+  --tw-inset-shadow: 0 0 #0000 !important;
+}
+
+/* Hilangkan garis divide-y / divide-x di dalam kartu & daftar (kecuali tbody tabel) */
+html [class*="divide-y"]:not(tbody) > :not(:first-child),
+html [class*="divide-x"]:not(tr) > :not(:first-child),
+html.dark [class*="divide-y"]:not(tbody) > :not(:first-child),
+html.dark [class*="divide-x"]:not(tr) > :not(:first-child) {
+  border-color: transparent !important;
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  border-left-width: 0 !important;
+  border-right-width: 0 !important;
+}
+
+/* Pertahankan garis dokumen resmi pada pratinjau E-Surat, Kop Surat, dan Laporan Eksekutif */
+#executive-print-area .border-b,
+#executive-print-area .border-b-2,
+#executive-print-area .border-b-\[3px\],
+.print-paper-canvas .border-b,
+.print-paper-canvas .border-b-2,
+.print-paper-canvas .border-b-4,
+.kop-container .border-b,
+.kop-container .border-b-2,
+.kop-container .border-b-4 {
+  border-bottom-style: solid !important;
+  border-bottom-color: #0f172a !important;
 }
 
 /* Hilangkan shadow pada card & elemen biasa (tetap pertahankan shadow halus pada modal/popover) */
-html .shadow-2xs:not([role="dialog"]):not(.custom-select-portal),
-html .shadow-xs:not([role="dialog"]):not(.custom-select-portal),
-html .shadow-sm:not([role="dialog"]):not(.custom-select-portal),
-html .shadow:not([role="dialog"]):not(.custom-select-portal),
-html.dark .shadow-2xs:not([role="dialog"]):not(.custom-select-portal),
-html.dark .shadow-xs:not([role="dialog"]):not(.custom-select-portal),
-html.dark .shadow-sm:not([role="dialog"]):not(.custom-select-portal),
-html.dark .shadow:not([role="dialog"]):not(.custom-select-portal) {
+html .shadow-2xs:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html .shadow-xs:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html .shadow-sm:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html .shadow:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html .shadow-md:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html .shadow-lg:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html .shadow-xl:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html .shadow-2xl:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow-2xs:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow-xs:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow-sm:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow-md:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow-lg:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow-xl:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal),
+html.dark .shadow-2xl:not([role="dialog"]):not([data-slot="dialog-content"]):not(.custom-select-portal) {
   box-shadow: none !important;
+}
+
+/* Checkbox & Radio tetap nyaman dilihat di Dark Mode (tidak kotak putih menyilaukan) */
+html.dark input[type="checkbox"]:not(:checked),
+html.dark input[type="radio"]:not(:checked) {
+  background-color: #18181C !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
 }
 
 /* Modal input/select/label di Dark Mode */
@@ -2665,13 +2734,7 @@ html.dark .uiselect-search-input {
   border-color: transparent !important;
 }
 
-/* Pastikan divider tipis tetap lembut tanpa garis kotak kasar */
-html.dark .border-b,
-html.dark .border-t,
-html.dark .border-l,
-html.dark .border-r {
-  border-color: rgba(255, 255, 255, 0.06) !important;
-}
+/* Sidebar & divider tipis sudah bersih (tanpa garis kasar) */
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -2681,5 +2744,81 @@ html.dark .border-r {
   }
   .theme-paint-overlay {
     display: none !important;
+  }
+}
+
+/* ============================================================================
+   FINAL PRINT SAFETY OVERRIDE (ISOLASI DARK MODE & BORDER CETAK)
+   Menjamin seluruh cetak browser (window.print) selalu kertas putih & teks gelap
+   meskipun pengguna mencetak saat Dark Mode aktif.
+   ============================================================================ */
+@media print {
+  html,
+  html.dark,
+  html body,
+  html.dark body,
+  html #root,
+  html.dark #root,
+  html main,
+  html.dark main,
+  html.dark .ui-card,
+  html.dark .card-panel,
+  html.dark [data-slot="card"],
+  html.dark .bg-white,
+  html.dark [class*="bg-white/"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+  }
+
+  html.dark .bg-slate-50,
+  html.dark .bg-gray-50,
+  html.dark thead th,
+  html.dark td.break-row {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+  }
+
+  html.dark tbody tr:not([class*="bg-"]) {
+    background-color: #ffffff !important;
+  }
+
+  html.dark .text-slate-950,
+  html.dark .text-slate-900,
+  html.dark .text-slate-800,
+  html.dark .text-slate-700,
+  html.dark .text-gray-900,
+  html.dark .text-gray-800,
+  html.dark .text-black,
+  html.dark .text-zinc-900,
+  html.dark .text-zinc-800 {
+    color: #0f172a !important;
+  }
+
+  html.dark .text-slate-600,
+  html.dark .text-slate-500,
+  html.dark .text-gray-600,
+  html.dark .text-gray-500 {
+    color: #475569 !important;
+  }
+
+  html table,
+  html.dark table,
+  html th,
+  html.dark th,
+  html td,
+  html.dark td {
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  html .border-b,
+  html.dark .border-b {
+    border-bottom-color: #cbd5e1 !important;
+  }
+
+  html .border-t,
+  html.dark .border-t {
+    border-top-color: #cbd5e1 !important;
   }
 }

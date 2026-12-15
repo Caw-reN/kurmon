@@ -596,7 +596,7 @@ export default function App() {
             zIndex: 9999, display: 'flex', alignItems: 'center', gap: '12px',
             background: 'rgba(15,23,42,0.92)', backdropFilter: 'blur(12px)',
             color: '#f8fafc', padding: '14px 20px', borderRadius: '14px',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.12)',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.35)', border: 'none',
             fontSize: '14px', fontWeight: '600', maxWidth: '420px', width: 'calc(100vw - 48px)'
           }}
         >

@@ -109,7 +109,7 @@ export default class ErrorBoundary extends React.Component {
 
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--ui-bg-page, #f8fafc)", fontFamily: '"Plus Jakarta Sans",sans-serif', padding: 24 }}>
-        <div style={{ maxWidth: 480, width: "100%", background: "#fff", borderRadius: 24, padding: "40px 32px", boxShadow: "0 20px 60px -10px rgba(0,0,0,.10)", border: "1px solid #f1f5f9", textAlign: "center" }}>
+        <div style={{ maxWidth: 480, width: "100%", background: "#fff", borderRadius: 16, padding: "40px 32px", boxShadow: "none", border: "none", textAlign: "center" }}>
           {/* Mascot Brand Avatar / Illustration */}
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 16 }}>
             {isChunkError ? (
@@ -137,7 +137,7 @@ export default class ErrorBoundary extends React.Component {
               : `Terjadi error tak terduga pada halaman ${appName}. Anda dapat mencoba muat ulang atau kembali ke halaman utama.`
             }
           </p>
-          <div style={{ background: isChunkError ? "#f8fafc" : "#fef2f2", border: `1px solid ${isChunkError ? '#e2e8f0' : '#fecaca'}`, borderRadius: 12, padding: "12px 16px", marginBottom: 24, textAlign: "left" }}>
+          <div style={{ background: isChunkError ? "#f8fafc" : "#fef2f2", border: "none", borderRadius: 12, padding: "12px 16px", marginBottom: 24, textAlign: "left" }}>
             <p style={{ fontSize: 11, fontWeight: 800, color: isChunkError ? "#475569" : "#dc2626", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
               {isChunkError ? "Info Sistem" : "Detail Error"}
             </p>

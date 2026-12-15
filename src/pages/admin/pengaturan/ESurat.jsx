@@ -757,8 +757,24 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
             .border-slate-200 { border-color: #e2e8f0; }
             .whitespace-pre-wrap { white-space: pre-wrap; }
             .italic { font-style: italic; }
+            .underline { text-decoration: underline; }
             .w-full { width: 100%; }
             .shrink-0 { flex-shrink: 0; }
+            .grid { display: grid; }
+            .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .gap-1 { gap: 0.25rem; } .gap-2 { gap: 0.5rem; } .gap-3 { gap: 0.75rem; } .gap-4 { gap: 1rem; } .gap-6 { gap: 1.5rem; }
+            .p-2 { padding: 0.5rem; } .p-4 { padding: 1rem; } .p-6 { padding: 1.5rem; } .pb-2 { padding-bottom: 0.5rem; } .pb-3 { padding-bottom: 0.75rem; } .pt-2 { padding-top: 0.5rem; } .pt-4 { padding-top: 1rem; }
+            .mb-1 { margin-bottom: 0.25rem; } .mb-2 { margin-bottom: 0.5rem; } .mb-3 { margin-bottom: 0.75rem; } .mb-4 { margin-bottom: 1rem; } .mb-6 { margin-bottom: 1.5rem; }
+            .mt-1 { margin-top: 0.25rem; } .mt-2 { margin-top: 0.5rem; } .mt-4 { margin-top: 1rem; } .mt-6 { margin-top: 1.5rem; } .mt-8 { margin-top: 2rem; } .mt-10 { margin-top: 2.5rem; }
+            .text-xs { font-size: 0.75rem; } .text-sm { font-size: 0.875rem; } .text-base { font-size: 1rem; } .text-lg { font-size: 1.125rem; } .text-xl { font-size: 1.25rem; }
+            .tracking-wide { letter-spacing: 0.025em; } .tracking-wider { letter-spacing: 0.05em; }
+            .space-y-1 > :not(:first-child) { margin-top: 0.25rem; }
+            .space-y-2 > :not(:first-child) { margin-top: 0.5rem; }
+            .space-y-3 > :not(:first-child) { margin-top: 0.75rem; }
+            .space-y-4 > :not(:first-child) { margin-top: 1rem; }
+            table { width: 100%; border-collapse: collapse; }
+            td, th { vertical-align: top; }
           </style>
         </head>
         <body>
@@ -809,7 +825,10 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
         allowTaint: false,
         logging: false,
         backgroundColor: '#ffffff',
-        windowWidth: 1200
+        windowWidth: 1200,
+        onclone: (clonedDoc) => {
+          clonedDoc.documentElement.classList.remove('dark');
+        }
       });
       
       const pdf = new jsPDF({

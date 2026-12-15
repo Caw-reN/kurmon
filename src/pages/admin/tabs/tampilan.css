@@ -12,16 +12,31 @@
 .appearance-fields textarea,
 .appearance-fields select {
   min-height: 40px;
-  border: 1px solid #cbd5e1;
-  border-radius: var(--ui-radius-control, 10px);
-  background-color: #fff;
+  border: none;
+  border-radius: var(--ui-radius-control, 8px);
+  background-color: #f1f5f9;
   color: #0f172a;
   font-size: 0.875rem;
   font-weight: 500;
   box-shadow: none;
+  outline: none;
 }
 
 .appearance-fields :is(input[type="text"], input[type="url"], input[type="email"], textarea, select):focus-visible {
-  outline: 2px solid var(--ui-primary, #0f766e);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(61, 170, 55, 0.35);
+}
+
+html.dark .appearance-fields label:not(.sr-only) {
+  color: #a1a1aa;
+}
+
+html.dark .appearance-fields input[type="text"],
+html.dark .appearance-fields input[type="url"],
+html.dark .appearance-fields input[type="email"],
+html.dark .appearance-fields textarea,
+html.dark .appearance-fields select {
+  background-color: #18181c;
+  color: #f4f4f5;
+  border: none;
 }

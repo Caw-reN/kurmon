@@ -9,6 +9,7 @@ import { CustomSelect } from '../components/CustomSelect.jsx';
 import { LegacyScheduleTable } from '../components/LegacyPreview.jsx';
 import { Button } from '../components/ui.jsx';
 import PublicPageHeader from '../components/layout/PublicPageHeader.jsx';
+import PrintOptionsModal from '../components/ui/PrintOptionsModal.jsx';
 
 
 export default function JadwalPage() {
@@ -18,6 +19,7 @@ export default function JadwalPage() {
   const [selectedMajor, setSelectedMajor] = useState("Semua");
   const [selectedClass, setSelectedClass] = useState("Semua");
   const [dataVersion, setDataVersion] = useState(0);
+  const [showPrintModal, setShowPrintModal] = useState(false);
   const outletContext = useOutletContext();
   const outletAppSettings = outletContext?.appSettings;
   const { getClasses, getSchedule, getTeachers } = useAppStore();
@@ -207,13 +209,21 @@ export default function JadwalPage() {
             </div>
      
             {/* Schedule Table Container */}
-            <div className="bg-white z-10 print:border-none print:-none shadow-none print:px-6 print:pt-4 print:pb-8 overflow-x-auto custom-scrollbar">
+            <div className="bg-white z-10 print:border-none shadow-none print:px-2 print:pt-2 print:pb-4 overflow-x-auto custom-scrollbar">
+              <div className="hidden print:block mb-3 text-center pb-2 print-keep-border border-b-2 border-slate-800">
+                <h1 className="text-lg font-extrabold uppercase tracking-wide text-slate-900">
+                  JADWAL PELAJARAN {selectedGrade !== "Semua" ? `TINGKAT ${selectedGrade}` : ""} {selectedMajor !== "Semua" ? `• ${selectedMajor}` : ""} {selectedClassEffective !== "Semua" ? `• ${selectedClassEffective}` : ""}
+                </h1>
+                <p className="text-[10px] text-slate-600 font-semibold mt-0.5">
+                  Dicetak pada: {new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}
+                </p>
+              </div>
               <div className="px-3.5 py-3 sm:px-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2 print-hidden">
                 <h3 className="font-semibold text-sm text-slate-800">
                   Jadwal Pelajaran {selectedGrade !=="Semua" ? `Tingkat ${selectedGrade}` :""} {selectedMajor !=="Semua" ? `| ${selectedMajor}` :""} {selectedClassEffective !=="Semua" ? `| ${selectedClassEffective}` :""}
                 </h3>
                 <Button 
-                  onClick={() => window.print()}
+                  onClick={() => setShowPrintModal(true)}
                   data-slot="button"
                   data-variant="primary"
                   className="btn-primary-theme"
@@ -229,6 +239,16 @@ export default function JadwalPage() {
                 accentColor={accentColor}
               />
             </div>
+            <PrintOptionsModal
+              isOpen={showPrintModal}
+              onClose={() => setShowPrintModal(false)}
+              title="Cetak Jadwal Pelajaran"
+              subtitle="Pilih ukuran kertas, orientasi, margin, dan skala agar tabel jadwal muat rapi."
+              defaultPaper="A4"
+              defaultOrientation="landscape"
+              defaultMargin="6"
+              defaultScale="90"
+            />
           </>
         ) : (
           <div className="z-10 bg-white">

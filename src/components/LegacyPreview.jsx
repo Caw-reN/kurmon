@@ -143,8 +143,8 @@ export function LegacyScheduleTable({
                           >
                             {cellData ? (
                               <div 
-                                className="h-full flex items-center justify-center text-center text-[9.5px] leading-[1.15] p-1 rounded transition-transform print:p-[3px] border"
-                                style={{ backgroundColor:"#ffffff", borderColor: colColor.startsWith('var') ?'var(--ui-primary)' : `${colColor}66`, color:"#1e293b" }}
+                                className="h-full flex items-center justify-center text-center text-[9.5px] leading-[1.15] p-1 rounded transition-transform print:p-[3px] border bg-white dark:bg-[#1A1A20] text-slate-800 dark:text-zinc-100 print:!bg-white print:!text-slate-900"
+                                style={{ borderColor: colColor.startsWith('var') ?'var(--ui-primary)' : `${colColor}66` }}
                               >
                                 <div className="font-semibold truncate whitespace-nowrap text-center w-full text-slate-800 print:text-slate-900">
                                   {cellData.subject} 

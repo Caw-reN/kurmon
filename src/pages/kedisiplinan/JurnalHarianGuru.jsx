@@ -282,10 +282,12 @@ export async function generateRekapJurnalPDF({
       { content: 'Tidak ada data jurnal pada periode semester ini.', colSpan: 10, styles: { halign: 'center', fontStyle: 'italic', textColor: [120, 120, 120] } }
     ]],
     theme: 'grid',
+    rowPageBreak: 'avoid',
     styles: {
       fontSize: 7,
       cellPadding: 2,
       valign: 'middle',
+      overflow: 'linebreak',
       lineColor: [210, 215, 225],
       lineWidth: 0.1,
       textColor: [30, 41, 59]
@@ -312,6 +314,7 @@ export async function generateRekapJurnalPDF({
       8: { halign: 'center', cellWidth: 25 },
       9: { halign: 'center', cellWidth: 13 }
     },
+    margin: { left: 14, right: 14, bottom: 12 },
     didDrawPage: () => {
       const str = `Halaman ${doc.internal.getNumberOfPages()}`;
       doc.setFontSize(7);
@@ -2683,7 +2686,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     style={{
                       background: "color-mix(in srgb, var(--ui-primary) 10%, #ffffff)",
                       color: "var(--ui-primary)",
-                      border: "1px solid color-mix(in srgb, var(--ui-primary) 25%, transparent)"
+                      border: "none"
                     }}
                   >
                     
@@ -3455,7 +3458,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                 style={{
                   background: "color-mix(in srgb, var(--ui-primary) 12%, #ffffff)",
                   color: "var(--ui-primary)",
-                  border: "1px solid color-mix(in srgb, var(--ui-primary) 30%, transparent)"
+                  border: "none"
                 }}
               >
                 

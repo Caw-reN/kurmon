@@ -378,25 +378,25 @@ export function ImportGuideModal({ isOpen, onClose }) {
             Langkah-Langkah Sangat Mudah
           </h4>
           <div className="pl-8 space-y-4">
-            <div className="bg-emerald-50/50 border-l-4 border-emerald-500 p-4 rounded-[var(--ui-radius-small)] -r-xl">
+            <div className="bg-emerald-50/50 p-4 rounded-[var(--ui-radius-small)]">
               <h5 className="font-bold text-emerald-900 text-xs mb-1">Langkah A: Buka Microsoft Excel Anda</h5>
               <p className="text-xs text-emerald-800">Siapkan data Anda di Excel. Pastikan urutan kolomnya sudah benar sesuai yang diminta aplikasi.</p>
             </div>
-            <div className="bg-emerald-50/50 border-l-4 border-emerald-500 p-4 rounded-[var(--ui-radius-small)] -r-xl">
+            <div className="bg-emerald-50/50 p-4 rounded-[var(--ui-radius-small)]">
               <h5 className="font-bold text-emerald-900 text-xs mb-1">Langkah B: Blok dan Salin (Copy) Data di Excel</h5>
               <p className="text-xs text-emerald-800">
                 Pilih (blok) baris dan kolom yang berisi data Anda di Excel (<strong>Tidak perlu mengeblok baris judul/header, cukup datanya saja</strong>).
                 Tekan tombol <code className="bg-white px-1.5 py-0.5 rounded-[var(--ui-radius-small)] border-none font-mono font-bold text-slate-800 text-[11px] mx-1">Ctrl</code> + <code className="bg-white px-1.5 py-0.5 rounded-[var(--ui-radius-small)] border-none font-mono font-bold text-slate-800 text-[11px]">C</code> di keyboard Anda bersamaan (atau klik kanan lalu pilih"Copy").
               </p>
             </div>
-            <div className="bg-emerald-50/50 border-l-4 border-emerald-500 p-4 rounded-[var(--ui-radius-small)] -r-xl">
+            <div className="bg-emerald-50/50 p-4 rounded-[var(--ui-radius-small)]">
               <h5 className="font-bold text-emerald-900 text-xs mb-1">Langkah C: Tempel (Paste) di Aplikasi</h5>
               <p className="text-xs text-emerald-800">
                 Buka aplikasi jadwal, klik tombol <strong>"Import Data"</strong> atau <strong>"Import Teks"</strong>.
                 Klik kotak putih kosong yang tersedia di layar, lalu tekan <code className="bg-white px-1.5 py-0.5 rounded-[var(--ui-radius-small)] border-none font-mono font-bold text-slate-800 text-[11px] mx-1">Ctrl</code> + <code className="bg-white px-1.5 py-0.5 rounded-[var(--ui-radius-small)] border-none font-mono font-bold text-slate-800 text-[11px]">V</code> di keyboard Anda (atau klik kanan pilih"Paste").
               </p>
             </div>
-            <div className="bg-emerald-50/50 border-l-4 border-emerald-500 p-4 rounded-[var(--ui-radius-small)] -r-xl">
+            <div className="bg-emerald-50/50 p-4 rounded-[var(--ui-radius-small)]">
               <h5 className="font-bold text-emerald-900 text-xs mb-1">Langkah D: Klik Simpan</h5>
               <p className="text-xs text-emerald-800">Setelah teks muncul di kotak putih tersebut, klik tombol <strong>"Proses & Simpan Data"</strong>. Selesai!</p>
             </div>

@@ -761,7 +761,8 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
         format: appSettings.defaultPaperSize === 'F4' ? [215, 330] : 'a4'
       });
 
-      const pageWidth = 210;
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
       const studentNis = letter.student_nis || '-';
       
       let studentName = letter.student_name;
@@ -941,7 +942,11 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
         const splitPerjanjian = doc.splitTextToSize(textPerjanjian, pageWidth - 30);
         doc.text(splitPerjanjian, 15, yPos);
 
-        yPos += 64;
+        yPos += Math.max(58, splitPerjanjian.length * 4.6 + 6);
+        if (yPos + 74 > pageHeight - 10) {
+          doc.addPage();
+          yPos = 22;
+        }
         doc.text(`${kota}, ${issueDateStr}`, pageWidth - 20, yPos, { align: 'right' });
         yPos += 7;
 
@@ -956,9 +961,9 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
         yPos += 14;
         doc.setFont("Helvetica", "normal");
-        const col1X = 42;
-        const col2X = 105;
-        const col3X = 168;
+        const col1X = pageWidth * 0.2;
+        const col2X = pageWidth * 0.5;
+        const col3X = pageWidth * 0.8;
 
         doc.text("Mengetahui,", col1X, yPos, { align: "center" });
         doc.text("Kepala Sekolah,", col1X, yPos + 4.5, { align: "center" });
@@ -1012,13 +1017,17 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
         const splitSP = doc.splitTextToSize(textSP, pageWidth - 30);
         doc.text(splitSP, 15, yPos);
 
-        yPos += 54;
+        yPos += Math.max(48, splitSP.length * 4.6 + 6);
+        if (yPos + 44 > pageHeight - 10) {
+          doc.addPage();
+          yPos = 22;
+        }
         doc.text(`${kota}, ${issueDateStr}`, pageWidth - 20, yPos, { align: 'right' });
         yPos += 7;
 
-        const col1X = 42;
-        const col2X = 105;
-        const col3X = 168;
+        const col1X = pageWidth * 0.2;
+        const col2X = pageWidth * 0.5;
+        const col3X = pageWidth * 0.8;
 
         doc.setFont("Helvetica", "normal");
         doc.setFontSize(9.5);
@@ -1139,10 +1148,14 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
         const splitPenutup = doc.splitTextToSize(paragrafPenutup, pageWidth - 30);
         doc.text(splitPenutup, 15, yPos);
 
-        yPos += 14;
-        const col1X = 42;
-        const col2X = 105;
-        const col3X = 168;
+        yPos += Math.max(14, splitPenutup.length * 4.8 + 6);
+        if (yPos + 34 > pageHeight - 10) {
+          doc.addPage();
+          yPos = 25;
+        }
+        const col1X = pageWidth * 0.2;
+        const col2X = pageWidth * 0.5;
+        const col3X = pageWidth * 0.8;
 
         doc.setFont("Helvetica", "normal");
         doc.setFontSize(9.5);
