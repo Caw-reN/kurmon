@@ -1109,6 +1109,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
   }, []);
 
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [printPaperSize, setPrintPaperSize] = useState('A4');
   const [printPeriod, setPrintPeriod] = useState("bulanan");
   const [printDate, setPrintDate] = useState(new Date().getDate());
   const [printWeek, setPrintWeek] = useState(1);
@@ -1350,7 +1351,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
             .sig-section { display: flex; justify-content: space-between; margin-top: 20px; page-break-inside: avoid; }
             .sig-box { text-align: center; width: 220px; font-size: 10px; font-weight: 600; }
             .sig-space { height: 50px; }
-            ${printPageStyle(useDataStore.getState().appSettings)}
+            ${printPageStyle(useDataStore.getState().appSettings, 'landscape', printPaperSize)}
           </style>
         </head>
         <body>
@@ -2662,6 +2663,11 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                  </div>
                )}
 
+               <label className="block text-[11px] font-bold text-slate-700">Ukuran kertas cetak matriks
+                 <UISelect value={printPaperSize} onChange={event => setPrintPaperSize(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-xs">
+                   <option value="A4">A4 (210 × 297 mm), landscape</option><option value="F4">F4/Folio (215 × 330 mm), landscape</option>
+                 </UISelect>
+               </label>
                <AttendanceQuickPrint type="guru" filter={filter} authToken={authToken} search={search}
                  academicCalendar={academicCalendar} calendarCategories={calendarCategories}
                  onError={message => showToast(message, 'error')} />

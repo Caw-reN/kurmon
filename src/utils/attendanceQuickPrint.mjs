@@ -55,8 +55,9 @@ export function summarizeAttendanceReports(reports, startDate, endDate, academic
   return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'id'));
 }
 
-export async function printAttendanceQuickSummary({ type, authToken, className = 'all', search = '', startDate, endDate, academicCalendar, calendarCategories, format = 'summary' }) {
+export async function printAttendanceQuickSummary({ type, authToken, className = 'all', search = '', startDate, endDate, academicCalendar, calendarCategories, format = 'summary', paperSize = 'A4' }) {
   if (!['summary', 'detail'].includes(format)) throw new Error('Jenis rekap tidak valid.');
+  if (!['A4', 'F4'].includes(paperSize)) throw new Error('Ukuran kertas tidak valid.');
   const start = new Date(`${startDate}T00:00:00Z`);
   const end = new Date(`${endDate}T00:00:00Z`);
   const spanDays = (end - start) / 86400000 + 1;
@@ -98,7 +99,7 @@ export async function printAttendanceQuickSummary({ type, authToken, className =
     const detailRows = detail ? rows.flatMap(person => person.details.sort((a, b) => a.date.localeCompare(b.date)).map(entry => ({ ...entry, person }))) : [];
     printWindow.document.open();
     printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Kehadiran ${label}</title><style>
-      ${printPageStyle(settings, detail ? 'landscape' : 'portrait')}
+      ${printPageStyle(settings, detail ? 'landscape' : 'portrait', paperSize)}
       body{font-family:Arial,sans-serif;color:#0f172a;background:#fff;font-size:10px;margin:12mm}
       h1{text-align:center;font-size:14px;margin:0 0 3mm;break-after:avoid}
       .meta{display:flex;justify-content:space-between;gap:6mm;margin-bottom:5mm;font-size:10px;break-after:avoid}

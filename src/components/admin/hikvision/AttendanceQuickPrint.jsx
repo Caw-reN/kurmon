@@ -13,6 +13,7 @@ export default function AttendanceQuickPrint({ type, filter, authToken, search, 
   const [printing, setPrinting] = useState(false);
   const [showFormatChoice, setShowFormatChoice] = useState(false);
   const [format, setFormat] = useState('summary');
+  const [paperSize, setPaperSize] = useState('A4');
 
   const handlePrint = async () => {
     setShowFormatChoice(true);
@@ -41,7 +42,7 @@ export default function AttendanceQuickPrint({ type, filter, authToken, search, 
     try {
       await printAttendanceQuickSummary({
         type, authToken, className: filter.class_name || 'all', search,
-        startDate, endDate, academicCalendar, calendarCategories, format
+        startDate, endDate, academicCalendar, calendarCategories, format, paperSize
       });
     } catch (error) {
       onError?.(error.message);
@@ -106,6 +107,12 @@ export default function AttendanceQuickPrint({ type, filter, authToken, search, 
               ))}
             </div>
             <p className="text-[11px] text-slate-600">Jam hanya tampil jika tercatat di data absensi. Hari libur tanpa scan tidak masuk rekap.</p>
+            <label className="block text-xs font-bold">Ukuran kertas
+              <UISelect value={paperSize} onChange={event => setPaperSize(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">
+                <option value="A4">A4 (210 × 297 mm)</option><option value="F4">F4/Folio (215 × 330 mm)</option>
+              </UISelect>
+            </label>
+            <p className="text-[11px] text-slate-600">Samakan ukuran kertas di dialog printer dengan pilihan ini. Kop akan mengikuti lebar halaman.</p>
             <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowFormatChoice(false)} className="rounded-lg border px-3 py-2 text-xs font-bold">Batal</button><button type="button" onClick={confirmPrint} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Lanjut Cetak</button></div>
           </div>
         </div>

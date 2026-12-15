@@ -41,7 +41,9 @@ test('print letterhead escapes school data and honors banner dimensions', () => 
   });
 
   assert.match(html, /data:image\/png;base64,abc/);
-  assert.match(html, /max-height:38\.1mm/);
+  assert.match(html, /data-print-kop="banner"/);
+  assert.match(html, /object-fit:contain/);
+  assert.match(html, /width:100%;height:auto;max-height:55mm/);
   assert.doesNotMatch(html, /<Sekolah & Aman>/);
 });
 
@@ -50,6 +52,7 @@ test('print page style follows A4/F4 and saved margins', () => {
   assert.match(printPageStyle({ defaultPaperSize: 'F4' }), /330mm 215mm/);
   assert.match(printPageStyle({ defaultPaperSize: 'A4' }, 'portrait'), /A4 portrait/);
   assert.match(printPageStyle({ defaultPaperSize: 'F4' }, 'portrait'), /215mm 330mm/);
+  assert.match(printPageStyle({ defaultPaperSize: 'A4' }, 'landscape', 'F4'), /330mm 215mm/);
 });
 
 test('print waits until an unfinished image has loaded', async () => {
