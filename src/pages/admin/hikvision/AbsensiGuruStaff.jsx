@@ -87,6 +87,9 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   
   // Data state
   const [items, setItems] = useState([]);
+  const [customCategories, setCustomCategories] = useState([]);
+  const [newCategoryInput, setNewCategoryInput] = useState('');
+  const [categorySaving, setCategorySaving] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -168,6 +171,9 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       const json = await res.json();
       if (res.ok && json.ok) {
         setItems(json.data || []);
+        if (Array.isArray(json.customCategories)) {
+          setCustomCategories(json.customCategories);
+        }
       } else {
         setItems([]);
         setLoadError(json.error || 'Gagal memuat surat izin/sakit.');
@@ -197,6 +203,87 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       return item.status === filterStatus;
     });
   }, [items, filterStatus, filterTanggal]);
+
+  const allStatusOptions = useMemo(() => {
+    const base = [
+      { id: 'Izin', label: 'Izin', activeClass: 'bg-emerald-600 text-white shadow-xs', isCustom: false },
+      { id: 'Sakit', label: 'Sakit', activeClass: 'bg-amber-600 text-white shadow-xs', isCustom: false },
+      { id: 'Dinas Luar', label: 'Dinas Luar', activeClass: 'bg-teal-600 text-white shadow-xs', isCustom: false },
+      { id: 'Cuti', label: 'Cuti', activeClass: 'bg-sky-600 text-white shadow-xs', isCustom: false },
+      { id: 'Alpa', label: 'Alpa', activeClass: 'bg-rose-600 text-white shadow-xs', isCustom: false },
+    ];
+    const custom = customCategories.map((label) => ({
+      id: label,
+      label,
+      activeClass: 'bg-emerald-600 text-white shadow-xs',
+      isCustom: true,
+    }));
+    return [...base, ...custom];
+  }, [customCategories]);
+
+  const handleAddCustomCategory = async (target = 'input') => {
+    const label = newCategoryInput.replace(/\s+/g, ' ').trim();
+    if (!isAdminOnly || !label || categorySaving) return;
+    setCategorySaving(true);
+    try {
+      const token = getAuthToken();
+      const res = await fetch('/api/hikvision/guru-permits', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ action: 'add_category', label })
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setCustomCategories(Array.isArray(json.customCategories) ? json.customCategories : [...customCategories, json.added || label]);
+        if (target === 'edit') setEditStatus(json.added || label);
+        else setFormStatus(json.added || label);
+        setNewCategoryInput('');
+        showToast(json.message || `Kategori "${json.added || label}" ditambahkan.`);
+      } else {
+        showToast(json.error || 'Gagal menambah kategori.', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Terjadi kesalahan jaringan.', 'error');
+    } finally {
+      setCategorySaving(false);
+    }
+  };
+
+  const handleDeleteCustomCategory = async (label) => {
+    if (!isAdminOnly || !label || categorySaving) return;
+    if (!window.confirm(`Hapus kategori "${label}" dari daftar pilihan status?`)) return;
+    setCategorySaving(true);
+    try {
+      const token = getAuthToken();
+      const res = await fetch('/api/hikvision/guru-permits', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ action: 'delete_category', label })
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setCustomCategories(Array.isArray(json.customCategories) ? json.customCategories : customCategories.filter(c => c !== label));
+        if (formStatus === label) setFormStatus('Izin');
+        if (editStatus === label) setEditStatus('Izin');
+        if (filterStatus === label) setFilterStatus('all');
+        showToast(`Kategori "${label}" dihapus.`);
+      } else {
+        showToast(json.error || 'Gagal menghapus kategori.', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Terjadi kesalahan jaringan.', 'error');
+    } finally {
+      setCategorySaving(false);
+    }
+  };
 
   // Status Counts
   const counts = useMemo(() => {
@@ -817,6 +904,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
               { id: 'Sakit', label: 'Sakit', count: counts.Sakit, activeBg: 'bg-rose-600 text-white border-rose-600' },
               { id: 'Dinas Luar', label: 'Dinas Luar', count: counts.DinasLuar, activeBg: 'bg-amber-600 text-white border-amber-600' },
               { id: 'Cuti', label: 'Cuti', count: counts.Cuti, activeBg: 'bg-purple-600 text-white border-purple-600' },
+              ...customCategories.map((cat) => ({
+                id: cat,
+                label: cat,
+                count: items.filter(i => i.status === cat && i.approval_status !== 'rejected').length,
+                activeBg: 'bg-emerald-600 text-white border-emerald-600',
+              })),
               { id: 'rejected', label: 'Ditolak', count: counts.rejected, activeBg: 'bg-slate-600 text-white border-slate-600' },
             ].map(tab => (
               <button
@@ -1604,35 +1697,80 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                   </div>
 
                   {/* 3. Status Izin / Ketidakhadiran */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <label className="text-[11px] font-black text-slate-600 uppercase tracking-wider block">
                       3. Status Izin / Ketidakhadiran
                     </label>
-                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-                      {[
-                        { id: 'Izin', label: 'Izin', activeClass: 'bg-emerald-600 text-white border-emerald-700 shadow-xs' },
-                        { id: 'Sakit', label: 'Sakit', activeClass: 'bg-amber-600 text-white border-amber-700 shadow-xs' },
-                        { id: 'Dinas Luar', label: 'Dinas Luar', activeClass: 'bg-teal-600 text-white border-teal-700 shadow-xs' },
-                        { id: 'Cuti', label: 'Cuti', activeClass: 'bg-sky-600 text-white border-sky-700 shadow-xs' },
-                        { id: 'Alpa', label: 'Alpa', activeClass: 'bg-rose-600 text-white border-rose-700 shadow-xs' }
-                      ].map(st => {
+                    <div className="flex flex-wrap gap-1.5">
+                      {allStatusOptions.map(st => {
                         const isChosen = formStatus === st.id;
                         return (
-                          <button
-                            key={st.id}
-                            type="button"
-                            onClick={() => setFormStatus(st.id)}
-                            className={`py-2 px-1.5 rounded-[var(--ui-radius-small)] text-xs font-black border transition-all cursor-pointer text-center flex items-center justify-center gap-1 ${
-                              isChosen
-                                ? st.activeClass
-                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white hover:border-slate-300'
-                            }`}
-                          >
-                            <span>{st.label}</span>
-                          </button>
+                          <div key={st.id} className="inline-flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => setFormStatus(st.id)}
+                              className={`py-2 px-3 rounded-[var(--ui-radius-small)] text-xs font-black transition-all cursor-pointer text-center flex items-center justify-center gap-1.5 ${
+                                isChosen
+                                  ? st.activeClass
+                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                              }`}
+                            >
+                              <span>{st.label}</span>
+                              {st.isCustom && isAdminOnly && (
+                                <span
+                                  role="button"
+                                  tabIndex={0}
+                                  title={`Hapus kategori ${st.label}`}
+                                  onClick={(ev) => {
+                                    ev.stopPropagation();
+                                    handleDeleteCustomCategory(st.label);
+                                  }}
+                                  onKeyDown={(ev) => {
+                                    if (ev.key === 'Enter' || ev.key === ' ') {
+                                      ev.preventDefault();
+                                      ev.stopPropagation();
+                                      handleDeleteCustomCategory(st.label);
+                                    }
+                                  }}
+                                  className={`ml-0.5 inline-flex items-center justify-center w-4 h-4 rounded-full transition-colors ${
+                                    isChosen ? 'hover:bg-white/25 text-white' : 'hover:bg-rose-100 text-slate-400 hover:text-rose-600'
+                                  }`}
+                                >
+                                  <X size={10} />
+                                </span>
+                              )}
+                            </button>
+                          </div>
                         );
                       })}
                     </div>
+
+                    {isAdminOnly && (
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          value={newCategoryInput}
+                          onChange={(e) => setNewCategoryInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddCustomCategory('input');
+                            }
+                          }}
+                          maxLength={36}
+                          placeholder="Tambah kategori baru (Khusus Admin), mis: Dispensasi / Diklat..."
+                          className="flex-1 h-8 px-2.5 bg-slate-50 rounded-[var(--ui-radius-small)] text-[11px] font-semibold text-slate-800 focus:outline-none transition-all"
+                        />
+                        <button
+                          type="button"
+                          disabled={categorySaving || !newCategoryInput.trim()}
+                          onClick={() => handleAddCustomCategory('input')}
+                          className="h-8 px-3 rounded-[var(--ui-radius-small)] bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-45 shrink-0 transition-all"
+                        >
+                          {categorySaving ? '...' : '+ Tambah'}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                 </div>
@@ -1875,30 +2013,64 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
             </div>
 
             <form onSubmit={handleEditSubmit} className="p-5 space-y-3.5 text-xs">
-              <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">Status</label>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {[
-                    { id: 'Izin', label: 'Izin', activeClass: 'bg-emerald-600 text-white border-emerald-700 shadow-xs' },
-                    { id: 'Sakit', label: 'Sakit', activeClass: 'bg-amber-600 text-white border-amber-700 shadow-xs' },
-                    { id: 'Dinas Luar', label: 'Dinas Luar', activeClass: 'bg-teal-600 text-white border-teal-700 shadow-xs' },
-                    { id: 'Cuti', label: 'Cuti', activeClass: 'bg-sky-600 text-white border-sky-700 shadow-xs' },
-                    { id: 'Alpa', label: 'Alpa', activeClass: 'bg-rose-600 text-white border-rose-700 shadow-xs' }
-                  ].map(st => (
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">Status</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {allStatusOptions.map(st => (
                     <button
                       key={st.id}
                       type="button"
                       onClick={() => setEditStatus(st.id)}
-                      className={`py-2 px-1 rounded-[var(--ui-radius-small)] text-xs font-black border transition-all cursor-pointer text-center ${
+                      className={`py-2 px-3 rounded-[var(--ui-radius-small)] text-xs font-black transition-all cursor-pointer text-center flex items-center gap-1.5 ${
                         editStatus === st.id
                           ? st.activeClass
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                       }`}
                     >
-                      {st.label}
+                      <span>{st.label}</span>
+                      {st.isCustom && isAdminOnly && (
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          title={`Hapus kategori ${st.label}`}
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            handleDeleteCustomCategory(st.label);
+                          }}
+                          className="ml-0.5 inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-white/25"
+                        >
+                          <X size={10} />
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
+                {isAdminOnly && (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={newCategoryInput}
+                      onChange={(e) => setNewCategoryInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddCustomCategory('edit');
+                        }
+                      }}
+                      maxLength={36}
+                      placeholder="Tambah kategori baru (Khusus Admin)..."
+                      className="flex-1 h-8 px-2.5 bg-slate-50 rounded-[var(--ui-radius-small)] text-[11px] font-semibold text-slate-800 focus:outline-none transition-all"
+                    />
+                    <button
+                      type="button"
+                      disabled={categorySaving || !newCategoryInput.trim()}
+                      onClick={() => handleAddCustomCategory('edit')}
+                      className="h-8 px-3 rounded-[var(--ui-radius-small)] bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-45 shrink-0 transition-all"
+                    >
+                      {categorySaving ? '...' : '+ Tambah'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div>

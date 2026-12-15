@@ -557,13 +557,13 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
           </Button>
         )}
 
-        {/* Theme Toggle Button (Dark / Light Mode with Liquid Wave) */}
+        {/* Theme Toggle Button (Dark / Light Mode with Paint Balloon Pop) */}
         <ThemeToggleButton
           size={16}
           className={cn(
             "rounded-xl",
             isPrimaryHeader
-              ? "bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border-slate-200/90 sm:border-white/25 sm:hover:border-white/40 dark:bg-[#18181b] dark:sm:bg-[#18181b] dark:hover:bg-[#27272a] dark:text-emerald-400 dark:sm:text-emerald-400 dark:border-zinc-800"
+              ? "bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white dark:bg-[#18181C] dark:sm:bg-[#18181C] dark:hover:bg-[#222228] dark:text-[#FFCC2A] dark:sm:text-[#FFCC2A]"
               : ""
           )}
         />

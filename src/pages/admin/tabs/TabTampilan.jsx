@@ -66,14 +66,14 @@ const TAMPILAN_SECTIONS = [
   { id: 'layanan', label: 'Layanan', description: 'Kartu layanan di halaman depan.', icon: Grid, tone: 'bg-amber-50 text-amber-700' },
   { id: 'footer', label: 'Jurusan', description: 'Informasi program keahlian.', icon: GraduationCap, tone: 'bg-emerald-50 text-emerald-700' },
   { id: 'mitra', label: 'Mitra', description: 'Logo dan informasi kerja sama.', icon: Building2, tone: 'bg-rose-50 text-rose-700' },
-  { id: 'tema', label: 'Tema', description: 'Warna, tipografi, dan bentuk UI.', icon: Palette, tone: 'bg-violet-50 text-violet-700' },
 ];
 
 export default function TabTampilan(props) {
   const { activeTab, setActiveTab, tampilanTab, setTampilanTab, uiTheme, setUiTheme, resetToDefaultTheme, saveDatabaseNow, isSavingModal, setIsSavingModal, showNotification, appSettings: globalAppSettings, setAppSettings: globalSetAppSettings, MAJOR_ICON_OPTIONS, THEME_PRESETS, applyThemePreset: parentApplyThemePreset, applyAutoRecommendedTheme: parentApplyAutoRecommendedTheme, contrastRatio, autoFixContrast: parentAutoFixContrast, newPresetName, setNewPresetName, saveCurrentAsPreset: parentSaveCurrentAsPreset, customThemePresets: globalCustomThemePresets, setCustomThemePresets: globalSetCustomThemePresets, resetThemeDefaults: parentResetThemeDefaults, exportThemeJson: parentExportThemeJson, importThemeJson: parentImportThemeJson } = props;
 
   const [internalTampilanTab, setInternalTampilanTab] = React.useState("umum");
-  const effectiveTampilanTab = tampilanTab || internalTampilanTab;
+  const rawTab = tampilanTab || internalTampilanTab;
+  const effectiveTampilanTab = rawTab === "tema" ? "umum" : rawTab;
   const handleSetTampilanTab = (tabId) => {
     if (typeof setTampilanTab === "function") setTampilanTab(tabId);
     setInternalTampilanTab(tabId);
@@ -502,9 +502,9 @@ export default function TabTampilan(props) {
 
                 <div><p className="text-sm font-bold text-slate-900">{TAMPILAN_SECTIONS.find(section => section.id === effectiveTampilanTab)?.label}</p><p className="text-xs text-slate-500">{TAMPILAN_SECTIONS.find(section => section.id === effectiveTampilanTab)?.description}</p></div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="w-full">
                   {/* MAIN CONTENT AREA */}
-                  <div className="appearance-fields lg:col-span-8 space-y-6">
+                  <div className="appearance-fields w-full space-y-6">
                     {/* Identitas Brand */}
                     {effectiveTampilanTab ==="umum" && (
                       <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
@@ -2274,276 +2274,7 @@ export default function TabTampilan(props) {
                       </div>
                     )}
 
-                    {/* Pengaturan Tema */}
-                    {effectiveTampilanTab ==="tema" && (
-                      <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
-                    <div className="border-none rounded-[var(--ui-radius-small)] p-5 bg-slate-50/50 space-y-4">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <Button 
-                          type="button"
-                          onClick={applySafeColors}
-                          className="bg-emerald-700 text-white hover:bg-emerald-800 border-none font-black text-xs px-4 py-2.5 rounded-[var(--ui-radius-control)] shadow-xs cursor-pointer flex items-center gap-2"
-                        >
-                          
-                          <span>Setel Ke Warna Aman & Standar</span>
-                        </Button>
-                        <Button variant="outline" type="button" onClick={applyAutoRecommendedTheme} >Auto Rekomendasi Tema</Button>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
-                        {THEME_PRESETS.map((p) => (
-                          <Button variant="outline" key={p.name} type="button" onClick={() =>applyThemePreset(p)} className="cursor-pointer">
-                            {p.name}</Button>
-                        ))}
-                      </div>
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-3">
-                        {[
-                          { label: "Utama", key: "primaryColor", fallback: "#064e3b" },
-                          { label: "Aksen", key: "accentColor", fallback: "#a3e635" },
-                          { label: "Tombol Primary", key: "primaryButtonColor", fallback: appSettings.primaryColor || "#064e3b" },
-                          { label: "Tombol Aksen", key: "actionButtonColor", fallback: appSettings.accentColor || "#a3e635" },
-                        ].map((colorItem) => (
-                          <div key={colorItem.key} className="flex flex-col gap-1.5">
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 block">
-                              {colorItem.label}
-                            </label>
-                            <div className="flex items-center gap-2">
-                              <input 
-                                type="color" 
-                                value={appSettings[colorItem.key] || colorItem.fallback} 
-                                onChange={(e) => setAppSettings({ ...appSettings, [colorItem.key]: e.target.value })} 
-                                className="w-8 h-8 rounded-[var(--ui-radius-small)] border border-slate-200 cursor-pointer overflow-hidden p-0 bg-transparent shrink-0" 
-                              />
-                              <input 
-                                type="text" 
-                                value={appSettings[colorItem.key] || colorItem.fallback} 
-                                onChange={(e) => setAppSettings({ ...appSettings, [colorItem.key]: e.target.value })} 
-                                className="w-full border-none bg-white p-2 rounded-[var(--ui-radius-control)] text-[10px] font-mono font-bold uppercase focus:outline-[var(--ui-primary)] shadow-sm" 
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Font Family</label>
-                          <UISelect value={appSettings.fontFamily ||"Plus Jakarta Sans"} onChange={(e) => setAppSettings({ ...appSettings, fontFamily: e.target.value })} className="w-full">
-                            <option value="Plus Jakarta Sans">Plus Jakarta Sans</option><option value="Lexend">Lexend</option><option value="Poppins">Poppins</option><option value="Nunito">Nunito</option>
-                          </UISelect>
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Gaya Sudut (Radius)</label>
-                          <UISelect value={appSettings.uiRadius ||"compact"} onChange={(e) => setAppSettings({ ...appSettings, uiRadius: e.target.value })} className="w-full">
-                            <option value="compact">Seragam 8 px (Default)</option>
-                            <option value="sm">Kecil (Kartu 16 px, Kontrol 8 px)</option>
-                            <option value="md">Sedang (Kartu 24 px, Kontrol 12 px)</option>
-                            <option value="lg">Besar (Kartu 32 px, Kontrol 16 px)</option>
-                            <option value="full">Pil / Bulat</option>
-                          </UISelect>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-slate-200/60 mt-4 space-y-4">
-                        <p className="text-[11px] font-black text-slate-850 uppercase tracking-widest">Desain Gaya & Estetika Visual (Premium & Berwarna)</p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Lebar Konten Layar (Layout Mode)</label>
-                            <UISelect value={appSettings.layoutMode ||"full"} onChange={(e) => setAppSettings({ ...appSettings, layoutMode: e.target.value })} className="w-full">
-                              <option value="full">Layar Penuh (Full Width)</option>
-                              <option value="boxed">Terkotak di Tengah (Boxed Container)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Gaya Sidebar Kiri</label>
-                            <UISelect value={appSettings.sidebarStyle ||"putih"} onChange={(e) => setAppSettings({ ...appSettings, sidebarStyle: e.target.value })} className="w-full">
-                              <option value="putih">Putih Bersih (Clean White)</option>
-                              <option value="abu-abu">Abu-abu Lembut (Slate Soft)</option>
-                              <option value="tema-utama">Berwarna Utama (Solid)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Logo & Teks Sidebar</label>
-                            <UISelect value={appSettings.sidebarLogoMode ||"both"} onChange={(e) => setAppSettings({ ...appSettings, sidebarLogoMode: e.target.value })} className="w-full">
-                              <option value="both">Tampilkan Logo & Nama Instansi</option>
-                              <option value="logo">Hanya Logo (Logo Only)</option>
-                              <option value="text">Hanya Teks (Text Only)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Gaya Header Atas</label>
-                            <UISelect value={appSettings.headerStyle ||"primary"} onChange={(e) => setAppSettings({ ...appSettings, headerStyle: e.target.value })} className="w-full">
-                              <option value="primary">Berwarna Utama (Primary Brand)</option>
-                              <option value="glass">Efek Transparan (Glassmorphism)</option>
-                              <option value="solid">Putih Solid (Classic Card)</option>
-                              <option value="minimal">Minimalis Tanpa Batas (Borderless)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Desain Card / Panel</label>
-                            <UISelect value={appSettings.cardStyle ||"border"} onChange={(e) => setAppSettings({ ...appSettings, cardStyle: e.target.value })} className="w-full">
-                              <option value="border">Garis Batas Halus (Clean Border)</option>
-                              <option value="shadow-sm">Bayangan Mengambang (Elevated Shadow)</option>
-                              <option value="flat">Warna Datar Padat (Flat Filled)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Intensitas Bayangan (Shadow System)</label>
-                            <UISelect value={appSettings.shadowIntensity ||"default"} onChange={(e) => setAppSettings({ ...appSettings, shadowIntensity: e.target.value })} className="w-full">
-                              <option value="default">Premium Berlapis (Subtle Glass)</option>
-                              <option value="strong">Tegas & Menonjol (Strong Elevated)</option>
-                              <option value="flat">Datar / Tipis (Flat Minimalist)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Gaya Latar Belakang</label>
-                            <UISelect value={appSettings.bgGridType ||"grid"} onChange={(e) => setAppSettings({ ...appSettings, bgGridType: e.target.value })} className="w-full">
-                              <option value="grid">Garis Grid Modern (Modern Grid)</option>
-                              <option value="dots">Titik Polkadot Lembut (Soft Polka Dots)</option>
-                              <option value="gradient">Warna Tema Kalem (Solid)</option>
-                              <option value="plain">Polos Tanpa Pola (Plain Backdrop)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Gaya Form Input</label>
-                            <UISelect value={appSettings.inputStyle ||"outline"} onChange={(e) => setAppSettings({ ...appSettings, inputStyle: e.target.value })} className="w-full">
-                              <option value="outline">Garis Luar (Outline - Default)</option>
-                              <option value="filled">Warna Latar (Filled / Muted)</option>
-                              <option value="underline">Garis Bawah (Underline Modern)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Gaya TabBar Mobile (Bawah)</label>
-                            <UISelect 
-                              value={appSettings.tabbarStyle || "top_line"} 
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setAppSettings({ ...appSettings, tabbarStyle: val });
-                                localStorage.setItem('kurmon_tabbar_nav_style', val);
-                                window.dispatchEvent(new Event('kurmon_tabbar_style_changed'));
-                              }} 
-                              className="w-full"
-                            >
-                              <option value="top_line">Gaya 2: Garis Indikator Atas (Top Indicator Line)</option>
-                              <option value="minimal">Gaya 1: Minimalis Bersih (Clean Minimal)</option>
-                            </UISelect>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="pt-4 border-t border-slate-200/60 mt-4 space-y-4">
-                        <p className="text-[11px] font-black text-slate-850 uppercase tracking-widest">Aksesibilitas & Ukuran Teks</p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Ukuran Teks Global</label>
-                            <UISelect value={appSettings.fontSizeScale || "normal"} onChange={(e) => setAppSettings({ ...appSettings, fontSizeScale: e.target.value })} className="w-full border-none bg-white p-3 rounded-[var(--ui-radius-control)] text-xs font-bold focus:outline-[var(--ui-primary)] shadow-sm">
-                              <option value="kecil">Kecil (Compact — 13px)</option>
-                              <option value="normal">Normal (Default — 15px)</option>
-                              <option value="besar">Besar (Comfortable — 16.5px)</option>
-                              <option value="sangat-besar">Sangat Besar (Accessible — 18px)</option>
-                            </UISelect>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Ukuran Tombol Sentuh</label>
-                            <UISelect value={appSettings.touchTargetSize || "normal"} onChange={(e) => setAppSettings({ ...appSettings, touchTargetSize: e.target.value })} className="w-full border-none bg-white p-3 rounded-[var(--ui-radius-control)] text-xs font-bold focus:outline-[var(--ui-primary)] shadow-sm">
-                              <option value="normal">Normal (Standard — 36px)</option>
-                              <option value="besar">Besar (Accessible — 48px)</option>
-                            </UISelect>
-                          </div>
-                        </div>
-                      </div>
-                      </div>
                     </div>
-                    )}
-                  </div>
-
-                  {/* AREA BAWAH (PREVIEW + ADVANCED ACTIONS) */}
-                  <div className="lg:col-span-4 space-y-6">
-                  {/* Preview */}
-                  <div className="ui-card rounded-[var(--ui-radius-card)] p-5 bg-white border border-[var(--ui-card-border-color,transparent)] shadow-[var(--ui-card-shadow,var(--ui-shadow-card))] flex flex-col sm:flex-row gap-5 items-center">
-                    <div className="flex-1 w-full">
-                      <p className="text-[10px] font-black text-slate-500 uppercase mb-2">Preview Tema</p>
-                      <div className="rounded-[var(--ui-radius-small)] p-5 text-white shadow-inner flex flex-col gap-4 relative overflow-hidden group" style={{ background: appSettings.primaryColor ||"var(--ui-primary)", fontFamily: appSettings.fontFamily }}>
-                        {/* Background accent */}
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
-                        
-                        {/* Header Mini */}
-                        <div className="flex items-center justify-between relative z-10">
-                          <div className="flex items-center gap-2">
-                            <div className="inline-block px-2.5 py-1 rounded-[var(--ui-radius-small)] text-xs font-bold shadow-sm" style={{ background: appSettings.accentColor ||"var(--ui-accent)", color: contrastRatio("#000000", appSettings.accentColor ||"#ffffff") > 4.5 ? "#000000" : "#ffffff" }}>{appSettings.logoText ||"TS"}</div>
-                            <h4 className="font-black text-sm sm:text-base line-clamp-1 tracking-tight">{appSettings.appName}</h4>
-                          </div>
-                          <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shadow-inner">
-                            <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                          </div>
-                        </div>
-
-                        {/* Typography & Interactive Content */}
-                        <div className="relative z-10 flex flex-col gap-3">
-                          <div className="space-y-1">
-                            <p className="text-[10px] font-black uppercase opacity-70 tracking-widest">{appSettings.fontFamily || "Font Utama"}</p>
-                            <p className="text-xs font-medium opacity-90 leading-relaxed line-clamp-2">
-                              {appSettings.heroTitle || "Aplikasi pengelolaan akademik inovatif dengan fitur absensi dan jurnal harian real-time."}
-                            </p>
-                          </div>
-                          
-                          {/* Mini Card & Buttons */}
-                          <div className="bg-black/10 backdrop-blur-sm p-3 rounded-[var(--ui-radius-card)] border border-white/10 flex flex-wrap gap-2.5 items-center justify-between mt-1 transition-all hover:bg-black/15">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-7 h-7 rounded-[var(--ui-radius-small)] flex items-center justify-center shadow-xs shrink-0" style={{ background: appSettings.primaryButtonColor ||"var(--ui-primary-btn)" }}>
-                                <CheckCircle2 size={13} className="text-white" />
-                              </div>
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[9px] font-bold opacity-80 uppercase tracking-wider truncate">Status Sistem</span>
-                                <span className="text-[11px] font-black truncate">Aktif & Optimal</span>
-                              </div>
-                            </div>
-                            <button type="button" className="text-[10px] font-black px-3 py-1.5 rounded-[var(--ui-radius-small)] shadow-sm hover:scale-105 active:scale-95 transition-all shrink-0 cursor-pointer border-none" style={{ background: appSettings.actionButtonColor ||"var(--ui-accent-btn)", color: contrastRatio("#000000", appSettings.actionButtonColor ||"#ffffff") > 4.5 ? "#000000" : "#ffffff" }}>
-                              Coba Hover
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="w-full sm:w-40 text-center sm:text-left space-y-2 shrink-0">
-                      <p className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Kontras</p>
-                      <p className="text-xl font-black text-slate-800">{contrastRatio(appSettings.textColor ||"#0f172a", appSettings.bgColor ||"#f8fafc").toFixed(2)} : 1</p>
-                      {contrastRatio(appSettings.textColor ||"#0f172a", appSettings.bgColor ||"#f8fafc") < 4.5 ? (
-                        <p className="text-rose-600 text-[10px] font-bold bg-rose-50 p-2 rounded-[var(--ui-radius-small)] border border-rose-100"><AlertTriangle size={14} className="inline mr-1" /> Sulit dibaca.</p>
-                      ) : (
-                        <p className="text-emerald-600 text-[10px] font-bold bg-emerald-50 p-2 rounded-[var(--ui-radius-small)] border border-emerald-100"><CheckCircle2 size={14} className="inline mr-1" /> Ideal.</p>
-                      )}
-                      <Button variant="outline" type="button" onClick={autoFixContrast} className="w-full mt-2 text-xs font-bold border-slate-200 hover:bg-slate-50 shadow-sm">Perbaiki Kontras</Button>
-                    </div>
-                  </div>
-
-                  {/* Preset Custom & Export */}
-                  <div className="border-none rounded-[var(--ui-radius-small)] p-5 bg-slate-50/50 space-y-4">
-                    <p className="text-[11px] font-black text-slate-800 uppercase tracking-widest">Preset & Export</p>
-                    <div className="flex gap-2">
-                      <input type="text" value={newPresetName} onChange={(e) => setNewPresetName(e.target.value)} placeholder="Nama preset baru..." className="flex-1 border-none bg-white px-3 py-2 rounded-[var(--ui-radius-small)] text-xs font-bold shadow-sm" />
-                      <Button variant="outline" type="button" onClick={saveCurrentAsPreset} >Simpan</Button>
-                    </div>
-                    {customThemePresets && customThemePresets.length > 0 && (
-                      <div className="grid grid-cols-1 gap-2 max-h-24 overflow-y-auto custom-scrollbar">
-                        {customThemePresets.map((p) => (
-                          <div key={p.name} className="flex items-center justify-between gap-2 border-none bg-white rounded-[var(--ui-radius-small)] px-3 py-2 shadow-sm">
-                            <span className="text-xs font-bold text-slate-700 truncate">{p.name}</span>
-                            <div className="flex gap-1 shrink-0">
-                              <Button variant="outline" type="button" onClick={() =>applyThemePreset(p)} className="cursor-pointer">Pakai</Button>
-                              <Button variant="outline" type="button" onClick={() =>setCustomThemePresets(customThemePresets.filter((x) => x.name !== p.name))} className="cursor-pointer">Hapus</Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
-                      <Button variant="outline" type="button" onClick={resetThemeDefaults} >Reset Default</Button>
-                      <Button variant="outline" type="button" onClick={exportThemeJson} >Export JSON</Button>
-                      <label className="text-xs font-bold border-none rounded-[var(--ui-radius-small)] px-4 py-2 bg-white cursor-pointer hover:bg-slate-50 shadow-sm transition-all flex items-center justify-center">
-                        Import JSON
-                        <input type="file" accept=".json" onChange={importThemeJson} className="hidden" />
-                      </label>
-                    </div>
-                  </div>
-                </div>
 
                 </div>
                 </div>

@@ -332,8 +332,8 @@ export function useAdminRenderers(props) {
                           colSpan={displayClasses.length} 
                           className={`${bColor} break-row text-center font-black tracking-[0.3em] py-3 print:border-slate-600 print:border ${
                             isNonLesson 
-                              ?"bg-pink-50 text-pink-700 print:!bg-[#fdf2f8] print:!text-pink-900" 
-                              :"bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTAgNDBsNDAtNDBIMzBMMSAzOXYxbDgtOHYtMUwxMCA0MHoiIGZpbGw9IiNlMmU4ZjAiIGZpbGwtb3BhY2l0eT0iMC42IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4=')] text-slate-500 print:!bg-slate-100 print:!text-black"
+                              ?"bg-pink-50 text-pink-700 dark:bg-pink-950/35 dark:text-pink-300 print:!bg-[#fdf2f8] print:!text-pink-900" 
+                              :"bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTAgNDBsNDAtNDBIMzBMMSAzOXYxbDgtOHYtMUwxMCA0MHoiIGZpbGw9IiNlMmU4ZjAiIGZpbGwtb3BhY2l0eT0iMC42IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4=')] dark:bg-none dark:bg-[#16161B] text-slate-500 dark:text-zinc-400 print:!bg-slate-100 print:!text-black"
                           }`}
                         >
                           {slot.labelBreak ||"ISTIRAHAT"}
@@ -364,8 +364,8 @@ export function useAdminRenderers(props) {
                               {cellData ? (
                                 <div
                                   draggable={!readOnly} onDragStart={readOnly ? undefined : (e) => handleDragStart(e, day, slot.id, cls.name)}
-                                  className={`h-full flex items-center justify-center text-center text-[9.5px] leading-[1.15] p-1 rounded transition-transform print:p-[3px] border ${!readOnly ?"cursor-grab active:cursor-grabbing hover:scale-[1.02]" :""} ${isMyClass ?"text-white border-transparent" :""}`}
-                                  style={isMyClass ? { backgroundColor: colColor.startsWith('var') ?'var(--ui-primary)' : colColor } : { backgroundColor:"#ffffff", borderColor: colColor.startsWith('var') ?'var(--ui-primary)' : `${colColor}66`, color:"#1e293b" }}
+                                  className={`h-full flex items-center justify-center text-center text-[9.5px] leading-[1.15] p-1 rounded transition-transform print:p-[3px] ${!readOnly ?"cursor-grab active:cursor-grabbing hover:scale-[1.02]" :""} ${isMyClass ?"text-white" :"bg-white dark:bg-[#1A1A20] text-slate-800 dark:text-zinc-100 print:!bg-white print:!text-slate-900"}`}
+                                  style={isMyClass ? { backgroundColor: colColor.startsWith('var') ?'var(--ui-primary)' : colColor } : undefined}
                                 >
                                   <div className={`font-semibold truncate whitespace-nowrap text-center w-full ${isMyClass ?"text-white" :"text-slate-800 print:text-slate-900"}`}>
                                     {cellData.subject} 

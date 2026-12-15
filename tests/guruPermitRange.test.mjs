@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   expandPermitDateRange,
   GURU_PERMIT_ADMIN_NOTES_KEY,
+  GURU_PERMIT_CUSTOM_CATEGORIES_KEY,
   isStrictAdminSession,
+  normalizeCustomCategoryLabel,
   normalizePermitPersonType,
   resolvePermitPersonType,
 } from '../server/utils/guruPermitRange.mjs';
@@ -48,6 +50,55 @@ test('normalizePermitPersonType and resolvePermitPersonType prevent karyawan per
   assert.equal(resolvePermitPersonType('K13', 'guru', teacherMap, staffMap), 'karyawan');
   assert.equal(resolvePermitPersonType('G1', 'karyawan', teacherMap, staffMap), 'guru');
   assert.equal(resolvePermitPersonType('UNKNOWN', 'karyawan', teacherMap, staffMap), 'karyawan');
+});
+
+test('normalizeCustomCategoryLabel validates custom status labels and admin-only add/delete category actions', async () => {
+  assert.equal(normalizeCustomCategoryLabel('  Dispensasi   Resmi '), 'Dispensasi Resmi');
+  assert.throws(() => normalizeCustomCategoryLabel(''), /kosong/);
+  assert.throws(() => normalizeCustomCategoryLabel('Izin'), /bawaan/);
+  assert.throws(() => normalizeCustomCategoryLabel('Sakit'), /bawaan/);
+
+  let storedCategories = [];
+  const runAction = async (session, body) => {
+    const responses = [];
+    await handleHikvisionRoutes(
+      { method: 'POST' },
+      {},
+      { pathname: '/api/hikvision/guru-permits' },
+      {
+        requireAuthenticated: () => session,
+        readJsonBody: async () => body,
+        send: (_req, _res, status, payload) => responses.push({ status, body: payload }),
+        sendDatabaseError: (_req, _res, err) => { throw err; },
+        dbPool: {
+          query: async (sql, params = []) => {
+            if (sql.includes('SELECT data FROM app_data') && params[0] === GURU_PERMIT_CUSTOM_CATEGORIES_KEY) {
+              return { rows: [{ data: storedCategories }] };
+            }
+            if (sql.includes('INSERT INTO app_data') && params[0] === GURU_PERMIT_CUSTOM_CATEGORIES_KEY) {
+              storedCategories = JSON.parse(params[1]);
+              return { rows: [], rowCount: 1 };
+            }
+            return { rows: [], rowCount: 0 };
+          },
+        },
+      }
+    );
+    return responses[0];
+  };
+
+  // Non-admin ditolak (403)
+  const nonAdminRes = await runAction({ id: '2', role: 'kurikulum' }, { action: 'add_category', label: 'Diklat' });
+  assert.equal(nonAdminRes.status, 403);
+
+  // Admin berhasil menambah & menghapus kategori
+  const adminAdd = await runAction({ id: '1', role: 'admin' }, { action: 'add_category', label: 'Diklat' });
+  assert.equal(adminAdd.status, 200);
+  assert.deepEqual(adminAdd.body.customCategories, ['Diklat']);
+
+  const adminDel = await runAction({ id: '1', role: 'admin' }, { action: 'delete_category', label: 'Diklat' });
+  assert.equal(adminDel.status, 200);
+  assert.deepEqual(adminDel.body.customCategories, []);
 });
 
 test('POST & GET /api/hikvision/guru-permits saves full date range and restricts adminNote strictly to admin role', async () => {

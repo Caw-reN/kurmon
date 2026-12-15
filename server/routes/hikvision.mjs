@@ -16,9 +16,12 @@ import {
   expandPermitDateRange,
   isStrictAdminSession,
   loadPermitAdminNotes,
+  loadPermitCustomCategories,
+  normalizeCustomCategoryLabel,
   normalizePermitPersonType,
   resolvePermitPersonType,
-  savePermitAdminNotes
+  savePermitAdminNotes,
+  savePermitCustomCategories
 } from '../utils/guruPermitRange.mjs';
 
 export async function autoLinkHikvisionStudents(dbPool) {
@@ -1586,6 +1589,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const { rows } = await dbPool.query(query, params);
         const canReadAdminNotes = isStrictAdminSession(session);
         const adminNotesMap = canReadAdminNotes ? await loadPermitAdminNotes(dbPool) : {};
+        const customCategories = await loadPermitCustomCategories(dbPool);
 
         // Map nama & NIP dari mst_teachers dan mst_staffs
         const teachersRes = await dbPool.query("SELECT id, payload FROM mst_teachers");
@@ -1646,7 +1650,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           );
         }
 
-        send(req, res, 200, { ok: true, data: enriched });
+        send(req, res, 200, { ok: true, data: enriched, customCategories });
       } catch (err) {
         sendDatabaseError(req, res, err);
       }
@@ -1681,6 +1685,38 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           userSubrole.includes('tu') || userSubrole.includes('tata_usaha') || userSubrole.includes('tata usaha') ||
           userDivision.includes('tu') || userDivision.includes('tata_usaha') || userDivision.includes('tata usaha') ||
           userJabatan.includes('tu') || userJabatan.includes('tata_usaha') || userJabatan.includes('tata usaha');
+
+        if (body.action === 'add_category') {
+          if (!isStrictAdmin) {
+            return send(req, res, 403, { ok: false, error: "Akses ditolak: Hanya role Admin yang dapat menambah kategori status." });
+          }
+          let label = '';
+          try {
+            label = normalizeCustomCategoryLabel(body.label || body.category);
+          } catch (catErr) {
+            return send(req, res, 400, { ok: false, error: catErr.message });
+          }
+          const existing = await loadPermitCustomCategories(dbPool);
+          if (existing.some((c) => c.toLowerCase() === label.toLowerCase())) {
+            return send(req, res, 400, { ok: false, error: `Kategori "${label}" sudah ada.` });
+          }
+          const nextCategories = [...existing, label];
+          await savePermitCustomCategories(dbPool, nextCategories);
+          send(req, res, 200, { ok: true, added: label, customCategories: nextCategories, message: `Kategori "${label}" berhasil ditambahkan.` });
+          return;
+        }
+
+        if (body.action === 'delete_category') {
+          if (!isStrictAdmin) {
+            return send(req, res, 403, { ok: false, error: "Akses ditolak: Hanya role Admin yang dapat menghapus kategori status." });
+          }
+          const target = String(body.label || body.category || '').trim().toLowerCase();
+          const existing = await loadPermitCustomCategories(dbPool);
+          const nextCategories = existing.filter((c) => c.toLowerCase() !== target);
+          await savePermitCustomCategories(dbPool, nextCategories);
+          send(req, res, 200, { ok: true, customCategories: nextCategories, message: 'Kategori status berhasil dihapus.' });
+          return;
+        }
 
         if (body.action === 'approve') {
           const recRes = await dbPool.query("SELECT * FROM guru_attendance_records WHERE record_id = $1", [body.recordId || body.id]);

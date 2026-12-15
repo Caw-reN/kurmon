@@ -1,4 +1,65 @@
 export const GURU_PERMIT_ADMIN_NOTES_KEY = 'guru_permit_admin_notes';
+export const GURU_PERMIT_CUSTOM_CATEGORIES_KEY = 'guru_permit_custom_categories';
+export const DEFAULT_GURU_PERMIT_STATUSES = ['Izin', 'Sakit', 'Dinas Luar', 'Cuti', 'Alpa'];
+
+const RESERVED_STATUS_KEYS = new Set([
+  ...DEFAULT_GURU_PERMIT_STATUSES.map((s) => s.toLowerCase()),
+  'hadir',
+  'terlambat',
+  'alpha',
+  'dinas',
+]);
+
+export function normalizeCustomCategoryLabel(rawLabel) {
+  const cleaned = String(rawLabel || '').replace(/\s+/g, ' ').trim();
+  if (!cleaned) {
+    throw new Error('Nama kategori status tidak boleh kosong.');
+  }
+  if (cleaned.length < 2 || cleaned.length > 36) {
+    throw new Error('Nama kategori status harus antara 2 hingga 36 karakter.');
+  }
+  if (RESERVED_STATUS_KEYS.has(cleaned.toLowerCase())) {
+    throw new Error(`Kategori "${cleaned}" sudah tersedia sebagai status bawaan.`);
+  }
+  return cleaned;
+}
+
+export async function loadPermitCustomCategories(dbPool) {
+  if (!dbPool) return [];
+  try {
+    const res = await dbPool.query(
+      'SELECT data FROM app_data WHERE store_key = $1 LIMIT 1',
+      [GURU_PERMIT_CUSTOM_CATEGORIES_KEY]
+    );
+    const raw = res?.rows?.[0]?.data;
+    if (!raw) return [];
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const item of parsed) {
+      const label = String(item || '').replace(/\s+/g, ' ').trim();
+      const key = label.toLowerCase();
+      if (!label || seen.has(key) || RESERVED_STATUS_KEYS.has(key)) continue;
+      seen.add(key);
+      out.push(label);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export async function savePermitCustomCategories(dbPool, categories) {
+  if (!dbPool) return;
+  const list = Array.isArray(categories) ? categories : [];
+  await dbPool.query(
+    `INSERT INTO app_data (store_key, data, updated_at)
+     VALUES ($1, $2, NOW())
+     ON CONFLICT (store_key) DO UPDATE SET data = $2, updated_at = NOW()`,
+    [GURU_PERMIT_CUSTOM_CATEGORIES_KEY, JSON.stringify(list)]
+  );
+}
 
 export function normalizePermitPersonType(rawType) {
   return String(rawType || '').toLowerCase().trim() === 'karyawan' ? 'karyawan' : 'guru';

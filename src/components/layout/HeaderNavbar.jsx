@@ -83,10 +83,10 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
     schoolProfile?.nama_sekolah,
   );
 
-  // Dynamic colors from admin settings
-  const primaryColor = appSettings?.primaryColor || '#059669';
-  const accentColor = appSettings?.accentColor || '#c8ed69';
-  const primaryButtonColor = appSettings?.primaryButtonColor || primaryColor;
+  // Official 4-color brand palette
+  const primaryColor = '#3DAA37';
+  const accentColor = '#FFCC2A';
+  const primaryButtonColor = '#2E8B27';
   const contactEmail = appSettings?.contactEmail || 'admin@school.sch.id';
   const contactPhone = appSettings?.contactPhone || '+62 123-456-789';
 

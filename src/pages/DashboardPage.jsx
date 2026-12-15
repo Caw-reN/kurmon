@@ -1,5 +1,6 @@
 import { getSchoolDate } from '../utils/schoolDate.js';
 import { Button } from '../components/ui.jsx';
+import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
 /*  */import React, { lazy, Suspense, useMemo, useState, useEffect, useCallback } from "react";
 import {
   Users, HelpCircle, X, X as CloseIcon, FileText,
@@ -1166,7 +1167,8 @@ export default function DashboardPage({
             )}
           </div>
 
-          <div className="shrink-0 flex items-center">
+          <div className="shrink-0 flex items-center gap-2">
+            <ThemeToggleButton size={16} />
             <button
               type="button"
               onClick={() => setShowMobileNotif(true)}
@@ -2212,7 +2214,8 @@ export default function DashboardPage({
           </div>
         </div>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggleButton size={16} />
           <button
             type="button"
             onClick={() => setShowMobileNotif(true)}

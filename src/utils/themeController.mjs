@@ -69,7 +69,7 @@ export function applyThemeToDom(isDark, metaContent = null) {
 
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', isDark ? '#09090b' : '#064e3b');
+    themeColorMeta.setAttribute('content', isDark ? '#09090B' : '#3DAA37');
   }
 }
 
@@ -112,13 +112,12 @@ export function subscribeTheme(listener) {
   return () => listeners.delete(listener);
 }
 
-function spawnTsunamiWaveOverlay(toDark) {
+function spawnPaintBalloonBurst(x, y, toDark) {
   if (typeof document === 'undefined' || !document.body) return () => {};
   try {
     const overlay = document.createElement('div');
-    overlay.className = `theme-tsunami-overlay ${toDark ? 'theme-tsunami-to-dark' : 'theme-tsunami-to-light'}`;
+    overlay.className = `theme-paint-overlay ${toDark ? 'theme-paint-to-dark' : 'theme-paint-to-light'}`;
     overlay.setAttribute('aria-hidden', 'true');
-    // Gunakan Popover Top Layer agar ombak SVG meluncur mulus di ATAS ::view-transition
     overlay.setAttribute('popover', 'manual');
     overlay.style.background = 'transparent';
     overlay.style.border = 'none';
@@ -129,49 +128,72 @@ function spawnTsunamiWaveOverlay(toDark) {
     overlay.style.maxWidth = 'none';
     overlay.style.maxHeight = 'none';
 
-    const gradId1 = toDark ? 'tsunamiBodyDark' : 'tsunamiBodyLight';
-    const gradId2 = toDark ? 'tsunamiFoamDark' : 'tsunamiFoamLight';
+    const origin = document.createElement('div');
+    origin.className = 'theme-paint-origin';
+    origin.style.setProperty('--paint-x', `${Math.round(x)}px`);
+    origin.style.setProperty('--paint-y', `${Math.round(y)}px`);
 
-    const bodyStops = toDark
-      ? `<stop offset="0%" stop-color="#34d399" stop-opacity="0"/>
-         <stop offset="38%" stop-color="#10b981" stop-opacity="0.38"/>
-         <stop offset="72%" stop-color="#065f46" stop-opacity="0.62"/>
-         <stop offset="100%" stop-color="#09090b" stop-opacity="0.82"/>`
-      : `<stop offset="0%" stop-color="#6ee7b7" stop-opacity="0"/>
-         <stop offset="40%" stop-color="#10b981" stop-opacity="0.34"/>
-         <stop offset="75%" stop-color="#a7f3d0" stop-opacity="0.52"/>
-         <stop offset="100%" stop-color="#ffffff" stop-opacity="0.68"/>`;
+    const mist = document.createElement('span');
+    mist.className = 'theme-paint-mist';
+    origin.appendChild(mist);
 
-    const foamStops = toDark
-      ? `<stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.72"/>
-         <stop offset="55%" stop-color="#10b981" stop-opacity="0.32"/>
-         <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>`
-      : `<stop offset="0%" stop-color="#ffffff" stop-opacity="0.82"/>
-         <stop offset="55%" stop-color="#34d399" stop-opacity="0.35"/>
-         <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>`;
+    const ring = document.createElement('span');
+    ring.className = 'theme-paint-pop-ring';
+    origin.appendChild(ring);
 
-    overlay.innerHTML = `
-      <div class="theme-tsunami-crest">
-        <svg viewBox="0 0 320 1000" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="${gradId1}" x1="0%" y1="0%" x2="100%" y2="0%">
-              ${bodyStops}
-            </linearGradient>
-            <linearGradient id="${gradId2}" x1="0%" y1="0%" x2="100%" y2="0%">
-              ${foamStops}
-            </linearGradient>
-          </defs>
-          <!-- Layer 1: Gelombang utama ombak tsunami -->
-          <path d="M110,0 C35,120 165,240 85,375 C15,495 155,635 72,770 C20,860 115,935 90,1000 L320,1000 L320,0 Z" fill="url(#${gradId1})" />
-          <!-- Layer 2: Gulungan puncak ombak bercahaya -->
-          <g class="theme-tsunami-foam">
-            <path d="M98,0 C22,125 152,245 72,380 C2,500 142,640 58,775 C10,862 104,938 80,1000 L148,1000 C172,930 78,855 126,768 C206,632 68,494 138,374 C216,240 88,120 164,0 Z" fill="url(#${gradId2})" />
-            <path d="M104,0 C28,122 158,242 78,378 C8,498 148,638 64,772 C16,860 108,936 84,1000" fill="none" stroke="${toDark ? '#a7f3d0' : '#ffffff'}" stroke-width="4" stroke-opacity="0.72" />
-          </g>
-        </svg>
-      </div>
-    `;
+    // 14 percikan cat pudar organik memakai 4 warna utama (#3DAA37, #FFCC2A, #2E8B27, #CCAA00)
+    const palette = toDark
+      ? [
+          'rgba(61, 170, 55, 0.72)',
+          'rgba(46, 139, 39, 0.72)',
+          'rgba(255, 204, 42, 0.56)',
+          'rgba(24, 24, 28, 0.78)',
+          'rgba(204, 170, 0, 0.52)',
+        ]
+      : [
+          'rgba(255, 204, 42, 0.65)',
+          'rgba(61, 170, 55, 0.58)',
+          'rgba(46, 139, 39, 0.48)',
+          'rgba(248, 250, 252, 0.85)',
+          'rgba(204, 170, 0, 0.52)',
+        ];
 
+    const droplets = [
+      { angle: -165, dist: 155, w: 34, h: 24, blur: 2.2, dur: 700, delay: 0 },
+      { angle: -138, dist: 220, w: 46, h: 32, blur: 3.5, dur: 760, delay: 15 },
+      { angle: -115, dist: 140, w: 22, h: 16, blur: 1.2, dur: 640, delay: 25 },
+      { angle: -88,  dist: 195, w: 38, h: 28, blur: 2.8, dur: 740, delay: 10 },
+      { angle: -55,  dist: 130, w: 24, h: 18, blur: 1.4, dur: 620, delay: 30 },
+      { angle: 25,   dist: 145, w: 28, h: 20, blur: 1.8, dur: 670, delay: 20 },
+      { angle: 78,   dist: 240, w: 52, h: 34, blur: 4.0, dur: 800, delay: 5 },
+      { angle: 112,  dist: 290, w: 62, h: 42, blur: 5.0, dur: 820, delay: 0 },
+      { angle: 132,  dist: 210, w: 36, h: 26, blur: 2.4, dur: 730, delay: 18 },
+      { angle: 148,  dist: 330, w: 58, h: 38, blur: 4.5, dur: 840, delay: 8 },
+      { angle: 164,  dist: 260, w: 42, h: 28, blur: 3.0, dur: 770, delay: 14 },
+      { angle: 178,  dist: 185, w: 26, h: 18, blur: 1.5, dur: 660, delay: 28 },
+      { angle: 124,  dist: 135, w: 18, h: 14, blur: 1.0, dur: 600, delay: 35 },
+      { angle: 156,  dist: 165, w: 20, h: 14, blur: 1.0, dur: 620, delay: 32 },
+    ];
+
+    droplets.forEach((d, idx) => {
+      const rad = (d.angle * Math.PI) / 180;
+      const dx = Math.round(Math.cos(rad) * d.dist);
+      const dy = Math.round(Math.sin(rad) * d.dist);
+      const drop = document.createElement('span');
+      drop.className = 'theme-paint-drop';
+      drop.style.width = `${d.w}px`;
+      drop.style.height = `${d.h}px`;
+      drop.style.background = palette[idx % palette.length];
+      drop.style.setProperty('--dx', `${dx}px`);
+      drop.style.setProperty('--dy', `${dy}px`);
+      drop.style.setProperty('--drop-rot', `${d.angle}deg`);
+      drop.style.setProperty('--drop-blur', `${d.blur}px`);
+      drop.style.setProperty('--drop-dur', `${d.dur}ms`);
+      drop.style.setProperty('--drop-delay', `${d.delay}ms`);
+      origin.appendChild(drop);
+    });
+
+    overlay.appendChild(origin);
     document.body.appendChild(overlay);
     if (typeof overlay.showPopover === 'function') {
       try { overlay.showPopover(); } catch {}
@@ -184,7 +206,7 @@ function spawnTsunamiWaveOverlay(toDark) {
       try { overlay.remove(); } catch {}
     };
 
-    window.setTimeout(cleanup, 960);
+    window.setTimeout(cleanup, 900);
     return cleanup;
   } catch {
     return () => {};
@@ -192,9 +214,9 @@ function spawnTsunamiWaveOverlay(toDark) {
 }
 
 /**
- * Toggle tema dengan animasi gelombang air / tsunami super halus:
- * - Masuk Dark Mode: ombak tsunami emerald menyapu mulus dari kanan ke kiri
- * - Kembali ke Light Mode: ombak surut mulus dari kiri ke kanan
+ * Toggle tema dengan animasi pecahan balon berisi cat pudar dari titik tombol:
+ * - Masuk Dark Mode: balon cat pecah di tombol, percikan cat pudar menyebar & tema gelap meluas mulus
+ * - Kembali Light Mode: percikan cat pudar meletup saat tema gelap menyusut kembali ke titik tombol
  */
 export function toggleThemeWithWave(event) {
   initThemeController();
@@ -222,13 +244,34 @@ export function toggleThemeWithWave(event) {
     return nextDark;
   }
 
+  // Hitung titik pusat tombol yang diklik sebagai titik pecahnya balon cat
+  let x = window.innerWidth - 40;
+  let y = 28;
+  const targetEl = event?.currentTarget;
+  if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
+    const rect = targetEl.getBoundingClientRect();
+    x = rect.left + rect.width / 2;
+    y = rect.top + rect.height / 2;
+  } else if (typeof event?.clientX === 'number' && typeof event?.clientY === 'number') {
+    x = event.clientX;
+    y = event.clientY;
+  }
+
+  const maxRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
   if (typeof document.startViewTransition !== 'function') {
-    spawnTsunamiWaveOverlay(nextDark);
-    window.setTimeout(commitChange, 320);
+    spawnPaintBalloonBurst(x, y, nextDark);
+    window.setTimeout(commitChange, 160);
     return nextDark;
   }
 
   const root = document.documentElement;
+  root.style.setProperty('--theme-wave-x', `${Math.round(x)}px`);
+  root.style.setProperty('--theme-wave-y', `${Math.round(y)}px`);
+  root.style.setProperty('--theme-wave-r', `${Math.ceil(maxRadius)}px`);
   root.setAttribute('data-theme-transition', nextDark ? 'to-dark' : 'to-light');
 
   try {
@@ -236,7 +279,7 @@ export function toggleThemeWithWave(event) {
       commitChange();
     });
     transition.ready.then(() => {
-      spawnTsunamiWaveOverlay(nextDark);
+      spawnPaintBalloonBurst(x, y, nextDark);
     }).catch(() => {});
     transition.finished.finally(() => {
       root.removeAttribute('data-theme-transition');

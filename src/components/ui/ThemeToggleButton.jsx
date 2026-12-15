@@ -19,8 +19,8 @@ export default function ThemeToggleButton({ className = '', size = 16, variant =
 
   const baseTone =
     variant === 'light-on-dark'
-      ? 'bg-white/10 hover:bg-white/20 text-white border-white/20'
-      : 'bg-white dark:bg-[#18181b] hover:bg-slate-50 dark:hover:bg-[#27272a] text-slate-600 dark:text-emerald-400 border-slate-200/80 dark:border-zinc-800';
+      ? 'bg-white/10 hover:bg-white/20 text-white border-transparent'
+      : 'bg-white dark:bg-[#18181C] hover:bg-slate-100 dark:hover:bg-[#222228] text-slate-700 dark:text-[#FFCC2A] border-transparent';
 
   return (
     <button

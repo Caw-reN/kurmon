@@ -9,97 +9,98 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Refero Duolingo Design Tokens */
-  --color-eager-green: #58cc02;
-  --color-eager-green-dark: #46a302;
-  --color-storybook-green: #d7ffb8;
-  --color-spark-blue: #1cb0f6;
-  --color-spark-blue-dark: #1899d6;
-  --color-fresh-leaf: #a5ed6e;
-  --color-night-ink: #000437;
-  --color-paper-white: #ffffff;
-  --color-charcoal: #4b4b4b;
-  --color-pencil-gray: #777777;
-  --color-faded-gray: #afafaf;
-  --color-border-hairline: #e5e5e5;
+  /* Official Brand Tokens (#3DAA37 Utama, #FFCC2A Aksen, #2E8B27 Tombol Primary, #CCAA00 Tombol Aksen) */
+  --color-eager-green: #3DAA37;
+  --color-eager-green-dark: #2E8B27;
+  --color-storybook-green: #E8F6E7;
+  --color-spark-blue: #3DAA37;
+  --color-spark-blue-dark: #2E8B27;
+  --color-fresh-leaf: #3DAA37;
+  --color-night-ink: #0F172A;
+  --color-paper-white: #FFFFFF;
+  --color-charcoal: #1E293B;
+  --color-pencil-gray: #64748B;
+  --color-faded-gray: #94A3B8;
+  --color-border-hairline: #E2E8F0;
 
-  --color-primary: var(--ui-primary, #064e3b);
-  --color-primary-hover: var(--ui-primary-hover, #043c2e);
-  --color-accent: var(--ui-accent, #a3e635);
-  --color-card: var(--ui-card-bg, #ffffff);
+  --color-primary: var(--ui-primary, #3DAA37);
+  --color-primary-hover: var(--ui-primary-hover, #2E8B27);
+  --color-accent: var(--ui-accent, #FFCC2A);
+  --color-card: var(--ui-card-bg, #FFFFFF);
 
-  /* Otomatis sinkronkan seluruh spektrum kelas legacy emerald & teal (50 - 950) dengan warna tema aktif */
-  --color-emerald-50: color-mix(in srgb, var(--ui-primary, #064e3b) 10%, #ffffff);
-  --color-emerald-100: color-mix(in srgb, var(--ui-primary, #064e3b) 18%, #ffffff);
-  --color-emerald-200: color-mix(in srgb, var(--ui-primary, #064e3b) 28%, #ffffff);
-  --color-emerald-300: color-mix(in srgb, var(--ui-primary, #064e3b) 45%, #ffffff);
-  --color-emerald-400: color-mix(in srgb, var(--ui-primary, #064e3b) 70%, #ffffff);
-  --color-emerald-500: var(--ui-primary, #064e3b);
-  --color-emerald-600: var(--ui-primary, #064e3b);
-  --color-emerald-700: var(--ui-primary-hover, #043c2e);
-  --color-emerald-800: color-mix(in srgb, var(--ui-primary, #064e3b) 78%, #000000);
-  --color-emerald-900: color-mix(in srgb, var(--ui-primary, #064e3b) 60%, #000000);
-  --color-emerald-950: color-mix(in srgb, var(--ui-primary, #064e3b) 40%, #000000);
+  /* Spektrum hijau utama (#3DAA37 & #2E8B27) untuk seluruh kelas emerald & teal */
+  --color-emerald-50: #ECF7EB;
+  --color-emerald-100: #D8EED7;
+  --color-emerald-200: #B3DFB1;
+  --color-emerald-300: #80CC7C;
+  --color-emerald-400: #57BA52;
+  --color-emerald-500: #3DAA37;
+  --color-emerald-600: #2E8B27;
+  --color-emerald-700: #257320;
+  --color-emerald-800: #1D5C19;
+  --color-emerald-900: #164613;
+  --color-emerald-950: #0D2D0B;
 
-  --color-teal-50: color-mix(in srgb, var(--ui-accent, #1cb0f6) 10%, #ffffff);
-  --color-teal-100: color-mix(in srgb, var(--ui-accent, #1cb0f6) 18%, #ffffff);
-  --color-teal-200: color-mix(in srgb, var(--ui-accent, #1cb0f6) 28%, #ffffff);
-  --color-teal-300: color-mix(in srgb, var(--ui-accent, #1cb0f6) 45%, #ffffff);
-  --color-teal-400: color-mix(in srgb, var(--ui-accent, #1cb0f6) 70%, #ffffff);
-  --color-teal-500: var(--ui-accent, #1cb0f6);
-  --color-teal-600: var(--ui-accent, #1cb0f6);
-  --color-teal-700: #1899d6;
-  --color-teal-800: color-mix(in srgb, var(--ui-accent, #1cb0f6) 75%, #000000);
-  --color-teal-900: color-mix(in srgb, var(--ui-accent, #1cb0f6) 55%, #000000);
+  --color-teal-50: #ECF7EB;
+  --color-teal-100: #D8EED7;
+  --color-teal-200: #B3DFB1;
+  --color-teal-300: #80CC7C;
+  --color-teal-400: #57BA52;
+  --color-teal-500: #3DAA37;
+  --color-teal-600: #2E8B27;
+  --color-teal-700: #257320;
+  --color-teal-800: #1D5C19;
+  --color-teal-900: #164613;
 
   /* Sistem radius seragam dan proporsional */
   --radius-sm: var(--ui-radius-small, 8px);
   --radius-md: var(--ui-radius-control, 8px);
   --radius-lg: var(--ui-radius-control, 8px);
-  --radius-xl: var(--ui-radius-card, 8px);
-  --radius-2xl: var(--ui-radius-card, 8px);
-  --radius-3xl: var(--ui-radius-card, 8px);
+  --radius-xl: var(--ui-radius-card, 16px);
+  --radius-2xl: var(--ui-radius-card, 16px);
+  --radius-3xl: var(--ui-radius-card, 16px);
 }
 
 @layer base {
 
   :root {
-    --ui-primary: #064e3b;
-    --ui-primary-hover: color-mix(in srgb, var(--ui-primary) 78%, #000000);
-    --ui-primary-btn: var(--ui-primary);
-    --ui-accent: #a3e635;
-    --ui-radius-card: 8px;
+    /* Warna Utama Resmi: #3DAA37 (Utama), #FFCC2A (Aksen), #2E8B27 (Tombol Primary), #CCAA00 (Tombol Aksen) */
+    --ui-primary: #3DAA37;
+    --ui-primary-hover: #2E8B27;
+    --ui-primary-btn: #2E8B27;
+    --ui-accent: #FFCC2A;
+    --ui-accent-btn: #CCAA00;
+    --ui-radius-card: 16px;
     --ui-radius-control: 8px;
     --ui-radius-small: 8px;
-    --ui-radius-badge: var(--ui-radius-small, 8px);
-    --ui-radius-pill: var(--ui-radius-badge);
+    --ui-radius-badge: 8px;
+    --ui-radius-pill: 8px;
 
-    /* Soft Off-White Canvas so borderless Pure White boxes stand out cleanly */
-    --ui-bg-page: #eef2f7;
-    --ui-bg: #eef2f7;
-    --ui-surface: #ffffff;
-    --ui-card-bg: #ffffff;
-    --ui-card-border: 1px solid var(--ui-border-soft);
-    --ui-card-border-color: var(--ui-border-soft);
-    --ui-text: #0f172a;
-    --ui-text-muted: #777777;
-    --ui-border-soft: #e5e5e5;
-    --ui-border-muted: #e5e5e5;
-    --ui-border-strong: #afafaf;
-    --ui-surface-muted: #f7f7f7;
-    --ui-surface-raised: #ffffff;
+    /* Light Mode: Dominan Putih Bersih */
+    --ui-bg-page: #F8FAFC;
+    --ui-bg: #F8FAFC;
+    --ui-surface: #FFFFFF;
+    --ui-card-bg: #FFFFFF;
+    --ui-card-border: none;
+    --ui-card-border-color: transparent;
+    --ui-text: #0F172A;
+    --ui-text-muted: #64748B;
+    --ui-border-soft: rgba(15, 23, 42, 0.08);
+    --ui-border-muted: rgba(15, 23, 42, 0.08);
+    --ui-border-strong: rgba(15, 23, 42, 0.16);
+    --ui-surface-muted: #F1F5F9;
+    --ui-surface-raised: #FFFFFF;
 
-    /* Refero Duolingo Flat Sticker System — No heavy shadows or glassmorphism */
     --ui-shadow-control: none;
-    --ui-shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05);
-    --ui-card-shadow: var(--ui-shadow-card);
+    --ui-shadow-card: none;
+    --ui-card-shadow: none;
     --ui-shadow-card-hover: none;
     --ui-shadow-float: none;
     --ui-shadow-float-hover: none;
-    --ui-shadow-popover: 0 4px 0 0 #e5e5e5;
-    --ui-shadow-modal: 0 6px 0 0 #e5e5e5;
+    --ui-shadow-popover: 0 8px 24px rgba(15, 23, 42, 0.09);
+    --ui-shadow-modal: 0 18px 44px rgba(15, 23, 42, 0.16);
     --ui-shadow-inset: none;
-    --ui-focus-ring: 0 0 0 2px #1cb0f6;
+    --ui-focus-ring: 0 0 0 2px rgba(61, 170, 55, 0.35);
     --ui-motion: 150ms ease-out;
   }
 
@@ -185,237 +186,49 @@
   min-height: 44px;
 }
 
-/* 2. Sidebar Styles (Unified System) */
-.sidebar-white .app-sidebar { 
-  background-color: #ffffff !important; 
-  border-right: 1px solid var(--ui-border-soft) !important; 
-}
-.sidebar-gray .app-sidebar { 
-  background-color: var(--ui-surface-muted, #f8fafc) !important; 
-  border-right: 1px solid var(--ui-border-soft) !important; 
-}
-.sidebar-primary .app-sidebar { 
-  background: var(--ui-primary, #059669) !important;
-  border-right: none !important;
-}
-.sidebar-primary .app-sidebar h1,
-.sidebar-primary .app-sidebar h2,
-.sidebar-primary .app-sidebar p,
-.sidebar-primary .app-sidebar span:not(.bg-white *):not(.bg-primary *) { 
-  color: rgba(255, 255, 255, 0.9) !important; 
-}
-.sidebar-primary .app-sidebar button:hover { 
-  background-color: rgba(255, 255, 255, 0.12) !important; 
-  color: #ffffff !important; 
-}
-.sidebar-primary .app-sidebar .text-primary { 
-  color: var(--ui-accent, #a3e635) !important; 
+/* 2. Sidebar & Header Permanen (Light: Sidebar Putih + Header Hijau Desktop, Dark: Hitam Pekat) */
+.app-sidebar {
+  background-color: #ffffff;
+  border-right: none;
 }
 
-/* 3. Header Styles (Unified System) */
-.header-solid .landing-navbar,
-.header-solid .public-mobile-header,
-.header-solid .app-header { 
-  background-color: var(--ui-surface, #ffffff) !important; 
-  backdrop-filter: none !important;
-  border-bottom: none !important;
-  box-shadow: none !important;
-}
-.header-glass .landing-navbar,
-.header-glass .public-mobile-header,
-.header-glass .app-header {
-  background-color: rgba(255, 255, 255, 0.8) !important;
-  backdrop-filter: blur(16px) saturate(180%) !important;
-  border-bottom: none !important;
-  box-shadow: none !important;
-}
-/* Mode header-primary: Berwarna pada desktop (>=640px), putih bersih & netral pada mobile (<640px) */
 @media (min-width: 640px) {
-  .header-primary .public-mobile-header,
-  .header-primary .app-header {
-    background: var(--ui-primary, #064e3b) !important;
-    background-color: var(--ui-primary, #064e3b) !important;
-    color: #ffffff !important;
+  html:not(.dark) .public-mobile-header,
+  html:not(.dark) .app-header {
+    background: #3DAA37 !important;
+    background-color: #3DAA37 !important;
+    color: #FFFFFF !important;
     border-bottom: none !important;
     box-shadow: none !important;
   }
-  .header-primary .public-mobile-header h1,
-  .header-primary .public-mobile-header p,
-  .header-primary .app-header h1,
-  .header-primary .app-header p {
-    color: #ffffff !important;
+  html:not(.dark) .public-mobile-header h1,
+  html:not(.dark) .public-mobile-header p,
+  html:not(.dark) .app-header h1,
+  html:not(.dark) .app-header p {
+    color: #FFFFFF !important;
   }
 }
 @media (max-width: 639px) {
-  .header-primary .landing-navbar,
-  .header-primary .public-mobile-header,
-  .header-primary .app-header {
-    background-color: var(--ui-card-bg, #ffffff) !important;
-    color: var(--ui-text, #0f172a) !important;
-    border-bottom: none !important;
-    box-shadow: none !important;
-    padding-top: env(safe-area-inset-top, 0px) !important;
-    min-height: calc(3.5rem + env(safe-area-inset-top, 0px)) !important;
-  }
-  .header-primary .landing-navbar h1,
-  .header-primary .landing-navbar p,
-  .header-primary .public-mobile-header h1,
-  .header-primary .public-mobile-header p,
-  .header-primary .app-header h1,
-  .header-primary .app-header p {
-    color: var(--ui-text, #0f172a) !important;
-  }
-  .header-primary .app-header button:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-primary"]):not(.bg-primary),
-  .header-primary .app-header [role="button"]:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-primary"]) {
-    color: var(--ui-text, #1e293b);
+  .public-mobile-header,
+  .app-header {
+    background-color: var(--ui-card-bg, #ffffff);
+    color: var(--ui-text, #0f172a);
+    border-bottom: none;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top, 0px);
+    min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
   }
 }
-.header-minimal .landing-navbar,
-.header-minimal .public-mobile-header,
-.header-minimal .app-header {
-  background-color: transparent !important;
-  border-bottom: none !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
-}
 
-/* 4. Background Grids & Plain Styles */
-.bg-grid-plain,
-.bg-grid-plain body,
-.bg-grid-plain .app-shell,
-.bg-grid-plain .app-content,
-.bg-grid-plain main {
-  background-image: none !important;
-  background-color: var(--ui-bg-page, #f8fafc) !important;
-}
-
-.bg-grid-dots,
-.bg-grid-dots body,
-.bg-grid-dots .app-shell {
-  background-image: none !important;
-  background-color: color-mix(in srgb, var(--ui-primary, #064e3b) 3%, #ffffff) !important;
-}
-
-.bg-grid-lines,
-.bg-grid-lines body,
-.bg-grid-lines .app-shell {
-  background-image: none !important;
-  background-color: color-mix(in srgb, var(--ui-primary, #064e3b) 2%, #ffffff) !important;
-}
-
-.bg-grid-gradient,
-.bg-grid-gradient body,
-.bg-grid-gradient .app-shell {
-  background-image: none !important;
-  background-color: color-mix(in srgb, var(--ui-primary, #064e3b) 4%, #ffffff) !important;
-}
-
-/* 5. Layout Mode (Boxed vs Full) */
-.layout-boxed #root > div > .flex-1,
-.layout-boxed .w-full.max-w-7xl {
-  max-width: 1440px;
-  margin-left: auto;
-  margin-right: auto;
-  background-color: var(--ui-surface, #ffffff);
-  border-left: 1px solid var(--ui-border-soft);
-  border-right: 1px solid var(--ui-border-soft);
-  box-shadow: var(--ui-shadow-modal);
-}
-
-/* 6. Clean Semantic Card Utility */
+/* 3. Clean Borderless Semantic Card Utility */
 .ui-card,
 .card-panel {
-  background-color: var(--ui-card-bg, var(--ui-surface, #ffffff));
-  border: var(--ui-card-border, 1px solid var(--ui-border-soft));
-  box-shadow: var(--ui-card-shadow, var(--ui-shadow-card)) !important;
-  border-radius: var(--ui-radius-card, 8px);
-  transition: all var(--ui-motion);
-}
-
-/* ==========================================================================
-   GLOBAL CARD STYLE CUSTOMIZATION ENGINE
-   Synchronizes all cards across the system with Admin Kustomisasi Tampilan:
-   - "shadow-sm" (Bayangan Mengambang / Elevated Shadow): NO outline borders, floating shadow
-   - "border" (Garis Batas Halus / Clean Border): Consistent subtle 1px border, regular shadow
-   - "flat" (Warna Datar Padat / Flat Filled): NO borders, NO shadows
-   ========================================================================== */
-
-/* --- 1. ELEVATED SHADOW MODE ("shadow-sm" / Bayangan Mengambang) --- */
-.card-elevated .ui-card,
-.card-elevated .card-panel,
-.card-elevated [data-card="true"],
-.card-elevated .app-shell .ui-card,
-.card-elevated div[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed):not([class*="bg-slate-50"]):not([class*="bg-emerald-50"]):not([class*="bg-amber-50"]):not([class*="bg-rose-50"]):not([class*="bg-indigo-50"]):not([class*="bg-sky-50"]):not([class*="bg-blue-50"]):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-elevated section[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed):not(input):not(button):not(select):not(textarea),
-.card-elevated article[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed),
-.card-elevated aside[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed),
-.card-elevated aside[class*="rounded-[var(--ui-radius-control)"]:not(.border-dashed),
-.card-elevated div[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-elevated div[class*="rounded-3xl"][class*="bg-white"]:not(.border-dashed):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-elevated section[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-elevated aside[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-elevated article[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-elevated section[class*="bg-card"],
-.card-elevated div[class*="bg-card"] {
-  border-color: var(--ui-card-border-color, var(--ui-border-soft, rgba(226, 232, 240, 0.8))) !important;
-  box-shadow: var(--ui-card-shadow, var(--ui-shadow-card)) !important;
-  --tw-ring-color: transparent !important;
-  --tw-ring-shadow: 0 0 #0000 !important;
-}
-
-/* Inner elements/buttons inside cards in elevated mode: subtle border so they don't look harsh */
-.card-elevated .ui-card .border-\[var\(--ui-border-soft\)\],
-.card-elevated div[class*="rounded-[var(--ui-radius-card)"] .border-\[var\(--ui-border-soft\)\] {
-  border-color: rgba(226, 232, 240, 0.7);
-}
-
-/* --- 2. CLEAN BORDER MODE ("border" / Garis Batas Halus) --- */
-.card-bordered .ui-card,
-.card-bordered .card-panel,
-.card-bordered [data-card="true"],
-.card-bordered .app-shell .ui-card,
-.card-bordered div[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed):not([class*="bg-slate-50"]):not([class*="bg-emerald-50"]):not([class*="bg-amber-50"]):not([class*="bg-rose-50"]):not([class*="bg-indigo-50"]):not([class*="bg-sky-50"]):not([class*="bg-blue-50"]):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-bordered section[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed):not(input):not(button):not(select):not(textarea),
-.card-bordered article[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed),
-.card-bordered aside[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed),
-.card-bordered aside[class*="rounded-[var(--ui-radius-control)"]:not(.border-dashed),
-.card-bordered div[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-bordered div[class*="rounded-3xl"][class*="bg-white"]:not(.border-dashed):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-bordered section[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-bordered aside[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-bordered article[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-bordered section[class*="bg-card"],
-.card-bordered div[class*="bg-card"] {
-  border-width: 1px !important;
-  border-style: solid !important;
-  border-color: var(--ui-border-soft, #e2e8f0) !important;
-  box-shadow: var(--ui-card-shadow, var(--ui-shadow-card)) !important;
-  --tw-ring-color: transparent !important;
-  --tw-ring-shadow: 0 0 #0000 !important;
-}
-
-/* --- 3. FLAT FILLED MODE ("flat" / Warna Datar Padat) --- */
-.card-flat .ui-card,
-.card-flat .card-panel,
-.card-flat [data-card="true"],
-.card-flat .app-shell .ui-card,
-.card-flat div[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed):not([class*="bg-slate-50"]):not([class*="bg-emerald-50"]):not([class*="bg-amber-50"]):not([class*="bg-rose-50"]):not([class*="bg-indigo-50"]):not([class*="bg-sky-50"]):not([class*="bg-blue-50"]):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-flat section[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed):not(input):not(button):not(select):not(textarea),
-.card-flat article[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed),
-.card-flat aside[class*="rounded-[var(--ui-radius-card)"]:not(.border-dashed),
-.card-flat aside[class*="rounded-[var(--ui-radius-control)"]:not(.border-dashed),
-.card-flat div[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-flat div[class*="rounded-3xl"][class*="bg-white"]:not(.border-dashed):not(input):not(button):not(select):not(textarea):not([role="button"]):not([role="dialog"]),
-.card-flat section[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-flat aside[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-flat article[class*="rounded-2xl"][class*="bg-white"]:not(.border-dashed),
-.card-flat section[class*="bg-card"],
-.card-flat div[class*="bg-card"] {
-  border-color: transparent !important;
+  background-color: var(--ui-card-bg, #ffffff);
+  border: none !important;
+  outline: none !important;
   box-shadow: none !important;
-  background-color: var(--ui-card-bg, #f8fafc) !important;
-  --tw-ring-color: transparent !important;
-  --tw-ring-shadow: 0 0 #0000 !important;
+  border-radius: var(--ui-radius-card, 16px);
+  transition: background-color var(--ui-motion);
 }
 
 
@@ -573,94 +386,22 @@
   svg.lucide {
     stroke-width: var(--ui-icon-stroke, 2.2px) !important;
   }
-
-  /* Form Input Styles */
-  .input-style-filled input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not(.sr-only),
-  .input-style-filled textarea,
-  .input-style-filled select,
-  .input-style-filled [data-slot="select-trigger"] {
-    background-color: var(--ui-surface-muted, #f1f5f9) !important;
-    border-color: transparent !important;
-  }
-  .input-style-filled input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not(.sr-only):focus,
-  .input-style-filled textarea:focus,
-  .input-style-filled select:focus,
-  .input-style-filled [data-slot="select-trigger"]:focus {
-    background-color: #ffffff !important;
-    border-color: var(--ui-primary) !important;
-  }
-
-  .input-style-underline input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not(.sr-only),
-  .input-style-underline textarea,
-  .input-style-underline select,
-  .input-style-underline [data-slot="select-trigger"] {
-    border-radius: 0 !important;
-    border-top: none !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-bottom: 2px solid var(--ui-border-soft) !important;
-    background-color: transparent !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    box-shadow: none !important;
-  }
-  .input-style-underline input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not(.sr-only):focus,
-  .input-style-underline textarea:focus,
-  .input-style-underline select:focus,
-  .input-style-underline [data-slot="select-trigger"]:focus {
-    border-bottom-color: var(--ui-primary) !important;
-    box-shadow: none !important;
-  }
 }
 
-
-
-.ui-card {
-  background-color: var(--ui-card-bg, #ffffff);
-  border: var(--ui-card-border, 1px solid var(--ui-border-soft));
-  border-radius: var(--ui-radius-card, 8px);
-  box-shadow: none !important;
-  transition: border-color var(--ui-motion);
-}
-
-/* Glassmorphism Solid (Off) */
-.glass-solid .ui-card,
-.glass-solid .app-sidebar,
-.glass-solid .app-header {
-  backdrop-filter: none !important;
-  background-color: #ffffff !important;
-}
-
-/* Glassmorphism Strong (Tebal Kaca) */
-.glass-strong .ui-card {
-  background: rgba(255, 255, 255, 0.6) !important;
-  backdrop-filter: blur(24px) saturate(150%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.8) !important;
-}
-.glass-strong .app-sidebar,
-.glass-strong .app-header {
-  background: rgba(255, 255, 255, 0.5) !important;
-  backdrop-filter: blur(30px) saturate(200%) !important;
-}
-
-/* Antigravity Float Card - efek mengambang penuh */
 .float-card {
-  background: #ffffff;
+  background: var(--ui-card-bg, #ffffff);
   border-radius: var(--ui-radius-card);
   box-shadow: none !important;
-  border: 1px solid var(--ui-border-soft, #e2e8f0);
-  transition: border-color var(--ui-motion);
-}
-.float-card:hover {
-  border-color: var(--ui-primary, #059669);
+  border: none !important;
+  transition: background-color var(--ui-motion), box-shadow var(--ui-motion);
 }
 
 .ui-control {
-  border: 1px solid var(--ui-border-soft);
+  border: none;
   border-radius: var(--ui-radius-control);
   box-shadow: none !important;
   max-width: 100%;
-  transition: border-color var(--ui-motion), background-color var(--ui-motion), box-shadow var(--ui-motion), transform var(--ui-motion);
+  transition: background-color var(--ui-motion), box-shadow var(--ui-motion), transform var(--ui-motion);
 }
 
 .ui-control:focus,
@@ -1252,71 +993,71 @@ a[class*="active:scale"]:active {
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #1e293b;
-  --card: #ffffff;
-  --card-foreground: #1e293b;
-  --popover: #ffffff;
-  --popover-foreground: #1e293b;
-  --primary: #059669;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f8fafc;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
+  --background: #FFFFFF;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #3DAA37;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F8FAFC;
+  --secondary-foreground: #0F172A;
+  --muted: #F8FAFC;
+  --muted-foreground: #64748B;
+  --accent: #FFCC2A;
+  --accent-foreground: #0F172A;
   --destructive: #e11d48;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #94a3b8;
-  --chart-1: #4ade80;
-  --chart-2: #22c55e;
-  --chart-3: #16a34a;
-  --chart-4: #15803d;
-  --chart-5: #166534;
-  --sidebar: #f8fafc;
-  --sidebar-foreground: #1e293b;
-  --sidebar-primary: #059669;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f5f9;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #94a3b8;
+  --border: rgba(15, 23, 42, 0.08);
+  --input: rgba(15, 23, 42, 0.08);
+  --ring: #3DAA37;
+  --chart-1: #3DAA37;
+  --chart-2: #2E8B27;
+  --chart-3: #FFCC2A;
+  --chart-4: #CCAA00;
+  --chart-5: #80CC7C;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
+  --sidebar-primary: #3DAA37;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F1F5F9;
+  --sidebar-accent-foreground: #2E8B27;
+  --sidebar-border: rgba(15, 23, 42, 0.06);
+  --sidebar-ring: #3DAA37;
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #18181b;
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
-  --primary: #10b981;
-  --primary-foreground: #ffffff;
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
+  --background: #09090B;
+  --foreground: #F4F4F5;
+  --card: #111114;
+  --card-foreground: #F4F4F5;
+  --popover: #16161A;
+  --popover-foreground: #F4F4F5;
+  --primary: #3DAA37;
+  --primary-foreground: #FFFFFF;
+  --secondary: #18181C;
+  --secondary-foreground: #F4F4F5;
+  --muted: #18181C;
+  --muted-foreground: #A1A1AA;
+  --accent: #FFCC2A;
+  --accent-foreground: #09090B;
   --destructive: #ef4444;
-  --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.15);
-  --ring: #71717a;
-  --chart-1: #4ade80;
-  --chart-2: #22c55e;
-  --chart-3: #16a34a;
-  --chart-4: #15803d;
-  --chart-5: #166534;
-  --sidebar: #18181b;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #10b981;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #27272a;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #71717a;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #3DAA37;
+  --chart-1: #3DAA37;
+  --chart-2: #FFCC2A;
+  --chart-3: #2E8B27;
+  --chart-4: #CCAA00;
+  --chart-5: #80CC7C;
+  --sidebar: #0C0C0F;
+  --sidebar-foreground: #F4F4F5;
+  --sidebar-primary: #3DAA37;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #18181C;
+  --sidebar-accent-foreground: #FFCC2A;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-ring: #3DAA37;
 }
 
 @theme inline {
@@ -1384,17 +1125,17 @@ a[class*="active:scale"]:active {
 
 
 
-  /* Desain Card & Panel (Single Source of Truth) */
+  /* Desain Card & Panel (tanpa !important di @layer utilities agar html.dark tidak terkalahkan) */
   .ui-card,
   .card-panel,
   [data-slot="card"],
   .card {
-    background-color: var(--ui-card-bg, #ffffff) !important;
-    border: var(--ui-card-border, 1px solid var(--ui-border-soft)) !important;
-    box-shadow: none !important;
-    outline: none !important;
-    border-radius: var(--ui-radius-card, 8px) !important;
-    transition: border-color var(--ui-motion);
+    background-color: var(--ui-card-bg, #ffffff);
+    border: none;
+    box-shadow: var(--ui-card-shadow, 0 2px 10px rgba(15, 23, 42, 0.045));
+    outline: none;
+    border-radius: var(--ui-radius-card, 16px);
+    transition: background-color var(--ui-motion), box-shadow var(--ui-motion);
   }
 
   /* Sidebar subgroup border */
@@ -1537,15 +1278,15 @@ input::-ms-clear {
 [data-slot="dialog-content"] select,
 [data-slot="dialog-content"] textarea,
 [data-slot="dialog-content"] [data-slot="select-trigger"] {
-  border: 1.5px solid #cbd5e1 !important;
-  background-color: #f8fafc !important;
+  border: none !important;
+  background-color: #f1f5f9 !important;
   color: #0f172a !important;
   font-weight: 700 !important;
   padding: 0.75rem 0.875rem !important;
   font-size: 0.8125rem !important; /* ~13px */
   border-radius: var(--ui-radius-control) !important;
   transition: all 0.2s ease-in-out !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  box-shadow: none !important;
 }
 
 [data-slot="dialog-content"] [data-slot="select-trigger"] {
@@ -2117,9 +1858,35 @@ textarea:user-invalid:focus {
   outline-offset: 1px !important;
 }
 
-/* Legacy text badges share the small system radius; avatars, dots and switches remain circular. */
-span.rounded-full[class*="px-"] {
-  border-radius: var(--ui-radius-badge);
+/* Konsistensi Radius Global: Kartu 16px, Kontrol/Tombol/Badge/Pill 8px; avatar, dot, dan switch tetap bulat */
+span.rounded-full[class*="px-"],
+button.rounded-full[class*="px-"]:not([role="switch"]),
+a.rounded-full[class*="px-"],
+div.rounded-full[class*="px-"]:not([role="switch"]) {
+  border-radius: var(--ui-radius-control, 8px) !important;
+}
+
+/* Tombol navigasi / pagination bulat kecil ikut radius kontrol 8px */
+button.rounded-full[class*="w-7"],
+button.rounded-full[class*="w-8"],
+button.rounded-full[class*="w-9"] {
+  border-radius: var(--ui-radius-control, 8px) !important;
+}
+
+/* ============================================================================
+   LIGHT MODE: DOMINAN PUTIH BERSIH + 4 WARNA UTAMA (#3DAA37, #FFCC2A, #2E8B27, #CCAA00)
+   ============================================================================ */
+html:not(.dark),
+html:not(.dark) body,
+html:not(.dark) #root,
+html:not(.dark) main {
+  background-color: #F8FAFC !important;
+  color: #0F172A;
+}
+
+html:not(.dark) .nav-active {
+  background-color: #FFCC2A !important;
+  color: #0F172A !important;
 }
 
 /* ============================================================================
@@ -2139,105 +1906,145 @@ span.rounded-full[class*="px-"] {
 
 html.dark {
   color-scheme: dark;
-  background-color: #09090b !important;
-  color: #f4f4f5 !important;
-  scrollbar-color: #27272a #09090b;
+  background-color: #09090B !important;
+  color: #F4F4F5 !important;
+  scrollbar-color: #27272A #09090B;
 
-  /* Dominan Hitam (Obsidian Black) + Aksen Hijau (Emerald)
-     !important mengalahkan inline style.setProperty dari branding.js saat Dark Mode aktif */
-  --ui-bg-page: #09090b !important;
-  --ui-bg: #09090b !important;
+  /* Dark Mode: Dominan Hitam Bersih + 4 Warna Utama (#3DAA37, #FFCC2A, #2E8B27, #CCAA00) */
+  --ui-bg-page: #09090B !important;
+  --ui-bg: #09090B !important;
   --ui-surface: #111114 !important;
   --ui-card-bg: #111114 !important;
-  --ui-surface-muted: #18181b !important;
-  --ui-surface-raised: #202024 !important;
-  --ui-text: #f4f4f5 !important;
-  --ui-text-muted: #a1a1aa !important;
-  --ui-border-soft: rgba(255, 255, 255, 0.09) !important;
-  --ui-border-muted: rgba(255, 255, 255, 0.08) !important;
-  --ui-border-strong: rgba(255, 255, 255, 0.16) !important;
-  --ui-card-border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  --ui-card-border-color: rgba(255, 255, 255, 0.08) !important;
-  --ui-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
-  --ui-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+  --ui-surface-muted: #18181C !important;
+  --ui-surface-raised: #202026 !important;
+  --ui-text: #F4F4F5 !important;
+  --ui-text-muted: #A1A1AA !important;
+  --ui-border-soft: rgba(255, 255, 255, 0.08) !important;
+  --ui-border-muted: rgba(255, 255, 255, 0.07) !important;
+  --ui-border-strong: rgba(255, 255, 255, 0.14) !important;
+  --ui-card-border: none !important;
+  --ui-card-border-color: transparent !important;
+  --ui-shadow-card: none !important;
+  --ui-card-shadow: none !important;
   --ui-shadow-popover: 0 12px 30px rgba(0, 0, 0, 0.65) !important;
   --ui-shadow-modal: 0 20px 48px rgba(0, 0, 0, 0.75) !important;
 
-  /* Aksen Hijau Emerald yang tajam di atas hitam */
-  --ui-primary: #10b981 !important;
-  --ui-primary-hover: #059669 !important;
-  --ui-primary-btn: #10b981 !important;
+  --ui-primary: #3DAA37 !important;
+  --ui-primary-hover: #2E8B27 !important;
+  --ui-primary-btn: #2E8B27 !important;
+  --ui-accent: #FFCC2A !important;
+  --ui-accent-btn: #CCAA00 !important;
 
-  /* Semantic tokens */
-  --background: #09090b !important;
-  --foreground: #f4f4f5 !important;
+  --background: #09090B !important;
+  --foreground: #F4F4F5 !important;
   --card: #111114 !important;
-  --card-foreground: #f4f4f5 !important;
-  --popover: #141418 !important;
-  --popover-foreground: #f4f4f5 !important;
-  --primary: #10b981 !important;
-  --primary-foreground: #ffffff !important;
-  --secondary: #18181b !important;
-  --secondary-foreground: #f4f4f5 !important;
-  --muted: #18181b !important;
-  --muted-foreground: #a1a1aa !important;
-  --accent: #202024 !important;
-  --accent-foreground: #f4f4f5 !important;
-  --border: rgba(255, 255, 255, 0.09) !important;
+  --card-foreground: #F4F4F5 !important;
+  --popover: #16161A !important;
+  --popover-foreground: #F4F4F5 !important;
+  --primary: #3DAA37 !important;
+  --primary-foreground: #FFFFFF !important;
+  --secondary: #18181C !important;
+  --secondary-foreground: #F4F4F5 !important;
+  --muted: #18181C !important;
+  --muted-foreground: #A1A1AA !important;
+  --accent: #FFCC2A !important;
+  --accent-foreground: #09090B !important;
+  --border: rgba(255, 255, 255, 0.08) !important;
   --input: rgba(255, 255, 255, 0.12) !important;
-  --ring: #10b981 !important;
-  --sidebar: #0c0c0f !important;
-  --sidebar-foreground: #f4f4f5 !important;
-  --sidebar-primary: #10b981 !important;
-  --sidebar-accent: #18181b !important;
-  --sidebar-accent-foreground: #34d399 !important;
-  --sidebar-border: rgba(255, 255, 255, 0.08) !important;
+  --ring: #3DAA37 !important;
+  --sidebar: #0C0C0F !important;
+  --sidebar-foreground: #F4F4F5 !important;
+  --sidebar-primary: #3DAA37 !important;
+  --sidebar-accent: #18181C !important;
+  --sidebar-accent-foreground: #FFCC2A !important;
+  --sidebar-border: rgba(255, 255, 255, 0.06) !important;
 
-  /* Spektrum aksen hijau emerald & teal untuk dark mode hitam */
-  --color-emerald-50: rgba(16, 185, 129, 0.12);
-  --color-emerald-100: rgba(16, 185, 129, 0.20);
-  --color-emerald-200: rgba(16, 185, 129, 0.30);
-  --color-emerald-300: #6ee7b7;
-  --color-emerald-400: #34d399;
-  --color-emerald-500: #10b981;
-  --color-emerald-600: #059669;
-  --color-emerald-700: #34d399;
-  --color-emerald-800: #6ee7b7;
-  --color-emerald-900: #a7f3d0;
-  --color-emerald-950: #d1fae5;
-  --color-teal-50: rgba(20, 184, 166, 0.12);
-  --color-teal-100: rgba(20, 184, 166, 0.20);
-  --color-teal-200: rgba(45, 212, 191, 0.28);
-  --color-teal-700: #5eead4;
-  --color-teal-800: #99f6e4;
+  --color-emerald-50: rgba(61, 170, 55, 0.14);
+  --color-emerald-100: rgba(61, 170, 55, 0.22);
+  --color-emerald-200: rgba(61, 170, 55, 0.32);
+  --color-emerald-300: #80CC7C;
+  --color-emerald-400: #57BA52;
+  --color-emerald-500: #3DAA37;
+  --color-emerald-600: #2E8B27;
+  --color-emerald-700: #57BA52;
+  --color-emerald-800: #80CC7C;
+  --color-emerald-900: #B3DFB1;
+  --color-emerald-950: #ECF7EB;
+  --color-teal-50: rgba(61, 170, 55, 0.12);
+  --color-teal-100: rgba(61, 170, 55, 0.20);
+  --color-teal-200: rgba(61, 170, 55, 0.28);
+  --color-teal-700: #80CC7C;
+  --color-teal-800: #B3DFB1;
 }
 
 html.dark body,
 html.dark #root,
 html.dark main {
-  background-color: #09090b !important;
-  color: #f4f4f5 !important;
+  background-color: #09090B !important;
+  color: #F4F4F5 !important;
 }
 
-/* Sidebar & Header utama menjadi hitam pekat elegan dengan border tipis */
 html.dark aside,
-html.dark .app-sidebar {
-  background-color: #0c0c0f !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
+html.dark .app-sidebar,
 html.dark header {
-  background-color: #0c0c0f !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: #0C0C0F !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 html.dark .ui-card {
   background-color: #111114 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  color: #f4f4f5;
+  border: none !important;
+  border-color: transparent !important;
+  color: #F4F4F5;
 }
 
-/* Cohesive Obsidian Black surface, text & border adaptation across all pages */
+/* ============================================================================
+   GLOBAL CLEAN BORDERLESS BOX SYSTEM (LIGHT MODE & DARK MODE)
+   Hilangkan outline / garis kotak di seluruh card, panel, dan box agar ultra-clean
+   (tetap pertahankan dashed dropzone, form input, dan divider tabel tipis)
+   ============================================================================ */
+.ui-card,
+.card-panel,
+[data-card="true"],
+div[class*="rounded-xl"][class*="border"]:not(.border-dashed):not([class*="bg-emerald-50"]):not([class*="bg-amber-50"]):not([class*="bg-rose-50"]):not([class*="bg-blue-50"]):not([class*="bg-purple-50"]):not([class*="bg-indigo-50"]):not([role="dialog"]),
+div[class*="rounded-2xl"][class*="border"]:not(.border-dashed):not([class*="bg-emerald-50"]):not([class*="bg-amber-50"]):not([class*="bg-rose-50"]):not([class*="bg-blue-50"]):not([class*="bg-purple-50"]):not([class*="bg-indigo-50"]):not([role="dialog"]),
+div[class*="rounded-3xl"][class*="border"]:not(.border-dashed):not([role="dialog"]),
+div[class*="rounded-[var(--ui-radius-card)"][class*="border"]:not(.border-dashed):not([role="dialog"]),
+section[class*="rounded-"][class*="border"]:not(.border-dashed),
+article[class*="rounded-"][class*="border"]:not(.border-dashed),
+button[class*="rounded-[var(--ui-radius-card)"][class*="border"]:not([class*="ring-2"]),
+button[class*="rounded-2xl"][class*="border"]:not([class*="ring-2"]) {
+  border-color: transparent !important;
+  outline: none !important;
+}
+
+/* Pastikan box modal/dialog juga tampil bersih tanpa garis outline keras */
+[role="dialog"] {
+  border-color: transparent !important;
+  outline: none !important;
+}
+
+/* Sidebar & Header bersih tanpa garis outline kasar */
+aside,
+.app-sidebar,
+header {
+  outline: none !important;
+}
+
+html.dark aside,
+html.dark .app-sidebar,
+html.dark header {
+  border-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Form controls tetap bersih (tanpa outline keras, pakai surface fill lembut) */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark textarea,
+html.dark select {
+  border-color: transparent !important;
+}
+
+/* Cohesive Obsidian Black surface, text & border adaptation in Dark Mode */
 html.dark .bg-white,
 html.dark [class*="bg-white/"] {
   background-color: #111114 !important;
@@ -2249,20 +2056,20 @@ html.dark .bg-gray-50,
 html.dark [class*="bg-gray-50/"],
 html.dark .bg-zinc-50,
 html.dark .bg-neutral-50 {
-  background-color: #16161a !important;
+  background-color: #16161A !important;
 }
 
 html.dark .bg-slate-100,
 html.dark [class*="bg-slate-100/"],
 html.dark .bg-gray-100,
 html.dark [class*="bg-gray-100/"] {
-  background-color: #1c1c21 !important;
+  background-color: #1C1C21 !important;
 }
 
 html.dark .bg-slate-200,
 html.dark [class*="bg-slate-200/"],
 html.dark .bg-gray-200 {
-  background-color: #27272c !important;
+  background-color: #27272C !important;
 }
 
 html.dark .hover\:bg-slate-50:hover,
@@ -2279,24 +2086,24 @@ html.dark .text-slate-900,
 html.dark .text-slate-800,
 html.dark .text-gray-900,
 html.dark .text-gray-800 {
-  color: #f4f4f5 !important;
+  color: #F4F4F5 !important;
 }
 
 html.dark .text-slate-700,
 html.dark .text-gray-700 {
-  color: #d4d4d8 !important;
+  color: #D4D4D8 !important;
 }
 
 html.dark .text-slate-600,
 html.dark .text-gray-600 {
-  color: #a1a1aa !important;
+  color: #A1A1AA !important;
 }
 
 html.dark .text-slate-500,
 html.dark .text-slate-400,
 html.dark .text-gray-500,
 html.dark .text-gray-400 {
-  color: #8b8b96 !important;
+  color: #8B8B96 !important;
 }
 
 html.dark .border-slate-100,
@@ -2314,8 +2121,12 @@ html.dark .border-gray-300 {
 }
 
 html.dark .divide-slate-100 > :not(:last-child),
-html.dark .divide-slate-200 > :not(:last-child) {
-  border-color: rgba(255, 255, 255, 0.07) !important;
+html.dark [class*="divide-slate-100/"] > :not(:last-child),
+html.dark .divide-slate-200 > :not(:last-child),
+html.dark [class*="divide-slate-200/"] > :not(:last-child),
+html.dark .divide-gray-100 > :not(:last-child),
+html.dark .divide-gray-200 > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 /* Pastel status badges, matrix cells & alert surfaces on obsidian black */
@@ -2456,7 +2267,10 @@ html.dark .bg-purple-100,
 html.dark .bg-violet-50,
 html.dark [class*="bg-violet-50/"],
 html.dark .bg-violet-100,
-html.dark .bg-fuchsia-50 {
+html.dark .bg-fuchsia-50,
+html.dark .bg-pink-50,
+html.dark [class*="bg-pink-50/"],
+html.dark .bg-pink-100 {
   background-color: rgba(168, 85, 247, 0.14) !important;
 }
 html.dark .text-purple-900,
@@ -2465,8 +2279,16 @@ html.dark .text-purple-700,
 html.dark .text-purple-600,
 html.dark .text-violet-800,
 html.dark .text-violet-700,
-html.dark .text-violet-600 {
+html.dark .text-violet-600,
+html.dark .text-pink-800,
+html.dark .text-pink-700,
+html.dark .text-pink-600 {
   color: #c084fc !important;
+}
+html.dark td.break-row {
+  background-image: none !important;
+  background-color: #16161B !important;
+  color: #A1A1AA !important;
 }
 html.dark .border-purple-200,
 html.dark [class*="border-purple-200/"],
@@ -2479,42 +2301,62 @@ html.dark [class*="border-violet-200/"] {
 html.dark table,
 html.dark tbody,
 html.dark tr {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.07);
 }
 html.dark thead th {
   background-color: #141418;
-  color: #e4e4e7;
+  color: #F4F4F5;
 }
 html.dark tbody tr:not([class*="bg-"]) {
   background-color: #111114;
 }
 html.dark tbody tr:hover td {
-  background-color: rgba(16, 185, 129, 0.06);
+  background-color: rgba(61, 170, 55, 0.08);
 }
 
-/* Form controls in obsidian dark mode */
+/* Form controls & dropdowns: clean borderless surface fill in Light & Dark Mode */
+button[role="combobox"],
+.custom-select-portal {
+  border-color: transparent !important;
+  outline: none !important;
+}
+
+button[role="combobox"] {
+  background-color: #F1F5F9;
+}
+
+html.dark button[role="combobox"] {
+  background-color: #18181C !important;
+  color: #F4F4F5 !important;
+}
+
+html.dark .custom-select-portal {
+  background-color: #141418 !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65) !important;
+}
+
 html.dark input:not([type="checkbox"]):not([type="radio"]),
 html.dark textarea,
 html.dark select {
-  background-color: #16161a !important;
-  color: #f4f4f5 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: #18181C !important;
+  color: #F4F4F5 !important;
+  border-color: transparent !important;
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]):focus,
 html.dark textarea:focus,
 html.dark select:focus {
-  border-color: #10b981 !important;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22) !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 0 2px rgba(61, 170, 55, 0.42) !important;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #71717a !important;
+  color: #71717A !important;
 }
 
 /* ============================================================================
-   SILKY LIQUID WAVE VIEW TRANSITION (UNDULATING CURVED WAVE SWEEP)
+   PAINT-BALLOON POP VIEW TRANSITION (PECAHAN BALON CAT PUDAR)
    ============================================================================ */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -2528,7 +2370,7 @@ html[data-theme-transition="to-dark"]::view-transition-old(root) {
 
 html[data-theme-transition="to-dark"]::view-transition-new(root) {
   z-index: 9998;
-  animation: theme-liquid-wave-in 920ms cubic-bezier(0.25, 0.85, 0.25, 1) both;
+  animation: theme-balloon-pop-in 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 html[data-theme-transition="to-light"]::view-transition-new(root) {
@@ -2537,67 +2379,34 @@ html[data-theme-transition="to-light"]::view-transition-new(root) {
 
 html[data-theme-transition="to-light"]::view-transition-old(root) {
   z-index: 9998;
-  animation: theme-liquid-wave-out 880ms cubic-bezier(0.25, 0.85, 0.25, 1) both;
+  animation: theme-balloon-pop-out 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Sapuan gelombang S-curve yang berombak halus dari kanan ke kiri (masuk Dark Mode) */
-@keyframes theme-liquid-wave-in {
+/* Ledakan cepat di awal seperti balon pecah lalu meluas lembut */
+@keyframes theme-balloon-pop-in {
   0% {
-    clip-path: polygon(
-      114% 0%, 108% 15%, 116% 32%, 107% 50%, 115% 68%, 106% 85%, 113% 100%,
-      125% 100%, 125% 0%
-    );
+    clip-path: circle(0px at var(--theme-wave-x, 92%) var(--theme-wave-y, 28px));
   }
-  35% {
-    clip-path: polygon(
-      64% 0%, 73% 16%, 59% 34%, 71% 52%, 57% 70%, 69% 86%, 61% 100%,
-      125% 100%, 125% 0%
-    );
-  }
-  70% {
-    clip-path: polygon(
-      22% 0%, 14% 16%, 27% 34%, 15% 52%, 26% 70%, 16% 86%, 23% 100%,
-      125% 100%, 125% 0%
-    );
+  18% {
+    clip-path: circle(calc(var(--theme-wave-r, 140vmax) * 0.28) at var(--theme-wave-x, 92%) var(--theme-wave-y, 28px));
   }
   100% {
-    clip-path: polygon(
-      -18% 0%, -18% 16%, -18% 34%, -18% 52%, -18% 70%, -18% 86%, -18% 100%,
-      125% 100%, 125% 0%
-    );
+    clip-path: circle(var(--theme-wave-r, 140vmax) at var(--theme-wave-x, 92%) var(--theme-wave-y, 28px));
   }
 }
 
-/* Gelombang surut berombak halus dari kiri ke kanan (kembali Light Mode) */
-@keyframes theme-liquid-wave-out {
+/* Mode gelap menyusut balik ke titik tombol saat kembali ke Light Mode */
+@keyframes theme-balloon-pop-out {
   0% {
-    clip-path: polygon(
-      -18% 0%, -18% 16%, -18% 34%, -18% 52%, -18% 70%, -18% 86%, -18% 100%,
-      125% 100%, 125% 0%
-    );
-  }
-  35% {
-    clip-path: polygon(
-      28% 0%, 19% 16%, 32% 34%, 21% 52%, 33% 70%, 22% 86%, 29% 100%,
-      125% 100%, 125% 0%
-    );
-  }
-  70% {
-    clip-path: polygon(
-      72% 0%, 80% 16%, 67% 34%, 79% 52%, 66% 70%, 78% 86%, 70% 100%,
-      125% 100%, 125% 0%
-    );
+    clip-path: circle(var(--theme-wave-r, 140vmax) at var(--theme-wave-x, 92%) var(--theme-wave-y, 28px));
   }
   100% {
-    clip-path: polygon(
-      118% 0%, 118% 16%, 118% 34%, 118% 52%, 118% 70%, 118% 86%, 118% 100%,
-      125% 100%, 125% 0%
-    );
+    clip-path: circle(0px at var(--theme-wave-x, 92%) var(--theme-wave-y, 28px));
   }
 }
 
-/* Subtle glossy emerald wave sheen riding on the leading wave front (60fps GPU) */
-.theme-tsunami-overlay {
+/* Top-layer Paint Balloon Burst Overlay (GPU-composited 60fps) */
+.theme-paint-overlay {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -2606,82 +2415,262 @@ html[data-theme-transition="to-light"]::view-transition-old(root) {
   contain: strict;
 }
 
-.theme-tsunami-crest {
+.theme-paint-origin {
+  position: fixed;
+  width: 0;
+  height: 0;
+  left: var(--paint-x, 92%);
+  top: var(--paint-y, 28px);
+}
+
+/* Kabut cat pudar (watercolor mist) yang memekar lalu memudar lembut */
+.theme-paint-mist {
   position: absolute;
-  top: -6vh;
-  bottom: -6vh;
-  left: 0;
-  width: 28vw;
-  min-width: 180px;
-  max-width: 380px;
+  left: -130px;
+  top: -130px;
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  filter: blur(26px);
   will-change: transform, opacity;
-  filter: blur(2px) drop-shadow(-8px 0 22px rgba(16, 185, 129, 0.35));
+  animation: theme-paint-mist-bloom 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.theme-tsunami-crest svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+.theme-paint-to-dark .theme-paint-mist {
+  background: radial-gradient(circle, rgba(63, 161, 58, 0.62) 0%, rgba(1, 102, 52, 0.38) 45%, rgba(18, 24, 20, 0) 76%);
 }
 
-.theme-tsunami-to-dark .theme-tsunami-crest {
-  animation: theme-tsunami-crest-in 920ms cubic-bezier(0.25, 0.85, 0.25, 1) forwards;
+.theme-paint-to-light .theme-paint-mist {
+  background: radial-gradient(circle, rgba(255, 210, 0, 0.50) 0%, rgba(63, 161, 58, 0.30) 45%, rgba(241, 244, 237, 0) 76%);
 }
 
-.theme-tsunami-to-light .theme-tsunami-crest {
-  filter: blur(2px) drop-shadow(8px 0 22px rgba(16, 185, 129, 0.32));
-  animation: theme-tsunami-crest-out 880ms cubic-bezier(0.25, 0.85, 0.25, 1) forwards;
+/* Cincin letupan tipis saat balon pecah */
+.theme-paint-pop-ring {
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+  animation: theme-paint-ring-pop 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.theme-tsunami-foam {
-  animation: theme-wave-surge 920ms ease-in-out forwards;
-  transform-origin: center;
+.theme-paint-to-dark .theme-paint-pop-ring {
+  border: 2.5px solid rgba(52, 211, 153, 0.75);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
 }
 
-@keyframes theme-tsunami-crest-in {
+.theme-paint-to-light .theme-paint-pop-ring {
+  border: 2.5px solid rgba(110, 231, 183, 0.8);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.3);
+}
+
+/* Pecahan tetesan cat yang menyebar ke segala arah dan memudar */
+.theme-paint-drop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 58% 42% 63% 37% / 46% 58% 42% 54%;
+  filter: blur(var(--drop-blur, 1.2px));
+  will-change: transform, opacity;
+  animation: theme-paint-splatter var(--drop-dur, 720ms) cubic-bezier(0.14, 0.92, 0.28, 1) var(--drop-delay, 0ms) forwards;
+}
+
+@keyframes theme-paint-mist-bloom {
   0% {
-    transform: translate3d(104vw, 0, 0);
-    opacity: 0;
+    opacity: 0.85;
+    transform: scale(0.14);
   }
-  12% {
-    opacity: 0.92;
-  }
-  82% {
-    opacity: 0.82;
+  35% {
+    opacity: 0.65;
+    transform: scale(1.65);
   }
   100% {
-    transform: translate3d(-32vw, 0, 0);
     opacity: 0;
+    transform: scale(3.6);
   }
 }
 
-@keyframes theme-tsunami-crest-out {
+@keyframes theme-paint-ring-pop {
   0% {
-    transform: translate3d(-30vw, 0, 0) scaleX(-1);
-    opacity: 0;
-  }
-  12% {
     opacity: 0.9;
+    transform: scale(0.2);
   }
-  82% {
-    opacity: 0.8;
+  45% {
+    opacity: 0.55;
+    transform: scale(2.1);
   }
   100% {
-    transform: translate3d(106vw, 0, 0) scaleX(-1);
     opacity: 0;
+    transform: scale(3.8);
   }
 }
 
-@keyframes theme-wave-surge {
+@keyframes theme-paint-splatter {
   0% {
-    transform: translateY(-3%);
+    opacity: 0.92;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) rotate(var(--drop-rot, 0deg)) scale(0.35);
   }
-  50% {
-    transform: translateY(3%);
+  26% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) translate3d(calc(var(--dx) * 0.68), calc(var(--dy) * 0.68), 0) rotate(calc(var(--drop-rot, 0deg) + 14deg)) scale(1.18, 0.82);
   }
   100% {
-    transform: translateY(-2%);
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--drop-rot, 0deg) + 28deg)) scale(1.45);
   }
+}
+
+/* ============================================================================
+   FINAL OVERRIDE: ZERO BOX OUTLINES & CRISP CONTRAST (LIGHT & DARK MODE)
+   Diletakkan paling akhir dengan spesifisitas tinggi agar mengalahkan semua
+   .glass-solid, .glass-strong, .card-bordered, .card-elevated, dan border-*
+   ============================================================================ */
+html .border:not(.border-dashed):not(th):not(td):not(hr),
+html .border-2:not(.border-dashed):not(th):not(td):not(hr),
+html .ring-1:not(.border-dashed),
+html .ring:not(.border-dashed),
+html.dark .border:not(.border-dashed):not(th):not(td):not(hr),
+html.dark .border-2:not(.border-dashed):not(th):not(td):not(hr),
+html.dark .ring-1:not(.border-dashed),
+html.dark .ring:not(.border-dashed),
+html [class*="border-slate-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html [class*="border-gray-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html [class*="border-zinc-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html [class*="border-border"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-slate-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-gray-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-zinc-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-emerald-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-amber-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-rose-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-blue-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-indigo-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-purple-"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html.dark [class*="border-white"]:not(.border-dashed):not(.border-b):not(.border-t):not(.border-l):not(.border-r):not(th):not(td):not(hr),
+html .ui-card,
+html.dark .ui-card,
+html .app-shell .ui-card,
+html.dark .app-shell .ui-card,
+html.card-elevated .ui-card,
+html.card-bordered .ui-card,
+html.card-flat .ui-card,
+html.glass-solid .ui-card,
+html.glass-strong .ui-card,
+html.dark.card-elevated .ui-card,
+html.dark.card-bordered .ui-card,
+html.dark.card-flat .ui-card,
+html.dark.glass-solid .ui-card,
+html.dark.glass-strong .ui-card,
+html .card-panel,
+html.dark .card-panel,
+html [data-slot="card"],
+html.dark [data-slot="card"],
+html .card,
+html.dark .card,
+html .float-card,
+html.dark .float-card,
+html .ui-control,
+html.dark .ui-control {
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+/* Hilangkan shadow pada card & elemen biasa (tetap pertahankan shadow halus pada modal/popover) */
+html .shadow-2xs:not([role="dialog"]):not(.custom-select-portal),
+html .shadow-xs:not([role="dialog"]):not(.custom-select-portal),
+html .shadow-sm:not([role="dialog"]):not(.custom-select-portal),
+html .shadow:not([role="dialog"]):not(.custom-select-portal),
+html.dark .shadow-2xs:not([role="dialog"]):not(.custom-select-portal),
+html.dark .shadow-xs:not([role="dialog"]):not(.custom-select-portal),
+html.dark .shadow-sm:not([role="dialog"]):not(.custom-select-portal),
+html.dark .shadow:not([role="dialog"]):not(.custom-select-portal) {
+  box-shadow: none !important;
+}
+
+/* Modal input/select/label di Dark Mode */
+html.dark [data-slot="dialog-content"] input:not([type="checkbox"]):not([type="radio"]),
+html.dark [data-slot="dialog-content"] select,
+html.dark [data-slot="dialog-content"] textarea,
+html.dark [data-slot="dialog-content"] [data-slot="select-trigger"] {
+  background-color: #18181C !important;
+  color: #F4F4F5 !important;
+  border: none !important;
+}
+html.dark [data-slot="dialog-content"] label {
+  color: #A1A1AA !important;
+}
+
+/* Pastikan seluruh card di Data Sekolah & semua menu hitam pekat bersih */
+html.dark .ui-card,
+html.dark .app-shell .ui-card,
+html.dark.glass-solid .ui-card,
+html.dark.glass-strong .ui-card,
+html.dark.card-elevated .ui-card,
+html.dark.card-bordered .ui-card,
+html.dark.card-flat .ui-card,
+html.dark .card-panel,
+html.dark [data-slot="card"],
+html.dark .float-card {
+  background: #111114 !important;
+  background-color: #111114 !important;
+  color: #F4F4F5;
+}
+
+html.dark.glass-solid .app-sidebar,
+html.dark.glass-strong .app-sidebar,
+html.dark.glass-solid .app-header,
+html.dark.glass-strong .app-header {
+  background: #0C0C0F !important;
+  background-color: #0C0C0F !important;
+}
+
+/* Pastikan teks dropdown, search bar, tombol, dan teks netral terbaca tajam di Dark Mode */
+html.dark button[role="combobox"],
+html.dark button[role="combobox"] span,
+html.dark .text-\[var\(--ui-text\)\],
+html.dark .text-black,
+html.dark .text-charcoal,
+html.dark .text-night-ink,
+html.dark .text-zinc-950,
+html.dark .text-zinc-900,
+html.dark .text-zinc-800,
+html.dark .text-neutral-900,
+html.dark .text-neutral-800 {
+  color: #F4F4F5 !important;
+}
+
+html.dark .text-\[var\(--ui-text-muted\)\],
+html.dark .text-zinc-700,
+html.dark .text-zinc-600,
+html.dark .text-zinc-500,
+html.dark .text-neutral-700,
+html.dark .text-neutral-600,
+html.dark .text-neutral-500 {
+  color: #A1A1AA !important;
+}
+
+html.dark .uiselect-search-container {
+  background-color: #141418 !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+html.dark .uiselect-search-input {
+  background-color: #18181C !important;
+  color: #F4F4F5 !important;
+  border-color: transparent !important;
+}
+
+/* Pastikan divider tipis tetap lembut tanpa garis kotak kasar */
+html.dark .border-b,
+html.dark .border-t,
+html.dark .border-l,
+html.dark .border-r {
+  border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2690,7 +2679,7 @@ html[data-theme-transition="to-light"]::view-transition-old(root) {
   ::view-transition-new(*) {
     animation: none !important;
   }
-  .theme-tsunami-overlay {
+  .theme-paint-overlay {
     display: none !important;
   }
 }
