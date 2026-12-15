@@ -23,7 +23,8 @@ import { initTelegramBot, handleTelegramBotRoutes, sendTelegramAlert, reloadTele
 import { generateStudentCardToken, verifyStudentCardToken } from "./utils/studentCardSecurity.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
-import { pushAttendanceRelay, pushDeviceHealthRelay } from "./attendance-relay.mjs";
+import { getLastHeartbeatSentAt, pushAttendanceRelay, pushDeviceHealthRelay } from "./attendance-relay.mjs";
+import { DEFAULT_RELAY_HEARTBEAT_STALE_MS, findTrackerEntryForDevice, loadDeviceHealthTracker, resolveRelayDeviceHealth } from './device-health.mjs';
 import { readFileSync } from "node:fs";
 import zlib from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -2167,6 +2168,43 @@ const server = createServer(async (req, res) => {
   }
 
   try {
+      if (req.method === 'GET' && url.pathname === '/api/health') {
+        try {
+          if (!dbPool) throw new Error('Database belum terhubung');
+          await dbPool.query('SELECT 1');
+          const now = Date.now();
+          const senderMode = Boolean(process.env.ATTENDANCE_RELAY_URL);
+          let relay;
+          if (senderMode) {
+            const { rows } = await dbPool.query('SELECT COUNT(*)::int AS count FROM hikvision_devices WHERE relay_only = false');
+            const lastSentAt = getLastHeartbeatSentAt();
+            const fresh = rows[0].count === 0 || (lastSentAt && now - lastSentAt <= DEFAULT_RELAY_HEARTBEAT_STALE_MS);
+            relay = {
+              mode: 'sender', status: rows[0].count === 0 ? 'no_devices' : fresh ? 'ok' : 'stale',
+              devices: rows[0].count, lastHeartbeatAt: lastSentAt ? new Date(lastSentAt).toISOString() : null
+            };
+          } else {
+            const { rows } = await dbPool.query('SELECT id, ip_address FROM hikvision_devices WHERE relay_only = true');
+            const tracker = rows.length ? await loadDeviceHealthTracker(dbPool) : null;
+            const stale = rows.filter(device => resolveRelayDeviceHealth(findTrackerEntryForDevice(tracker, device), now).healthSource === 'relay_stale').length;
+            relay = {
+              mode: 'receiver', status: rows.length === 0 ? 'no_devices' : stale ? 'stale' : 'ok',
+              devices: rows.length, staleDevices: stale
+            };
+          }
+          const healthy = relay.status !== 'stale';
+          return send(req, res, healthy ? 200 : 503, {
+            ok: healthy, status: healthy ? 'healthy' : 'degraded',
+            checks: { backend: 'ok', database: 'ok', relay: relay.status }, relay
+          });
+        } catch {
+          return send(req, res, 503, {
+            ok: false, status: 'unhealthy',
+            checks: { backend: 'ok', database: 'error', relay: 'unknown' }
+          });
+        }
+      }
+
       if (req.method === "GET" && url.pathname === "/api/version") {
         try {
           const { execSync } = await import("node:child_process");

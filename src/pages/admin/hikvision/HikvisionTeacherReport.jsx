@@ -1,5 +1,6 @@
 import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { printLetterhead, printPageStyle, waitForPrintImages } from '../../../utils/letterhead.js';
+import AttendanceQuickPrint from '../../../components/admin/hikvision/AttendanceQuickPrint.jsx';
 import { drawKopSurat } from '../../../utils/pdfHelpers.js';
 import { Button, TablePagination } from '../../../components/ui.jsx';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -1325,7 +1326,6 @@ export default function HikvisionTeacherReport({ isNested = false }) {
           <title>${periodTitle}</title>
           <style>
             @media print {
-              @page { size: landscape; margin: 10mm; }
               body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10px; }
             }
             body { font-family: 'Segoe UI', Arial, sans-serif; margin: 15px; color: #0f172a; background: #fff; }
@@ -2581,7 +2581,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
        {/* Modal Cetak Laporan Per Periode */}
        {showPrintModal && (
          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 p-4">
-           <div className="bg-white rounded-[var(--ui-radius-card)] shadow-sm max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+           <div className="bg-white rounded-[var(--ui-radius-card)] shadow-sm max-w-md max-h-[90vh] w-full overflow-y-auto animate-in zoom-in-95 duration-200 border border-slate-100">
              <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/80">
                <div className="flex items-center gap-2">
                  <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
@@ -2609,7 +2609,6 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                      { id: 'harian', label: 'Harian (Per Hari)', desc: 'Presensi guru 1 hari', icon: Calendar },
                      { id: 'mingguan', label: 'Mingguan', desc: 'Per minggu (7 hari)', icon: Calendar },
                      { id: 'bulanan', label: 'Bulanan (Matriks)', desc: 'Matriks 1 bulan penuh', icon: FileSpreadsheet },
-                     { id: 'semester', label: '1 Semester', desc: 'Rekap total 6 bulan', icon: Users },
                    ].map(item => (
                      <button
                        key={item.id}
@@ -2663,19 +2662,9 @@ export default function HikvisionTeacherReport({ isNested = false }) {
                  </div>
                )}
 
-               {printPeriod === 'semester' && (
-                 <div className="p-3 bg-slate-50 rounded-[var(--ui-radius-card)] border border-slate-200/80 space-y-2">
-                   <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Pilih Semester</label>
-                   <UISelect
-                     value={printSemester}
-                     onChange={e => setPrintSemester(e.target.value)}
-                     className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] text-xs font-bold focus:outline-indigo-500"
-                   >
-                     <option value="ganjil">Semester Ganjil (Juli - Desember)</option>
-                     <option value="genap">Semester Genap (Januari - Juni)</option>
-                   </UISelect>
-                 </div>
-               )}
+               <AttendanceQuickPrint type="guru" filter={filter} authToken={authToken} search={search}
+                 academicCalendar={academicCalendar} calendarCategories={calendarCategories}
+                 onError={message => showToast(message, 'error')} />
 
                <div className="p-3 bg-indigo-50/60 rounded-[var(--ui-radius-card)] border border-indigo-100 flex items-start gap-2 text-[10.5px] text-indigo-900 font-semibold leading-relaxed">
                  <Printer size={15} className="shrink-0 text-indigo-600 mt-0.5" />

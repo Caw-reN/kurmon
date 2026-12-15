@@ -48,6 +48,8 @@ test('print letterhead escapes school data and honors banner dimensions', () => 
 test('print page style follows A4/F4 and saved margins', () => {
   assert.match(printPageStyle({ defaultPaperSize: 'A4', kopMarginTop: 12, kopMarginSide: 10, kopMarginBottom: 14 }), /A4 landscape/);
   assert.match(printPageStyle({ defaultPaperSize: 'F4' }), /330mm 215mm/);
+  assert.match(printPageStyle({ defaultPaperSize: 'A4' }, 'portrait'), /A4 portrait/);
+  assert.match(printPageStyle({ defaultPaperSize: 'F4' }, 'portrait'), /215mm 330mm/);
 });
 
 test('print waits until an unfinished image has loaded', async () => {

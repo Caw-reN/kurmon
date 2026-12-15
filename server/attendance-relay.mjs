@@ -85,6 +85,11 @@ export async function pushAttendanceRelay(dbPool, { maxBatches = 100, stateFile 
 }
 
 let heartbeatRunning = false;
+let lastHeartbeatSentAt = null;
+
+export function getLastHeartbeatSentAt() {
+  return lastHeartbeatSentAt;
+}
 
 /**
  * Probe semua mesin Hikvision lokal via TCP port 80 lalu kirim status kesehatannya
@@ -152,6 +157,7 @@ export async function pushDeviceHealthRelay(
     if (!response.ok || !result?.ok) {
       throw new Error(`Heartbeat relay HTTP ${response.status}: ${result?.error || 'respons tidak valid'}`);
     }
+    lastHeartbeatSentAt = Date.now();
     return { sent: payloadDevices.length };
   } finally {
     heartbeatRunning = false;

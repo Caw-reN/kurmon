@@ -7,7 +7,7 @@ import {
   updateDeviceHealthEntry
 } from '../server/device-health.mjs';
 import { handleHikvisionRoutes } from '../server/routes/hikvision.mjs';
-import { pushDeviceHealthRelay } from '../server/attendance-relay.mjs';
+import { getLastHeartbeatSentAt, pushDeviceHealthRelay } from '../server/attendance-relay.mjs';
 
 const priorToken = process.env.ATTENDANCE_RELAY_TOKEN;
 const priorUrl = process.env.ATTENDANCE_RELAY_URL;
@@ -179,6 +179,7 @@ test('pushDeviceHealthRelay probes local devices and posts heartbeat to main ser
   });
 
   assert.equal(res.sent, 2);
+  assert.ok(Date.now() - getLastHeartbeatSentAt() < 5000);
   assert.equal(posted.length, 1);
   assert.equal(posted[0].url, 'https://school.smkkg2.sch.id/api/hikvision/relay/heartbeat');
   assert.equal(posted[0].body.devices[0].is_online, true);

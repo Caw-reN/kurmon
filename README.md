@@ -102,6 +102,8 @@ npm run build
 
 ## Deploy VPS dan relay absensi
 
+Endpoint `GET /api/health` menyediakan pemeriksaan ringan untuk backend, database, dan heartbeat relay tanpa autentikasi. Respons `200` berarti sehat; `503` berarti database gagal diakses atau heartbeat relay lebih dari 15 menit tidak diterima. Pada komputer relay, `lastHeartbeatAt` adalah waktu pengiriman heartbeat terakhir yang berhasil dari proses backend yang sedang berjalan. Endpoint ini tidak menampilkan token atau alamat mesin.
+
 Database lokal dan database Docker di VPS terpisah. Mesin Hikvision memakai alamat LAN, sehingga VPS tidak dapat menariknya langsung. Jalankan backend lokal sebagai pengumpul log, lalu kirim ke VPS melalui relay HTTPS.
 
 1. Buat token acak minimal 32 karakter. Isi `ATTENDANCE_RELAY_TOKEN` dengan nilai yang sama pada `.env` lokal dan `.env` VPS. Jangan commit token.
