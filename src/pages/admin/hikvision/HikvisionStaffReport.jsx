@@ -1,5 +1,5 @@
 import { printLetterhead, printPageStyle, waitForPrintImages } from '../../../utils/letterhead.js';
-import AttendanceQuickPrint from '../../../components/admin/hikvision/AttendanceQuickPrint.jsx';
+import { monthlyAttendanceCell, monthlyAttendanceTotals } from '../../../utils/monthlyAttendanceCell.js';
 import { drawKopSurat } from '../../../utils/pdfHelpers.js';
 import { useDataStore } from '../../../store/useDataStore.js';
 import { Button, TablePagination, UISelect, Modal } from '../../../components/ui.jsx';
@@ -812,7 +812,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
   }, [filteredData, currentPage, itemsPerPage]);
 
   const [showPrintModal, setShowPrintModal] = useState(false);
-  const [printPaperSize, setPrintPaperSize] = useState('A4');
+  const [printPaperSize, setPrintPaperSize] = useState('F4');
   const [printPeriod, setPrintPeriod] = useState("bulanan");
   const [printDate, setPrintDate] = useState(new Date().getDate());
   const [printWeek, setPrintWeek] = useState(1);
@@ -866,15 +866,16 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
         printDays = [];
         for (let i = startDay; i <= endDay; i++) printDays.push(i);
       } else if (printPeriod === "bulanan") {
-        periodTitle = `LAPORAN MATRIKS ABSENSI BULANAN KARYAWAN`;
+        periodTitle = `LAPORAN KINERJA & KEHADIRAN KARYAWAN`;
         periodSubTitle = `Bulan: ${monthName} ${filter.year}`;
-        printDays = daysToRender;
+        printDays = Array.from({ length: daysInMonth }, (_, index) => index + 1);
       } else if (printPeriod === "semester") {
         const semMonths = printSemester === "ganjil" ? "Juli - Desember" : "Januari - Juni";
         periodTitle = `REKAPAN ABSENSI KARYAWAN 1 SEMESTER (${printSemester.toUpperCase()})`;
         periodSubTitle = `Tahun Ajaran ${filter.year}/${filter.year + 1} (${semMonths})`;
       }
 
+      const dailyTotals = monthlyAttendanceTotals(filteredData, printDays);
       const printWindow = window.open('', '_blank');
       if (!printWindow) return showToast("Pop-up diblokir browser, izinkan pop-up untuk mencetak.", "warning");
 
@@ -939,13 +940,13 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             <thead>
               <tr>
                 <th style="width: 25px;">NO</th>
-                <th style="text-align: left; min-width: 140px;">NAMA KARYAWAN</th>
-                <th style="width: 32px;">HDR</th>
-                <th style="width: 32px;">TLT</th>
-                <th style="width: 32px;">IZN</th>
-                <th style="width: 32px;">SKT</th>
-                <th style="width: 32px;">ALP</th>
-                ${printDays.map(d => `<th style="width: 26px;">${d}</th>`).join('')}
+                <th style="text-align: left; min-width: 120px;">NAMA KARYAWAN</th>
+                <th style="width: 25px;">HDR</th>
+                <th style="width: 25px;">TLT</th>
+                <th style="width: 25px;">IZN</th>
+                <th style="width: 25px;">SKT</th>
+                <th style="width: 25px;">ALP</th>
+                ${printDays.map(d => `<th style="width: 20px;">${d}</th>`).join('')}
               </tr>
             </thead>
             <tbody>
@@ -971,17 +972,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                     <td class="bg-alpa">${s.total_alpa || 0}</td>
                     ${printDays.map(d => {
                       const dayData = (s.days || {})[d];
-                      if (!dayData) return `<td>-</td>`;
-                      if (dayData.isHoliday || dayData.status === "Libur" || dayData.in === "Libur" || dayData.out === "Libur") {
-                        return `<td class="bg-sakit" style="background-color: #ffe4e6; color: #9f1239; font-weight: bold;">L</td>`;
-                      }
-                      const status = dayData.status || (dayData.isLate ? "Terlambat" : (dayData.in || dayData.out ? "Hadir" : ""));
-                      if (status === "Sakit") return `<td class="bg-sakit">S</td>`;
-                      if (status === "Izin" || status === "Dinas Luar") return `<td class="bg-izin">I</td>`;
-                      if (status === "Alpa" || status === "Alpa (Tanpa Keterangan)" || status === "Belum Scan") return `<td class="bg-alpa">A</td>`;
-                      if (dayData.isLate || status === "Terlambat") return `<td class="bg-terlambat">T</td>`;
-                      if (dayData.in || dayData.out || status === "Hadir") return `<td class="bg-hadir">H</td>`;
-                      return `<td>-</td>`;
+                      return monthlyAttendanceCell(dayData);
                     }).join('')}
                   </tr>
                 `;
@@ -1039,9 +1030,14 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
             .kop-title h3 { margin: 2px 0; font-size: 12px; font-weight: 700; color: #334155; }
             .kop-title p { margin: 2px 0; font-size: 9.5px; color: #64748b; }
             .meta-info { margin-bottom: 10px; font-size: 10.5px; font-weight: 600; display: flex; justify-content: space-between; background: #f8fafc; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; }
-            .table-data { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 9px; }
-            .table-data th, .table-data td { border: 1px solid #cbd5e1; padding: 3px 4px; text-align: center; }
-            .table-data th { background-color: #f1f5f9; font-weight: 800; color: #1e293b; text-transform: uppercase; font-size: 8.5px; }
+            .table-data { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .table-data th, .table-data td { border: 1px solid #cbd5e1; padding: 2px 1px; text-align: center; overflow-wrap: anywhere; }
+            .table-data th { background-color: #f1f5f9; font-weight: 800; color: #1e293b; text-transform: uppercase; font-size: 7px; }
+            .table-data thead { display: table-header-group; }
+            .table-data tr { break-inside: avoid; page-break-inside: avoid; }
+            .day-time { font-size: 6.5px; line-height: 1.1; white-space: nowrap; }
+            .day-holiday { background: #f3e8ff !important; color: #6b21a8 !important; font-weight: bold; }
+            .day-pkl { background: #dff4ff !important; color: #075985 !important; font-weight: bold; }
             .bg-hadir { background-color: #DCFCE7 !important; color: #166534 !important; font-weight: bold; }
             .bg-terlambat { background-color: #FFEDD5 !important; color: #9A3412 !important; font-weight: bold; }
             .bg-izin { background-color: #DBEAFE !important; color: #1E40AF !important; font-weight: bold; }
@@ -2010,7 +2006,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
                  </div>
                  <div>
                    <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Cetak Laporan Kehadiran Karyawan</h3>
-                   <p className="text-[10px] text-slate-500 font-medium">Pilih periode dan format pencetakan laporan karyawan</p>
+                   <p className="text-[10px] text-slate-500 font-medium">Satu format rekap bulanan dengan jam per tanggal</p>
                  </div>
                </div>
                <button
@@ -2023,82 +2019,20 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
              </div>
 
              <div className="p-5 space-y-4 text-xs">
-               <div>
-                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">1. Pilih Periode Laporan</label>
-                 <div className="grid grid-cols-2 gap-2">
-                   {[
-                     { id: 'harian', label: 'Harian (Per Hari)', desc: 'Presensi karyawan 1 hari', icon: Calendar },
-                     { id: 'mingguan', label: 'Mingguan', desc: 'Per minggu (7 hari)', icon: Calendar },
-                     { id: 'bulanan', label: 'Bulanan (Matriks)', desc: 'Matriks 1 bulan penuh', icon: FileSpreadsheet },
-                   ].map(item => (
-                     <button
-                       key={item.id}
-                       type="button"
-                       onClick={() => setPrintPeriod(item.id)}
-                       className={`p-3 rounded-[var(--ui-radius-card)] text-left border transition-all cursor-pointer flex flex-col justify-between min-h-[70px] ${
-                         printPeriod === item.id 
-                           ? 'bg-indigo-50/80 border-indigo-500/80 text-indigo-950 shadow-xs font-bold ring-2 ring-indigo-500/20' 
-                           : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-white'
-                       }`}
-                     >
-                       <div className="flex items-center justify-between w-full">
-                         <span className="font-black text-xs">{item.label}</span>
-                         <item.icon size={14} className={printPeriod === item.id ? 'text-indigo-600' : 'text-slate-400'} />
-                       </div>
-                       <span className="text-[9.5px] opacity-75 font-semibold mt-1">{item.desc}</span>
-                     </button>
-                   ))}
-                 </div>
-               </div>
+              <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-indigo-950">
+                <div className="font-black">Rekap kehadiran bulanan</div>
+                <p className="mt-1 text-[11px] leading-relaxed">Satu tabel untuk bulan yang sedang dipilih: nama, jumlah kehadiran, jam masuk dan pulang per tanggal, total harian, serta keterangan warna. Gunakan pilihan bulan dan tahun di halaman laporan untuk mengganti periode.</p>
+                <p className="mt-1 text-[11px] font-bold">Periode: {monthOptions.find(item => item.value === filter.month)?.label || filter.month} {filter.year}</p>
+              </div>
+              <label className="block text-[11px] font-bold text-slate-700">Ukuran kertas
+                <UISelect value={printPaperSize} onChange={event => setPrintPaperSize(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-xs">
+                  <option value="A4">A4 (210 x 297 mm), landscape</option><option value="F4">F4/Folio (215 x 330 mm), landscape</option>
+                </UISelect>
+              </label>
+              <p className="text-[11px] text-slate-600">Samakan ukuran kertas di dialog printer. Kop sekolah mengikuti lebar halaman.</p>
+            </div>
 
-               {printPeriod === 'harian' && (
-                 <div className="p-3 bg-slate-50 rounded-[var(--ui-radius-card)] border border-slate-200/80 space-y-2">
-                   <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Pilih Tanggal</label>
-                   <UISelect
-                     value={printDate}
-                     onChange={e => setPrintDate(parseInt(e.target.value))}
-                     className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] text-xs font-bold focus:outline-indigo-500"
-                   >
-                     {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(d => (
-                       <option key={d} value={d}>Tanggal {d} ({filter.month}/{filter.year})</option>
-                     ))}
-                   </UISelect>
-                 </div>
-               )}
-
-               {printPeriod === 'mingguan' && (
-                 <div className="p-3 bg-slate-50 rounded-[var(--ui-radius-card)] border border-slate-200/80 space-y-2">
-                   <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Pilih Minggu Ke-</label>
-                   <UISelect
-                     value={printWeek}
-                     onChange={e => setPrintWeek(parseInt(e.target.value))}
-                     className="w-full bg-white border border-slate-200 p-2 rounded-[var(--ui-radius-small)] text-xs font-bold focus:outline-indigo-500"
-                   >
-                     <option value={1}>Minggu ke-1 (Tgl 1 - 7)</option>
-                     <option value={2}>Minggu ke-2 (Tgl 8 - 14)</option>
-                     <option value={3}>Minggu ke-3 (Tgl 15 - 21)</option>
-                     <option value={4}>Minggu ke-4 (Tgl 22 - 28)</option>
-                     <option value={5}>Minggu ke-5 (Tgl 29 - {daysInMonth})</option>
-                   </UISelect>
-                 </div>
-               )}
-
-               <label className="block text-[11px] font-bold text-slate-700">Ukuran kertas cetak matriks
-                 <UISelect value={printPaperSize} onChange={event => setPrintPaperSize(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-xs">
-                   <option value="A4">A4 (210 × 297 mm), landscape</option><option value="F4">F4/Folio (215 × 330 mm), landscape</option>
-                 </UISelect>
-               </label>
-               <AttendanceQuickPrint type="karyawan" filter={filter} authToken={authToken} search={search}
-                 academicCalendar={academicCalendar} calendarCategories={calendarCategories}
-                 onError={message => showToast(message, 'error')} />
-
-               <div className="p-3 bg-indigo-50/60 rounded-[var(--ui-radius-card)] border border-indigo-100 flex items-start gap-2 text-[10.5px] text-indigo-900 font-semibold leading-relaxed">
-                 <Printer size={15} className="shrink-0 text-indigo-600 mt-0.5" />
-                 <span>Laporan akan dicetak lengkap dengan Kop Surat Sekolah, Rekapan Jumlah Harian (Hadir/Telat/Izin/Sakit/Alpa), serta Kolom Tanda Tangan Kepala Sekolah.</span>
-               </div>
-             </div>
-
-             <div className="flex items-center justify-end gap-2 p-4 bg-slate-50 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 p-4 bg-slate-50 border-t border-slate-100">
                <Button
                  variant="outline"
                  type="button"
