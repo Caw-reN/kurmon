@@ -109,7 +109,18 @@ Database lokal dan database Docker di VPS terpisah. Mesin Hikvision memakai alam
 1. Buat token acak minimal 32 karakter. Isi `ATTENDANCE_RELAY_TOKEN` dengan nilai yang sama pada `.env` lokal dan `.env` VPS. Jangan commit token.
 2. Pada `.env` lokal, isi `ATTENDANCE_RELAY_URL=https://school.smkkg2.sch.id/api/hikvision/relay/logs`. Jangan isi URL ini pada VPS.
 3. Di VPS, jalankan `bash scripts/server-pull.sh` dari direktori repo. Skrip akan mengambil commit, membangun image dengan metadata commit, dan me-restart layanan Docker Compose atau PM2.
+
 4. Restart backend lokal. Setiap lima menit, log biometrik baru dikirim otomatis. Posisi pengiriman tersimpan di `data/attendance-relay-state.json`; pengiriman ulang tidak membuat log ganda.
 5. Cek `/api/version` menggunakan sesi admin untuk melihat commit terpasang. Cek laporan absensi dan jumlah log di dashboard. Jika data master siswa di VPS kosong, impor data master terlebih dahulu agar laporan dapat mengaitkan NIS dengan siswa.
+
+### Deploy otomatis di VPS
+
+Untuk VPS Docker di `/opt/kurmon`, jalankan sekali sebagai root setelah perubahan ini ada di GitHub:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Caw-reN/kurmon/main/scripts/auto-deploy.sh | bash -s -- --install
+```
+
+Pemasangan ini melakukan deploy pertama dan membuat timer systemd. Setiap sekitar dua menit VPS memeriksa `origin/main`; bila commit berubah, kode diambil, image backend/frontend dibangun, lalu kontainer dijalankan. Bila tidak ada commit baru, build dilewati. Database dan berkas `.env` tidak diubah. Periksa timer dengan `systemctl status kurmon-auto-deploy.timer` dan hasil eksekusi dengan `journalctl -u kurmon-auto-deploy.service -n 50 --no-pager`.
 
 Endpoint relay menerima maksimum 500 log per permintaan, memerlukan token khusus, dan menolak presensi kartu RFID siswa.
