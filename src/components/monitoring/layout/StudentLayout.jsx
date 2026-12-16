@@ -165,7 +165,7 @@ const StudentLayout = () => {
       <aside className="app-sidebar z-20 hidden w-60 shrink-0 flex-col border-r border-[var(--ui-border-soft)] bg-white md:flex xl:w-64">
         <div className="flex min-h-16 items-center gap-3 border-b border-[var(--ui-border-soft)] px-4 py-3">
           {(appSettings.sidebarLogoMode || 'both') !== 'text' && (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary)_12%,white)] border border-[var(--ui-border-soft)] p-1">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary)_12%,transparent)] border border-[var(--ui-border-soft)] p-1">
               {schoolLogo ? <img src={schoolLogo} alt="Logo sekolah" className="h-full w-full object-contain" /> : <GraduationCap className="h-5 w-5" />}
             </div>
           )}
@@ -185,7 +185,7 @@ const StudentLayout = () => {
                 {links.map(({ to, label: name, icon: NavIcon, end }) => (
                   <NavLink key={to} to={to} end={end}
                     className={({ isActive }) => `group flex min-h-10 items-center gap-2.5 rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold transition-colors ${isActive
-                      ? 'bg-[color-mix(in_srgb,var(--ui-primary)_10%,white)] text-[var(--ui-primary)] font-bold'
+                      ? 'bg-[color-mix(in_srgb,var(--ui-primary)_10%,transparent)] text-[var(--ui-primary)] font-bold'
                       : 'text-slate-600 hover:bg-[var(--ui-surface-muted,#f7f7f7)] hover:text-slate-900'}`}>
                     {({ isActive }) => <>
                       <NavIcon size={17} className={`shrink-0 transition-colors ${isActive ? 'text-[var(--ui-primary)]' : 'text-slate-400 group-hover:text-slate-700'}`} />
@@ -223,7 +223,7 @@ const StudentLayout = () => {
             <button type="button" onClick={() => setShowProfileModal(true)}
               className="flex min-h-9 min-w-0 items-center gap-2 rounded-[var(--ui-radius-small)] border border-[var(--ui-border-soft)] px-2 py-1 text-left hover:bg-slate-50"
               aria-label="Profil siswa" aria-haspopup="dialog">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary)_10%,white)] text-xs font-semibold text-[var(--ui-primary)]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary)_10%,transparent)] text-xs font-semibold text-[var(--ui-primary)]">
                 {user?.photo || user?.foto ? <img src={user.photo || user.foto} alt="" className="h-full w-full object-cover" /> : initials}
               </span>
               {!isHome && <span className="hidden max-w-44 truncate text-xs font-semibold text-slate-800 md:block">{namaDisplay}</span>}

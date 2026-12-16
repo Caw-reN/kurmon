@@ -1159,20 +1159,20 @@ a[class*="active:scale"]:active {
   .bg-grid-plain .public-layout-bg {
     background-image: none !important;
   }
-  .bg-grid-dots body,
-  .bg-grid-dots .public-layout-bg {
+  html:not(.dark).bg-grid-dots body,
+  html:not(.dark).bg-grid-dots .public-layout-bg {
     background-image: none !important;
-    background-color: color-mix(in srgb, var(--ui-primary, #3b82f6) 3%, #ffffff) !important;
+    background-color: color-mix(in srgb, var(--ui-primary, #3DAA37) 3%, #ffffff) !important;
   }
-  .bg-grid-lines body,
-  .bg-grid-lines .public-layout-bg {
+  html:not(.dark).bg-grid-lines body,
+  html:not(.dark).bg-grid-lines .public-layout-bg {
     background-image: none !important;
-    background-color: color-mix(in srgb, var(--ui-primary, #3b82f6) 2%, #ffffff) !important;
+    background-color: color-mix(in srgb, var(--ui-primary, #3DAA37) 2%, #ffffff) !important;
   }
-  .bg-grid-gradient body,
-  .bg-grid-gradient .public-layout-bg {
+  html:not(.dark).bg-grid-gradient body,
+  html:not(.dark).bg-grid-gradient .public-layout-bg {
     background-image: none !important;
-    background-color: color-mix(in srgb, var(--ui-primary, #3b82f6) 4%, #ffffff) !important;
+    background-color: color-mix(in srgb, var(--ui-primary, #3DAA37) 4%, #ffffff) !important;
   }
 
   /* Animasi Transisi Halaman */
@@ -2038,10 +2038,28 @@ html.dark select {
   border-color: transparent !important;
 }
 
-/* Cohesive Obsidian Black surface, text & border adaptation in Dark Mode */
+/* Cohesive Obsidian Black surface, text & border adaptation in Dark Mode
+   Note: Exclude low-opacity translucent white glass highlights (bg-white/5..30) used inside colored banners */
 html.dark .bg-white,
-html.dark [class*="bg-white/"] {
+html.dark .bg-white\/60,
+html.dark .bg-white\/70,
+html.dark .bg-white\/75,
+html.dark .bg-white\/80,
+html.dark .bg-white\/85,
+html.dark .bg-white\/90,
+html.dark .bg-white\/95,
+html.dark .bg-white\/98 {
   background-color: #111114 !important;
+}
+
+@media (max-width: 639px) {
+  html.dark .public-mobile-header,
+  html.dark .app-header {
+    background: #0C0C0F !important;
+    background-color: #0C0C0F !important;
+    color: #F4F4F5 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
 }
 
 html.dark .bg-slate-50,
@@ -2049,8 +2067,27 @@ html.dark [class*="bg-slate-50/"],
 html.dark .bg-gray-50,
 html.dark [class*="bg-gray-50/"],
 html.dark .bg-zinc-50,
-html.dark .bg-neutral-50 {
+html.dark .bg-neutral-50,
+html.dark .bg-\[\#f7f7f7\],
+html.dark .bg-\[\#f6f8f5\],
+html.dark .bg-\[\#F1F5F9\] {
   background-color: #16161A !important;
+}
+
+html.dark .bg-\[\#f4fbf6\] {
+  background-color: rgba(61, 170, 55, 0.14) !important;
+}
+
+html.dark .text-\[\#4b4b4b\] {
+  color: #F4F4F5 !important;
+}
+
+html.dark .text-\[\#777777\] {
+  color: #A1A1AA !important;
+}
+
+html.dark .border-\[\#e5e5e5\] {
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html.dark .bg-slate-100,

@@ -256,7 +256,7 @@ const ProfilSiswa = () => {
           <div className="bg-white w-full max-w-sm rounded-[var(--ui-radius-card)] p-6 space-y-4 shadow-xs" onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#064e3b)_10%,white)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><Calendar className="h-4 w-4" /></div>
+                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#3DAA37)_12%,transparent)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><Calendar className="h-4 w-4" /></div>
                 <div>
                   <h3 className="text-base font-semibold leading-snug text-slate-800">Tempat &amp; Tanggal Lahir</h3>
                   <p className="text-xs text-slate-600 font-semibold">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>

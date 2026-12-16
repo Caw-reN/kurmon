@@ -332,8 +332,8 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
         <div 
           className={`w-full transition-all duration-300 ${
             scrolled 
-              ? 'bg-white/40 hover:bg-white/70 backdrop-blur-md border-b border-slate-200/40 shadow-xs' 
-              : 'bg-white/95 backdrop-blur-xl border-b border-slate-200/90 shadow-2xs'
+              ? 'bg-white/80 dark:bg-[#0C0C0F]/90 hover:bg-white/95 dark:hover:bg-[#0C0C0F] backdrop-blur-md border-b border-slate-200/40 dark:border-white/10 shadow-xs' 
+              : 'bg-white/95 dark:bg-[#0C0C0F]/95 backdrop-blur-xl border-b border-slate-200/90 dark:border-white/10 shadow-2xs'
           }`}
         >
           <div className={`max-w-[1600px] mx-auto px-5 md:px-10 flex items-center justify-between transition-all duration-300 ${
@@ -466,26 +466,23 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               {/* Quick Language Toggle */}
               {showLangSwitch && (
                 <div 
-                  className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80"
-                  style={{ borderRadius: '10px' }}
+                  className="inline-flex items-center p-0.5 rounded-[8px] bg-slate-100 dark:bg-[#18181C] border border-slate-200/80 dark:border-white/10"
                 >
                   <button
                     type="button"
                     onClick={() => setActiveLang('ID')}
-                    className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold border-none cursor-pointer ${
-                      activeLang === 'ID' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'bg-transparent text-slate-400'
+                    className={`px-2 py-0.5 rounded-[6px] text-[10.5px] font-bold border-none cursor-pointer ${
+                      activeLang === 'ID' ? 'bg-white dark:bg-[#3DAA37] text-slate-900 dark:text-white shadow-2xs font-black' : 'bg-transparent text-slate-400 dark:text-zinc-400'
                     }`}
-                    style={{ borderRadius: '7px' }}
                   >
                     ID
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveLang('EN')}
-                    className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold border-none cursor-pointer ${
-                      activeLang === 'EN' ? 'bg-white text-slate-900 shadow-2xs font-black' : 'bg-transparent text-slate-400'
+                    className={`px-2 py-0.5 rounded-[6px] text-[10.5px] font-bold border-none cursor-pointer ${
+                      activeLang === 'EN' ? 'bg-white dark:bg-[#3DAA37] text-slate-900 dark:text-white shadow-2xs font-black' : 'bg-transparent text-slate-400 dark:text-zinc-400'
                     }`}
-                    style={{ borderRadius: '7px' }}
                   >
                     EN
                   </button>
@@ -498,7 +495,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer bg-white"
+                className="p-2 rounded-[8px] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222228] transition-colors cursor-pointer bg-white dark:bg-[#18181C]"
               >
                 {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
@@ -510,7 +507,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div 
-          className="md:hidden fixed top-[110px] left-4 right-4 bg-white/98 backdrop-blur-xl border border-slate-200/90 rounded-2xl z-40 flex flex-col p-5 gap-4 animate-in slide-in-from-top-2 duration-200 shadow-lg text-left"
+          className="md:hidden fixed top-[110px] left-4 right-4 bg-white/98 dark:bg-[#111114]/98 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 rounded-2xl z-40 flex flex-col p-5 gap-4 animate-in slide-in-from-top-2 duration-200 shadow-lg text-left"
         >
           <nav className="flex flex-col gap-2">
             {navMenus.map((item) => (

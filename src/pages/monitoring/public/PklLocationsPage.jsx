@@ -768,7 +768,7 @@ function PklCardItem({ loc, isSelected, onSelect }) {
       }`}
       style={isSelected ? {
         borderColor: 'var(--ui-primary, #059669)',
-        backgroundColor: 'color-mix(in srgb, var(--ui-primary, #059669) 5%, #ffffff)',
+        backgroundColor: 'color-mix(in srgb, var(--ui-primary, #3DAA37) 5%, var(--ui-card-bg, #ffffff))',
         boxShadow: '0 4px 14px color-mix(in srgb, var(--ui-primary, #059669) 20%, transparent)'
       } : {}}
     >
@@ -858,7 +858,7 @@ function PklCardItem({ loc, isSelected, onSelect }) {
             rel="noopener noreferrer"
             className="h-9 px-3 rounded-[var(--ui-radius-control,10px)] font-extrabold text-xs flex items-center justify-center gap-1 no-underline active:scale-95 transition-all shadow-2xs border"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--ui-primary, #059669) 10%, #ffffff)',
+              backgroundColor: 'color-mix(in srgb, var(--ui-primary, #3DAA37) 10%, var(--ui-card-bg, #ffffff))',
               borderColor: 'color-mix(in srgb, var(--ui-primary, #059669) 20%, transparent)',
               color: 'var(--ui-primary, #059669)'
             }}

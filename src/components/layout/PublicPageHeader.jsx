@@ -3,7 +3,7 @@ export default function PublicPageHeader({ icon: Icon, title, description, stats
     <section className={`rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-3.5 shadow-xs sm:p-5 ${stats.length ? '' : 'hidden md:block'} ${className}`}>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
         <div className="hidden min-w-0 items-start gap-3 md:flex">
-          {Icon && <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] border border-[color-mix(in_srgb,var(--ui-primary)_18%,white)] bg-[color-mix(in_srgb,var(--ui-primary)_8%,white)] text-[var(--ui-primary)]"><Icon size={20} aria-hidden="true" /></div>}
+          {Icon && <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] border border-[color-mix(in_srgb,var(--ui-primary)_18%,transparent)] bg-[color-mix(in_srgb,var(--ui-primary)_10%,transparent)] text-[var(--ui-primary)]"><Icon size={20} aria-hidden="true" /></div>}
           <div className="min-w-0">
             <h1 className="text-lg font-bold leading-tight text-slate-900 sm:text-xl">{title}</h1>
             {description && <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">{description}</p>}

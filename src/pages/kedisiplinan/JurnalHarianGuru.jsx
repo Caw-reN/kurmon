@@ -2684,7 +2684,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                     onClick={() => setIsExportSemesterOpen(true)}
                     className="flex-1 py-2 rounded-[var(--ui-radius-card)] font-black text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-98 cursor-pointer"
                     style={{
-                      background: "color-mix(in srgb, var(--ui-primary) 10%, #ffffff)",
+                      background: "color-mix(in srgb, var(--ui-primary) 10%, var(--ui-card-bg, #ffffff))",
                       color: "var(--ui-primary)",
                       border: "none"
                     }}
@@ -3456,7 +3456,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                 onClick={exportRekapExcel}
                 className="px-3.5 py-2 rounded-[var(--ui-radius-control)] font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-98"
                 style={{
-                  background: "color-mix(in srgb, var(--ui-primary) 12%, #ffffff)",
+                  background: "color-mix(in srgb, var(--ui-primary) 12%, var(--ui-card-bg, #ffffff))",
                   color: "var(--ui-primary)",
                   border: "none"
                 }}
@@ -3683,9 +3683,9 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                               <div 
                                 className="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 shadow-xs border"
                                 style={{ 
-                                  background: r.has_data ? "color-mix(in srgb, var(--ui-primary) 12%, transparent)" : "#f1f5f9",
+                                  background: r.has_data ? "color-mix(in srgb, var(--ui-primary) 12%, transparent)" : "var(--ui-surface-muted, #f1f5f9)",
                                   color: r.has_data ? "var(--ui-primary)" : "#64748b",
-                                  borderColor: r.has_data ? "color-mix(in srgb, var(--ui-primary) 25%, transparent)" : "#e2e8f0"
+                                  borderColor: r.has_data ? "color-mix(in srgb, var(--ui-primary) 25%, transparent)" : "var(--ui-border-soft, #e2e8f0)"
                                 }}
                               >
                                 {initial}
@@ -3821,9 +3821,9 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
                           <div 
                             className="w-9 h-9 rounded-full flex items-center justify-center font-black text-xs shrink-0 shadow-xs border"
                             style={{ 
-                              background: r.has_data ? "color-mix(in srgb, var(--ui-primary) 12%, transparent)" : "#f1f5f9",
+                              background: r.has_data ? "color-mix(in srgb, var(--ui-primary) 12%, transparent)" : "var(--ui-surface-muted, #f1f5f9)",
                               color: r.has_data ? "var(--ui-primary)" : "#64748b",
-                              borderColor: r.has_data ? "color-mix(in srgb, var(--ui-primary) 25%, transparent)" : "#e2e8f0"
+                              borderColor: r.has_data ? "color-mix(in srgb, var(--ui-primary) 25%, transparent)" : "var(--ui-border-soft, #e2e8f0)"
                             }}
                           >
                             {initial}

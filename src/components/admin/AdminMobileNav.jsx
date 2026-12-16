@@ -41,11 +41,11 @@ function HomeTabIcon({ isActive, size = 22, primaryColor = '#16a34a' }) {
       width={size} 
       height={size} 
       fill="none" 
-      stroke="#64748b" 
+      stroke="currentColor" 
       strokeWidth={1.85} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className="text-slate-500 transition-all duration-200"
+      className="text-slate-500 dark:text-zinc-400 transition-all duration-200"
     >
       <path d="M3 9.5l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </svg>
@@ -63,8 +63,7 @@ function NavTabIcon({ IconComponent, tabId, isActive, primaryColor }) {
       <IconComponent
         size={21}
         strokeWidth={1.85}
-        style={{ color: '#64748b' }}
-        className="transition-colors duration-200"
+        className="text-slate-500 dark:text-zinc-400 transition-colors duration-200"
       />
     );
   }
@@ -146,7 +145,7 @@ export default function AdminMobileNav({
   appSettings,
   checkIsAllowed,
 }) {
-  const primaryColor = appSettings?.primaryColor || '#16a34a';
+  const primaryColor = appSettings?.primaryColor || '#3DAA37';
 
   const getRoleTabs = () => {
     const role = (activeUserRole || currentUser?.role || '').toLowerCase();
@@ -309,9 +308,9 @@ export default function AdminMobileNav({
       role="navigation"
       aria-label="Navigasi Mobile"
     >
-      {/* Container TabBar: Lengkung konsisten atas (rounded-t-2xl), putih murni, flat border */}
+      {/* Container TabBar: Lengkung konsisten atas (rounded-t-2xl), bersih di Light & Dark Mode */}
       <div
-        className="w-full bg-white rounded-t-2xl border-t border-slate-200/80 px-2 pt-2 pb-[max(0.65rem,calc(env(safe-area-inset-bottom,0px)+0.4rem))]"
+        className="w-full bg-white dark:bg-[#0D0D11] rounded-t-2xl border-t border-slate-200/80 dark:border-white/10 px-2 pt-2 pb-[max(0.65rem,calc(env(safe-area-inset-bottom,0px)+0.4rem))]"
       >
         <div className="grid grid-cols-5 items-center">
           {allTabs.map(tab => {
@@ -363,8 +362,8 @@ export default function AdminMobileNav({
                 <span
                   className={`mt-1 block text-center text-[11px] leading-tight tracking-tight transition-colors duration-200 ${
                     isActive 
-                      ? 'text-slate-900 font-extrabold' 
-                      : 'text-slate-500 font-medium'
+                      ? 'text-slate-900 dark:text-white font-extrabold' 
+                      : 'text-slate-500 dark:text-zinc-400 font-medium'
                   }`}
                 >
                   {tab.label}

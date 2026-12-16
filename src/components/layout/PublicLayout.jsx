@@ -146,7 +146,7 @@ export default function PublicLayout() {
                     navigate('/');
                   }
                 }}
-                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition-all cursor-pointer border border-slate-200/70 shadow-2xs shrink-0"
+                className="w-10 h-10 rounded-[8px] bg-slate-100 dark:bg-[#18181C] hover:bg-slate-200 dark:hover:bg-[#222228] active:scale-95 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all cursor-pointer border border-slate-200/70 dark:border-white/10 shrink-0"
                 title={t("Kembali", "Back")}
               >
                 <ChevronLeft size={22} strokeWidth={2.5} />
@@ -189,7 +189,7 @@ export default function PublicLayout() {
 
       {/* MOBILE BOTTOM ACTION BAR */}
       {location.pathname !== '/' && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-[40] bg-white px-5 pt-3 pb-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+1rem))] select-none border-t border-slate-100/80 shadow-[0_-4px_25px_rgba(0,0,0,0.06)]">
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-[40] bg-white dark:bg-[#0D0D11] px-5 pt-3 pb-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+1rem))] select-none border-t border-slate-100/80 dark:border-white/10 shadow-[0_-4px_25px_rgba(0,0,0,0.06)]">
           <div className="w-full max-w-md mx-auto flex items-center gap-3">
             <button
               type="button"

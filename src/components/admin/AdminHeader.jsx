@@ -471,7 +471,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
   const notifCount = (todayClasses?.length || 0) + unreadMessagesCount;
 
   return (
-    <header className={`app-header shadow-none border-b-0 ${activeTab === 'dashboard' ? 'hidden sm:flex' : 'flex'} min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] bg-white px-4 sm:px-5 md:px-8 items-center justify-between shrink-0 relative z-[60] print:hidden`}>
+    <header className={`app-header shadow-none border-b-0 ${activeTab === 'dashboard' ? 'hidden sm:flex' : 'flex'} min-h-[calc(3.5rem+env(safe-area-inset-top,0px))] h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] bg-white dark:bg-[#0C0C0F] px-4 sm:px-5 md:px-8 items-center justify-between shrink-0 relative z-[60] print:hidden`}>
       
       {/* Left: Desktop Sidebar Toggle & Brand/Keterangan */}
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 mr-2">
@@ -480,8 +480,8 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
             <div className={cn(
               "lg:hidden w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border",
               isPrimaryHeader
-                ? "bg-emerald-50 sm:bg-white/15 text-emerald-700 sm:text-white border-emerald-200/70 sm:border-white/25"
-                : "bg-[#f7f7f7] text-[#4b4b4b] border-[#e5e5e5]"
+                ? "bg-emerald-50 sm:bg-white/15 text-emerald-700 sm:text-white border-emerald-200/70 sm:border-white/25 dark:bg-[#3DAA37]/15 dark:text-[#57BA52] dark:border-transparent"
+                : "bg-[#f7f7f7] text-[#4b4b4b] border-[#e5e5e5] dark:bg-[#18181C] dark:text-slate-200 dark:border-transparent"
             )}>
               <IconComponent size={16} strokeWidth={2} />
             </div>
@@ -500,7 +500,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
               )}>/</span>
               <span className={cn(
                 "font-bold truncate",
-                isPrimaryHeader ? "text-slate-900 sm:text-white" : "text-primary"
+                isPrimaryHeader ? "text-slate-900 sm:text-white dark:text-white" : "text-primary"
               )}>
                 {getTabLabel(activeTab)}
               </span>
@@ -508,7 +508,7 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
           ) : (
             <h1 className={cn(
               "text-sm md:text-base font-bold tracking-tight leading-tight animate-in fade-in duration-200 min-w-0 truncate",
-              isPrimaryHeader ? "text-slate-900 sm:text-white" : "text-primary"
+              isPrimaryHeader ? "text-slate-900 sm:text-white dark:text-white" : "text-primary"
             )}>
               {getTabLabel(activeTab)}
             </h1>

@@ -243,7 +243,7 @@ function TeachingScheduleCard({
           <div
             className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center"
             style={{
-              backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+              backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 12%, var(--ui-card-bg, #ffffff))",
               color: "var(--ui-primary, #16a34a)"
             }}
           >
@@ -283,7 +283,7 @@ function TeachingScheduleCard({
                 <span
                   className="px-2.5 py-0.5 rounded-[var(--ui-radius-small)] text-[10.5px] font-extrabold border border-slate-200/60"
                   style={{
-                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 12%, var(--ui-card-bg, #ffffff))",
                     color: "var(--ui-primary, #16a34a)"
                   }}
                 >
@@ -338,7 +338,7 @@ function TeachingScheduleCard({
           {/* Theme-Consistent Inner Detail Box */}
           <div
             className="rounded-[var(--ui-radius-control)] p-3 border border-slate-200/70 flex flex-col gap-2.5"
-            style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 6%, #ffffff)" }}
+            style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 6%, var(--ui-card-bg, #ffffff))" }}
           >
             {/* Time Slot & Status Header */}
             <div className="flex items-center justify-between gap-2">
@@ -346,7 +346,7 @@ function TeachingScheduleCard({
                 <div
                   className="w-7 h-7 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 border border-slate-200/60"
                   style={{
-                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 14%, #ffffff)",
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 14%, var(--ui-card-bg, #ffffff))",
                     color: "var(--ui-primary, #16a34a)"
                   }}
                 >
@@ -379,7 +379,7 @@ function TeachingScheduleCard({
                 <span
                   className="text-xs font-extrabold px-2.5 py-0.5 rounded-[var(--ui-radius-small)] shrink-0 border border-slate-200/60"
                   style={{
-                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 12%, var(--ui-card-bg, #ffffff))",
                     color: "var(--ui-primary, #16a34a)"
                   }}
                 >
@@ -1317,7 +1317,7 @@ export default function DashboardPage({
                 <div
                   className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 10%, #ffffff)",
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 10%, var(--ui-card-bg, #ffffff))",
                     color: "var(--ui-primary, #16a34a)"
                   }}
                 >
@@ -1341,7 +1341,7 @@ export default function DashboardPage({
                   <div
                     className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center shrink-0"
                     style={{
-                      backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 12%, #ffffff)",
+                      backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 12%, var(--ui-card-bg, #ffffff))",
                       color: "var(--ui-primary, #16a34a)"
                     }}
                   >
@@ -1352,7 +1352,7 @@ export default function DashboardPage({
                       <span
                         className="text-[8.5px] font-black px-1.5 py-0.2 rounded-[var(--ui-radius-small)] uppercase"
                         style={{
-                          backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 15%, #ffffff)",
+                          backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 15%, var(--ui-card-bg, #ffffff))",
                           color: "var(--ui-primary, #16a34a)"
                         }}
                       >
@@ -1381,7 +1381,7 @@ export default function DashboardPage({
                   >
                     <div
                       className="w-11 h-11 rounded-[var(--ui-radius-control)] border border-slate-200/70 flex items-center justify-center transition-all"
-                      style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 8%, #ffffff)" }}
+                      style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 8%, var(--ui-card-bg, #ffffff))" }}
                     >
                       <img src={shortcut.icon} className="w-5 h-5 object-contain" alt="" />
                     </div>
@@ -2213,16 +2213,16 @@ export default function DashboardPage({
       <div className="sm:hidden flex items-center justify-between gap-3 pt-1.5 pb-1">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-extrabold text-xs flex items-center justify-center shrink-0 border border-white/60"
+            className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-extrabold text-xs flex items-center justify-center shrink-0"
             style={{ background: "var(--ui-primary)" }}
           >
             {(currentUser?.name || currentUser?.username || 'AD').slice(0, 2).toUpperCase()}
           </div>
           <div className="flex flex-col min-w-0">
-            <h1 className="text-sm font-black text-slate-800 tracking-tight leading-snug truncate">
+            <h1 className="text-sm font-black text-slate-800 dark:text-white tracking-tight leading-snug truncate">
               Hai, {currentUser?.name || currentUser?.username || 'Pengguna'}
             </h1>
-            <span className="text-[11px] text-slate-400 font-semibold truncate leading-tight">
+            <span className="text-[11px] text-slate-400 dark:text-zinc-400 font-semibold truncate leading-tight">
               {dashboardMode.label || activeRole}
             </span>
           </div>
@@ -2233,12 +2233,12 @@ export default function DashboardPage({
           <button
             type="button"
             onClick={() => setShowMobileNotif(true)}
-            className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
+            className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#18181C] border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
             title="Notifikasi"
           >
             <Bell size={16} strokeWidth={2.1} />
             {todayClasses && todayClasses.length > 0 && (
-              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white absolute -top-1 -right-1">
+              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-[#09090B] absolute -top-1 -right-1">
                 {todayClasses.length}
               </span>
             )}
@@ -2357,7 +2357,7 @@ export default function DashboardPage({
               type="button"
               onClick={() => setActiveTab(isTU ? 'laporan_absensi' : (isKepsek ? 'laporan_absensi' : 'data_pegawai'))}
               className="w-full py-2 px-4 text-[11px] font-bold text-[var(--ui-primary)] hover:opacity-80 border-t border-slate-100 cursor-pointer transition-opacity border-x-0 border-b-0"
-              style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 10%, #ffffff)" }}
+              style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 10%, var(--ui-card-bg, #ffffff))" }}
             >
               Lihat detail ringkasan
             </button>
@@ -2524,7 +2524,7 @@ export default function DashboardPage({
                 >
                   <div
                     className="w-11 h-11 rounded-[var(--ui-radius-control)] border border-slate-200/70 flex items-center justify-center transition-transform"
-                    style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #16a34a) 8%, #ffffff)" }}
+                    style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 8%, var(--ui-card-bg, #ffffff))" }}
                   >
                     <img src={shortcut.icon} className="w-5 h-5 object-contain" alt="" />
                   </div>
