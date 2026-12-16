@@ -8,6 +8,7 @@ import {
   monthlyPdfTable,
   dateRangePdfTable,
   buildAttendanceAnalytics,
+  buildPeriodRecapTable,
   monthlyPageChunks,
   downloadMonthlyAttendancePdf,
 } from '../src/utils/monthlyAttendancePdf.mjs';
@@ -54,7 +55,7 @@ test('several months are fetched in sequence and saved as one PDF', async () => 
     return { ok: true, json: async () => ({ ok: true, data: [{ name: 'Guru A', nis: '1', total_hadir: 1, days: { 1: { status: 'Hadir', in: '06:45' } } }] }) };
   };
   try {
-    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-11', endMonth: '2027-01', settings: { kopSuratBaris3: 'Sekolah' }, includeSummary: false, save: false });
+    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-11', endMonth: '2027-01', settings: { kopSuratBaris3: 'Sekolah' }, includePeriodRecap: false, includeSummary: false, save: false });
     assert.deepEqual(requests, ['2026-11', '2026-12', '2027-1']);
     assert.equal(doc.internal.getNumberOfPages(), 1);
     assert.ok(doc.output('arraybuffer').byteLength > 1000);
@@ -70,7 +71,7 @@ test('large monthly matrix continues on another F4 page without changing paper s
     days: Object.fromEntries(Array.from({ length: 22 }, (_, day) => [day + 1, { status: 'Hadir', in: '06:45', out: '14:00' }])),
   })) }) });
   try {
-    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-12', endMonth: '2026-12', includeSummary: false, save: false });
+    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-12', endMonth: '2026-12', includePeriodRecap: false, includeSummary: false, save: false });
     assert.equal(doc.internal.getNumberOfPages(), 2);
     for (let page = 1; page <= doc.internal.getNumberOfPages(); page++) {
       doc.setPage(page);
@@ -313,4 +314,99 @@ test('monthlyPdfCell and monthlyPdfTable recognize guru Sakit, Izin, Cuti, and c
   const sakitFooter = table.body.find((r) => r[0]?.content === 'TOTAL SAKIT');
   assert.equal(izinFooter[3].content, '2');
   assert.equal(sakitFooter[4].content, '1');
+});
+
+test('buildPeriodRecapTable aggregates 3-month range per person with monthly breakdown and preserves sort order', () => {
+  const reports3Months = [
+    {
+      caption: 'Oktober 2026',
+      table: {
+        peopleMetrics: [
+          { name: 'Siswa B', nis: '2026002', class_name: 'XI TKJ 1', hadir: 20, terlambat: 1, izin: 0, sakit: 1, alpa: 0 },
+          { name: 'Siswa A', nis: '2026001', class_name: 'XI TKJ 1', hadir: 22, terlambat: 0, izin: 0, sakit: 0, alpa: 0 },
+        ],
+      },
+    },
+    {
+      caption: 'November 2026',
+      table: {
+        peopleMetrics: [
+          { name: 'Siswa B', nis: '2026002', class_name: 'XI TKJ 1', hadir: 18, terlambat: 2, izin: 1, sakit: 0, alpa: 1 },
+          { name: 'Siswa A', nis: '2026001', class_name: 'XI TKJ 1', hadir: 20, terlambat: 0, izin: 0, sakit: 0, alpa: 0 },
+        ],
+      },
+    },
+    {
+      caption: 'Desember 2026',
+      table: {
+        peopleMetrics: [
+          { name: 'Siswa B', nis: '2026002', class_name: 'XI TKJ 1', hadir: 19, terlambat: 0, izin: 0, sakit: 0, alpa: 1 },
+          { name: 'Siswa A', nis: '2026001', class_name: 'XI TKJ 1', hadir: 20, terlambat: 0, izin: 0, sakit: 0, alpa: 0 },
+        ],
+      },
+    },
+  ];
+
+  const recap = buildPeriodRecapTable(reports3Months, { type: 'siswa', sortBy: 'nis', sortDir: 'asc' });
+  assert.equal(recap.count, 2);
+  assert.equal(recap.hasMultiPeriod, true);
+  assert.deepEqual(recap.sectionLabels, ['Okt 26', 'Nov 26', 'Des 26']);
+  // Urut NIS: Siswa A (2026001) dulu, lalu Siswa B (2026002)
+  assert.equal(recap.people[0].name, 'Siswa A');
+  assert.equal(recap.people[0].hadir, 62);
+  assert.equal(recap.people[0].attendancePct, 100);
+  assert.equal(recap.people[1].name, 'Siswa B');
+  assert.equal(recap.people[1].hadir, 57);
+  assert.equal(recap.people[1].terlambat, 3);
+  assert.equal(recap.people[1].izin, 1);
+  assert.equal(recap.people[1].sakit, 1);
+  assert.equal(recap.people[1].alpa, 2);
+  // Kolom per-bulan pada baris Siswa B (index 1): [No, NIS, Nama, Kelas, Okt, Nov, Des, ...]
+  assert.equal(recap.body[1][4], '20/1/0/1/0');
+  assert.equal(recap.body[1][5], '18/2/1/0/1');
+  assert.equal(recap.body[1][6], '19/0/0/0/1');
+  // Grand total row
+  assert.equal(recap.totals.hadir, 119);
+  assert.equal(recap.totals.terlambat, 3);
+  assert.equal(recap.totals.alpa, 2);
+});
+
+test('downloadMonthlyAttendancePdf supports recapOnly mode for compact multi-month print', async () => {
+  const priorFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init?.body || '{}');
+    return {
+      ok: true,
+      json: async () => ({
+        ok: true,
+        data: [
+          {
+            name: 'Guru Satu',
+            nis: '1',
+            total_hadir: 20,
+            total_terlambat: body.month === 11 ? 2 : 0,
+            total_izin: 1,
+            total_sakit: 0,
+            total_alpa: 0,
+            days: { 1: { status: 'Hadir', in: '06:50', out: '14:00' } },
+          },
+        ],
+      }),
+    };
+  };
+  try {
+    const recapOnlyResult = await downloadMonthlyAttendancePdf({
+      type: 'guru',
+      authToken: 'test',
+      startMonth: '2026-10',
+      endMonth: '2026-12',
+      recapOnly: true,
+      includeSummary: false,
+      save: false,
+      outputMode: 'doc',
+    });
+    assert.equal(recapOnlyResult.internal.getNumberOfPages(), 1);
+  } finally {
+    globalThis.fetch = priorFetch;
+  }
 });

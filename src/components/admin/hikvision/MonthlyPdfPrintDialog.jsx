@@ -62,6 +62,8 @@ function loadSavedPrefs(defaultPaper = 'F4') {
       detailMode: ['time', 'code'].includes(parsed.detailMode) ? parsed.detailMode : 'time',
       showLegend: parsed.showLegend !== false,
       highlightViolations: parsed.highlightViolations !== false,
+      includePeriodRecap: parsed.includePeriodRecap !== false,
+      recapOnly: parsed.recapOnly === true,
       includeSummary: parsed.includeSummary !== false,
     };
   } catch {
@@ -72,6 +74,8 @@ function loadSavedPrefs(defaultPaper = 'F4') {
       detailMode: 'time',
       showLegend: true,
       highlightViolations: true,
+      includePeriodRecap: true,
+      recapOnly: false,
       includeSummary: true,
     };
   }
@@ -110,6 +114,8 @@ export default function MonthlyPdfPrintDialog({
   const [detailMode, setDetailMode] = useState(initialPrefs.detailMode);
   const [showLegend, setShowLegend] = useState(initialPrefs.showLegend);
   const [highlightViolations, setHighlightViolations] = useState(initialPrefs.highlightViolations);
+  const [includePeriodRecap, setIncludePeriodRecap] = useState(initialPrefs.includePeriodRecap);
+  const [recapOnly, setRecapOnly] = useState(initialPrefs.recapOnly);
   const [includeSummary, setIncludeSummary] = useState(initialPrefs.includeSummary);
 
   const [busyAction, setBusyAction] = useState('');
@@ -129,10 +135,12 @@ export default function MonthlyPdfPrintDialog({
         detailMode,
         showLegend,
         highlightViolations,
+        includePeriodRecap,
+        recapOnly,
         includeSummary,
       }));
     } catch {}
-  }, [paperSize, orientation, margins, detailMode, showLegend, highlightViolations, includeSummary]);
+  }, [paperSize, orientation, margins, detailMode, showLegend, highlightViolations, includePeriodRecap, recapOnly, includeSummary]);
 
   useEffect(() => {
     return () => {
@@ -201,6 +209,8 @@ export default function MonthlyPdfPrintDialog({
       detailMode,
       showLegend,
       highlightViolations,
+      includePeriodRecap: recapOnly ? true : includePeriodRecap,
+      recapOnly,
       includeSummary,
       sortBy,
       sortDir,
@@ -561,6 +571,41 @@ export default function MonthlyPdfPrintDialog({
                       {type === 'siswa'
                         ? 'Beri warna Kuning / Oranye / Merah / SP pada baris dengan akumulasi telat/alpa tinggi.'
                         : 'Tandai baris guru/karyawan yang sering terlambat atau tidak masuk (3x, 5x, 7x, >=10x).'}
+                    </div>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={recapOnly ? true : includePeriodRecap}
+                    disabled={recapOnly}
+                    onChange={(e) => setIncludePeriodRecap(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 accent-[var(--ui-primary)]"
+                  />
+                  <div>
+                    <div className="font-bold text-slate-800">Rekap Akumulasi Periode per {label}</div>
+                    <div className="text-[10.5px] text-slate-500">
+                      Buat tabel rekap total sesuai rentang pilihan (misal 3 bulan sekaligus + rincian per bulan) untuk setiap {label.toLowerCase()}.
+                    </div>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={recapOnly}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setRecapOnly(checked);
+                      if (checked) setIncludePeriodRecap(true);
+                    }}
+                    className="mt-0.5 rounded border-slate-300 accent-[var(--ui-primary)]"
+                  />
+                  <div>
+                    <div className="font-bold text-slate-800">Cetak Rekap Periode Saja (Hemat Kertas)</div>
+                    <div className="text-[10.5px] text-slate-500">
+                      Lewati matriks tanggal harian dan cetak langsung tabel rekap akumulasi per {label.toLowerCase()} sesuai rentang pilihan.
                     </div>
                   </div>
                 </label>

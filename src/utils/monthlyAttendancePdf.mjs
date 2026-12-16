@@ -352,6 +352,272 @@ export function buildAttendanceAnalytics(reports) {
   };
 }
 
+function shortenReportCaption(caption = '', index = 0) {
+  const raw = String(caption || '').trim();
+  if (!raw) return `Bln ${index + 1}`;
+  for (let m = 0; m < MONTHS.length; m++) {
+    const regex = new RegExp(`^${MONTHS[m]}\\s+(\\d{4})`, 'i');
+    const match = raw.match(regex);
+    if (match) {
+      return `${SHORT_MONTHS[m]} ${match[1].slice(-2)}`;
+    }
+  }
+  return raw.length > 14 ? `${raw.slice(0, 12)}..` : raw;
+}
+
+export function buildPeriodRecapTable(reports, { type = 'siswa', sortBy = '', sortDir = 'asc', highlightViolations = true } = {}) {
+  const safeReports = Array.isArray(reports) ? reports : [];
+  const sectionLabels = safeReports.map((r, idx) => shortenReportCaption(r?.caption, idx));
+  const personMap = new Map();
+
+  safeReports.forEach((report, sectionIdx) => {
+    const metrics = report?.table?.peopleMetrics || report?.peopleMetrics || [];
+    for (const m of metrics) {
+      const key = String(m.nis || m.name || '').trim().toLowerCase();
+      if (!key) continue;
+      if (!personMap.has(key)) {
+        personMap.set(key, {
+          name: m.name || '-',
+          nis: m.nis || '',
+          code: m.nis || '',
+          class_name: m.class_name || '',
+          total_hadir: 0,
+          total_terlambat: 0,
+          total_izin: 0,
+          total_sakit: 0,
+          total_alpa: 0,
+          bySection: Array.from({ length: safeReports.length }, () => ({
+            hadir: 0,
+            terlambat: 0,
+            izin: 0,
+            sakit: 0,
+            alpa: 0,
+          })),
+        });
+      }
+      const acc = personMap.get(key);
+      if (!acc.class_name && m.class_name) acc.class_name = m.class_name;
+      const h = Number(m.hadir || 0);
+      const t = Number(m.terlambat || 0);
+      const iz = Number(m.izin || 0);
+      const sk = Number(m.sakit || 0);
+      const al = Number(m.alpa || 0);
+      acc.total_hadir += h;
+      acc.total_terlambat += t;
+      acc.total_izin += iz;
+      acc.total_sakit += sk;
+      acc.total_alpa += al;
+      acc.bySection[sectionIdx].hadir += h;
+      acc.bySection[sectionIdx].terlambat += t;
+      acc.bySection[sectionIdx].izin += iz;
+      acc.bySection[sectionIdx].sakit += sk;
+      acc.bySection[sectionIdx].alpa += al;
+    }
+  });
+
+  const sortedPeople = sortPdfPeople(Array.from(personMap.values()), sortBy, sortDir);
+  const isStudent = type === 'siswa';
+  const hasMultiPeriod = safeReports.length > 1;
+  const idHeader = isStudent ? 'NIS' : 'Kode / NIP';
+
+  const head = hasMultiPeriod
+    ? [
+        'No',
+        idHeader,
+        'Nama',
+        ...(isStudent ? ['Kelas'] : []),
+        ...sectionLabels.map((lbl) => `${lbl}\nH/T/I/S/A`),
+        'Eff',
+        'H',
+        'T',
+        'I',
+        'S',
+        'A',
+        '% Hadir',
+        '% Telat',
+      ]
+    : [
+        'No',
+        idHeader,
+        'Nama',
+        ...(isStudent ? ['Kelas'] : []),
+        'Hari Efektif',
+        'Hadir',
+        'Tepat Waktu',
+        'Terlambat',
+        'Izin',
+        'Sakit',
+        'Alpa',
+        '% Hadir',
+        '% Telat',
+      ];
+
+  const violationNameStyles = {
+    1: { fillColor: [254, 249, 195], textColor: [113, 63, 18], fontStyle: 'bold' },
+    2: { fillColor: [255, 237, 213], textColor: [124, 45, 18], fontStyle: 'bold' },
+    3: { fillColor: [254, 226, 226], textColor: [153, 27, 27], fontStyle: 'bold' },
+    4: { fillColor: [136, 19, 55], textColor: [255, 255, 255], fontStyle: 'bold' },
+  };
+
+  let grandEff = 0;
+  let grandH = 0;
+  let grandTW = 0;
+  let grandT = 0;
+  let grandI = 0;
+  let grandS = 0;
+  let grandA = 0;
+  const sectionTotals = Array.from({ length: safeReports.length }, () => ({
+    hadir: 0,
+    terlambat: 0,
+    izin: 0,
+    sakit: 0,
+    alpa: 0,
+  }));
+
+  const people = sortedPeople.map((p) => {
+    const tepatWaktu = Math.max(0, p.total_hadir - p.total_terlambat);
+    const effectiveDays = p.total_hadir + p.total_izin + p.total_sakit + p.total_alpa;
+    const attendancePct = calcPct(p.total_hadir, effectiveDays);
+    const latePct = calcPct(p.total_terlambat, p.total_hadir);
+    const violationLevel = getViolationLevel(p.total_alpa, p.total_terlambat);
+    return {
+      ...p,
+      hadir: p.total_hadir,
+      terlambat: p.total_terlambat,
+      izin: p.total_izin,
+      sakit: p.total_sakit,
+      alpa: p.total_alpa,
+      tepatWaktu,
+      effectiveDays,
+      attendancePct,
+      latePct,
+      violationLevel,
+    };
+  });
+
+  const body = people.map((p, idx) => {
+    grandEff += p.effectiveDays;
+    grandH += p.hadir;
+    grandTW += p.tepatWaktu;
+    grandT += p.terlambat;
+    grandI += p.izin;
+    grandS += p.sakit;
+    grandA += p.alpa;
+
+    p.bySection.forEach((sec, sIdx) => {
+      sectionTotals[sIdx].hadir += sec.hadir;
+      sectionTotals[sIdx].terlambat += sec.terlambat;
+      sectionTotals[sIdx].izin += sec.izin;
+      sectionTotals[sIdx].sakit += sec.sakit;
+      sectionTotals[sIdx].alpa += sec.alpa;
+    });
+
+    const nameCell = (highlightViolations && p.violationLevel > 0)
+      ? { content: p.name, styles: { halign: 'left', ...violationNameStyles[p.violationLevel] } }
+      : { content: p.name, styles: { halign: 'left', fontStyle: 'bold', textColor: [15, 23, 42] } };
+
+    const lateCell = p.terlambat > 0
+      ? { content: String(p.terlambat), styles: { fontStyle: 'bold', fillColor: [255, 237, 213], textColor: [154, 52, 18] } }
+      : '0';
+
+    const alpaCell = p.alpa > 0
+      ? { content: String(p.alpa), styles: { fontStyle: 'bold', fillColor: [254, 226, 226], textColor: [153, 27, 27] } }
+      : '0';
+
+    const latePctCell = (p.latePct != null && p.latePct >= 15)
+      ? { content: formatPct(p.latePct), styles: { fontStyle: 'bold', fillColor: [255, 237, 213], textColor: [154, 52, 18] } }
+      : formatPct(p.latePct);
+
+    if (hasMultiPeriod) {
+      return [
+        String(idx + 1),
+        p.nis || '-',
+        nameCell,
+        ...(isStudent ? [p.class_name || '-'] : []),
+        ...p.bySection.map((sec) => `${sec.hadir}/${sec.terlambat}/${sec.izin}/${sec.sakit}/${sec.alpa}`),
+        String(p.effectiveDays),
+        { content: String(p.hadir), styles: { fontStyle: 'bold', fillColor: [220, 252, 231], textColor: [22, 101, 52] } },
+        lateCell,
+        String(p.izin),
+        String(p.sakit),
+        alpaCell,
+        { content: formatPct(p.attendancePct), styles: pctCellStyle(p.attendancePct) },
+        latePctCell,
+      ];
+    }
+
+    return [
+      String(idx + 1),
+      p.nis || '-',
+      nameCell,
+      ...(isStudent ? [p.class_name || '-'] : []),
+      String(p.effectiveDays),
+      { content: String(p.hadir), styles: { fontStyle: 'bold', fillColor: [220, 252, 231], textColor: [22, 101, 52] } },
+      String(p.tepatWaktu),
+      lateCell,
+      String(p.izin),
+      String(p.sakit),
+      alpaCell,
+      { content: formatPct(p.attendancePct), styles: pctCellStyle(p.attendancePct) },
+      latePctCell,
+    ];
+  });
+
+  if (people.length > 0) {
+    const labelSpan = isStudent ? 4 : 3;
+    const grandPct = calcPct(grandH, grandEff);
+    const grandLatePct = calcPct(grandT, grandH);
+    const totalStyle = { fontStyle: 'bold', fillColor: [241, 245, 249], textColor: [15, 23, 42] };
+    if (hasMultiPeriod) {
+      body.push([
+        { content: `TOTAL KESELURUHAN (${people.length} ORANG)`, colSpan: labelSpan, styles: { ...totalStyle, halign: 'left' } },
+        ...sectionTotals.map((sec) => ({ content: `${sec.hadir}/${sec.terlambat}/${sec.izin}/${sec.sakit}/${sec.alpa}`, styles: totalStyle })),
+        { content: String(grandEff), styles: totalStyle },
+        { content: String(grandH), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.hadir } },
+        { content: String(grandT), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.terlambat } },
+        { content: String(grandI), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.izin } },
+        { content: String(grandS), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.sakit } },
+        { content: String(grandA), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.alpa } },
+        { content: formatPct(grandPct), styles: pctCellStyle(grandPct) },
+        { content: formatPct(grandLatePct), styles: totalStyle },
+      ]);
+    } else {
+      body.push([
+        { content: `TOTAL KESELURUHAN (${people.length} ORANG)`, colSpan: labelSpan, styles: { ...totalStyle, halign: 'left' } },
+        { content: String(grandEff), styles: totalStyle },
+        { content: String(grandH), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.hadir } },
+        { content: String(grandTW), styles: totalStyle },
+        { content: String(grandT), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.terlambat } },
+        { content: String(grandI), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.izin } },
+        { content: String(grandS), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.sakit } },
+        { content: String(grandA), styles: { fontStyle: 'bold', ...TOTAL_ROW_STYLES.alpa } },
+        { content: formatPct(grandPct), styles: pctCellStyle(grandPct) },
+        { content: formatPct(grandLatePct), styles: totalStyle },
+      ]);
+    }
+  }
+
+  return {
+    head,
+    body,
+    people,
+    count: people.length,
+    sectionLabels,
+    hasMultiPeriod,
+    totals: {
+      effectiveDays: grandEff,
+      hadir: grandH,
+      tepatWaktu: grandTW,
+      terlambat: grandT,
+      izin: grandI,
+      sakit: grandS,
+      alpa: grandA,
+      attendancePct: calcPct(grandH, grandEff) ?? 0,
+      latePct: calcPct(grandT, grandH) ?? 0,
+    },
+  };
+}
+
 export function monthlyPdfTable(data, year, month, search = '', { detailMode = 'time', sortBy = '', sortDir = 'asc' } = {}) {
   const days = Array.from({ length: new Date(Date.UTC(year, month, 0)).getUTCDate() }, (_, index) => index + 1);
   const query = search.trim().toLocaleLowerCase('id');
@@ -623,6 +889,8 @@ export async function downloadMonthlyAttendancePdf({
   detailMode = 'time',
   showLegend = true,
   highlightViolations = true,
+  includePeriodRecap = true,
+  recapOnly = false,
   includeSummary = true,
   sortBy = '',
   sortDir = 'asc',
@@ -866,6 +1134,7 @@ export async function downloadMonthlyAttendancePdf({
   let cursorY = tableTop;
   let hasDrawnAnyPage = false;
 
+  if (!recapOnly) {
   for (const [index, report] of reports.entries()) {
     const dayCount = Math.max(1, report.table.days.length);
     const noWidth = orientation === 'portrait' ? 5.2 : 6.0;
@@ -1045,6 +1314,78 @@ export async function downloadMonthlyAttendancePdf({
       if (boxY + 6 <= pageHeight - footerReserve) {
         cursorY = drawViolationBanner(boxY);
       }
+    }
+  }
+  }
+
+  // Halaman Rekap Akumulasi Periode Terpilih per Siswa / Guru / Karyawan
+  if (includePeriodRecap || recapOnly) {
+    const recap = buildPeriodRecapTable(reports, { type, sortBy, sortDir, highlightViolations });
+    if (recap.count > 0) {
+      if (hasDrawnAnyPage) {
+        doc.addPage();
+      }
+      drawPageHeader();
+      hasDrawnAnyPage = true;
+      cursorY = tableTop;
+
+      const entityTitle = type === 'siswa' ? 'SISWA' : type === 'guru' ? 'GURU' : 'KARYAWAN';
+      doc.setFillColor(22, 101, 52);
+      doc.setDrawColor(22, 101, 52);
+      doc.roundedRect(marginLeft, cursorY, usableWidth, 5.2, 0.9, 0.9, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`REKAP AKUMULASI PERIODE PER ${entityTitle}`, marginLeft + 2.5, cursorY + 3.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.8);
+      doc.setTextColor(220, 252, 231);
+      doc.text(
+        `Periode: ${overallCaption}  •  Total ${recap.count} Orang${recap.hasMultiPeriod ? `  •  Rincian ${recap.sectionLabels.length} Bulan (H/T/I/S/A)` : ''}`,
+        pageWidth - marginRight - 2.5,
+        cursorY + 3.5,
+        { align: 'right' }
+      );
+      cursorY += 6.6;
+
+      const isStudent = type === 'siswa';
+      const recapColStyles = {
+        0: { cellWidth: 7.5 },
+        1: { cellWidth: isStudent ? 20 : 18 },
+        2: { halign: 'left' },
+        ...(isStudent ? { 3: { cellWidth: 18 } } : {}),
+      };
+
+      autoTable(doc, {
+        head: [recap.head],
+        body: recap.body,
+        startY: cursorY,
+        margin: { top: tableTop, bottom: footerReserve, left: marginLeft, right: marginRight },
+        tableWidth: usableWidth,
+        columnStyles: recapColStyles,
+        theme: 'grid',
+        showHead: 'everyPage',
+        styles: {
+          font: 'helvetica',
+          fontSize: recap.hasMultiPeriod && recap.sectionLabels.length >= 5 ? 5.1 : 5.7,
+          cellPadding: { top: 0.45, right: 0.5, bottom: 0.45, left: 0.5 },
+          minCellHeight: 4.1,
+          halign: 'center',
+          valign: 'middle',
+          lineWidth: 0.1,
+          lineColor: [203, 213, 225],
+          overflow: 'linebreak',
+        },
+        headStyles: {
+          fillColor: [235, 240, 247],
+          textColor: [15, 23, 42],
+          fontStyle: 'bold',
+          fontSize: recap.hasMultiPeriod && recap.sectionLabels.length >= 5 ? 5.1 : 5.7,
+          minCellHeight: recap.hasMultiPeriod ? 6.2 : 4.8,
+        },
+        didDrawPage: drawPageHeader,
+      });
+      cursorY = (doc.lastAutoTable?.finalY || cursorY + 12) + 4;
     }
   }
 
@@ -1537,9 +1878,10 @@ export async function downloadMonthlyAttendancePdf({
     );
   }
 
+  const filePrefix = recapOnly ? 'rekap-periode' : 'rekap-absensi';
   const filename = isDateRange
-    ? `rekap-absensi-${type}-${startDate}-sampai-${endDate}.pdf`
-    : `rekap-absensi-${type}-${startMonth}-sampai-${endMonth}.pdf`;
+    ? `${filePrefix}-${type}-${startDate}-sampai-${endDate}.pdf`
+    : `${filePrefix}-${type}-${startMonth}-sampai-${endMonth}.pdf`;
 
   const resolvedMode = outputMode || (save ? 'download' : 'doc');
   if (resolvedMode === 'download') {
