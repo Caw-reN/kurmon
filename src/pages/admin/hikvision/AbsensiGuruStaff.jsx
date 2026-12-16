@@ -27,6 +27,7 @@ import { attendanceStatusKey } from '../../../components/monitoring/ui/attendanc
 
 import { saveAs } from 'file-saver';
 import { compressImageFromFile } from '../../../utils/imageUtils.js';
+import { groupConsecutivePermits, formatPermitDateRange } from '../../../utils/guruPermitGrouping.mjs';
 
 export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const currentUser = useAuthStore(state => state.user) || {};
@@ -285,19 +286,23 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     }
   };
 
-  // Status Counts
+  // Kelompokkan rentang hari berurutan menjadi 1 baris agar ringkas (misal 10 hari -> 1 data + badge "10 Hari")
+  const groupedAllItems = useMemo(() => groupConsecutivePermits(items), [items]);
+  const groupedFilteredItems = useMemo(() => groupConsecutivePermits(filteredItems), [filteredItems]);
+
+  // Status Counts (berdasarkan data yang sudah dikelompokkan per rentang)
   const counts = useMemo(() => {
     return {
-      all: items.length,
-      pending: items.filter(i => i.approval_status === 'pending').length,
-      Izin: items.filter(i => i.status === 'Izin' && i.approval_status !== 'rejected').length,
-      Sakit: items.filter(i => i.status === 'Sakit' && i.approval_status !== 'rejected').length,
-      DinasLuar: items.filter(i => (i.status === 'Dinas Luar' || i.status === 'Dinas') && i.approval_status !== 'rejected').length,
-      Cuti: items.filter(i => i.status === 'Cuti' && i.approval_status !== 'rejected').length,
-      Alpa: items.filter(i => (i.status === 'Alpa' || i.status === 'Alpha') && i.approval_status !== 'rejected').length,
-      rejected: items.filter(i => i.approval_status === 'rejected').length,
+      all: groupedAllItems.length,
+      pending: groupedAllItems.filter(i => i.approval_status === 'pending').length,
+      Izin: groupedAllItems.filter(i => i.status === 'Izin' && i.approval_status !== 'rejected').length,
+      Sakit: groupedAllItems.filter(i => i.status === 'Sakit' && i.approval_status !== 'rejected').length,
+      DinasLuar: groupedAllItems.filter(i => (i.status === 'Dinas Luar' || i.status === 'Dinas') && i.approval_status !== 'rejected').length,
+      Cuti: groupedAllItems.filter(i => i.status === 'Cuti' && i.approval_status !== 'rejected').length,
+      Alpa: groupedAllItems.filter(i => (i.status === 'Alpa' || i.status === 'Alpha') && i.approval_status !== 'rejected').length,
+      rejected: groupedAllItems.filter(i => i.approval_status === 'rejected').length,
     };
-  }, [items]);
+  }, [groupedAllItems]);
 
   // Pagination State (Maksimal 20 data per halaman dengan tombol Next/Prev)
   const [currentPage, setCurrentPage] = useState(1);
@@ -314,22 +319,36 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     setSelectedIds(prev => prev.filter(id => validSet.has(id)));
   }, [items]);
 
-  const totalPages = Math.ceil(filteredItems.length / itemsPerPage) || 1;
+  const totalPages = Math.ceil(groupedFilteredItems.length / itemsPerPage) || 1;
   const paginatedItems = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
-    return filteredItems.slice(start, start + itemsPerPage);
-  }, [filteredItems, currentPage, itemsPerPage]);
+    return groupedFilteredItems.slice(start, start + itemsPerPage);
+  }, [groupedFilteredItems, currentPage, itemsPerPage]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const allPageSelected = paginatedItems.length > 0 && paginatedItems.every(i => selectedSet.has(i.record_id));
-  const allFilteredSelected = filteredItems.length > 0 && filteredItems.every(i => selectedSet.has(i.record_id));
+  const getGroupRecordIds = (item) => (Array.isArray(item?.recordIds) && item.recordIds.length > 0 ? item.recordIds : (item?.record_id ? [item.record_id] : []));
+  const isGroupSelected = (item) => {
+    const ids = getGroupRecordIds(item);
+    return ids.length > 0 && ids.every(id => selectedSet.has(id));
+  };
+  const allPageSelected = paginatedItems.length > 0 && paginatedItems.every(isGroupSelected);
+  const allFilteredSelected = groupedFilteredItems.length > 0 && groupedFilteredItems.every(isGroupSelected);
+  const selectedGroupCount = useMemo(() => groupedFilteredItems.filter(isGroupSelected).length, [groupedFilteredItems, selectedSet]);
 
-  const toggleSelectOne = (recordId) => {
-    setSelectedIds(prev => (prev.includes(recordId) ? prev.filter(id => id !== recordId) : [...prev, recordId]));
+  const toggleSelectGroup = (item) => {
+    const ids = getGroupRecordIds(item);
+    if (ids.length === 0) return;
+    const allIn = ids.every(id => selectedSet.has(id));
+    if (allIn) {
+      const dropSet = new Set(ids);
+      setSelectedIds(prev => prev.filter(id => !dropSet.has(id)));
+    } else {
+      setSelectedIds(prev => Array.from(new Set([...prev, ...ids])));
+    }
   };
 
   const toggleSelectPage = () => {
-    const pageIds = paginatedItems.map(i => i.record_id).filter(Boolean);
+    const pageIds = paginatedItems.flatMap(getGroupRecordIds);
     if (allPageSelected) {
       const pageSet = new Set(pageIds);
       setSelectedIds(prev => prev.filter(id => !pageSet.has(id)));
@@ -339,7 +358,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   };
 
   const selectAllFiltered = () => {
-    setSelectedIds(filteredItems.map(i => i.record_id).filter(Boolean));
+    setSelectedIds(Array.from(new Set(groupedFilteredItems.flatMap(getGroupRecordIds))));
   };
 
   const handleBulkDelete = async () => {
@@ -372,8 +391,9 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     }
   };
 
-  // Handle Approve / ACC
-  const handleApprove = async (recordId) => {
+  // Handle Approve / ACC (mendukung 1 hari maupun rentang beberapa hari)
+  const handleApprove = async (itemOrId) => {
+    const ids = typeof itemOrId === 'object' ? getGroupRecordIds(itemOrId) : [itemOrId];
     setActionLoading(true);
     try {
       const token = getAuthToken();
@@ -383,7 +403,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({ action: 'approve', recordId })
+        body: JSON.stringify({ action: 'approve', recordId: ids[0], recordIds: ids })
       });
       const json = await res.json();
       if (res.ok && json.ok) {
@@ -401,9 +421,11 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     }
   };
 
-  // Handle Reject
-  const handleReject = async (recordId) => {
-    if (!window.confirm('Yakin ingin menolak surat izin/sakit ini?')) return;
+  // Handle Reject (mendukung 1 hari maupun rentang beberapa hari)
+  const handleReject = async (itemOrId) => {
+    const ids = typeof itemOrId === 'object' ? getGroupRecordIds(itemOrId) : [itemOrId];
+    const msg = ids.length > 1 ? `Yakin ingin menolak surat izin/sakit ini (${ids.length} hari)?` : 'Yakin ingin menolak surat izin/sakit ini?';
+    if (!window.confirm(msg)) return;
     setActionLoading(true);
     try {
       const token = getAuthToken();
@@ -413,7 +435,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({ action: 'reject', recordId })
+        body: JSON.stringify({ action: 'reject', recordId: ids[0], recordIds: ids })
       });
       const json = await res.json();
       if (res.ok && json.ok) {
@@ -430,9 +452,11 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     }
   };
 
-  // Handle Delete
-  const handleDelete = async (recordId) => {
-    if (!window.confirm('Hapus riwayat izin/sakit ini?')) return;
+  // Handle Delete (mendukung 1 hari maupun rentang beberapa hari)
+  const handleDelete = async (itemOrId) => {
+    const ids = typeof itemOrId === 'object' ? getGroupRecordIds(itemOrId) : [itemOrId];
+    const msg = ids.length > 1 ? `Hapus seluruh rentang izin/sakit ini (${ids.length} hari)?` : 'Hapus riwayat izin/sakit ini?';
+    if (!window.confirm(msg)) return;
     setActionLoading(true);
     try {
       const token = getAuthToken();
@@ -442,11 +466,11 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({ action: 'delete', recordId })
+        body: JSON.stringify(ids.length > 1 ? { action: 'bulk_delete', recordIds: ids } : { action: 'delete', recordId: ids[0] })
       });
       const json = await res.json();
       if (res.ok && json.ok) {
-        showToast('Data izin/sakit berhasil dihapus.');
+        showToast(ids.length > 1 ? `Data izin/sakit (${ids.length} hari) berhasil dihapus.` : 'Data izin/sakit berhasil dihapus.');
         fetchData();
       } else {
         showToast(json.error || 'Gagal menghapus data.', 'error');
@@ -588,6 +612,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
         body: JSON.stringify({
           action: 'update',
           recordId: editItem.record_id,
+          recordIds: getGroupRecordIds(editItem),
           status: editStatus,
           note: editNote.trim(),
           ...(isAdminOnly ? { adminNote: editAdminNote.trim() } : {}),
@@ -1047,14 +1072,14 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
         {canBulkManage && selectedIds.length > 0 && (
           <div className="px-4 py-2.5 bg-rose-50/80 border-b border-rose-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-black text-rose-800">{selectedIds.length} data dipilih</span>
-              {!allFilteredSelected && filteredItems.length > selectedIds.length && (
+              <span className="font-black text-rose-800">{selectedGroupCount} data ({selectedIds.length} hari) dipilih</span>
+              {!allFilteredSelected && groupedFilteredItems.length > selectedGroupCount && (
                 <button
                   type="button"
                   onClick={selectAllFiltered}
                   className="text-[11px] font-extrabold text-indigo-700 hover:underline cursor-pointer"
                 >
-                  Pilih semua {filteredItems.length} data
+                  Pilih semua {groupedFilteredItems.length} data
                 </button>
               )}
             </div>
@@ -1140,16 +1165,16 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                   const approverLabel = isKaryawan ? 'Tata Usaha' : 'Kurikulum';
                   const canApprove = canApproveItem(item);
                   const isOwn = String(item.teacher_code) === String(currentUser?.code || currentUser?.id);
-                  const isSelected = selectedSet.has(item.record_id);
+                  const isSelected = isGroupSelected(item);
 
                   return (
-                    <tr key={item.record_id || idx} className={`transition-colors ${isSelected ? 'bg-rose-50/40' : 'hover:bg-slate-50/80'}`}>
+                    <tr key={item.groupKey || item.record_id || idx} className={`transition-colors ${isSelected ? 'bg-rose-50/40' : 'hover:bg-slate-50/80'}`}>
                       {canBulkManage && (
                         <td className="py-3.5 px-3 text-center">
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            onChange={() => toggleSelectOne(item.record_id)}
+                            onChange={() => toggleSelectGroup(item)}
                             aria-label={`Pilih ${item.name || item.teacher_code}`}
                             className="rounded border-slate-300 accent-emerald-600 cursor-pointer"
                           />
@@ -1159,7 +1184,14 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                         {(currentPage - 1) * itemsPerPage + idx + 1}
                       </td>
                       <td className="py-3.5 px-4 font-bold text-slate-800 whitespace-nowrap">
-                        {new Date(item.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
+                        <div className="flex flex-col items-start gap-1">
+                          <span>{formatPermitDateRange(item.startDate || item.tanggal, item.endDate || item.tanggal)}</span>
+                          {item.isRange && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">
+                              {item.dayCount} Hari
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4">
                         <p className="font-extrabold text-slate-900">{item.name || item.teacher_code}</p>
@@ -1219,7 +1251,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                               <div className="flex items-center gap-1 mt-0.5">
                                 <button
                                   type="button"
-                                  onClick={() => handleApprove(item.record_id)}
+                                  onClick={() => handleApprove(item)}
                                   disabled={actionLoading}
                                   title={`Setujui Surat Izin (Sebagai ${approverLabel})`}
                                   className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[var(--ui-radius-small)] font-bold text-[10px] flex items-center gap-1 shadow-xs cursor-pointer border-none active:scale-95 transition-all"
@@ -1229,7 +1261,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleReject(item.record_id)}
+                                  onClick={() => handleReject(item)}
                                   disabled={actionLoading}
                                   title={`Tolak Surat Izin (Sebagai ${approverLabel})`}
                                   className="px-2 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-[var(--ui-radius-small)] font-bold text-[10px] flex items-center gap-1 shadow-xs cursor-pointer active:scale-95 transition-all"
@@ -1286,7 +1318,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                           {(canApprove || (isPending && isOwn)) && (
                             <button
                               type="button"
-                              onClick={() => handleDelete(item.record_id)}
+                              onClick={() => handleDelete(item)}
                               disabled={actionLoading}
                               title="Hapus Data"
                               className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200/60 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
@@ -1331,24 +1363,29 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
               const approverLabel = isKaryawan ? 'Tata Usaha' : 'Kurikulum';
               const canApprove = canApproveItem(item);
               const isOwn = String(item.teacher_code) === String(currentUser?.code || currentUser?.id);
-              const isSelected = selectedSet.has(item.record_id);
+              const isSelected = isGroupSelected(item);
 
               return (
-                <div key={item.record_id || idx} className={`p-3.5 bg-white border rounded-[var(--ui-radius-card)] shadow-xs flex flex-col gap-2.5 ${isSelected ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200/80'}`}>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                <div key={item.groupKey || item.record_id || idx} className={`p-3.5 bg-white border rounded-[var(--ui-radius-card)] shadow-xs flex flex-col gap-2.5 ${isSelected ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200/80'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {canBulkManage && (
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          onChange={() => toggleSelectOne(item.record_id)}
+                          onChange={() => toggleSelectGroup(item)}
                           aria-label={`Pilih ${item.name || item.teacher_code}`}
                           className="rounded border-slate-300 accent-emerald-600 cursor-pointer"
                         />
                       )}
                       <span className="text-xs font-black text-slate-800">
-                        {new Date(item.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
+                        {formatPermitDateRange(item.startDate || item.tanggal, item.endDate || item.tanggal)}
                       </span>
+                      {item.isRange && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">
+                          {item.dayCount} Hari
+                        </span>
+                      )}
                     </div>
                     <AttendanceStatusBadge status={item.status} label={attendanceStatusKey(item.status) === 'unknown' ? item.status : undefined} compact />
                   </div>
@@ -1422,14 +1459,14 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                         <>
                           <button
                             type="button"
-                            onClick={() => handleApprove(item.record_id)}
+                            onClick={() => handleApprove(item)}
                             className="px-3 py-1 bg-emerald-600 text-white rounded-[var(--ui-radius-small)] font-black text-xs shadow-xs"
                           >
                             ACC
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleReject(item.record_id)}
+                            onClick={() => handleReject(item)}
                             className="px-2 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-[var(--ui-radius-small)] font-black text-xs"
                           >
                             Tolak
@@ -1450,7 +1487,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
                       {(canApprove || (isPending && isOwn)) && (
                         <button
                           type="button"
-                          onClick={() => handleDelete(item.record_id)}
+                          onClick={() => handleDelete(item)}
                           className="p-1 text-slate-400 hover:text-rose-600"
                         >
                           <Trash2 size={14} />
@@ -1468,7 +1505,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
         <TablePagination 
           currentPage={currentPage}
           totalPages={totalPages}
-          totalItems={filteredItems.length}
+          totalItems={groupedFilteredItems.length}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
           onItemsPerPageChange={(val) => { setItemsPerPage(val); setCurrentPage(1); }}
@@ -2001,7 +2038,10 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
             <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800">Edit Data Surat Izin / Sakit</h3>
-                <p className="text-[10px] text-slate-400 font-medium">{editItem.name} ({editItem.tanggal})</p>
+                <p className="text-[10px] text-slate-400 font-medium">
+                  {editItem.name} • {formatPermitDateRange(editItem.startDate || editItem.tanggal, editItem.endDate || editItem.tanggal)}
+                  {editItem.isRange ? ` (${editItem.dayCount} Hari)` : ''}
+                </p>
               </div>
               <button
                 type="button"

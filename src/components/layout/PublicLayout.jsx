@@ -95,16 +95,9 @@ export default function PublicLayout() {
 
   return (
     <div 
-      className="min-h-screen flex flex-col antialiased relative selection:bg-slate-800 selection:text-white font-sans overflow-x-hidden notranslate bg-[var(--ui-bg)]"
+      className="min-h-screen flex flex-col antialiased relative selection:bg-slate-800 selection:text-white font-sans overflow-x-hidden notranslate bg-[var(--ui-bg)] dark:bg-[#09090B]"
       translate="no"
       style={{
-        "--ui-primary": appSettings.primaryColor || "#064e3b",
-        "--ui-accent": appSettings.accentColor || "#a3e635",
-        "--ui-primary-button": appSettings.primaryButtonColor || appSettings.primaryColor || "#064e3b",
-        "--ui-action": appSettings.actionButtonColor || appSettings.accentColor || "#a3e635",
-        "--ui-bg": appSettings.bgColor || "#eef2f7",
-        "--ui-surface": appSettings.surfaceColor || "#ffffff",
-        "--ui-text": appSettings.textColor || "#0f172a",
         ...getUiRadiusTokens(appSettings.uiRadius),
       }}
     >

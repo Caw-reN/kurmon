@@ -342,8 +342,8 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
             {/* Kiri: Logo Kotak Hijau & Teks Brand */}
             <Link to="/" className="flex items-center gap-2.5 select-none no-underline group">
               <div 
-                className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-2xs group-hover:scale-105 transition-all duration-300 shrink-0"
-                style={{ backgroundColor: primaryColor || '#153f32' }}
+                className="w-8 h-8 lg:w-9 lg:h-9 rounded-[8px] flex items-center justify-center text-white font-black text-sm shadow-2xs group-hover:scale-105 transition-all duration-300 shrink-0"
+                style={{ backgroundColor: primaryColor || '#3DAA37' }}
               >
                 {logoUrl ? (
                   <img src={logoUrl} alt="Logo" className="w-5 h-5 object-contain" />
@@ -493,7 +493,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               )}
               
               {/* Dark / Light Theme Toggle (Mobile) */}
-              <ThemeToggleButton size={16} className="w-9 h-9 rounded-xl" />
+              <ThemeToggleButton size={16} className="w-9 h-9 rounded-[8px]" />
 
               <button
                 type="button"

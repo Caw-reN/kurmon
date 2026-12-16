@@ -7,6 +7,8 @@
  * - Transisi gelombang sapuan air via View Transitions API (expand saat ke dark, shrink saat ke light)
  */
 
+import { runThemeTransitionCanvas } from './themeTransitionCanvas.mjs';
+
 export const THEME_STORAGE_KEY = 'color-scheme';
 const listeners = new Set();
 let initialized = false;
@@ -113,104 +115,7 @@ export function subscribeTheme(listener) {
 }
 
 function spawnPaintBalloonBurst(x, y, toDark) {
-  if (typeof document === 'undefined' || !document.body) return () => {};
-  try {
-    const overlay = document.createElement('div');
-    overlay.className = `theme-paint-overlay ${toDark ? 'theme-paint-to-dark' : 'theme-paint-to-light'}`;
-    overlay.setAttribute('aria-hidden', 'true');
-    overlay.setAttribute('popover', 'manual');
-    overlay.style.background = 'transparent';
-    overlay.style.border = 'none';
-    overlay.style.padding = '0';
-    overlay.style.margin = '0';
-    overlay.style.width = '100vw';
-    overlay.style.height = '100vh';
-    overlay.style.maxWidth = 'none';
-    overlay.style.maxHeight = 'none';
-
-    const origin = document.createElement('div');
-    origin.className = 'theme-paint-origin';
-    origin.style.setProperty('--paint-x', `${Math.round(x)}px`);
-    origin.style.setProperty('--paint-y', `${Math.round(y)}px`);
-
-    const mist = document.createElement('span');
-    mist.className = 'theme-paint-mist';
-    origin.appendChild(mist);
-
-    const ring = document.createElement('span');
-    ring.className = 'theme-paint-pop-ring';
-    origin.appendChild(ring);
-
-    // 14 percikan cat pudar organik memakai 4 warna utama (#3DAA37, #FFCC2A, #2E8B27, #CCAA00)
-    const palette = toDark
-      ? [
-          'rgba(61, 170, 55, 0.72)',
-          'rgba(46, 139, 39, 0.72)',
-          'rgba(255, 204, 42, 0.56)',
-          'rgba(24, 24, 28, 0.78)',
-          'rgba(204, 170, 0, 0.52)',
-        ]
-      : [
-          'rgba(255, 204, 42, 0.65)',
-          'rgba(61, 170, 55, 0.58)',
-          'rgba(46, 139, 39, 0.48)',
-          'rgba(248, 250, 252, 0.85)',
-          'rgba(204, 170, 0, 0.52)',
-        ];
-
-    const droplets = [
-      { angle: -165, dist: 155, w: 34, h: 24, blur: 2.2, dur: 700, delay: 0 },
-      { angle: -138, dist: 220, w: 46, h: 32, blur: 3.5, dur: 760, delay: 15 },
-      { angle: -115, dist: 140, w: 22, h: 16, blur: 1.2, dur: 640, delay: 25 },
-      { angle: -88,  dist: 195, w: 38, h: 28, blur: 2.8, dur: 740, delay: 10 },
-      { angle: -55,  dist: 130, w: 24, h: 18, blur: 1.4, dur: 620, delay: 30 },
-      { angle: 25,   dist: 145, w: 28, h: 20, blur: 1.8, dur: 670, delay: 20 },
-      { angle: 78,   dist: 240, w: 52, h: 34, blur: 4.0, dur: 800, delay: 5 },
-      { angle: 112,  dist: 290, w: 62, h: 42, blur: 5.0, dur: 820, delay: 0 },
-      { angle: 132,  dist: 210, w: 36, h: 26, blur: 2.4, dur: 730, delay: 18 },
-      { angle: 148,  dist: 330, w: 58, h: 38, blur: 4.5, dur: 840, delay: 8 },
-      { angle: 164,  dist: 260, w: 42, h: 28, blur: 3.0, dur: 770, delay: 14 },
-      { angle: 178,  dist: 185, w: 26, h: 18, blur: 1.5, dur: 660, delay: 28 },
-      { angle: 124,  dist: 135, w: 18, h: 14, blur: 1.0, dur: 600, delay: 35 },
-      { angle: 156,  dist: 165, w: 20, h: 14, blur: 1.0, dur: 620, delay: 32 },
-    ];
-
-    droplets.forEach((d, idx) => {
-      const rad = (d.angle * Math.PI) / 180;
-      const dx = Math.round(Math.cos(rad) * d.dist);
-      const dy = Math.round(Math.sin(rad) * d.dist);
-      const drop = document.createElement('span');
-      drop.className = 'theme-paint-drop';
-      drop.style.width = `${d.w}px`;
-      drop.style.height = `${d.h}px`;
-      drop.style.background = palette[idx % palette.length];
-      drop.style.setProperty('--dx', `${dx}px`);
-      drop.style.setProperty('--dy', `${dy}px`);
-      drop.style.setProperty('--drop-rot', `${d.angle}deg`);
-      drop.style.setProperty('--drop-blur', `${d.blur}px`);
-      drop.style.setProperty('--drop-dur', `${d.dur}ms`);
-      drop.style.setProperty('--drop-delay', `${d.delay}ms`);
-      origin.appendChild(drop);
-    });
-
-    overlay.appendChild(origin);
-    document.body.appendChild(overlay);
-    if (typeof overlay.showPopover === 'function') {
-      try { overlay.showPopover(); } catch {}
-    }
-
-    const cleanup = () => {
-      try {
-        if (typeof overlay.hidePopover === 'function') overlay.hidePopover();
-      } catch {}
-      try { overlay.remove(); } catch {}
-    };
-
-    window.setTimeout(cleanup, 900);
-    return cleanup;
-  } catch {
-    return () => {};
-  }
+  return runThemeTransitionCanvas(x, y, toDark);
 }
 
 /**

@@ -24,7 +24,7 @@ import { useAdminDatabaseSync } from './hooks/useAdminDatabaseSync.js';
 import { applyDocumentBranding } from './utils/branding.js';
 
 import { ChevronDown } from './components/ui/publicIconComponents.js';
-import Login from './pages/Login.jsx';
+const Login = lazy(() => import('./pages/Login.jsx'));
 import AdminSidebar from "./components/admin/AdminSidebar.jsx";
 import { AdminHeader } from "./components/admin/AdminHeader.jsx";
 import AdminContentRouter from "./components/admin/AdminContentRouter.jsx";
@@ -4622,15 +4622,19 @@ export default function App() {
     hasPiket: typeof hasPiket !== "undefined" ? hasPiket : undefined
   };
   if (!currentUser) {
-    return <Login 
-      appSettings={appSettings} 
-      username={username} setUsername={setUsername} 
-      password={password} setPassword={setPassword} 
-      showPassword={showPassword} setShowPassword={setShowPassword}
-      rememberMe={rememberMe} setRememberMe={setRememberMe}
-      handleLogin={handleLogin} isLoggingIn={isLoggingIn} loginError={loginError} 
-      uiTheme={uiTheme} loginBrandTitle={loginBrandTitle}
-    />;
+    return (
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[var(--ui-bg-page)]"><div className="w-8 h-8 rounded-full border-3 border-slate-200 border-t-[var(--ui-primary)] animate-spin" /></div>}>
+        <Login 
+          appSettings={appSettings} 
+          username={username} setUsername={setUsername} 
+          password={password} setPassword={setPassword} 
+          showPassword={showPassword} setShowPassword={setShowPassword}
+          rememberMe={rememberMe} setRememberMe={setRememberMe}
+          handleLogin={handleLogin} isLoggingIn={isLoggingIn} loginError={loginError} 
+          uiTheme={uiTheme} loginBrandTitle={loginBrandTitle}
+        />
+      </Suspense>
+    );
   }
 
   const activeUserDivision = activeUserRole === "waka" ? (currentUser?.division || WAKA_DIVISION_OPTIONS[0].value).toLowerCase() : "";

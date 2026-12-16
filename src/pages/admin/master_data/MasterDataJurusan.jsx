@@ -14,17 +14,18 @@ const MasterDataJurusan = memo(function MasterDataJurusan({
   renderTable
 }) {
   // Normalize majors array to handle both strings and objects robustly
+  const majorsWithClasses = new Set(classes?.map(c => c.major));
   const normalizedMajors = (majors || []).map((m) => {
-    if (typeof m ==='object' && m !== null) {
-      return { name: m.name || m.payload ||'' };
-    }
-    return { name: String(m ||'') };
+    const name = typeof m ==='object' && m !== null ? (m.name || m.payload ||'') : String(m ||'');
+    return {
+      name,
+      rombelStatus: majorsWithClasses.has(name) ? 'Aktif' : 'Kosong'
+    };
   });
 
   const totalJurusan = normalizedMajors.length;
   const jurusanList = normalizedMajors.map(m => m.name);
   const totalKelas = classes?.filter(c => jurusanList.includes(c.major))?.length || 0;
-  const majorsWithClasses = new Set(classes?.map(c => c.major));
   const jurusanTanpaKelas = normalizedMajors.filter(m => !majorsWithClasses.has(m.name)).length;
 
   const pageHeader = (
@@ -38,8 +39,8 @@ const MasterDataJurusan = memo(function MasterDataJurusan({
       {/* KPI Cards Header */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Jurusan */}
-        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white border border-slate-200/80 shadow-xs hover:shadow-xs transition-all flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0 border border-[var(--ui-primary)]/20">
+        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white transition-all flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
             <SlidersHorizontal size={20} strokeWidth={2.2} />
           </div>
           <div>
@@ -49,8 +50,8 @@ const MasterDataJurusan = memo(function MasterDataJurusan({
         </div>
 
         {/* Total Kelas */}
-        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white border border-emerald-200/60 shadow-xs hover:shadow-xs transition-all flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200">
+        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white transition-all flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <Layers size={20} strokeWidth={2.2} />
           </div>
           <div>
@@ -60,8 +61,8 @@ const MasterDataJurusan = memo(function MasterDataJurusan({
         </div>
 
         {/* Rata-rata Rombel */}
-        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white border border-indigo-200/60 shadow-xs hover:shadow-xs transition-all flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-200">
+        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white transition-all flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <BookOpen size={20} strokeWidth={2.2} />
           </div>
           <div>
@@ -71,8 +72,8 @@ const MasterDataJurusan = memo(function MasterDataJurusan({
         </div>
 
         {/* Jurusan Tanpa Kelas */}
-        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white border border-rose-200/60 shadow-xs hover:shadow-xs transition-all flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
+        <div className="ui-card p-3.5 sm:p-4 rounded-[var(--ui-radius-card)] bg-white transition-all flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
             <AlertCircle size={20} strokeWidth={2.2} />
           </div>
           <div>
@@ -141,7 +142,7 @@ const MasterDataJurusan = memo(function MasterDataJurusan({
         </td>
       </tr>
     ),
-    { pageHeader }
+    { tabKey: 'jurusan', pageHeader }
   );
 });
 

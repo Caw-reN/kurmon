@@ -10,6 +10,7 @@ import {
   resolvePermitPersonType,
 } from '../server/utils/guruPermitRange.mjs';
 import { handleHikvisionRoutes } from '../server/routes/hikvision.mjs';
+import { groupConsecutivePermits, formatPermitDateRange } from '../src/utils/guruPermitGrouping.mjs';
 
 test('expandPermitDateRange expands cross-month ranges safely in UTC and rejects reversed or invalid ranges', () => {
   assert.deepEqual(expandPermitDateRange('2026-11-29', '2026-12-02'), [
@@ -194,4 +195,40 @@ test('POST & GET /api/hikvision/guru-permits saves full date range and restricts
   assert.equal(bulkDel.responses[0].body.deletedCount, 3);
   assert.equal(insertedRecords.length, 0);
   assert.equal(Object.keys(savedAdminNotes).length, 0);
+});
+
+test('groupConsecutivePermits collapses 10 consecutive permit days into 1 entry with dayCount=10', () => {
+  const tenDays = Array.from({ length: 10 }, (_, idx) => ({
+    record_id: `rec-${idx + 1}`,
+    teacher_code: 'G01',
+    name: 'Budi Santoso',
+    person_type: 'guru',
+    tanggal: `2026-12-${String(idx + 1).padStart(2, '0')}`,
+    status: 'Sakit',
+    approval_status: 'approved',
+    note: 'Rawat inap',
+  }));
+  const separateDay = {
+    record_id: 'rec-20',
+    teacher_code: 'G01',
+    name: 'Budi Santoso',
+    person_type: 'guru',
+    tanggal: '2026-12-20',
+    status: 'Izin',
+    approval_status: 'approved',
+    note: 'Keperluan keluarga',
+  };
+
+  const grouped = groupConsecutivePermits([...tenDays, separateDay]);
+  assert.equal(grouped.length, 2);
+  // Sorted newest first: 20 Des first, then 1–10 Des
+  assert.equal(grouped[0].dayCount, 1);
+  assert.equal(grouped[0].isRange, false);
+  assert.equal(grouped[1].dayCount, 10);
+  assert.equal(grouped[1].isRange, true);
+  assert.equal(grouped[1].startDate, '2026-12-01');
+  assert.equal(grouped[1].endDate, '2026-12-10');
+  assert.equal(grouped[1].recordIds.length, 10);
+  assert.equal(formatPermitDateRange('2026-12-01', '2026-12-10'), '1 – 10 Des 2026');
+  assert.equal(formatPermitDateRange('2026-11-28', '2026-12-05'), '28 Nov – 5 Des 2026');
 });

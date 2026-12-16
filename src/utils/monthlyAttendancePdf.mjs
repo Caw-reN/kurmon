@@ -106,17 +106,20 @@ export function selectedDateRange(startDate, endDate) {
 
 function classifyRecordBucket(record) {
   if (!record) return null;
-  const status = String(record.status || '');
+  const status = String(record.status || '').trim();
+  const stLow = status.toLowerCase();
   const incoming = time(record.in);
   const outgoing = time(record.out);
   const hasScan = Boolean(incoming || outgoing || (Array.isArray(record.taps) && record.taps.length));
-  if ((record.isHoliday || status === 'Libur') && !hasScan) return 'libur';
-  if (status === 'Sakit') return 'sakit';
-  if (['Izin', 'Dinas Luar', 'Dispensasi', 'Cuti'].includes(status)) return 'izin';
-  if (['Alpa', 'Alpa (Tanpa Keterangan)', 'Belum Scan'].includes(status)) return 'alpa';
-  if (status.startsWith('PKL') || ['PraPKL', 'Pra-PKL', 'Pra PKL'].includes(status)) return 'pkl';
-  if (record.isLate || status === 'Terlambat') return 'terlambat';
-  if (status === 'Hadir' || hasScan) return 'hadir';
+  if ((record.isHoliday || stLow === 'libur') && !hasScan) return 'libur';
+  if (stLow === 'mutasi' || record.isMutasi) return null;
+  if (stLow === 'sakit') return 'sakit';
+  if (['izin', 'dinas luar', 'dispensasi', 'cuti'].includes(stLow)) return 'izin';
+  if (['alpa', 'alpa (tanpa keterangan)', 'belum scan'].includes(stLow)) return 'alpa';
+  if (stLow.startsWith('pkl') || ['prapkl', 'pra-pkl', 'pra pkl'].includes(stLow)) return 'pkl';
+  if (record.isLate || stLow === 'terlambat') return 'terlambat';
+  if (stLow === 'hadir' || hasScan) return 'hadir';
+  if (record.isManual && status) return 'izin';
   return null;
 }
 
@@ -136,30 +139,34 @@ export function monthlyPdfCell(record, { detailMode = 'time', isWeekend = false 
     }
     return { content: '-' };
   }
-  const status = String(record.status || '');
+  const status = String(record.status || '').trim();
+  const stLow = status.toLowerCase();
   const incoming = time(record.in);
   const outgoing = time(record.out);
   const hasScan = Boolean(incoming || outgoing || (Array.isArray(record.taps) && record.taps.length));
-  if ((record.isHoliday || status === 'Libur') && !hasScan) {
+  if ((record.isHoliday || stLow === 'libur') && !hasScan) {
     return { content: 'LIBUR', styles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: 'bold' } };
   }
-  if (status === 'Sakit') return { content: 'S', styles: { fillColor: [254, 249, 195], textColor: [133, 77, 14] } };
-  if (['Izin', 'Dinas Luar', 'Dispensasi', 'Cuti'].includes(status)) {
+  if (stLow === 'sakit') return { content: 'S', styles: { fillColor: [254, 249, 195], textColor: [133, 77, 14] } };
+  if (['izin', 'dinas luar', 'dispensasi', 'cuti'].includes(stLow)) {
     return { content: 'I', styles: { fillColor: [219, 234, 254], textColor: [30, 64, 175] } };
   }
-  if (['Alpa', 'Alpa (Tanpa Keterangan)', 'Belum Scan'].includes(status)) {
+  if (['alpa', 'alpa (tanpa keterangan)', 'belum scan'].includes(stLow)) {
     return { content: 'A', styles: { fillColor: [254, 226, 226], textColor: [153, 27, 27] } };
   }
-  if (status.startsWith('PKL') || ['PraPKL', 'Pra-PKL', 'Pra PKL'].includes(status)) {
+  if (stLow.startsWith('pkl') || ['prapkl', 'pra-pkl', 'pra pkl'].includes(stLow)) {
     return { content: 'PKL', styles: { fillColor: [223, 244, 255], textColor: [3, 105, 161] } };
   }
+  if (record.isManual && status && !['hadir', 'terlambat', 'mutasi'].includes(stLow)) {
+    return { content: 'I', styles: { fillColor: [219, 234, 254], textColor: [30, 64, 175] } };
+  }
   if (detailMode === 'code') {
-    if (record.isLate || status === 'Terlambat') return { content: 'T', styles: { fillColor: [255, 237, 213], textColor: [154, 52, 18] } };
-    if (status === 'Hadir' || hasScan) return { content: 'H', styles: { fillColor: [220, 252, 231], textColor: [22, 101, 52] } };
+    if (record.isLate || stLow === 'terlambat') return { content: 'T', styles: { fillColor: [255, 237, 213], textColor: [154, 52, 18] } };
+    if (stLow === 'hadir' || hasScan) return { content: 'H', styles: { fillColor: [220, 252, 231], textColor: [22, 101, 52] } };
     return { content: '-' };
   }
   if (incoming || outgoing) {
-    const isLate = record.isLate || status === 'Terlambat';
+    const isLate = record.isLate || stLow === 'terlambat';
     return {
       content: `${incoming || '-'}\n${outgoing || '-'}`,
       styles: {
@@ -168,8 +175,8 @@ export function monthlyPdfCell(record, { detailMode = 'time', isWeekend = false 
       },
     };
   }
-  if (record.isLate || status === 'Terlambat') return { content: 'T', styles: { fillColor: [255, 237, 213], textColor: [154, 52, 18] } };
-  if (status === 'Hadir' || hasScan) return { content: 'H', styles: { fillColor: [220, 252, 231], textColor: [22, 101, 52] } };
+  if (record.isLate || stLow === 'terlambat') return { content: 'T', styles: { fillColor: [255, 237, 213], textColor: [154, 52, 18] } };
+  if (stLow === 'hadir' || hasScan) return { content: 'H', styles: { fillColor: [220, 252, 231], textColor: [22, 101, 52] } };
   return { content: '-' };
 }
 
@@ -642,8 +649,12 @@ export async function downloadMonthlyAttendancePdf({
   for (const { year, month } of monthsToFetch) {
     const response = await fetch('/api/hikvision/report/matrix', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ year, month, class_name: className, type }),
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+      },
+      body: JSON.stringify({ year, month, class_name: className, type, force: true }),
     });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || `Gagal memuat ${MONTHS[month - 1]} ${year}.`);

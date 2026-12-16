@@ -273,3 +273,44 @@ test('executive summary with charts and 3 tables stays compact within max 2 page
     globalThis.fetch = priorFetch;
   }
 });
+
+test('monthlyPdfCell and monthlyPdfTable recognize guru Sakit, Izin, Cuti, and custom Admin permit categories', () => {
+  assert.equal(monthlyPdfCell({ status: 'Sakit', isManual: true }).content, 'S');
+  assert.equal(monthlyPdfCell({ status: 'sakit', isManual: true }).content, 'S');
+  assert.equal(monthlyPdfCell({ status: 'Izin', isManual: true }).content, 'I');
+  assert.equal(monthlyPdfCell({ status: 'Cuti', isManual: true }).content, 'I');
+  assert.equal(monthlyPdfCell({ status: 'Tugas Pelatihan', isManual: true }).content, 'I');
+
+  const table = monthlyPdfTable(
+    [
+      {
+        name: 'Guru A',
+        nis: 'G01',
+        total_hadir: 1,
+        total_terlambat: 0,
+        total_izin: 2,
+        total_sakit: 1,
+        total_alpa: 0,
+        days: {
+          1: { status: 'Hadir', in: '06:50', out: '14:00' },
+          2: { status: 'Sakit', isManual: true },
+          3: { status: 'Cuti', isManual: true },
+          4: { status: 'Tugas Pelatihan', isManual: true },
+        },
+      },
+    ],
+    2026,
+    12
+  );
+  // Row 0 = Guru A, columns: [No, Nama, H, T, I, S, A, %H, day1, day2, day3, day4...]
+  assert.equal(table.body[0][4], '2'); // I
+  assert.equal(table.body[0][5], '1'); // S
+  assert.equal(table.body[0][9].content, 'S'); // day 2
+  assert.equal(table.body[0][10].content, 'I'); // day 3
+  assert.equal(table.body[0][11].content, 'I'); // day 4 (custom category)
+  // Footer rows: TOTAL IZIN & TOTAL SAKIT
+  const izinFooter = table.body.find((r) => r[0]?.content === 'TOTAL IZIN');
+  const sakitFooter = table.body.find((r) => r[0]?.content === 'TOTAL SAKIT');
+  assert.equal(izinFooter[3].content, '2');
+  assert.equal(sakitFooter[4].content, '1');
+});

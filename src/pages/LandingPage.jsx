@@ -1053,7 +1053,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] overflow-x-hidden font-sans" style={{ '--accent-color': accentColor || '#a3e635', '--ui-primary': primaryColor || '#064e3b' }}>
+    <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] dark:bg-[#09090B] overflow-x-hidden font-sans">
 
       {/* GLOBAL DECORATIVE BACKGROUND (DESKTOP) */}
       <div className="hidden md:block absolute top-0 left-0 w-full h-[620px] lg:h-[680px] pointer-events-none z-0 overflow-hidden select-none">
@@ -2328,7 +2328,7 @@ export default function LandingPage() {
               <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">
                 {appSettings.helpBannerTitle || t("Kesulitan mengakses sistem?", "Trouble accessing the system?")}
               </h3>
-              <p className="text-xs sm:text-sm font-semibold text-emerald-100/80 mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm font-semibold text-white/90 mt-1.5 leading-relaxed">
                 {appSettings.helpBannerSubtitle || t("Baca panduan layanan atau hubungi sekolah untuk bantuan akun.", "Read service guides or contact school admin for account assistance.")}
               </p>
             </div>

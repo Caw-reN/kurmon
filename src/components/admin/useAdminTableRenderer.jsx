@@ -2,36 +2,114 @@ import React from'react';
 import { cn } from'@/lib/utils';
 import { normalizeText } from'../../utils/adminHelpers.js';
 import { DEFAULT_TABLE_SORTS, TABLE_SORT_OPTIONS } from'../../utils/constants.js';
-import { ArrowUpDown, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from'../ui/publicIconComponents.js';
+import { ArrowUpDown, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, X } from'../ui/publicIconComponents.js';
 import { UISelect, Button } from'../ui.jsx';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from'../ui/table.jsx';
 import { PageHeader } from '../monitoring/ui/index.js';
 
 
+const CANONICAL_TAB_MAP = {
+  datasiswa: "siswa",
+  dataguru: "guru"
+};
+
+const SERVER_SUPPORTED_FILTERS = {
+  siswa: ["class_name"],
+  guru: ["type", "role"],
+  karyawan: ["division"]
+};
+
 const TAB_FILTER_KEYS = {
-  kelas: [{ key:"major", label:"Jurusan" }],
+  jurusan: [
+    { key: "rombelStatus", label: "Status Rombel" }
+  ],
+  kelas: [
+    { key: "grade", label: "Tingkat", derived: true },
+    { key: "major", label: "Jurusan" },
+    { key: "homeroomStatus", label: "Status Wali", derived: true }
+  ],
   guru: [
-    { key:"type", label:"Kategori" },
-    { key:"role", label:"Peran" }
+    { key: "type", label: "Kategori" },
+    { key: "role", label: "Peran" },
+    { key: "preferredGrade", label: "Prioritas Tingkat" }
   ],
   mapel: [
-    { key:"grade", label:"Tingkat" },
-    { key:"major", label:"Jurusan" }
+    { key: "grade", label: "Tingkat" },
+    { key: "major", label: "Jurusan" },
+    { key: "roomType", label: "Tipe Ruang" }
   ],
   ruangan: [
-    { key:"type", label:"Tipe Ruang" },
-    { key:"major", label:"Jurusan" }
+    { key: "type", label: "Tipe Ruang" },
+    { key: "major", label: "Jurusan" },
+    { key: "targetGrade", label: "Target Tingkat" },
+    { key: "priorityStatus", label: "Prioritas", derived: true }
   ],
   karyawan: [
-    { key:"division", label:"Divisi" }
+    { key: "division", label: "Divisi" }
   ],
   siswa: [
-    { key:"class_name", label:"Kelas", altKeys: ["kelas","class"] }
+    { key: "grade", label: "Tingkat", derived: true },
+    { key: "major", label: "Jurusan", derived: true },
+    { key: "class_name", label: "Kelas", altKeys: ["kelas", "class"] },
+    { key: "gender", label: "Gender", derived: true }
   ],
   beban: [
-    { key:"targetGrade", label:"Tingkat" },
-    { key:"targetMajor", label:"Jurusan" }
+    { key: "targetGrade", label: "Tingkat" },
+    { key: "targetMajor", label: "Jurusan" }
   ]
+};
+
+const extractGradeFromText = (text) => {
+  const match = String(text || "").trim().match(/^(XII|XI|X)\b/i);
+  return match ? match[1].toUpperCase() : "";
+};
+
+const extractMajorFromClass = (className, classesList = []) => {
+  const cls = String(className || "").trim();
+  if (!cls) return "";
+  const found = (classesList || []).find((c) => String(c?.name || "").trim().toLowerCase() === cls.toLowerCase());
+  if (found?.major) return String(found.major).trim();
+  const match = cls.match(/^(?:XII|XI|X)\s+([A-Za-z0-9/]+)/i);
+  return match ? match[1].toUpperCase() : "";
+};
+
+const extractFilterFieldValue = (tabKey, item, filterKey, altKeys = [], classesList = []) => {
+  if (!item) return "";
+  if (filterKey === "grade" && (tabKey === "siswa" || tabKey === "kelas")) {
+    const direct = item.grade || item.tingkat;
+    if (direct) return String(direct).trim().toUpperCase();
+    const clsName = tabKey === "siswa" ? (item.class_name || item.kelas || item.class) : item.name;
+    return extractGradeFromText(clsName);
+  }
+  if (filterKey === "major" && tabKey === "siswa") {
+    const direct = item.major || item.jurusan;
+    if (direct) return String(direct).trim();
+    return extractMajorFromClass(item.class_name || item.kelas || item.class, classesList);
+  }
+  if (filterKey === "gender" && tabKey === "siswa") {
+    const g = String(item.gender || item.jenis_kelamin || "").trim().toUpperCase();
+    if (g === "L" || g.startsWith("LAKI")) return "Laki-laki";
+    if (g === "P" || g.startsWith("PEREM")) return "Perempuan";
+    return "";
+  }
+  if (filterKey === "homeroomStatus" && tabKey === "kelas") {
+    const hr = String(item.homeroom || "").trim();
+    return hr && hr !== "-" ? "Memiliki Wali" : "Tanpa Wali";
+  }
+  if (filterKey === "priorityStatus" && tabKey === "ruangan") {
+    return item.isPriority || item.priority ? "Prioritas" : "Reguler";
+  }
+
+  let val = item[filterKey];
+  if (val === undefined && altKeys) {
+    for (const alt of altKeys) {
+      if (item[alt] !== undefined) {
+        val = item[alt];
+        break;
+      }
+    }
+  }
+  return val;
 };
 
 export function useAdminTableRenderer(context) {
@@ -131,32 +209,44 @@ export function useAdminTableRenderer(context) {
     return () => clearTimeout(timeout);
   }, [activeTab, tablePage, searchTerm, itemsPerPage, tableFilters, currentUser?.authToken]);
   const renderTable = (title, columns, data, renderRow, options = {}) => {
-    const permLevel = getTabPermissionLevel(options.tabKey || activeTab);
+    const rawTabKey = options.tabKey || activeTab;
+    const tabKey = CANONICAL_TAB_MAP[rawTabKey] || rawTabKey;
+    const permLevel = getTabPermissionLevel(rawTabKey);
     const isViewOnly = permLevel ==="view" || (permLevel ==="otomatis" && activeUserRole ==="kepsek");
-    const tabKey = options.tabKey || activeTab;
 
     // Dynamic Filter lists & application
     const activeFilters = TAB_FILTER_KEYS[tabKey] || [];
     const isServerSide = ["siswa", "guru", "karyawan"].includes(tabKey);
+    const hasClientOnlyFilter = isServerSide && activeFilters.some((f) => {
+      const val = tableFilters[`${tabKey}_${f.key}`] || "Semua";
+      return val !== "Semua" && !(SERVER_SUPPORTED_FILTERS[tabKey] || []).includes(f.key);
+    });
 
     const getFilterValues = (filterKey, altKeys = []) => {
-      if (isServerSide) {
-        if (tabKey === "siswa" && filterKey === "class_name") return ["Semua", ...(classes || []).map(c => c.name).sort()];
-        if (tabKey === "guru" && filterKey === "type") return ["Semua", "Umum", "Kejuruan", "BP/BK", "Agama", "Lainnya"];
-        if (tabKey === "guru" && filterKey === "role") return ["Semua", "guru", "waka", "kepsek", "kurikulum", "kesiswaan", "admin", "superadmin"];
-        if (tabKey === "karyawan" && filterKey === "division") return ["Semua", "Tata Usaha", "Kebersihan", "Keamanan", "Perpustakaan", "Teknisi", "Lainnya"];
-      }
       const values = new Set();
-      data.forEach(item => {
-        let val = item[filterKey];
-        if (val === undefined && altKeys) {
-          for (const alt of altKeys) {
-            if (item[alt] !== undefined) {
-              val = item[alt];
-              break;
-            }
-          }
-        }
+      if (tabKey === "siswa" && filterKey === "class_name") {
+        (classes || []).forEach(c => { if (c?.name) values.add(c.name); });
+      }
+      if (tabKey === "siswa" && filterKey === "grade") {
+        ["X", "XI", "XII"].forEach(v => values.add(v));
+      }
+      if (tabKey === "siswa" && filterKey === "major") {
+        (classes || []).forEach(c => { if (c?.major) values.add(c.major); });
+      }
+      if (tabKey === "siswa" && filterKey === "gender") {
+        ["Laki-laki", "Perempuan"].forEach(v => values.add(v));
+      }
+      if (tabKey === "guru" && filterKey === "type") {
+        ["Umum", "Kejuruan", "BP/BK", "Agama", "Lainnya"].forEach(v => values.add(v));
+      }
+      if (tabKey === "guru" && filterKey === "role") {
+        ["guru", "waka", "kepsek", "kurikulum", "kesiswaan", "admin", "superadmin"].forEach(v => values.add(v));
+      }
+      if (tabKey === "karyawan" && filterKey === "division") {
+        ["Tata Usaha", "Kebersihan", "Keamanan", "Perpustakaan", "Teknisi", "Lainnya"].forEach(v => values.add(v));
+      }
+      (data || []).forEach(item => {
+        const val = extractFilterFieldValue(tabKey, item, filterKey, altKeys, classes);
         if (val) {
           String(val).split(",").map(v => v.trim()).filter(Boolean).forEach(v => {
             const lowerV = v.toLowerCase();
@@ -169,26 +259,31 @@ export function useAdminTableRenderer(context) {
       return ["Semua", ...Array.from(values).sort()];
     };
 
-    let processedData = data;
+    let processedData = data || [];
     activeFilters.forEach(f => {
       const selectedValue = tableFilters[`${tabKey}_${f.key}`] ||"Semua";
       if (selectedValue !=="Semua") {
         processedData = processedData.filter(item => {
-          let val = item[f.key];
-          if (val === undefined && f.altKeys) {
-            for (const alt of f.altKeys) {
-              if (item[alt] !== undefined) {
-                val = item[alt];
-                break;
-              }
-            }
-          }
+          const val = extractFilterFieldValue(tabKey, item, f.key, f.altKeys, classes);
           if (!val) return false;
           const itemValues = String(val).split(",").map(v => v.trim().toLowerCase());
           return itemValues.includes(selectedValue.toLowerCase());
         });
       }
     });
+
+    const hasActiveTableFilters = Boolean(String(searchTerm || "").trim()) || activeFilters.some(f => (tableFilters[`${tabKey}_${f.key}`] || "Semua") !== "Semua");
+    const resetActiveTableFilters = () => {
+      setSearchTerm("");
+      setTableFilters(prev => {
+        const next = { ...prev };
+        activeFilters.forEach(f => {
+          delete next[`${tabKey}_${f.key}`];
+        });
+        return next;
+      });
+      setTablePage(1);
+    };
 
     const sortOptions = options.sortOptions || TABLE_SORT_OPTIONS[tabKey] || [];
     const sortConfig = getActiveSortConfig(tabKey);
@@ -198,7 +293,7 @@ export function useAdminTableRenderer(context) {
     let totalPages = 1;
     let actualTotal = 0;
     
-    if (isServerSide && serverData[tabKey] !== undefined) {
+    if (isServerSide && !hasClientOnlyFilter && serverData[tabKey] !== undefined) {
       paginatedData = serverData[tabKey] || [];
       actualTotal = serverTotal[tabKey] || 0;
       totalPages = Math.ceil(actualTotal / itemsPerPage) || 1;
@@ -240,7 +335,7 @@ export function useAdminTableRenderer(context) {
     return (
       <div className="flex flex-col gap-4 w-full animate-in fade-in duration-300 relative z-10">
         {actualPageHeader}
-        <section className="ui-card rounded-xl bg-white border border-slate-200/80 flex flex-col flex-1 overflow-hidden layout-contained">
+        <section className="ui-card rounded-[var(--ui-radius-card)] bg-white flex flex-col flex-1 overflow-hidden layout-contained">
           {options.customTabs && (
             <div className="px-4 pt-4 pb-2 border-b border-border bg-muted/30">
               {options.customTabs}
@@ -252,7 +347,7 @@ export function useAdminTableRenderer(context) {
             {/* Top Toolbar Row: Search Input + Primary Actions */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               {/* Search Bar */}
-              <div className="relative flex-1 min-w-[240px] max-w-lg">
+              <div className="relative flex-1 min-w-0 w-full md:max-w-lg">
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
@@ -345,7 +440,7 @@ export function useAdminTableRenderer(context) {
               </div>
 
               {/* Filters & Sorting Controls */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 {sortOptions.length > 0 && (
                   <div className="flex items-center gap-1">
                     <UISelect
@@ -403,6 +498,19 @@ export function useAdminTableRenderer(context) {
                     </div>
                   );
                 })}
+
+                {hasActiveTableFilters && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={resetActiveTableFilters}
+                    className="h-8 px-2.5 text-xs font-bold gap-1 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                    title="Reset pencarian & semua filter aktif"
+                  >
+                    <X size={13} />
+                    <span>Reset</span>
+                  </Button>
+                )}
               </div>
             </div>
           </div>

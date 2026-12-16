@@ -73,19 +73,27 @@ const TabKeamanan = lazy(() => import('../../pages/admin/tabs/TabKeamanan.jsx'))
 const ManajemenRole = lazy(() => import('../../pages/admin/tabs/ManajemenRole.jsx'));
 const KeteranganMasalAbsensi = lazy(() => import('../../pages/KeteranganMasalAbsensi.jsx'));
 
-// Idle prefetch for frequent high-traffic pages
+// Idle prefetch for frequent high-traffic pages (respects Save-Data & slow mobile networks)
 if (typeof window !== 'undefined') {
-  const prefetchRoutes = () => {
-    import('../../pages/DashboardPage.jsx').catch(() => {});
-    import('../../pages/kedisiplinan/AbsensiSiswa.jsx').catch(() => {});
-    import('../../pages/kedisiplinan/JurnalHarianGuru.jsx').catch(() => {});
-    import('../../pages/admin/pengaturan/DashboardKonfigurasiSistem.jsx').catch(() => {});
-    import('../../pages/admin/hikvision/HikvisionDashboard.jsx').catch(() => {});
-  };
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(prefetchRoutes, { timeout: 3500 });
-  } else {
-    setTimeout(prefetchRoutes, 2500);
+  const conn = navigator?.connection || navigator?.mozConnection || navigator?.webkitConnection;
+  const isConstrainedNetwork = Boolean(conn?.saveData) || ['slow-2g', '2g'].includes(String(conn?.effectiveType || '').toLowerCase());
+  const isSmallMobile = window.innerWidth < 768;
+
+  if (!isConstrainedNetwork) {
+    const prefetchRoutes = () => {
+      import('../../pages/DashboardPage.jsx').catch(() => {});
+      if (!isSmallMobile) {
+        import('../../pages/kedisiplinan/AbsensiSiswa.jsx').catch(() => {});
+        import('../../pages/kedisiplinan/JurnalHarianGuru.jsx').catch(() => {});
+        import('../../pages/admin/pengaturan/DashboardKonfigurasiSistem.jsx').catch(() => {});
+        import('../../pages/admin/hikvision/HikvisionDashboard.jsx').catch(() => {});
+      }
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(prefetchRoutes, { timeout: 3500 });
+    } else {
+      setTimeout(prefetchRoutes, 2500);
+    }
   }
 }
 

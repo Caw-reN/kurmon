@@ -1719,7 +1719,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         }
 
         if (body.action === 'approve') {
-          const recRes = await dbPool.query("SELECT * FROM guru_attendance_records WHERE record_id = $1", [body.recordId || body.id]);
+          const targetIds = (Array.isArray(body.recordIds) && body.recordIds.length > 0 ? body.recordIds : [body.recordId || body.id]).filter(Boolean);
+          const recRes = await dbPool.query("SELECT * FROM guru_attendance_records WHERE record_id = ANY($1::text[])", [targetIds]);
           if (recRes.rows.length === 0) {
             return send(req, res, 404, { ok: false, error: "Data perizinan tidak ditemukan." });
           }
@@ -1740,15 +1741,18 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           const approverName = `${session.name || session.username || 'Petugas'} (${roleTag})`;
 
           await dbPool.query(
-            "UPDATE guru_attendance_records SET approval_status = 'approved', approved_by_id = $1, approved_by_name = $2 WHERE record_id = $3",
-            [session.id || 'admin', approverName, body.recordId || body.id]
+            "UPDATE guru_attendance_records SET approval_status = 'approved', approved_by_id = $1, approved_by_name = $2 WHERE record_id = ANY($3::text[])",
+            [session.id || 'admin', approverName, targetIds]
           );
-          send(req, res, 200, { ok: true, message: `Surat izin/sakit ${pType === 'karyawan' ? 'karyawan' : 'guru'} berhasil disetujui (ACC).` });
+          global._matrixCache = {};
+          global._hikvDashCache = null;
+          send(req, res, 200, { ok: true, message: `Surat izin/sakit ${pType === 'karyawan' ? 'karyawan' : 'guru'} (${targetIds.length} hari) berhasil disetujui (ACC).` });
           return;
         }
 
         if (body.action === 'reject') {
-          const recRes = await dbPool.query("SELECT * FROM guru_attendance_records WHERE record_id = $1", [body.recordId || body.id]);
+          const targetIds = (Array.isArray(body.recordIds) && body.recordIds.length > 0 ? body.recordIds : [body.recordId || body.id]).filter(Boolean);
+          const recRes = await dbPool.query("SELECT * FROM guru_attendance_records WHERE record_id = ANY($1::text[])", [targetIds]);
           if (recRes.rows.length === 0) {
             return send(req, res, 404, { ok: false, error: "Data perizinan tidak ditemukan." });
           }
@@ -1769,15 +1773,18 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           const approverName = `${session.name || session.username || 'Petugas'} (${roleTag})`;
 
           await dbPool.query(
-            "UPDATE guru_attendance_records SET approval_status = 'rejected', approved_by_id = $1, approved_by_name = $2 WHERE record_id = $3",
-            [session.id || 'admin', approverName, body.recordId || body.id]
+            "UPDATE guru_attendance_records SET approval_status = 'rejected', approved_by_id = $1, approved_by_name = $2 WHERE record_id = ANY($3::text[])",
+            [session.id || 'admin', approverName, targetIds]
           );
-          send(req, res, 200, { ok: true, message: `Surat izin/sakit ${pType === 'karyawan' ? 'karyawan' : 'guru'} telah ditolak.` });
+          global._matrixCache = {};
+          global._hikvDashCache = null;
+          send(req, res, 200, { ok: true, message: `Surat izin/sakit ${pType === 'karyawan' ? 'karyawan' : 'guru'} (${targetIds.length} hari) telah ditolak.` });
           return;
         }
 
         if (body.action === 'update') {
-          const recRes = await dbPool.query("SELECT * FROM guru_attendance_records WHERE record_id = $1", [body.recordId || body.id]);
+          const targetIds = (Array.isArray(body.recordIds) && body.recordIds.length > 0 ? body.recordIds : [body.recordId || body.id]).filter(Boolean);
+          const recRes = await dbPool.query("SELECT * FROM guru_attendance_records WHERE record_id = ANY($1::text[])", [targetIds]);
           if (recRes.rows.length === 0) {
             return send(req, res, 404, { ok: false, error: "Data perizinan tidak ditemukan." });
           }
@@ -1797,27 +1804,29 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           await dbPool.query(
             `UPDATE guru_attendance_records 
              SET status = $1, note = $2, gdrive_url = $3 
-             WHERE record_id = $4`,
-            [newStatus, newNote, newGdrive, body.recordId || body.id]
+             WHERE record_id = ANY($4::text[])`,
+            [newStatus, newNote, newGdrive, targetIds]
           );
           if (isStrictAdmin && body.adminNote !== undefined) {
             const notesMap = await loadPermitAdminNotes(dbPool);
-            const targetId = String(body.recordId || body.id);
             const cleanedAdminNote = String(body.adminNote || '').trim();
-            if (cleanedAdminNote) {
-              notesMap[targetId] = {
-                note: cleanedAdminNote,
-                updatedBy: session.name || session.username || 'Admin',
-                updatedAt: new Date().toISOString()
-              };
-            } else {
-              delete notesMap[targetId];
+            for (const tid of targetIds) {
+              const targetId = String(tid);
+              if (cleanedAdminNote) {
+                notesMap[targetId] = {
+                  note: cleanedAdminNote,
+                  updatedBy: session.name || session.username || 'Admin',
+                  updatedAt: new Date().toISOString()
+                };
+              } else {
+                delete notesMap[targetId];
+              }
             }
             await savePermitAdminNotes(dbPool, notesMap);
           }
           global._matrixCache = {};
           global._hikvDashCache = null;
-          send(req, res, 200, { ok: true, message: "Data surat izin/sakit berhasil diperbarui." });
+          send(req, res, 200, { ok: true, message: targetIds.length > 1 ? `Data surat izin/sakit (${targetIds.length} hari) berhasil diperbarui.` : "Data surat izin/sakit berhasil diperbarui." });
           return;
         }
 
@@ -1878,6 +1887,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           if (updates.length > 0) {
             await dbPool.query(`UPDATE guru_attendance_records SET ${updates.join(', ')} WHERE record_id = ANY($1::text[])`, params);
           }
+          global._matrixCache = {};
+          global._hikvDashCache = null;
           send(req, res, 200, { ok: true, updatedCount: ids.length, message: `${ids.length} data izin/sakit berhasil diperbarui.` });
           return;
         }
@@ -2849,18 +2860,24 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         ]);
         const attendanceRecords = attendanceRes.rows;
         const codeToNis = {};
+        const matrixKeyByLower = {};
+        Object.keys(matrix).forEach((k) => {
+          matrixKeyByLower[String(k).trim().toLowerCase()] = k;
+        });
         [...teachersRes.rows, ...staffsRes.rows].forEach(r => {
           const t = r.payload || {};
           const code = String(t.code || t.staff_code || r.id).trim().toLowerCase();
-          const matched = studentsQuery.rows.find(s => 
-            s.nis.toLowerCase() === code ||
-            (t.nip && s.nis.toLowerCase() === String(t.nip).trim().toLowerCase()) ||
-            s.nis.toLowerCase() === String(r.id).trim().toLowerCase()
-          );
+          const altIds = [
+            code,
+            t.nip && String(t.nip).trim().toLowerCase(),
+            t.hikvision_id && String(t.hikvision_id).trim().toLowerCase(),
+            t.employee_no && String(t.employee_no).trim().toLowerCase(),
+            t.user_id && String(t.user_id).trim().toLowerCase(),
+            String(r.id).trim().toLowerCase(),
+          ].filter(Boolean);
+          const matched = studentsQuery.rows.find(s => altIds.includes(String(s.nis || '').trim().toLowerCase()));
           if (matched) {
-            codeToNis[code] = matched.nis;
-            if (t.nip) codeToNis[String(t.nip).trim().toLowerCase()] = matched.nis;
-            codeToNis[String(r.id).trim().toLowerCase()] = matched.nis;
+            altIds.forEach((aid) => { codeToNis[aid] = matched.nis; });
           }
         });
 
@@ -2872,12 +2889,15 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           if (recMonth !== month || recYear !== year) return;
 
           const recCode = String(rec.teacherCode || '').trim().toLowerCase();
-          const matchedNis = codeToNis[recCode] || resolveReportNis(recCode) || rec.teacherCode;
+          const matchedNis = codeToNis[recCode] || resolveReportNis(recCode) || matrixKeyByLower[recCode] || rec.teacherCode;
           if (matrix[matchedNis]) {
             if (securityStaffIds.has(String(matchedNis).trim().toLowerCase()) &&
                 /^(Dari mesin|Mesin)/.test(String(rec.note || '')) &&
                 matrix[matchedNis].days[day]?.taps?.length > 0) return;
-            const status = securityStaffIds.has(String(matchedNis).trim().toLowerCase()) && rec.status === 'Terlambat' ? 'Hadir' : rec.status;
+            const rawStatus = String(rec.status || '').trim();
+            const statusLower = rawStatus.toLowerCase();
+            const status = securityStaffIds.has(String(matchedNis).trim().toLowerCase()) && statusLower === 'terlambat' ? 'Hadir' : rawStatus;
+            const normalizedLower = status.toLowerCase();
             
             if (rec.approvalStatus === 'pending') {
               if (!matrix[matchedNis].days[day]) matrix[matchedNis].days[day] = {};
@@ -2888,18 +2908,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 approval_status: rec.approvalStatus
               };
             } else if (rec.approvalStatus !== 'rejected') {
-              if (["Izin", "Sakit", "Dinas Luar", "Alpa"].includes(status)) {
-                const isCorrectionNote = rec.note && /koreksi|override|super\s*admin/i.test(rec.note);
-                matrix[matchedNis].days[day] = {
-                  in: status,
-                  out: status,
-                  isLate: false,
-                  isManual: true,
-                  status: status,
-                  note: (isSuperAdminUser || !isCorrectionNote) ? rec.note : null,
-                  approval_status: rec.approvalStatus
-                };
-              } else if (["Hadir", "Terlambat"].includes(status)) {
+              if (["hadir", "terlambat"].includes(normalizedLower)) {
                 if (!matrix[matchedNis].days[day] || typeof matrix[matchedNis].days[day] !== 'object') {
                   matrix[matchedNis].days[day] = { in: null, out: null, isLate: false };
                 }
@@ -2913,7 +2922,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                   matrix[matchedNis].days[day].out = recTime;
                 } else {
                   matrix[matchedNis].days[day].in = recTime;
-                  if (status === "Terlambat") matrix[matchedNis].days[day].isLate = true;
+                  if (normalizedLower === "terlambat") matrix[matchedNis].days[day].isLate = true;
                 }
                 if (rec.note && !rec.note.startsWith("Dari mesin") && !rec.note.startsWith("Mesin")) {
                   const isCorrectionNote = /koreksi|override|super\s*admin/i.test(rec.note);
@@ -2921,6 +2930,18 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                     matrix[matchedNis].days[day].note = rec.note;
                   }
                 }
+              } else if (status) {
+                // Izin, Sakit, Dinas Luar, Cuti, Dispensasi, Alpa, atau kategori kustom Admin
+                const isCorrectionNote = rec.note && /koreksi|override|super\s*admin/i.test(rec.note);
+                matrix[matchedNis].days[day] = {
+                  in: status,
+                  out: status,
+                  isLate: false,
+                  isManual: true,
+                  status: status,
+                  note: (isSuperAdminUser || !isCorrectionNote) ? rec.note : null,
+                  approval_status: rec.approvalStatus
+                };
               }
             }
           }
@@ -3288,17 +3309,21 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
                 // Total IZN harus memakai status efektif yang sama dengan sel tersebut.
                 if ((dayData.status === 'Libur' || dayData.isHoliday || isHolidayOrWeekend(dateStr, item)) && !hasRealTaps) return;
                 if (dayData.status) {
-                  if (dayData.status === "Mutasi" || dayData.isMutasi) {
+                  const stLow = String(dayData.status).trim().toLowerCase();
+                  if (stLow === "mutasi" || dayData.isMutasi) {
                     totalMutasi++;
-                  } else if (["Izin", "Dispensasi", "Dinas Luar", "Cuti"].includes(dayData.status)) totalIzin++;
-                  else if (dayData.status === "Sakit") totalSakit++;
-                  else if (dayData.status === "Alpa") totalAlpa++;
-                  else if (dayData.status === "PKL" || String(dayData.status).startsWith("PKL") || dayData.status === "PraPKL" || dayData.status === "Pra-PKL") {
+                  } else if (stLow === "sakit") totalSakit++;
+                  else if (["izin", "dispensasi", "dinas luar", "cuti"].includes(stLow)) totalIzin++;
+                  else if (["alpa", "alpa (tanpa keterangan)", "belum scan"].includes(stLow)) totalAlpa++;
+                  else if (stLow === "pkl" || stLow.startsWith("pkl") || stLow === "prapkl" || stLow === "pra-pkl") {
                     totalPkl++;
                     totalHadir++;
-                  } else if (dayData.status === "Hadir" || dayData.status === "Terlambat") {
+                  } else if (stLow === "hadir" || stLow === "terlambat") {
                     totalHadir++;
-                    if (dayData.status === "Terlambat") totalTerlambat++;
+                    if (stLow === "terlambat") totalTerlambat++;
+                  } else if (dayData.isManual) {
+                    // Kategori perizinan kustom Admin dihitung sebagai Izin
+                    totalIzin++;
                   }
                 } else if (dayData.in || dayData.out) {
                     totalHadir++;

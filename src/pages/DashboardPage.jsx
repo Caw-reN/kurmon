@@ -30,12 +30,12 @@ import {
 import { useAppStore } from "../store/useAppStore";
 import { useDataStore } from "../store/useDataStore.js";
 import { SharedDashboardLogs } from "../components/monitoring/ui/index.js";
-import KepsekExecutiveDashboard from "../components/admin/KepsekExecutiveDashboard.jsx";
-import LiveUserActivityLog from "../components/admin/LiveUserActivityLog.jsx";
 import InteractiveMascot from "../components/InteractiveMascot.jsx";
 import { getAcademicDayStatus } from '../utils/academicCalendar.js';
 
 const DashboardCharts = lazy(() => import("./DashboardCharts.jsx"));
+const KepsekExecutiveDashboard = lazy(() => import("../components/admin/KepsekExecutiveDashboard.jsx"));
+const LiveUserActivityLog = lazy(() => import("../components/admin/LiveUserActivityLog.jsx"));
 const ACTIVITY_PAGE_SIZE = 6;
 
 const DashboardChartsFallback = () => (
@@ -2180,27 +2180,29 @@ export default function DashboardPage({
 
   if (isKepsek) {
     return (
-      <KepsekExecutiveDashboard
-        currentUser={currentUser}
-        classes={classes}
-        teachers={teachers}
-        staffs={staffsStore}
-        students={studentsStore}
-        subjects={subjects}
-        rooms={rooms}
-        schedule={schedule}
-        teachingLoads={teachingLoads}
-        subjectComposition={subjectComposition}
-        dashLogs={dashLogs}
-        setDashLogs={setDashLogs}
-        attendanceRecords={attendanceRecords}
-        syllabuses={syllabuses}
-        dashboardMessages={dashboardMessages}
-        academicCalendar={academicCalendar || []}
-        calendarCategories={calendarCategories || []}
-        activityLogs={useAppStore.getState().activityLogs || []}
-        setActiveTab={setActiveTab}
-      />
+      <Suspense fallback={<div className="min-h-[320px] flex items-center justify-center"><div className="w-8 h-8 rounded-full border-3 border-slate-200 border-t-[var(--ui-primary)] animate-spin" /></div>}>
+        <KepsekExecutiveDashboard
+          currentUser={currentUser}
+          classes={classes}
+          teachers={teachers}
+          staffs={staffsStore}
+          students={studentsStore}
+          subjects={subjects}
+          rooms={rooms}
+          schedule={schedule}
+          teachingLoads={teachingLoads}
+          subjectComposition={subjectComposition}
+          dashLogs={dashLogs}
+          setDashLogs={setDashLogs}
+          attendanceRecords={attendanceRecords}
+          syllabuses={syllabuses}
+          dashboardMessages={dashboardMessages}
+          academicCalendar={academicCalendar || []}
+          calendarCategories={calendarCategories || []}
+          activityLogs={useAppStore.getState().activityLogs || []}
+          setActiveTab={setActiveTab}
+        />
+      </Suspense>
     );
   }
 
@@ -2710,7 +2712,9 @@ export default function DashboardPage({
         {/* Log Aktivitas & Login (Hanya Kepala Sekolah & Admin) */}
         {(isSuperAdmin || isKepsek) && (
           <div className="w-full xl:w-[420px] shrink-0">
-            <LiveUserActivityLog onNavigateTab={setActiveTab} />
+            <Suspense fallback={<div className="ui-card h-48 rounded-[var(--ui-radius-card)] bg-white animate-pulse" />}>
+              <LiveUserActivityLog onNavigateTab={setActiveTab} />
+            </Suspense>
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Button } from '../../../components/ui.jsx';
+import { Button, UISelect } from '../../../components/ui.jsx';
 import { BookOpenText, Search, FileText, BookOpen, ChevronRight, Trash2, Layers, User, X } from '../../../components/ui/publicIconComponents.js';
 import { useAppStore } from '../../../store/useAppStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
@@ -22,6 +22,8 @@ export default function TabSilabus(props) {
   const [localSearch, setLocalSearch] = useState('');
   const [localSubject, setLocalSubject] = useState('');
   const [localId, setLocalId] = useState('');
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('Semua');
+  const [selectedTeacherFilter, setSelectedTeacherFilter] = useState('Semua');
 
   const silabusSearchTerm = props.silabusSearchTerm !== undefined ? props.silabusSearchTerm : localSearch;
   const setSilabusSearchTerm = props.setSilabusSearchTerm || setLocalSearch;
@@ -59,8 +61,19 @@ export default function TabSilabus(props) {
     });
   }, [syllabuses]);
 
+  const teacherFilterOptions = useMemo(() => {
+    const codes = Array.from(new Set((syllabuses || []).map((s) => String(s.teacherCode || '').trim()).filter(Boolean))).sort();
+    return ['Semua', ...codes];
+  }, [syllabuses]);
+
   const filteredSyllabuses = useMemo(() => {
     return sortedSyllabuses.filter((s) => {
+      if (selectedCategoryFilter !== 'Semua' && String(s.categoryId || '') !== selectedCategoryFilter) {
+        return false;
+      }
+      if (selectedTeacherFilter !== 'Semua' && String(s.teacherCode || '').trim() !== selectedTeacherFilter) {
+        return false;
+      }
       if (!silabusSearchTerm || !String(silabusSearchTerm).trim()) return true;
       const catName = syllabusCategories?.find((c) => c.id === s.categoryId)?.name || '';
       return normalizeText([
@@ -74,7 +87,9 @@ export default function TabSilabus(props) {
         catName,
       ].join('')).includes(normalizeText(silabusSearchTerm));
     });
-  }, [sortedSyllabuses, silabusSearchTerm, syllabusCategories]);
+  }, [sortedSyllabuses, silabusSearchTerm, syllabusCategories, selectedCategoryFilter, selectedTeacherFilter]);
+
+  const hasActiveSilabusFilter = Boolean(String(silabusSearchTerm || '').trim()) || selectedCategoryFilter !== 'Semua' || selectedTeacherFilter !== 'Semua';
 
   const subjectCount = useMemo(() => new Set(syllabuses.map((s) => s.subjectName).filter(Boolean)).size, [syllabuses]);
   const teacherCount = useMemo(() => new Set(syllabuses.map((s) => s.teacherCode).filter(Boolean)).size, [syllabuses]);
@@ -127,8 +142,8 @@ export default function TabSilabus(props) {
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
+        <div className="ui-card p-4 rounded-[var(--ui-radius-card)] bg-white flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
             <FileText size={18} strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
@@ -137,8 +152,8 @@ export default function TabSilabus(props) {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <div className="ui-card p-4 rounded-[var(--ui-radius-card)] bg-white flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <BookOpen size={18} strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
@@ -147,8 +162,8 @@ export default function TabSilabus(props) {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+        <div className="ui-card p-4 rounded-[var(--ui-radius-card)] bg-white flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
             <User size={18} strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
@@ -157,7 +172,7 @@ export default function TabSilabus(props) {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3">
+        <div className="ui-card p-4 rounded-[var(--ui-radius-card)] bg-white flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <Layers size={18} strokeWidth={2.5} />
           </div>
@@ -172,24 +187,70 @@ export default function TabSilabus(props) {
       <div className="p-4 sm:p-5 rounded-xl bg-white border border-slate-200/80 space-y-3.5">
         <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
           
-          {/* Search Input */}
-          <div className="relative flex-1">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={silabusSearchTerm}
-              onChange={(e) => setSilabusSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-7 py-2 bg-[var(--ui-surface-muted)] hover:bg-white border border-[var(--ui-border-soft)] rounded-lg text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[var(--ui-primary)]"
-              placeholder="Cari mapel, guru, judul materi, atau kategori..."
-            />
-            {silabusSearchTerm && (
-              <button 
-                type="button" 
-                onClick={() => setSilabusSearchTerm('')} 
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+          {/* Search & Filters */}
+          <div className="flex flex-wrap items-center gap-2 flex-1">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={silabusSearchTerm}
+                onChange={(e) => setSilabusSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-7 py-2 bg-[var(--ui-surface-muted)] hover:bg-white border border-[var(--ui-border-soft)] rounded-lg text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[var(--ui-primary)]"
+                placeholder="Cari mapel, guru, judul materi, atau kategori..."
+              />
+              {silabusSearchTerm && (
+                <button 
+                  type="button" 
+                  onClick={() => setSilabusSearchTerm('')} 
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            {syllabusCategories?.length > 0 && (
+              <UISelect
+                prefix="Kategori:"
+                value={selectedCategoryFilter}
+                onChange={(e) => setSelectedCategoryFilter(e.target.value)}
+                className="text-xs font-bold rounded-lg"
+              >
+                <option value="Semua">Semua</option>
+                {syllabusCategories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </UISelect>
+            )}
+
+            {teacherFilterOptions.length > 1 && (
+              <UISelect
+                prefix="Guru:"
+                value={selectedTeacherFilter}
+                onChange={(e) => setSelectedTeacherFilter(e.target.value)}
+                className="text-xs font-bold rounded-lg"
+              >
+                {teacherFilterOptions.map((code) => {
+                  const tName = code === 'Semua' ? 'Semua' : (teachers?.find((t) => t.code === code)?.name ? `${code} - ${teachers.find((t) => t.code === code).name}` : code);
+                  return <option key={code} value={code}>{tName}</option>;
+                })}
+              </UISelect>
+            )}
+
+            {hasActiveSilabusFilter && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSilabusSearchTerm('');
+                  setSelectedCategoryFilter('Semua');
+                  setSelectedTeacherFilter('Semua');
+                }}
+                className="text-xs font-bold gap-1 text-rose-600 dark:text-rose-400"
               >
                 <X size={13} />
-              </button>
+                <span>Reset</span>
+              </Button>
             )}
           </div>
 

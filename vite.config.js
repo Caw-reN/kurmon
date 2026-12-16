@@ -198,6 +198,21 @@ export default defineConfig({
           // Dashboard Components
           if (id.includes('SharedDashboardLogs')) return 'shared-dashboard-logs';
           if (id.includes('DashboardCharts')) return 'dashboard-charts';
+          // AdminApp granularity — split heavy hooks, router & layout chrome into cacheable chunks
+          if (
+            id.includes('useAdminImportExport') ||
+            id.includes('useAdminScheduleGenerator') ||
+            id.includes('useAdminRenderers') ||
+            id.includes('useAdminCRUD') ||
+            id.includes('useAdminTableRenderer')
+          ) return 'admin-tools';
+          if (id.includes('AdminContentRouter')) return 'admin-router';
+          if (
+            id.includes('AdminSidebar') ||
+            id.includes('AdminHeader') ||
+            id.includes('AdminMobileNav') ||
+            id.includes('GlobalAdminUI')
+          ) return 'admin-chrome';
           // @fontsource-variable tidak dipakai lagi — pastikan tidak masuk bundle
           if (id.includes('@fontsource-variable')) return undefined;
         },

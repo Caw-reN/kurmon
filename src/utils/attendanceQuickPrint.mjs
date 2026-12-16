@@ -36,17 +36,20 @@ export function summarizeAttendanceReports(reports, startDate, endDate, academic
           Boolean(getHolidayInfoForDate(academicCalendar, calendarCategories, dateStr, summary.className));
         if ((record.isHoliday || record.status === 'Libur' || scheduledHoliday) && !hasScan) continue;
         if (record.isMutasi || record.status === 'Mutasi') continue;
-        const status = String(record.status || '');
+        const status = String(record.status || '').trim();
+        const stLow = status.toLowerCase();
         if (status || hasScan) summary.details.push({ date: dateStr, status: status || 'Hadir', in: record.in || '', out: record.out || '', note: record.note || '' });
-        if (status === 'Sakit') summary.sakit++;
-        else if (['Izin', 'Dispensasi', 'Dinas Luar', 'Cuti'].includes(status)) summary.izin++;
-        else if (status === 'Alpa') summary.alpa++;
-        else if (status.startsWith('PKL') || status === 'PraPKL' || status === 'Pra-PKL') {
+        if (stLow === 'sakit') summary.sakit++;
+        else if (['izin', 'dispensasi', 'dinas luar', 'cuti'].includes(stLow)) summary.izin++;
+        else if (stLow === 'alpa') summary.alpa++;
+        else if (stLow.startsWith('pkl') || stLow === 'prapkl' || stLow === 'pra-pkl') {
           summary.pkl++;
           summary.hadir++;
-        } else if (status === 'Hadir' || status === 'Terlambat' || hasScan) {
+        } else if (stLow === 'hadir' || stLow === 'terlambat' || hasScan) {
           summary.hadir++;
-          if (record.isLate || status === 'Terlambat') summary.terlambat++;
+          if (record.isLate || stLow === 'terlambat') summary.terlambat++;
+        } else if (record.isManual && status) {
+          summary.izin++;
         }
       }
       people.set(key, summary);
@@ -72,8 +75,8 @@ export async function printAttendanceQuickSummary({ type, authToken, className =
     for (const { year, month } of months) {
       const response = await fetch('/api/hikvision/report/matrix', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ year, month, class_name: className, type })
+        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+        body: JSON.stringify({ year, month, class_name: className, type, force: true })
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) throw new Error(payload.error || `Gagal memuat rekap ${month}/${year}.`);

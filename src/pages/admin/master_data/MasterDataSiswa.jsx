@@ -381,7 +381,7 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
             </tr>
           );
         },
-        { customHeaderButtons: customButtons, pageHeader }
+        { tabKey: 'siswa', customHeaderButtons: customButtons, pageHeader }
       )}
 
       {showSyncModal && (

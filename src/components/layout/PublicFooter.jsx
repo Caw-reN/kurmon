@@ -57,7 +57,7 @@ export default function PublicFooter({
     null;
 
   return (
-    <footer className="hidden md:block w-full bg-[#f6f8f5] border-t border-[#dde3d9] py-12 lg:py-14 select-none relative z-10 text-left print:hidden">
+    <footer className="hidden md:block w-full bg-[#f6f8f5] dark:bg-[#0C0C0F] py-12 lg:py-14 select-none relative z-10 text-left print:hidden">
       <div className="max-w-[1400px] mx-auto px-6 md:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-10">
           
@@ -65,11 +65,11 @@ export default function PublicFooter({
           <div className="md:col-span-6 lg:col-span-6 flex flex-col text-left">
             <div className="flex items-center gap-3">
               {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="w-10 h-10 object-contain rounded-xl" />
+                <img src={logoUrl} alt="Logo" className="w-10 h-10 object-contain rounded-[8px]" />
               ) : (
                 <div 
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-black text-lg shadow-2xs shrink-0"
-                  style={{ backgroundColor: primaryColor || '#153f32' }}
+                  className="w-10 h-10 rounded-[8px] flex items-center justify-center text-white font-black text-lg shadow-2xs shrink-0"
+                  style={{ backgroundColor: primaryColor || '#3DAA37' }}
                 >
                   {logoText}
                 </div>
@@ -77,12 +77,11 @@ export default function PublicFooter({
               <div className="flex flex-col text-left">
                 <div className="flex items-baseline">
                   <span 
-                    className="font-black text-lg lg:text-xl tracking-tight leading-none"
-                    style={{ color: primaryColor ? `color-mix(in srgb, ${primaryColor} 88%, #000000)` : '#153f32' }}
+                    className="font-black text-lg lg:text-xl tracking-tight leading-none text-[#2E8B27] dark:text-[#3DAA37]"
                   >
                     {appName}
                   </span>
-                  <span className="font-black text-lg lg:text-xl leading-none ml-0.5" style={{ color: primaryColor || '#059669' }}>
+                  <span className="font-black text-lg lg:text-xl leading-none ml-0.5 text-[#3DAA37] dark:text-[#FFCC2A]">
                     .
                   </span>
                 </div>
@@ -107,10 +106,7 @@ export default function PublicFooter({
 
           {/* Column 2: Jelajahi Portal (3 cols) */}
           <div className="md:col-span-3 lg:col-span-3 flex flex-col text-left">
-            <h4 
-              className="text-xs font-black uppercase tracking-wider mb-3.5"
-              style={{ color: primaryColor ? `color-mix(in srgb, ${primaryColor} 88%, #000000)` : '#153f32' }}
-            >
+            <h4 className="text-xs font-black uppercase tracking-wider mb-3.5 text-[#2E8B27] dark:text-[#3DAA37]">
               {t("Jelajahi Portal", "Explore Portal")}
             </h4>
             <div className="flex flex-col gap-2.5 text-xs font-medium text-slate-600">
@@ -139,10 +135,7 @@ export default function PublicFooter({
 
           {/* Column 3: Tetap Terhubung (3 cols) */}
           <div className="md:col-span-3 lg:col-span-3 flex flex-col text-left">
-            <h4 
-              className="text-xs font-black uppercase tracking-wider mb-3.5"
-              style={{ color: primaryColor ? `color-mix(in srgb, ${primaryColor} 88%, #000000)` : '#153f32' }}
-            >
+            <h4 className="text-xs font-black uppercase tracking-wider mb-3.5 text-[#2E8B27] dark:text-[#3DAA37]">
               {t("Tetap Terhubung", "Stay Connected")}
             </h4>
             <div className="flex flex-col gap-2.5 text-xs font-medium text-slate-600">

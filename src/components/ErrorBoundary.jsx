@@ -109,56 +109,56 @@ export default class ErrorBoundary extends React.Component {
 
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--ui-bg-page, #f8fafc)", fontFamily: '"Plus Jakarta Sans",sans-serif', padding: 24 }}>
-        <div style={{ maxWidth: 480, width: "100%", background: "#fff", borderRadius: 16, padding: "40px 32px", boxShadow: "none", border: "none", textAlign: "center" }}>
+        <div style={{ maxWidth: 480, width: "100%", background: "var(--ui-card-bg, #fff)", borderRadius: 16, padding: "40px 32px", boxShadow: "none", border: "none", textAlign: "center" }}>
           {/* Mascot Brand Avatar / Illustration */}
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 16 }}>
             {isChunkError ? (
               <img 
                 src="/maskot/03-Gerak/kara-berlari.svg" 
                 alt="Kara Pembaruan Sistem" 
-                style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(16,185,129,0.15))" }}
+                style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(61,170,55,0.18))" }}
                 onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
               />
             ) : (
               <img 
                 src="/maskot/05-Ekspresi/kara-terkejut.svg" 
                 alt="Kara Perlu Perhatian" 
-                style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(244,63,94,0.15))" }}
+                style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(244,63,94,0.18))" }}
                 onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
               />
             )}
           </div>
-          <h1 style={{ fontSize: 20, fontWeight: 900, color: "#1e293b", marginBottom: 8, letterSpacing: "-0.5px" }}>
+          <h1 style={{ fontSize: 20, fontWeight: 900, color: "var(--ui-text, #1e293b)", marginBottom: 8, letterSpacing: "-0.5px" }}>
             {isChunkError ? "Pembaruan Aplikasi Tersedia" : "Halaman Mengalami Kesalahan"}
           </h1>
-          <p style={{ fontSize: 13, color: "#64748b", fontWeight: 500, lineHeight: 1.6, marginBottom: 24 }}>
+          <p style={{ fontSize: 13, color: "var(--ui-text-muted, #64748b)", fontWeight: 500, lineHeight: 1.6, marginBottom: 24 }}>
             {isChunkError 
               ? `Versi baru dari ${appName} telah terpasang di server. Silakan muat ulang halaman untuk memuat fitur terbaru.`
               : `Terjadi error tak terduga pada halaman ${appName}. Anda dapat mencoba muat ulang atau kembali ke halaman utama.`
             }
           </p>
-          <div style={{ background: isChunkError ? "#f8fafc" : "#fef2f2", border: "none", borderRadius: 12, padding: "12px 16px", marginBottom: 24, textAlign: "left" }}>
-            <p style={{ fontSize: 11, fontWeight: 800, color: isChunkError ? "#475569" : "#dc2626", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
+          <div style={{ background: isChunkError ? "var(--ui-surface-muted, #f8fafc)" : "rgba(244, 63, 94, 0.12)", border: "none", borderRadius: 12, padding: "12px 16px", marginBottom: 24, textAlign: "left" }}>
+            <p style={{ fontSize: 11, fontWeight: 800, color: isChunkError ? "var(--ui-text-muted, #475569)" : "#f43f5e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
               {isChunkError ? "Info Sistem" : "Detail Error"}
             </p>
-            <p style={{ fontSize: 12, color: isChunkError ? "#334155" : "#b91c1c", fontWeight: 600, wordBreak: "break-word", margin: 0 }}>
+            <p style={{ fontSize: 12, color: isChunkError ? "var(--ui-text, #334155)" : "#e11d48", fontWeight: 600, wordBreak: "break-word", margin: 0 }}>
               {isChunkError ? "Modul versi terbaru siap dimuat ke browser." : (this.state.error?.message || "Unknown error")}
             </p>
           </div>
           {isDev && this.state.errorInfo && (
             <details style={{ marginBottom: 24, textAlign: "left" }}>
-              <summary style={{ fontSize: 11, color: "#94a3b8", cursor: "pointer", fontWeight: 700 }}>Stack Trace (dev only)</summary>
-              <pre style={{ fontSize: 10, color: "#64748b", background: "#f8fafc", borderRadius: 8, padding: "8px 12px", overflow: "auto", maxHeight: 160, marginTop: 8, lineHeight: 1.5 }}>
+              <summary style={{ fontSize: 11, color: "var(--ui-text-muted, #94a3b8)", cursor: "pointer", fontWeight: 700 }}>Stack Trace (dev only)</summary>
+              <pre style={{ fontSize: 10, color: "var(--ui-text-muted, #64748b)", background: "var(--ui-surface-muted, #f8fafc)", borderRadius: 8, padding: "8px 12px", overflow: "auto", maxHeight: 160, marginTop: 8, lineHeight: 1.5 }}>
                 {this.state.errorInfo.componentStack}
               </pre>
             </details>
           )}
           <div style={{ display: "flex", gap: 12, flexDirection: "column" }}>
-            <button onClick={this.handleHardReload} style={{ padding: "12px 24px", background: primaryColor, color: "#fff", border: "none", borderRadius: 12, fontWeight: 800, fontSize: 13, cursor: "pointer", width: "100%", fontFamily: "inherit" }}>
+            <button onClick={this.handleHardReload} style={{ padding: "12px 24px", background: primaryColor, color: "#fff", border: "none", borderRadius: 8, fontWeight: 800, fontSize: 13, cursor: "pointer", width: "100%", fontFamily: "inherit" }}>
               Muat Ulang Halaman
             </button>
             {!isChunkError && (
-              <button onClick={this.handleReload} style={{ padding: "12px 24px", background: "#f1f5f9", color: "#475569", border: "none", borderRadius: 12, fontWeight: 700, fontSize: 13, cursor: "pointer", width: "100%", fontFamily: "inherit" }}>
+              <button onClick={this.handleReload} style={{ padding: "12px 24px", background: "var(--ui-surface-muted, #f1f5f9)", color: "var(--ui-text, #475569)", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: "pointer", width: "100%", fontFamily: "inherit" }}>
                 Coba Lagi
               </button>
             )}

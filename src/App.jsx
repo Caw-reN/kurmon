@@ -180,124 +180,31 @@ const LOADING_TIPS = [
   "Buku bimbingan konseling membantu mencatat tindak lanjut setiap kejadian siswa secara terpadu."
 ];
 
-const GlobalLoader = ({ title = DEFAULT_LOADER_TITLE, showTip = true, error = null }) => {
-  const brandSnapshot = getDatabaseSnapshot();
-  const appSettings = brandSnapshot?.appSettings || {};
-  const brandName = appSettings.appName || "KG2 School";
-  const primaryColor = appSettings.primaryColor || "#064e3b";
-
-  const [tip, setTip] = useState("");
-  useEffect(() => {
-    if (showTip) {
-      const idx = Math.floor(Math.random() * LOADING_TIPS.length);
-      setTip(LOADING_TIPS[idx]);
-    }
-  }, [showTip]);
-
+const GlobalLoader = ({ title = DEFAULT_LOADER_TITLE, error = null }) => {
   return (
-    <div 
-      className="flex min-h-screen w-full flex-col items-center justify-center relative overflow-hidden font-sans text-slate-700 bg-white p-4"
-      style={{ backgroundColor: "var(--ui-bg-page, #f4f6f8)" }}
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label={error ? 'Terjadi kesalahan memuat' : title}
+      className="flex min-h-screen w-full flex-col items-center justify-center relative overflow-hidden bg-white dark:bg-[#09090B] p-6"
     >
-      <div className="relative z-10 flex flex-col items-center justify-center max-w-md w-full px-4 text-center">
-        
-        {/* Maskot KIGU Loading Animation */}
-        <div className="relative flex flex-col items-center justify-center mb-2">
-          {!error && (
-            <style>{`
-              @keyframes kiguRunMotion {
-                0% { transform: translateX(-6px) translateY(0px) rotate(-3deg) scale(1); }
-                25% { transform: translateX(0px) translateY(-8px) rotate(1.5deg) scale(1.03); }
-                50% { transform: translateX(6px) translateY(-1px) rotate(3deg) scale(0.99); }
-                75% { transform: translateX(0px) translateY(-7px) rotate(-1deg) scale(1.02); }
-                100% { transform: translateX(-6px) translateY(0px) rotate(-3deg) scale(1); }
-              }
-              @keyframes kiguShadowPulse {
-                0%, 50%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.48; }
-                25%, 75% { transform: scaleX(0.76) scaleY(0.85); opacity: 0.28; }
-              }
-              @keyframes kiguSpeedStreak {
-                0% { transform: translateX(18px); opacity: 0; }
-                30% { opacity: 0.65; }
-                100% { transform: translateX(-28px); opacity: 0; }
-              }
-              @keyframes kiguTrackSlide {
-                0% { transform: translateX(-100%); }
-                100% { transform: translateX(220%); }
-              }
-              .kigu-run-sprite {
-                animation: kiguRunMotion 0.9s ease-in-out infinite;
-                will-change: transform;
-              }
-              .kigu-run-shadow {
-                animation: kiguShadowPulse 0.9s ease-in-out infinite;
-              }
-              .kigu-speed-line-1 { animation: kiguSpeedStreak 0.85s linear infinite; }
-              .kigu-speed-line-2 { animation: kiguSpeedStreak 0.85s linear 0.3s infinite; }
-              .kigu-speed-line-3 { animation: kiguSpeedStreak 0.85s linear 0.55s infinite; }
-              .kigu-track-bar { animation: kiguTrackSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-            `}</style>
-          )}
-          <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
-            {/* Subtle glow backdrop */}
-            <div 
-              className="absolute w-24 h-24 rounded-full blur-xl opacity-30 animate-pulse pointer-events-none"
-              style={{ backgroundColor: primaryColor }}
-            />
-            {/* Animated motion speed lines */}
-            {!error && (
-              <div className="absolute inset-y-4 -left-4 flex flex-col justify-center gap-2.5 pointer-events-none z-0">
-                <span className="kigu-speed-line-1 block h-1 w-6 rounded-full" style={{ backgroundColor: primaryColor }} />
-                <span className="kigu-speed-line-2 block h-1 w-8 rounded-full opacity-75" style={{ backgroundColor: primaryColor }} />
-                <span className="kigu-speed-line-3 block h-1 w-5 rounded-full opacity-60" style={{ backgroundColor: primaryColor }} />
-              </div>
-            )}
-            {/* Mascot Image */}
-            <img 
-              src={error ? "/maskot/05-Ekspresi/kara-terkejut.svg" : "/maskot/03-Gerak/kara-berlari.svg"} 
-              alt={error ? "Kara Perlu Perhatian" : "Kara Sedang Memuat"}
-              className={`w-full h-full object-contain relative z-10 drop-shadow-sm select-none ${error ? '' : 'kigu-run-sprite'}`}
-              loading="eager"
-              onError={(e) => {
-                e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg";
-              }}
-            />
-          </div>
-          {/* Ground reflection shadow */}
-          <div className={`w-20 h-2 bg-slate-300/60 rounded-full blur-xs mt-0.5 ${error ? 'animate-pulse' : 'kigu-run-shadow'}`} />
-          {/* Moving loading progress bar */}
-          {!error && (
-            <div className="w-40 h-1.5 bg-slate-200/80 rounded-full overflow-hidden mt-3.5">
-              <div
-                className="kigu-track-bar h-full w-1/2 rounded-full"
-                style={{ backgroundColor: primaryColor }}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Text Area */}
-        <div className="text-center mt-5 w-full">
-          <h1 className="text-slate-800 text-xl sm:text-2xl font-black tracking-tight mb-1.5">
-            {title}
-          </h1>
-          <p className="text-slate-400 text-xs font-semibold leading-relaxed max-w-[290px] mx-auto">
-            Sedang mengonfigurasi pengaturan sistem {brandName} dan memuat dasbor...
-          </p>
-
-          {showTip && tip && (
-            <div className="mt-6 pt-3.5 border-t border-slate-100 text-left max-w-sm mx-auto bg-slate-50/70 p-3.5 rounded-[var(--ui-radius-card,1rem)] border border-slate-200/70 shadow-2xs">
-              <span className="text-[10px] font-black tracking-wider text-slate-400 uppercase flex items-center gap-1.5 mb-1">
-                <Lightbulb size={13} className="text-amber-500 shrink-0" />
-                <span>Tips Hari Ini</span>
-              </span>
-              <p className="text-slate-600 text-[11px] leading-relaxed font-semibold">{tip}</p>
-            </div>
-          )}
-        </div>
+      <div className="flex flex-col items-center justify-center">
+        <img
+          src={error ? "/maskot/05-Ekspresi/kara-terkejut.svg" : "/maskot/03-Gerak/kara-berlari.svg"}
+          alt={error ? "Kara Perlu Perhatian" : "Memuat"}
+          className={`w-28 h-28 sm:w-36 sm:h-36 object-contain select-none ${error ? "" : "kigu-stage-sprite"}`}
+          loading="eager"
+          onError={(e) => {
+            e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg";
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className={`w-16 h-2 rounded-full bg-slate-900/20 dark:bg-white/10 mt-1 ${error ? "" : "kigu-stage-shadow"}`}
+        />
 
         {error && (
-          <div className="mt-4 flex items-center gap-3 bg-rose-50 border border-rose-200 px-4 py-3 rounded-[var(--ui-radius-control)] text-rose-700 w-full shadow-sm text-left">
+          <div className="mt-6 flex items-center gap-3 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 rounded-[var(--ui-radius-control,8px)] text-rose-700 dark:text-rose-300 max-w-sm text-left">
             <AlertTriangle className="w-5 h-5 shrink-0 text-rose-500" />
             <span className="text-xs font-semibold">{error}</span>
           </div>

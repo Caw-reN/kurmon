@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Moon, Sun } from './publicIconComponents.js';
 import { initThemeController, resolveIsDark, subscribeTheme, toggleThemeWithWave } from '../../utils/themeController.mjs';
 
 /**
- * Tombol toggle Dark Mode / Light Mode dengan ikon outline resmi (Sun/Moon)
- * dan animasi transisi gelombang sapuan air dari titik tombol.
+ * Tombol toggle Dark Mode / Light Mode dengan ikon outline resmi (Sun/Moon),
+ * animasi klik spring-squish, ledakan bomb cat/air saat ke Dark Mode,
+ * dan efek tersedot kembali ke dalam tombol saat ke Light Mode.
  */
 export default function ThemeToggleButton({ className = '', size = 16, variant = 'default' }) {
   const [isDark, setIsDark] = useState(() => {
@@ -12,10 +13,28 @@ export default function ThemeToggleButton({ className = '', size = 16, variant =
     initThemeController();
     return resolveIsDark();
   });
+  const [clickAnim, setClickAnim] = useState('');
+  const animTimerRef = useRef(null);
 
   useEffect(() => {
     return subscribeTheme((nextDark) => setIsDark(nextDark));
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    };
+  }, []);
+
+  const handleClick = (e) => {
+    setClickAnim('');
+    window.requestAnimationFrame(() => {
+      setClickAnim('theme-btn-pop');
+    });
+    if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    animTimerRef.current = window.setTimeout(() => setClickAnim(''), 440);
+    toggleThemeWithWave(e);
+  };
 
   const baseTone =
     variant === 'light-on-dark'
@@ -25,12 +44,14 @@ export default function ThemeToggleButton({ className = '', size = 16, variant =
   return (
     <button
       type="button"
-      onClick={(e) => toggleThemeWithWave(e)}
+      onClick={handleClick}
       aria-label={isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
       title={isDark ? 'Mode Terang' : 'Mode Gelap'}
-      className={`inline-flex items-center justify-center w-9 h-9 rounded-[var(--ui-radius-control)] border shadow-2xs transition-all duration-150 active:scale-95 cursor-pointer shrink-0 ${baseTone} ${className}`}
+      className={`theme-toggle-btn inline-flex items-center justify-center w-9 h-9 rounded-[var(--ui-radius-control)] border transition-colors duration-150 cursor-pointer shrink-0 ${baseTone} ${clickAnim} ${className}`}
     >
-      {isDark ? <Sun size={size} /> : <Moon size={size} />}
+      <span key={isDark ? 'sun' : 'moon'} className="theme-icon-swap inline-flex items-center justify-center">
+        {isDark ? <Sun size={size} /> : <Moon size={size} />}
+      </span>
     </button>
   );
 }
