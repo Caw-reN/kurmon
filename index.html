@@ -32,15 +32,14 @@
 
     <!-- PWA Primary -->
     <meta name="application-name" content="KG2School" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <script>
       (function () {
         try {
           var stored = localStorage.getItem('color-scheme');
-          var valid = stored === 'dark' || stored === 'light' ? stored : null;
+          var isDark = stored === 'dark';
           var meta = document.querySelector('meta[name="color-scheme"]');
-          if (meta) meta.setAttribute('content', valid || 'light dark');
-          var isDark = valid ? valid === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (meta) meta.setAttribute('content', isDark ? 'dark' : 'light');
           document.documentElement.classList.toggle('dark', isDark);
         } catch (e) {}
       })();

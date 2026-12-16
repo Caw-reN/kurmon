@@ -31,28 +31,23 @@ export function getStoredTheme(storage = typeof localStorage !== 'undefined' ? l
 }
 
 /**
- * Hitung target tema berikutnya sesuai pola two-state smart toggle:
- * - Jika target berbeda dari preferensi OS -> simpan literal ('dark' | 'light')
- * - Jika target sama dengan preferensi OS -> hapus key dari localStorage (kembali ikut sistem)
+ * Hitung target tema berikutnya (Light Mode sebagai default utama):
+ * - Masuk Dark Mode -> simpan 'dark'
+ * - Kembali Light Mode -> simpan 'light' (atau hapus agar kembali ke default Light)
  */
-export function computeNextThemeState(currentResolvedDark, systemPrefersDark) {
+export function computeNextThemeState(currentResolvedDark) {
   const nextDark = !currentResolvedDark;
   const nextScheme = nextDark ? 'dark' : 'light';
-  const systemScheme = systemPrefersDark ? 'dark' : 'light';
-  const storedValue = nextScheme === systemScheme ? null : nextScheme;
   return {
     nextDark,
     nextScheme,
-    storedValue,
-    metaContent: storedValue || 'light dark',
+    storedValue: nextDark ? 'dark' : 'light',
+    metaContent: nextScheme,
   };
 }
 
-export function resolveIsDark() {
-  const stored = getStoredTheme();
-  if (stored === 'dark') return true;
-  if (stored === 'light') return false;
-  return getSystemPrefersDark();
+export function resolveIsDark(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  return getStoredTheme(storage) === 'dark';
 }
 
 export function applyThemeToDom(isDark, metaContent = null) {
@@ -60,14 +55,14 @@ export function applyThemeToDom(isDark, metaContent = null) {
   const root = document.documentElement;
   root.classList.toggle('dark', Boolean(isDark));
 
-  const stored = metaContent !== null ? metaContent : (getStoredTheme() || 'light dark');
+  const resolvedMeta = metaContent !== null ? metaContent : (isDark ? 'dark' : 'light');
   let meta = document.querySelector('meta[name="color-scheme"]');
   if (!meta) {
     meta = document.createElement('meta');
     meta.name = 'color-scheme';
     document.head?.appendChild(meta);
   }
-  meta.setAttribute('content', stored);
+  meta.setAttribute('content', resolvedMeta);
 
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) {
@@ -87,17 +82,6 @@ export function initThemeController() {
   initialized = true;
 
   applyThemeToDom(resolveIsDark());
-
-  // Dengarkan perubahan preferensi OS (hanya berdampak jika belum ada override tersimpan)
-  try {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onSystemChange = () => {
-      applyThemeToDom(resolveIsDark());
-      notifyListeners();
-    };
-    if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
-    else if (mq.addListener) mq.addListener(onSystemChange);
-  } catch {}
 
   // Sinkronisasi lintas tab browser
   window.addEventListener('storage', (e) => {
@@ -126,8 +110,7 @@ function spawnPaintBalloonBurst(x, y, toDark) {
 export function toggleThemeWithWave(event) {
   initThemeController();
   const currentDark = resolveIsDark();
-  const systemDark = getSystemPrefersDark();
-  const { nextDark, storedValue, metaContent } = computeNextThemeState(currentDark, systemDark);
+  const { nextDark, storedValue, metaContent } = computeNextThemeState(currentDark);
 
   const commitChange = () => {
     try {
