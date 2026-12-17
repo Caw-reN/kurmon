@@ -1637,7 +1637,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       ) : (
         <>
           {/* Sticky Top Section on Mobile (KPI + Validasi + Search/Filter + Matriks Header) */}
-          <div className="sticky -top-1.5 z-30 bg-[var(--ui-bg,#f8fafc)] pt-1.5 -mt-1.5 -mx-4 px-4 pb-2 flex flex-col gap-2 md:static md:p-0 md:m-0 md:bg-transparent md:gap-4">
+          <div className="walas-sticky-section sticky -top-1.5 z-30 bg-[var(--ui-bg,#f8fafc)] pt-1.5 -mt-1.5 -mx-4 px-4 pb-2 flex flex-col gap-2 md:static md:p-0 md:m-0 md:bg-transparent md:gap-4">
           {/* Daily Attendance KPI Summary Cards (Ramping & 3 Kolom Sejajar) */}
           {isCurrentMonthYear && data.length > 0 && (!isHolidayOrWeekendToday || presentStudentsToday.length > 0) && (
             <div className="grid grid-cols-3 gap-1.5 sm:gap-4 shrink-0">
@@ -1694,7 +1694,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
               {/* Card 2: Siswa Terlambat */}
               <div
                 onClick={() => handleKpiCardClick('terlambat')}
-                className={`group relative bg-white rounded-xl sm:rounded-2xl p-2 sm:p-4 border shadow-2xs hover:shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden touch-manipulation ${
+                className={`walas-today-card group relative bg-white rounded-xl sm:rounded-2xl p-2 sm:p-4 border shadow-2xs hover:shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden touch-manipulation ${
                   todayCardFilter === 'terlambat'
                     ? 'border-amber-500 ring-2 ring-amber-500/80 bg-amber-50/30'
                     : 'border-slate-200/80'
@@ -1746,7 +1746,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
               {/* Card 3: Siswa Belum Scan / Tidak Masuk */}
               <div
                 onClick={() => handleKpiCardClick('tidak_masuk')}
-                className={`group relative bg-white rounded-xl sm:rounded-2xl p-2 sm:p-4 border shadow-2xs hover:shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden touch-manipulation ${
+                className={`walas-today-card group relative bg-white rounded-xl sm:rounded-2xl p-2 sm:p-4 border shadow-2xs hover:shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden touch-manipulation ${
                   todayCardFilter === 'tidak_masuk'
                     ? 'border-rose-500 ring-2 ring-rose-500/80 bg-rose-50/30'
                     : 'border-slate-200/80'

@@ -2398,6 +2398,12 @@ html.dark .walas-validation-banner {
   border-color: rgba(245, 158, 11, 0.28) !important;
 }
 
+@media (max-width: 767px) {
+  html.dark .walas-sticky-section {
+    background: #09090B !important;
+  }
+}
+
 html.dark table,
 html.dark tbody,
 html.dark tr {
