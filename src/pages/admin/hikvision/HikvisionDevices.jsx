@@ -54,7 +54,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
   const [formData, setFormData] = useState({
     ip_address:'', location:'', username:'admin',
     encrypted_password:'', iv_vector:'', class_id:'',
-    device_type:'siswa'
+    device_type:'siswa', relay_only:false
   });
 
   const fetchData = useCallback(async () => {
@@ -99,7 +99,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
         encrypted_password: '', 
         iv_vector: '', 
         class_id: '', 
-        device_type: 'siswa' 
+        device_type: 'siswa', relay_only: false
       });
       setCurrentDevice(null);
     }
@@ -110,6 +110,10 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
   const handleSave = async () => {
     if (!formData.ip_address || !formData.location) {
       showToast('Harap lengkapi lokasi dan IP address mesin', 'error');
+      return;
+    }
+    if (!formData.relay_only && (!formData.username || formData.username === 'relay' || !formData.encrypted_password)) {
+      showToast('Koneksi langsung memerlukan username dan password ISAPI mesin', 'error');
       return;
     }
 
@@ -281,12 +285,13 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
                 <th className="px-4 py-2.5">IP Address</th>
                 <th className="px-4 py-2.5">Username</th>
                 <th className="px-4 py-2.5">Tipe</th>
+                <th className="px-4 py-2.5">Koneksi</th>
                 <th className="px-4 py-2.5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 font-medium text-slate-700">
               {loading ? (
-                <tr><td colSpan={6} className="p-8 text-center text-slate-400">Memuat data mesin...</td></tr>
+                <tr><td colSpan={7} className="p-8 text-center text-slate-400">Memuat data mesin...</td></tr>
               ) : devices.map((device, idx) => (
                 <tr key={device.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="px-3 py-2 text-center text-slate-400 font-bold">{idx + 1}</td>
@@ -301,6 +306,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
                   <td className="px-4 py-2">
                     <DeviceTypeBadge type={device.device_type || 'siswa'} />
                   </td>
+                  <td className="px-4 py-2">{device.relay_only ? 'Relay lokal' : 'Langsung dari server'}</td>
                   <td className="px-4 py-2 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button 
@@ -326,7 +332,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
                 </tr>
               ))}
               {!loading && devices.length === 0 && (
-                <tr><td colSpan={6} className="p-8 text-center text-slate-400 font-semibold">Belum ada perangkat terdaftar.</td></tr>
+                <tr><td colSpan={7} className="p-8 text-center text-slate-400 font-semibold">Belum ada perangkat terdaftar.</td></tr>
               )}
             </tbody>
           </table>
@@ -382,6 +388,16 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
               value={formData.username}
               onChange={e => setFormData({...formData, username: e.target.value})}
             />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-1">Jalur koneksi</label>
+            <select className="px-3 py-2 bg-slate-50 rounded-[var(--ui-radius-small)] text-sm w-full"
+              value={formData.relay_only ? 'relay' : 'direct'}
+              onChange={e => setFormData({ ...formData, relay_only: e.target.value === 'relay' })}>
+              <option value="direct">Langsung dari server ke mesin</option>
+              <option value="relay">Melalui relay lokal</option>
+            </select>
+            {!formData.relay_only && <p className="text-xs text-slate-500 mt-1">Pastikan server dapat mengakses IP mesin dan username serta password ISAPI benar.</p>}
           </div>
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">Password</label>

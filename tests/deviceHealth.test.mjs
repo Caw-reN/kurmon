@@ -104,8 +104,8 @@ test('POST /api/hikvision/relay/heartbeat enforces auth and persists unified hea
     dbPool: {
       query: async (sql, params) => {
         if (sql.includes('SELECT data FROM app_data')) return { rows: [] };
-        if (sql.includes('SELECT id, location, device_type FROM hikvision_devices')) {
-          return { rows: [{ id: 14, location: 'Absensi TKR Kampus B', device_type: 'siswa' }] };
+        if (sql.includes('SELECT id, location, device_type, relay_only FROM hikvision_devices')) {
+          return { rows: [{ id: 14, location: 'Absensi TKR Kampus B', device_type: 'siswa', relay_only: true }] };
         }
         if (sql.includes('INSERT INTO app_data')) {
           savedPayloads.push({ key: params[0], data: JSON.parse(params[1]) });
@@ -149,6 +149,31 @@ test('POST /api/hikvision/relay/heartbeat enforces auth and persists unified hea
   assert.equal(savedPayloads[0].key, DEVICE_HEALTH_STORE_KEY);
   assert.equal(savedPayloads[0].data['14'].isOnline, true);
   assert.equal(savedPayloads[0].data['14'].latency, 2);
+});
+
+test('relay heartbeat does not overwrite a device configured for direct access', async () => {
+  const queries = [];
+  const responses = [];
+  const ctx = {
+    dbPool: { query: async (sql) => {
+      queries.push(sql);
+      if (sql.includes('SELECT data FROM app_data')) return { rows: [] };
+      if (sql.includes('SELECT id, location, device_type, relay_only FROM hikvision_devices')) {
+        return { rows: [{ id: 14, location: 'Gerbang', device_type: 'siswa', relay_only: false }] };
+      }
+      return { rows: [], rowCount: 1 };
+    } },
+    readJsonBody: async () => ({ devices: [{ ip_address: '192.168.1.10', is_online: true }] }),
+    send: (_req, _res, status, body) => responses.push({ status, body }),
+    sendDatabaseError: (_req, _res, error) => { throw error; }
+  };
+  await handleHikvisionRoutes(
+    { method: 'POST', headers: { authorization: `Bearer ${process.env.ATTENDANCE_RELAY_TOKEN}` } }, {},
+    { pathname: '/api/hikvision/relay/heartbeat' }, ctx
+  );
+  assert.equal(responses[0].status, 200);
+  assert.ok(!queries.some(sql => sql.includes('UPDATE hikvision_devices SET relay_only')));
+  assert.ok(!queries.some(sql => sql.includes('INSERT INTO app_data')));
 });
 
 test('pushDeviceHealthRelay probes local devices and posts heartbeat to main server', async () => {

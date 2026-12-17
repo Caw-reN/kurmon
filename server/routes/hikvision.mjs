@@ -273,9 +273,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         }
         for (const [ip, device] of new Map(logs.map(l => [l.ip_address, l])).entries()) {
           const existing = await dbPool.query('SELECT id FROM hikvision_devices WHERE ip_address = $1 ORDER BY id LIMIT 1', [ip]);
-          if (existing.rows.length) {
-            await dbPool.query('UPDATE hikvision_devices SET relay_only = true WHERE id = $1', [existing.rows[0].id]);
-          } else {
+          if (!existing.rows.length) {
             await dbPool.query(`INSERT INTO hikvision_devices (ip_address, location, username, encrypted_password, iv_vector, device_type, relay_only)
               VALUES ($1, $2, 'relay', '', '', $3, true)`, [ip, device.location || ip, device.device_type]);
           }
@@ -323,20 +321,21 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const now = Date.now();
         global._deviceOnlineStatus = global._deviceOnlineStatus || {};
         global._deviceOfflineSince = global._deviceOfflineSince || {};
+        let updated = 0;
 
         for (const item of devices) {
           const existing = await dbPool.query(
-            'SELECT id, location, device_type FROM hikvision_devices WHERE ip_address = $1 ORDER BY id LIMIT 1',
+            'SELECT id, location, device_type, relay_only FROM hikvision_devices WHERE ip_address = $1 ORDER BY id LIMIT 1',
             [item.ip_address]
           );
           let deviceId;
           let loc = item.location || item.ip_address;
           let dtype = item.device_type || 'siswa';
           if (existing.rows.length) {
+            if (!existing.rows[0].relay_only) continue;
             deviceId = existing.rows[0].id;
             loc = existing.rows[0].location || loc;
             dtype = existing.rows[0].device_type || dtype;
-            await dbPool.query('UPDATE hikvision_devices SET relay_only = true WHERE id = $1', [deviceId]);
           } else {
             const ins = await dbPool.query(
               `INSERT INTO hikvision_devices (ip_address, location, username, encrypted_password, iv_vector, device_type, relay_only)
@@ -360,6 +359,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             checkedAt: Number.isFinite(checkedAtMs) ? checkedAtMs : now,
             offlineSinceOverride: Number.isFinite(offlineSinceMs) ? offlineSinceMs : null
           }, now);
+          updated++;
 
           global._deviceOnlineStatus[item.ip_address] = Boolean(entry.isOnline);
           if (entry.isOnline) {
@@ -369,9 +369,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           }
         }
 
-        await saveDeviceHealthTracker(dbPool, tracker);
-        global._hikvDashCache = null;
-        return send(req, res, 200, { ok: true, updated: devices.length });
+        if (updated) {
+          await saveDeviceHealthTracker(dbPool, tracker);
+          global._hikvDashCache = null;
+        }
+        return send(req, res, 200, { ok: true, updated });
       } catch (error) {
         return sendDatabaseError(req, res, error);
       }
@@ -651,11 +653,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
       }
       try {
         const body = await readJsonBody(req);
-        const { ip_address, location, username, encrypted_password, class_id, device_type } = body;
+        const { ip_address, location, username, encrypted_password, class_id, device_type, relay_only } = body;
+        if (relay_only !== true && (!username || username === 'relay' || !encrypted_password)) {
+          return send(req, res, 400, { ok: false, error: 'Koneksi langsung memerlukan username dan password ISAPI mesin.' });
+        }
         const { encrypted, iv } = encryptPassword(encrypted_password);
         await dbPool.query(
-          "INSERT INTO hikvision_devices (ip_address, location, username, encrypted_password, iv_vector, class_id, device_type, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP)",
-          [ip_address, location, username, encrypted, iv, class_id || null, device_type || 'siswa']
+          "INSERT INTO hikvision_devices (ip_address, location, username, encrypted_password, iv_vector, class_id, device_type, relay_only, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP)",
+          [ip_address, location, username, encrypted, iv, class_id || null, device_type || 'siswa', relay_only === true]
         );
         global._hikvDashCache = null;
         send(req, res, 200, { ok: true, message: "Perangkat berhasil ditambahkan" });
@@ -673,10 +678,16 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
       try {
         const id = url.pathname.split("/").pop();
         const body = await readJsonBody(req);
-        const { ip_address, location, username, encrypted_password, class_id, device_type } = body;
+        const { ip_address, location, username, encrypted_password, class_id, device_type, relay_only } = body;
+        if (relay_only !== undefined && typeof relay_only !== 'boolean') {
+          return send(req, res, 400, { ok: false, error: 'Mode koneksi perangkat tidak valid.' });
+        }
         
         // Fetch existing to check if password changed
-        const existingRes = await dbPool.query("SELECT encrypted_password, iv_vector FROM hikvision_devices WHERE id = $1", [id]);
+        const existingRes = await dbPool.query("SELECT encrypted_password, iv_vector, username, relay_only FROM hikvision_devices WHERE id = $1", [id]);
+        if (relay_only === false && (!username || username === 'relay' || !encrypted_password)) {
+          return send(req, res, 400, { ok: false, error: 'Koneksi langsung memerlukan username dan password ISAPI mesin.' });
+        }
         let finalPass = encrypted_password;
         let finalIv = "";
         
@@ -697,8 +708,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         }
 
         await dbPool.query(
-          "UPDATE hikvision_devices SET ip_address = $1, location = $2, username = $3, encrypted_password = $4, iv_vector = $5, class_id = $6, device_type = $7 WHERE id = $8",
-          [ip_address, location, username, finalPass, finalIv, class_id || null, device_type || 'siswa', id]
+          "UPDATE hikvision_devices SET ip_address = $1, location = $2, username = $3, encrypted_password = $4, iv_vector = $5, class_id = $6, device_type = $7, relay_only = COALESCE($8, relay_only) WHERE id = $9",
+          [ip_address, location, username, finalPass, finalIv, class_id || null, device_type || 'siswa', relay_only ?? null, id]
         );
         global._hikvDashCache = null;
         send(req, res, 200, { ok: true, message: "Perangkat berhasil diupdate" });
