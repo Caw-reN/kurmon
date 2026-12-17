@@ -493,7 +493,7 @@ export default function HikvisionDashboard({
                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Total Mesin</div>
                 <div className="text-sm font-black text-slate-800 leading-tight mt-1 flex items-baseline gap-1.5">
                   <span>{devices.length} Unit</span>
-                  <span className="text-[10.5px] font-bold text-emerald-600">({onlineDevicesCount} Online)</span>
+                  <span className="text-[10.5px] font-bold text-emerald-600">({onlineDevicesCount} Port 80 terjangkau)</span>
                 </div>
               </div>
             </div>
@@ -508,13 +508,13 @@ export default function HikvisionDashboard({
                 <div className="text-xs font-black text-slate-800 leading-tight mt-1 truncate">
                   {offlineDevicesCount === 0 && devices.length > 0 ? (
                     <span className="text-emerald-700 font-extrabold flex items-center gap-1">
-                      <CheckCircle2 size={13} className="text-emerald-600" /> Semua Online
+                      <CheckCircle2 size={13} className="text-emerald-600" /> Semua port 80 terjangkau
                     </span>
                   ) : devices.length === 0 ? (
                     <span className="text-slate-400">Belum Ada Mesin</span>
                   ) : (
                     <span className="text-rose-700 font-extrabold flex items-center gap-1">
-                      <AlertTriangle size={13} className="text-rose-600" /> {offlineDevicesCount} Offline
+                      <AlertTriangle size={13} className="text-rose-600" /> {offlineDevicesCount} port 80 tidak terjangkau
                     </span>
                   )}
                 </div>
@@ -585,9 +585,9 @@ export default function HikvisionDashboard({
               ) : (
                 devices.map(device => {
                   const devSyncRes = syncMessage?.results?.find(r => r.ip === device.ip_address);
-                  const isSyncFailed = devSyncRes?.is_online === false;
-                  const isOnline = !isSyncFailed && device.is_online === true;
-                  const downtime = !isOnline ? formatDowntime(device.offline_since || (isSyncFailed ? new Date().toISOString() : null)) : null;
+                  const syncError = devSyncRes?.sync_failed ? devSyncRes.status : null;
+                  const isOnline = device.is_online === true;
+                  const downtime = !isOnline ? formatDowntime(device.offline_since) : null;
                   const offlineNote = !isOnline && !downtime ? (device.health_error || 'Tidak terhubung') : null;
 
                   return (
@@ -611,7 +611,11 @@ export default function HikvisionDashboard({
                             <span>{device.ip_address}</span>
                             <span className="text-[9.5px] text-slate-400 font-sans">p:80</span>
                           </div>
-                          {downtime ? (
+                          {syncError ? (
+                            <div className="text-[9.5px] text-amber-700 font-semibold mt-0.5 truncate" title={syncError}>
+                              Tarik data gagal: {syncError}
+                            </div>
+                          ) : downtime ? (
                             <div className="text-[9.5px] text-rose-700 font-bold mt-0.5 truncate" title={device.health_error || undefined}>
                               Mati: {downtime.durationText}
                             </div>
@@ -628,12 +632,12 @@ export default function HikvisionDashboard({
                         {isOnline ? (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 leading-none">
                             <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse"></span>
-                            ONLINE
+                            PORT 80 AKTIF
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 leading-none">
                             <span className="w-1 h-1 rounded-full bg-rose-500"></span>
-                            OFFLINE
+                            PORT 80 PUTUS
                           </span>
                         )}
                       </div>

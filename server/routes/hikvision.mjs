@@ -1014,18 +1014,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           } catch (deviceError) {
             allDevicesSuccessful = false;
             console.error(`Gagal sinkronisasi ${device.ip_address}:`, deviceError.message);
-            global._deviceOnlineStatus = global._deviceOnlineStatus || {};
-            global._deviceOnlineStatus[device.ip_address] = false;
-            global._deviceOfflineSince = global._deviceOfflineSince || {};
-            if (!global._deviceOfflineSince[device.ip_address]) {
-              global._deviceOfflineSince[device.ip_address] = new Date().toISOString();
-            }
             syncResults.push({
               ip: device.ip_address,
               type: dtype,
               status: `Error: ${deviceError.message}`,
-              is_online: false,
-              offline_since: global._deviceOfflineSince[device.ip_address]
+              sync_failed: true
             });
           }
         }
@@ -1215,13 +1208,13 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         global._matrixCache = {};
         global._deviceOnlineStatus = global._deviceOnlineStatus || {};
         for (const r of syncResults) {
-          global._deviceOnlineStatus[r.ip] = r.is_online;
+          if (typeof r.is_online === 'boolean') global._deviceOnlineStatus[r.ip] = r.is_online;
         }
 
         // Update central device health tracker in telegram-bot.mjs (reported at 05:00 & 20:00)
         import('../telegram-bot.mjs').then(({ updateDeviceHealthStatus }) => {
           for (const r of syncResults) {
-            if (r.skipped) continue;
+            if (r.skipped || r.sync_failed) continue;
             const isFail = !r.is_online;
             const matchedDev = devices.find(d => d.ip_address === r.ip || d.id === r.deviceId);
             updateDeviceHealthStatus(
@@ -1235,16 +1228,16 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           }
         }).catch(() => {});
 
-        const failedDevices = syncResults.filter(r => !r.is_online);
+        const failedDevices = syncResults.filter(r => r.sync_failed || !r.is_online);
         const disconnectedRelays = syncResults.filter(r => r.skipped && r.health_source === 'relay_stale');
         const offlineRelayDevices = syncResults.filter(r => r.skipped && !r.is_online && r.health_source !== 'relay_stale');
         const partialDevices = syncResults.filter(r => r.user_sync_error);
         const attemptedDevices = syncResults.filter(r => !r.skipped);
-        const allFailed = devices.length === 0 || (attemptedDevices.length > 0 && attemptedDevices.every(r => !r.is_online));
+        const allFailed = devices.length === 0 || (attemptedDevices.length > 0 && attemptedDevices.every(r => r.sync_failed || !r.is_online));
         const message = devices.length === 0
           ? 'Belum ada mesin absensi terdaftar.'
           : allFailed
-            ? 'Semua mesin gagal dihubungi. Data absensi belum berhasil ditarik.'
+            ? 'Semua mesin gagal disinkronkan. Data absensi belum berhasil ditarik.'
             : attemptedDevices.length === 0
               ? disconnectedRelays.length
                 ? `${disconnectedRelays.length} mesin relay tidak melaporkan status aktif. Periksa backend dan koneksi relay lokal.`
