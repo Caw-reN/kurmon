@@ -282,7 +282,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           INSERT INTO hikvision_logs (device_id, employee_id, timestamp, event_type, person_type, created_at)
           SELECT d.id, x.employee_id, x."timestamp"::timestamp, x.event_type, x.person_type, CURRENT_TIMESTAMP
           FROM jsonb_to_recordset($1::jsonb) AS x(ip_address text, employee_id text, "timestamp" text, event_type text, person_type text)
-          JOIN LATERAL (SELECT id FROM hikvision_devices WHERE ip_address = x.ip_address ORDER BY id LIMIT 1) d ON true
+          JOIN LATERAL (SELECT id FROM hikvision_devices WHERE ip_address = x.ip_address AND relay_only = true ORDER BY id LIMIT 1) d ON true
           ON CONFLICT (device_id, employee_id, timestamp) DO NOTHING
         `, [JSON.stringify(logs)]);
         global._hikvDashCache = null;
@@ -597,7 +597,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         const responseData = {
           ok: true,
-          devices: devicesRows,
+          devices: devicesRows.map(({ encrypted_password, iv_vector, ...device }) => ({ ...device, has_password: Boolean(encrypted_password && iv_vector) })),
           recentLogs: recentLogsRes.rows.map(mapLogStatus),
           staffLogs: staffLogsRes.rows.map(mapLogStatus),
           teacherLogs: teacherLogsRes.rows.map(mapLogStatus),
@@ -639,7 +639,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
             dev.offline_since = global._deviceOfflineSince[dev.ip_address] || null;
           }
         }
-        send(req, res, 200, { ok: true, data: rows, devices: rows });
+        const safeRows = rows.map(({ encrypted_password, iv_vector, ...device }) => ({ ...device, has_password: Boolean(encrypted_password && iv_vector) }));
+        send(req, res, 200, { ok: true, data: safeRows, devices: safeRows });
       } catch (err) {
         sendDatabaseError(req, res, err);
       }
@@ -685,23 +686,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         
         // Fetch existing to check if password changed
         const existingRes = await dbPool.query("SELECT encrypted_password, iv_vector, username, relay_only FROM hikvision_devices WHERE id = $1", [id]);
-        if (relay_only === false && (!username || username === 'relay' || !encrypted_password)) {
+        const existing = existingRes.rows[0];
+        if (!existing) return send(req, res, 404, { ok: false, error: 'Perangkat tidak ditemukan.' });
+        if (relay_only === false && (!username || username === 'relay' || (!encrypted_password && !existing.encrypted_password))) {
           return send(req, res, 400, { ok: false, error: 'Koneksi langsung memerlukan username dan password ISAPI mesin.' });
         }
-        let finalPass = encrypted_password;
-        let finalIv = "";
-        
-        if (existingRes.rowCount > 0) {
-          const existing = existingRes.rows[0];
-          if (encrypted_password === existing.encrypted_password) {
-            finalPass = existing.encrypted_password;
-            finalIv = existing.iv_vector;
-          } else {
-            const { encrypted, iv } = encryptPassword(encrypted_password);
-            finalPass = encrypted;
-            finalIv = iv;
-          }
-        } else {
+        let finalPass = existing.encrypted_password;
+        let finalIv = existing.iv_vector;
+        if (encrypted_password) {
           const { encrypted, iv } = encryptPassword(encrypted_password);
           finalPass = encrypted;
           finalIv = iv;

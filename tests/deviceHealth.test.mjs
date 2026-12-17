@@ -176,6 +176,23 @@ test('relay heartbeat does not overwrite a device configured for direct access',
   assert.ok(!queries.some(sql => sql.includes('INSERT INTO app_data')));
 });
 
+test('device listing does not expose encrypted credentials', async () => {
+  const responses = [];
+  const ctx = {
+    dbPool: { query: async (sql) => sql.includes('FROM hikvision_devices')
+      ? { rows: [{ id: 14, ip_address: '192.168.1.10', relay_only: false, encrypted_password: 'ciphertext', iv_vector: 'iv' }] }
+      : { rows: [] } },
+    requireAuthenticated: () => ({ role: 'admin' }),
+    send: (_req, _res, status, body) => responses.push({ status, body }),
+    sendDatabaseError: (_req, _res, error) => { throw error; }
+  };
+  await handleHikvisionRoutes({ method: 'GET' }, {}, { pathname: '/api/hikvision/devices' }, ctx);
+  assert.equal(responses[0].status, 200);
+  assert.equal(responses[0].body.data[0].has_password, true);
+  assert.equal(responses[0].body.data[0].encrypted_password, undefined);
+  assert.equal(responses[0].body.data[0].iv_vector, undefined);
+});
+
 test('pushDeviceHealthRelay probes local devices and posts heartbeat to main server', async () => {
   process.env.ATTENDANCE_RELAY_URL = 'https://school.smkkg2.sch.id/api/hikvision/relay/logs';
   const posted = [];

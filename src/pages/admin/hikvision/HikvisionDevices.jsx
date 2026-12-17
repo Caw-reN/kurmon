@@ -88,7 +88,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
       setFormData({ 
         ...device, 
         device_type: device.device_type || 'siswa',
-        encrypted_password: device.encrypted_password || '' 
+        encrypted_password: ''
       });
       setCurrentDevice(device);
     } else {
@@ -112,7 +112,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
       showToast('Harap lengkapi lokasi dan IP address mesin', 'error');
       return;
     }
-    if (!formData.relay_only && (!formData.username || formData.username === 'relay' || !formData.encrypted_password)) {
+    if (!formData.relay_only && (!formData.username || formData.username === 'relay' || (!formData.encrypted_password && !formData.has_password))) {
       showToast('Koneksi langsung memerlukan username dan password ISAPI mesin', 'error');
       return;
     }
@@ -405,7 +405,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
               type="password"
               value={formData.encrypted_password}
               onChange={e => setFormData({...formData, encrypted_password: e.target.value})}
-              placeholder="Password alat (Digest Auth)"
+              placeholder={currentDevice?.has_password ? 'Kosongkan untuk mempertahankan password' : 'Password alat (Digest Auth)'}
             />
           </div>
 
