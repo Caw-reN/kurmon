@@ -183,7 +183,7 @@ export function CustomSelect({
             }
             .custom-select-portal .cs-opt:hover {
               background-color: var(--ui-surface-muted, #f5f8fb);
-              color: #1e293b;
+              color: var(--ui-text, #1e293b);
             }
           `}</style>
 
