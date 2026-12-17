@@ -53,6 +53,7 @@ const MasterDataGuru = memo(function MasterDataGuru({
   // Create fast sets for Code and Name checking (only considering items registered on device)
   const hikCodeSet = useMemo(() => new Set(hikTeachers.filter(s => s.is_on_device !== false).flatMap(s => [s.nis, s.code].map(x => String(x || "").trim().toLowerCase()).filter(Boolean))), [hikTeachers]);
   const hikNameSet = useMemo(() => new Set(hikTeachers.filter(s => s.is_on_device !== false).flatMap(s => [s.name, s.device_name, s.nama].map(x => String(x || "").trim().toLowerCase()).filter(Boolean))), [hikTeachers]);
+  const scannedCodes = useMemo(() => new Set(hikTeachers.filter(s => s.has_scan_log).flatMap(s => [s.nis, s.code, s.nip].map(x => String(x || "").trim().toLowerCase()).filter(Boolean))), [hikTeachers]);
 
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -259,6 +260,7 @@ const MasterDataGuru = memo(function MasterDataGuru({
           const nameKey = String(item.name || item.nama ||"").trim().toLowerCase();
           const isConnected = (codeKey && hikCodeSet.has(codeKey)) ||
                               (nameKey && hikNameSet.has(nameKey));
+          const hasScanLog = codeKey && scannedCodes.has(codeKey);
 
           return (
             <tr key={item.code} className={`hover:bg-slate-50/50 transition-colors ${isSelected ?"bg-[var(--ui-accent)]/20/40" :""}`}>
@@ -354,10 +356,14 @@ const MasterDataGuru = memo(function MasterDataGuru({
                     <CheckCircle2 size={12} className="text-emerald-600" />
                     <span>Terhubung</span>
                   </span>
+                ) : hasScanLog ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 text-[10.5px] font-bold whitespace-nowrap" title="Log absensi ada, tetapi daftar pengguna mesin belum tersinkron">
+                    <CheckCircle2 size={12} /> Scan tercatat
+                  </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-50 text-slate-600 border border-slate-200/80 text-[10.5px] font-bold whitespace-nowrap shadow-2xs">
                     <XCircle size={12} className="text-slate-400" />
-                    <span>Belum di Mesin</span>
+                    <span>Belum terdata di mesin</span>
                   </span>
                 )}
               </td>

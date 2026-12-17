@@ -2364,6 +2364,17 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         } else {
           rows = [];
         }
+        if (personType === 'guru' && rows.length) {
+          const ids = [...new Set(rows.flatMap(row => [row.nis, row.code, row.nip]).map(value => String(value || '').trim()).filter(Boolean))];
+          const scanRows = ids.length
+            ? await dbPool.query('SELECT DISTINCT employee_id FROM hikvision_logs WHERE employee_id = ANY($1::text[])', [ids])
+            : { rows: [] };
+          const scannedIds = new Set(scanRows.rows.map(row => String(row.employee_id).trim()));
+          rows = rows.map(row => ({
+            ...row,
+            has_scan_log: [row.nis, row.code, row.nip].some(value => value && scannedIds.has(String(value).trim()))
+          }));
+        }
         send(req, res, 200, { ok: true, data: rows });
       } catch (err) { sendDatabaseError(req, res, err); }
       return;
