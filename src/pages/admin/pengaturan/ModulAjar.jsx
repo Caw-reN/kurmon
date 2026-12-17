@@ -1427,7 +1427,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                 return (
                   <div 
                     key={item.id} 
-                    className="p-3.5 rounded-xl bg-white border border-slate-200 hover:border-[var(--ui-primary)]/40 hover:shadow-sm transition-all flex flex-col justify-between group"
+                    className="modul-ajar-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-[var(--ui-primary)]/40 hover:shadow-sm transition-all flex flex-col justify-between group"
                   >
                     <div className="flex flex-col h-full">
                       {/* Header row: Badges and Kelas */}
@@ -1496,7 +1496,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                       {/* Main Title & Details */}
                       <div className="flex-1 flex flex-col mb-2">
                         <div className="flex items-start gap-1.5 mb-0.5">
-                          <span className="text-[9px] font-black uppercase shrink-0 mt-0.5 tracking-widest text-[var(--ui-primary)]">
+                          <span className="modul-ajar-subject text-[9px] font-black uppercase shrink-0 mt-0.5 tracking-widest text-[var(--ui-primary)]">
                             {item.mapel}
                           </span>
                           <span className="text-slate-300 mx-0.5 mt-0.5 text-[9px]">|</span>
@@ -1557,7 +1557,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
                             variant="outline" 
                             size="sm"
                             onClick={() => handlePreviewPdf(item)} 
-                            className="flex-1 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 border-slate-200 hover:bg-slate-50"
+                            className="modul-ajar-preview flex-1 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 border-slate-200 hover:bg-slate-50"
                             title="Pratinjau Berkas"
                           >
                             <Eye size={13} className="text-slate-600" />

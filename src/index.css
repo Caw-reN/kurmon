@@ -2180,9 +2180,11 @@ html.dark .text-emerald-900,
 html.dark .text-emerald-800,
 html.dark .text-emerald-700,
 html.dark .text-emerald-600,
+html.dark .text-emerald-500,
 html.dark .text-green-800,
 html.dark .text-green-700,
 html.dark .text-teal-900,
+html.dark .text-teal-950,
 html.dark .text-teal-800,
 html.dark .text-teal-700,
 html.dark .text-teal-600 {
@@ -2205,10 +2207,12 @@ html.dark .bg-orange-100,
 html.dark [class*="bg-orange-100/"] {
   background-color: rgba(245, 158, 11, 0.13) !important;
 }
+html.dark .text-amber-950,
 html.dark .text-amber-900,
 html.dark .text-amber-800,
 html.dark .text-amber-700,
 html.dark .text-amber-600,
+html.dark .text-orange-950,
 html.dark .text-orange-800,
 html.dark .text-orange-700,
 html.dark .text-orange-600 {
@@ -2227,6 +2231,7 @@ html.dark .bg-yellow-100,
 html.dark [class*="bg-yellow-100/"] {
   background-color: rgba(234, 179, 8, 0.11) !important;
 }
+html.dark .text-yellow-950,
 html.dark .text-yellow-900,
 html.dark .text-yellow-800,
 html.dark .text-yellow-700 {
@@ -2247,10 +2252,12 @@ html.dark .bg-red-100,
 html.dark [class*="bg-red-100/"] {
   background-color: rgba(244, 63, 94, 0.13) !important;
 }
+html.dark .text-rose-950,
 html.dark .text-rose-900,
 html.dark .text-rose-800,
 html.dark .text-rose-700,
 html.dark .text-rose-600,
+html.dark .text-red-950,
 html.dark .text-red-800,
 html.dark .text-red-700,
 html.dark .text-red-600 {
@@ -2277,10 +2284,12 @@ html.dark [class*="bg-indigo-50/"],
 html.dark .bg-indigo-100 {
   background-color: rgba(56, 189, 248, 0.12) !important;
 }
+html.dark .text-blue-950,
 html.dark .text-blue-900,
 html.dark .text-blue-800,
 html.dark .text-blue-700,
 html.dark .text-blue-600,
+html.dark .text-sky-950,
 html.dark .text-sky-800,
 html.dark .text-sky-700,
 html.dark .text-sky-600,
@@ -2288,6 +2297,7 @@ html.dark .text-cyan-900,
 html.dark .text-cyan-800,
 html.dark .text-cyan-700,
 html.dark .text-cyan-600,
+html.dark .text-indigo-950,
 html.dark .text-indigo-900,
 html.dark .text-indigo-800,
 html.dark .text-indigo-700,
@@ -2315,13 +2325,16 @@ html.dark [class*="bg-pink-50/"],
 html.dark .bg-pink-100 {
   background-color: rgba(168, 85, 247, 0.14) !important;
 }
+html.dark .text-purple-950,
 html.dark .text-purple-900,
 html.dark .text-purple-800,
 html.dark .text-purple-700,
 html.dark .text-purple-600,
+html.dark .text-violet-950,
 html.dark .text-violet-800,
 html.dark .text-violet-700,
 html.dark .text-violet-600,
+html.dark .text-pink-950,
 html.dark .text-pink-800,
 html.dark .text-pink-700,
 html.dark .text-pink-600 {
@@ -2396,6 +2409,20 @@ html.dark .walas-validation-banner {
   background: #211C14 !important;
   color: #F4F4F5 !important;
   border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
+html.dark .modul-ajar-card {
+  background: #18181C !important;
+  color: #F4F4F5 !important;
+}
+
+html.dark .modul-ajar-subject {
+  color: #80CC7C !important;
+}
+
+html.dark .modul-ajar-preview {
+  background: #27272C !important;
+  color: #F4F4F5 !important;
 }
 
 @media (max-width: 767px) {
