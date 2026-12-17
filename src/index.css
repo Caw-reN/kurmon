@@ -2384,6 +2384,20 @@ html.dark button[role="combobox"] {
 }
 
 /* Table surfaces in obsidian dark mode */
+html.dark .teacher-schedule-detail,
+html.dark .walas-today-card,
+html.dark .walas-matrix-header {
+  background: #18181C !important;
+  color: #F4F4F5 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.dark .walas-validation-banner {
+  background: #211C14 !important;
+  color: #F4F4F5 !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
 html.dark table,
 html.dark tbody,
 html.dark tr {

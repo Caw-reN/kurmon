@@ -337,7 +337,7 @@ function TeachingScheduleCard({
 
           {/* Theme-Consistent Inner Detail Box */}
           <div
-            className="rounded-[var(--ui-radius-control)] p-3 border border-slate-200/70 flex flex-col gap-2.5"
+            className="teacher-schedule-detail rounded-[var(--ui-radius-control)] p-3 border border-slate-200/70 flex flex-col gap-2.5"
             style={{ backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 6%, var(--ui-card-bg, #ffffff))" }}
           >
             {/* Time Slot & Status Header */}

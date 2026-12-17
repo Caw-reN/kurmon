@@ -1644,7 +1644,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
               {/* Card 1: Siswa Hadir */}
               <div
                 onClick={() => handleKpiCardClick('hadir')}
-                className={`group relative bg-white rounded-xl sm:rounded-2xl p-2 sm:p-4 border shadow-2xs hover:shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden touch-manipulation ${
+                className={`walas-today-card group relative bg-white rounded-xl sm:rounded-2xl p-2 sm:p-4 border shadow-2xs hover:shadow-xs hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden touch-manipulation ${
                   todayCardFilter === 'hadir'
                     ? 'border-emerald-500 ring-2 ring-emerald-500/80 bg-emerald-50/30'
                     : 'border-slate-200/80'
@@ -1818,7 +1818,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
                   </span>
                 </div>
               ) : (
-                <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 shadow-2xs flex items-center justify-between gap-2">
+                <div className="walas-validation-banner bg-amber-50/70 border border-amber-200/80 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 shadow-2xs flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
                       <UserCheck size={14} strokeWidth={2.5} />
@@ -2206,7 +2206,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
           </div>
 
           {/* Mobile Sticky Matriks Header Bar */}
-          <div className="md:hidden px-3 py-2 rounded-xl border border-slate-200/80 bg-white flex items-center justify-between gap-2">
+          <div className="walas-matrix-header md:hidden px-3 py-2 rounded-xl border border-slate-200/80 bg-white flex items-center justify-between gap-2">
             <div className="text-xs font-bold text-slate-700 shrink-0 flex items-center gap-2">
               <span className="text-[11px] font-black text-slate-800">Matriks Kehadiran Siswa</span>
               <span className="px-1.5 py-0.2 rounded-md bg-slate-50 border border-slate-200 text-slate-800 font-black text-[9.5px]">
