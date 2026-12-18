@@ -1,3 +1,4 @@
+import { getSchoolDate } from '../../utils/schoolDate.js';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { LogIn, RefreshCw, ChevronRight 
 } from '../ui/publicIconComponents.js';
@@ -25,7 +26,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
   const fetchAuditLogs = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/audit-logs?page=1&limit=300', {
+      const res = await fetch('/api/audit-logs?page=1&limit=300&action=LOGIN', {
         headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
       });
       if (res.ok) {
@@ -49,7 +50,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
 
   // Aggregate user login sessions for today
   const userSessions = useMemo(() => {
-    const today = new Date().toDateString();
+    const today = getSchoolDate();
     const now = Date.now();
     const map = new Map();
     const isUserSuperAdmin = ['admin', 'superadmin', 'super_admin'].includes(String(user?.role || '').toLowerCase()) || String(user?.username || '').toLowerCase() === 'admin';
@@ -60,10 +61,10 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
       const uRole = String(log.user_role || '').toLowerCase();
       const uName = String(log.user_name || log.user_id || 'Pengguna').trim();
       const uId = String(log.user_id || '').trim();
-      const logDate = new Date(log.created_at || now).toDateString();
 
       // Only count LOGIN actions
-      if (!act.includes('LOGIN') && !String(log.detail || '').toLowerCase().includes('masuk ke sistem')) {
+      const logTime = new Date(log.created_at).getTime();
+      if (act !== 'LOGIN' || !Number.isFinite(logTime) || getSchoolDate(new Date(logTime)) !== today) {
         return;
       }
 
@@ -74,7 +75,6 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
       }
 
       const key = uId ? `${uRole}::${uId.toLowerCase()}` : `${uRole}::${uName.toLowerCase()}`;
-      const logTime = new Date(log.created_at || now).getTime();
 
       if (!map.has(key)) {
         map.set(key, {
@@ -104,8 +104,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
     // (Kosong bukan berarti error — mungkin memang belum ada login hari ini)
 
     // Convert map to array with computed metrics
-    const todayStart = new Date();
-    todayStart.setHours(5, 0, 0, 0); // 05:00 WIB today
+    const todayStart = new Date(`${today}T05:00:00+07:00`); // 05:00 WIB today
 
     const result = Array.from(map.values()).map(item => {
       const effectiveStart = Math.max(todayStart.getTime(), item.firstLoginTime);
@@ -135,7 +134,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
 
     // Sort by latest login time descending
     return result.sort((a, b) => b.latestLoginTime - a.latestLoginTime);
-  }, [auditLogs, user, teachers]);
+  }, [auditLogs, user]);
 
   // Total summary metrics
   const statsSummary = useMemo(() => {

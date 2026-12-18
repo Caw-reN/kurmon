@@ -873,6 +873,27 @@ function formatIsoShort(iso) {
   return `${d} ${SHORT_MONTHS[m - 1] || m} ${y}`;
 }
 
+export async function fetchAttendanceMatrix({ year, month, type, authToken, className = 'all', force = false, signal }) {
+  const response = await fetch('/api/hikvision/report/matrix', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${authToken}`,
+      'Content-Type': 'application/json',
+      ...(force ? { 'Cache-Control': 'no-cache' } : {}),
+    },
+    body: JSON.stringify({ year, month, class_name: className, type, force }),
+    signal,
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.error || `Gagal memuat ${MONTHS[month - 1]} ${year}.`);
+  return {
+    year,
+    month,
+    ymKey: `${year}-${String(month).padStart(2, '0')}`,
+    data: result.data || [],
+  };
+}
+
 export async function downloadMonthlyAttendancePdf({
   type,
   authToken,
@@ -915,23 +936,7 @@ export async function downloadMonthlyAttendancePdf({
 
   const fetchedMonths = [];
   for (const { year, month } of monthsToFetch) {
-    const response = await fetch('/api/hikvision/report/matrix', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${authToken}`,
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache',
-      },
-      body: JSON.stringify({ year, month, class_name: className, type, force: true }),
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.error || `Gagal memuat ${MONTHS[month - 1]} ${year}.`);
-    fetchedMonths.push({
-      year,
-      month,
-      ymKey: `${year}-${String(month).padStart(2, '0')}`,
-      data: result.data || [],
-    });
+    fetchedMonths.push(await fetchAttendanceMatrix({ year, month, type, authToken, className, force: true }));
   }
 
   const reports = [];

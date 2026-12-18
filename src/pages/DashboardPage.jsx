@@ -2195,7 +2195,6 @@ export default function DashboardPage({
           dashLogs={dashLogs}
           setDashLogs={setDashLogs}
           attendanceRecords={attendanceRecords}
-          syllabuses={syllabuses}
           dashboardMessages={dashboardMessages}
           academicCalendar={academicCalendar || []}
           calendarCategories={calendarCategories || []}

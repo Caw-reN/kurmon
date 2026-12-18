@@ -1,5 +1,5 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import {
   Users, CheckCircle2, BookOpen, FileText, Building2, ChevronRight, ChevronLeft, Search,
@@ -12,7 +12,10 @@ import { SharedDashboardLogs } from '../monitoring/ui/index.js';
 import LiveUserActivityLog from './LiveUserActivityLog.jsx';
 import UserLoginSessionTracker from './UserLoginSessionTracker.jsx';
 import JurusanKelasAttendanceSummary from './JurusanKelasAttendanceSummary.jsx';
+import KepsekAttendanceSummary from './KepsekAttendanceSummary.jsx';
 import AttendanceTrendChartCard from './AttendanceTrendChartCard.jsx';
+import { useAuthToken } from '../../hooks/useAuthToken.js';
+import { buildTeachingDocumentMonitoring, WAJIB_COUNT } from '../../utils/teachingDocumentMonitoring.js';
 import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
 
 // ─── Mini Helpers ────────────────────────────────────────────────────────────
@@ -152,7 +155,6 @@ export default function KepsekExecutiveDashboard({
   dashLogs = null,
   setDashLogs,
   attendanceRecords = [],
-  syllabuses = [],
   dashboardMessages = [],
   academicCalendar = [],
   calendarCategories = [],
@@ -163,14 +165,13 @@ export default function KepsekExecutiveDashboard({
   const gotoTab = (id) => { if (setParentTab) setParentTab(id); };
 
   // ── Time ─────────────────────────────────────────────────────────────────
-  const todayLong = useMemo(() =>
-    new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), []);
-  const todayStr = useMemo(() => {
-    return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-  }, []);
-  const currentHour = useMemo(() => {
-    return new Date(Date.now() + 7 * 3600000).getHours();
-  }, []);
+  const todayStr = getSchoolDate();
+  const now = new Date();
+  const todayLong = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jakarta' });
+  const todayName = now.toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' });
+  const [currentHour, currentMinute] = now.toLocaleTimeString('en-GB', {
+    hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta',
+  }).split(':').map(Number);
   const greeting = currentHour < 11 ? 'Selamat Pagi' : currentHour < 15 ? 'Selamat Siang' : currentHour < 18 ? 'Selamat Sore' : 'Selamat Malam';
 
   // Helper untuk menentukan batas jam masuk evaluasi Alpa (Sesuai AGENTS.md: Alpa hanya setelah jam masuk resmi berakhir)
@@ -541,119 +542,124 @@ export default function KepsekExecutiveDashboard({
   }, [dashLogs, students]);
 
   // ── Syllabus Stats ────────────────────────────────────────────────────────
+  const dailySlots = useDataStore(state => state.timeSlots?.[todayName]);
+  const { token: authToken } = useAuthToken();
+  const [activeDashboardTab, setActiveDashboardTab] = useState('ringkasan');
+  const [documentResult, setDocumentResult] = useState(null);
+  const [journalResult, setJournalResult] = useState(null);
+
+  useEffect(() => {
+    if (!authToken) return;
+    const controller = new AbortController();
+    const headers = { Authorization: `Bearer ${authToken}` };
+    async function load(url, onResult) {
+      try {
+        const response = await fetch(url, { headers, signal: controller.signal });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok || !Array.isArray(payload.data)) throw new Error('Gagal memuat data.');
+        if (!controller.signal.aborted) onResult({ data: payload.data });
+      } catch {
+        if (!controller.signal.aborted) onResult({ error: true });
+      }
+    }
+    load('/api/modul-ajar-guru', setDocumentResult);
+    load(`/api/jurnal/harian?tanggal=${todayStr}`, setJournalResult);
+    return () => controller.abort();
+  }, [authToken, todayStr, activeDashboardTab]);
+
+  const documentsReady = Boolean(documentResult?.data);
+  const journalsReady = Boolean(journalResult?.data);
+  const journalMessage = journalResult?.error || !authToken ? 'Data jurnal gagal dimuat.' : 'Memuat data jurnal...';
+  const documentMessage = documentResult?.error || !authToken ? 'Data perangkat ajar gagal dimuat.' : 'Memuat data perangkat ajar...';
   const syllabusStatsPerTeacher = useMemo(() => {
-    return (teachers || []).map((teacher, idx) => {
-      const tCode = String(teacher.code || teacher.id || '').trim().toLowerCase();
-      const tName = String(teacher.name || teacher.nama || '').trim().toLowerCase();
-      
-      const loads = (teachingLoads || []).filter(l => {
-        const lc = String(l.teacherCode || l.code || '').toLowerCase();
-        const ln = String(l.teacherName || l.teacher || '').toLowerCase();
-        return (lc && lc === tCode) || (ln && ln === tName);
-      });
-      
-      const teacherSyllabuses = (syllabuses || []).filter(s => {
-        const sc = String(s.teacherCode || s.teacher_code || s.teacherId || '').toLowerCase();
-        const sn = String(s.teacherName || s.teacher || s.uploadedBy || '').toLowerCase();
-        return (sc && sc.includes(tCode)) || (sn && sn.includes(tName));
-      });
+    if (!documentResult?.data) return [];
+    return buildTeachingDocumentMonitoring(teachers, documentResult.data, [], classes, teachingLoads)
+      .map(row => {
+        const latestUpload = row.documents.map(doc => doc.uploaded_at).filter(Boolean).sort().at(-1);
+        return {
+          ...row,
+          uniqueSubjects: row.mapel ? row.mapel.split(', ') : [],
+          totalUploaded: row.uploadedWajibCount,
+          totalExpected: WAJIB_COUNT,
+          completionPct: row.progressPercent,
+          lastUpdatedText: latestUpload ? latestUpload.slice(0, 10).split('-').reverse().join('/') : '—',
+          status: row.hasSubmitted ? 'Lengkap' : row.progressPercent >= 50 ? 'Dalam Progres' : 'Perlu Dilengkapi',
+        };
+      }).sort((a, b) => b.completionPct - a.completionPct);
+  }, [teachers, documentResult, classes, teachingLoads]);
 
-      const uniqueSubjects = [...new Set(loads.map(l => l.subject || l.subjectName))].filter(Boolean);
-      const targetModules = uniqueSubjects.length * 3;
+  const JAM_SLOTS = useMemo(() => (dailySlots || [])
+    .filter(slot => !slot.isBreak)
+    .map((slot, index) => ({
+      id: slot.id, num: index + 1, label: `Jam Ke-${index + 1}`, time: slot.label || '',
+    })), [dailySlots]);
+  const nowMinutes = currentHour * 60 + currentMinute;
+  const toMinutes = (value = '') => {
+    const [hours, minutes] = value.trim().split(/[:.]/).map(Number);
+    return hours * 60 + minutes;
+  };
+  const activeSlot = JAM_SLOTS.find(slot => {
+    const [start, end] = slot.time.split(' - ');
+    return nowMinutes >= toMinutes(start) && nowMinutes < toMinutes(end);
+  });
+  const currentActiveJam = activeSlot?.num || 0;
+  const elapsedJams = JAM_SLOTS.filter(slot => nowMinutes >= toMinutes(slot.time.split(' - ')[1])).length;
 
-      // Hanya tampilkan progres dari data perangkat ajar yang benar-benar tersimpan.
-      const uploadedModules = teacherSyllabuses.length;
-      
-      const completionPct = pct(uploadedModules, targetModules);
-      const latestUpload = teacherSyllabuses.length > 0
-        ? (teacherSyllabuses[0].createdAt
-          ? new Date(teacherSyllabuses[0].createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-          : 'Tanggal belum tersedia')
-        : '—';
-
-      const status = completionPct >= 100 ? 'Lengkap' : completionPct >= 50 ? 'Dalam Progres' : 'Perlu Dilengkapi';
-
-      return {
-        ...teacher,
-        name: teacher.name || teacher.nama || `Guru ${teacher.code}`,
-        code: teacher.code || String(idx + 1),
-        uploadedModules,
-        targetModules,
-        completionPct,
-        uniqueSubjects: uniqueSubjects.length > 0 ? uniqueSubjects : ['Praktik Kejuruan'],
-        latestUpload,
-        status,
-      };
-    }).sort((a, b) => b.completionPct - a.completionPct);
-  }, [teachers, syllabuses, teachingLoads]);
-
-  // ── Standar Jam Pelajaran 1 s/d 7 (Maksimal 7 Jam Per Hari) ───────────────
-  const JAM_SLOTS = useMemo(() => [
-    { num: 1, label: 'Jam Ke-1', time: '07.00 - 07.45' },
-    { num: 2, label: 'Jam Ke-2', time: '07.45 - 08.30' },
-    { num: 3, label: 'Jam Ke-3', time: '08.30 - 09.15' },
-    { num: 4, label: 'Jam Ke-4', time: '09.15 - 10.00' },
-    { num: 5, label: 'Jam Ke-5', time: '10.15 - 11.00' },
-    { num: 6, label: 'Jam Ke-6', time: '11.00 - 11.45' },
-    { num: 7, label: 'Jam Ke-7', time: '12.30 - 13.45' },
-  ], []);
-
-  // Jam aktif sekarang (antara jam 1 s/d 7)
-  const currentActiveJam = useMemo(() => {
-    const now = new Date(Date.now() + 7 * 3600000);
-    const hm = now.getHours() * 60 + now.getMinutes();
-    if (hm < 7 * 60) return 0; // Sebelum jam 07.00
-    if (hm < 7 * 60 + 45) return 1;
-    if (hm < 8 * 60 + 30) return 2;
-    if (hm < 9 * 60 + 15) return 3;
-    if (hm < 10 * 60) return 4;
-    if (hm < 11 * 60) return 5;
-    if (hm < 11 * 60 + 45) return 6;
-    if (hm < 14 * 60) return 7;
-    return 8; // Selesai KBM
-  }, []);
-
-  // ── Rekap Terpadu Jam Mengajar Per Guru (1 - 7 Jam Maksimal) ──────────────
   const todayTeacherSchedule = useMemo(() => {
     const teacherMap = new Map();
-    const todayName = new Date().toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' }).toLowerCase();
-    const teacherLookup = new Map((teachers || []).flatMap(teacher =>
-      [teacher.code, teacher.id, teacher.username]
-        .filter(Boolean)
-        .map(value => [String(value).trim().toLowerCase(), teacher])
+    const normalize = value => String(value ?? '').trim().toLowerCase();
+    const teacherLookup = new Map(teachers.flatMap(teacher =>
+      [teacher.code, teacher.id, teacher.username].filter(Boolean).map(value => [normalize(value), teacher])
     ));
+    const slotNumbers = new Map(JAM_SLOTS.map(slot => [String(slot.id), slot.num]));
+    const journalKey = (code, className, subject) => JSON.stringify([normalize(code), normalize(className), normalize(subject)]);
+    const submittedPeriods = new Map();
+    for (const journal of journalResult?.data || []) {
+      const key = journalKey(journal.teacher_code, journal.kelas, journal.mapel);
+      if (!submittedPeriods.has(key)) submittedPeriods.set(key, new Set());
+      submittedPeriods.get(key).add(Number(journal.jam_ke));
+    }
 
-    (schedule || [])
-      .filter(item => String(item.day || item.hari || '').trim().toLowerCase() === todayName)
-      .filter(item => !getAcademicDayStatus(todayStr, academicCalendar, calendarCategories, item.className || item.kelas)?.exemptJournal)
-      .forEach((item, idx) => {
-        const teacherCode = String(item.teacherCode || item.teacher_code || '').trim();
-        if (!teacherCode) return;
-        const rawSlot = String(item.slotId || item.slot_id || item.jam_ke || '');
-        const slotNumber = Number(rawSlot.match(/\d+/)?.[0]);
-        if (!Number.isInteger(slotNumber) || slotNumber < 1 || slotNumber > 7) return;
-        const key = teacherCode.toLowerCase();
-        const teacher = teacherLookup.get(key) || {};
+    for (const item of schedule) {
+      if (normalize(item.day || item.hari) !== normalize(todayName)) continue;
+      const className = item.className || item.kelas;
+      if (getAcademicDayStatus(todayStr, academicCalendar, calendarCategories, className)?.exemptJournal) continue;
+      const slotId = item.slotId ?? item.slot_id;
+      const slotNumber = slotNumbers.get(String(slotId)) ?? (slotId == null ? Number(item.jamKe ?? item.jam_ke) : null);
+      if (!Number.isInteger(slotNumber) || slotNumber < 1) continue;
+      const subject = item.subject || item.subjectName || item.mapel;
+      const codes = String(item.teacherCode || item.teacher_code || '').split(',').map(code => code.trim()).filter(Boolean);
+
+      for (const code of codes) {
+        const teacher = teacherLookup.get(normalize(code));
+        const teacherCode = teacher?.code || code;
+        const key = normalize(teacherCode);
         const existing = teacherMap.get(key) || {
-          id: teacher.id || teacherCode,
+          id: teacher?.id || teacherCode,
           code: teacherCode,
-          name: teacher.name || teacher.nama || item.teacherName || teacherCode,
-          nip: teacher.nip || '-',
+          name: teacher?.name || teacher?.nama || item.teacherName || teacherCode,
+          nip: teacher?.nip || '-',
           subjects: new Set(), classes: new Set(), rooms: new Set(),
-          assignedJams: [], journalFlags: [], order: idx,
+          assignedJams: [], lessons: [], journalGroups: new Map(),
         };
         existing.assignedJams.push(slotNumber);
-        if (item.subject || item.subjectName) existing.subjects.add(item.subject || item.subjectName);
-        if (item.className || item.kelas) existing.classes.add(item.className || item.kelas);
+        if (subject) existing.subjects.add(subject);
+        if (className) existing.classes.add(className);
         if (item.roomId || item.room) existing.rooms.add(item.roomId || item.room);
-        existing.journalFlags.push(Boolean(item.isJurnalFilled || item.jurnalFilled || item.journal_id || item.jurnal_id));
+        const groupKey = journalKey(teacherCode, className, subject);
+        const hasJournal = [teacherCode, code, teacher?.id, teacher?.username].filter(Boolean).some(identifier =>
+          submittedPeriods.get(journalKey(identifier, className, subject))?.has(slotNumber)
+        );
+        existing.journalGroups.set(groupKey, existing.journalGroups.get(groupKey) || hasJournal);
+        existing.lessons.push({ slotNumber, groupKey, className, subject, room: item.roomId || item.room });
         teacherMap.set(key, existing);
-      });
+      }
+    }
 
     return Array.from(teacherMap.values()).map(item => {
       const assignedJams = [...new Set(item.assignedJams)].sort((a, b) => a - b);
       const isCurrentlyTeaching = assignedJams.includes(currentActiveJam);
-      const isFinished = assignedJams.length > 0 && assignedJams.every(jam => jam < currentActiveJam);
+      const isFinished = assignedJams.length > 0 && assignedJams.every(jam => jam <= elapsedJams);
       const jamStartObj = JAM_SLOTS.find(slot => slot.num === assignedJams[0]);
       const jamEndObj = JAM_SLOTS.find(slot => slot.num === assignedJams[assignedJams.length - 1]);
       return {
@@ -662,32 +668,15 @@ export default function KepsekExecutiveDashboard({
         className: [...item.classes].join(', ') || '-',
         room: [...item.rooms].join(', ') || '-',
         assignedJams,
-        jamLabelText: assignedJams.length > 1 ? `Jam ${assignedJams[0]} - ${assignedJams[assignedJams.length - 1]}` : `Jam ${assignedJams[0]}`,
+        jamLabelText: `Jam ${assignedJams.join(', ')}`,
         timeRangeText: jamStartObj && jamEndObj ? `${jamStartObj.time.split(' - ')[0]} - ${jamEndObj.time.split(' - ')[1]}` : '-',
         totalJP: assignedJams.length,
         statusKBM: isCurrentlyTeaching ? 'Sedang Mengajar' : isFinished ? 'Selesai Mengajar' : 'Akan Mengajar',
         isCurrentlyTeaching,
-        isJurnalFilled: item.journalFlags.length > 0 && item.journalFlags.every(Boolean),
+        isJurnalFilled: [...item.journalGroups.values()].every(Boolean),
       };
-    }).sort((a, b) => a.order - b.order);
-  }, [teachers, schedule, JAM_SLOTS, currentActiveJam, todayStr, academicCalendar, calendarCategories]);
-
-  // Jadwal KBM slot sesi aktif
-  const todaySchedule = useMemo(() => {
-    return todayTeacherSchedule.map((t, idx) => ({
-      id: t.id || idx,
-      jamNum: t.assignedJams[0] || 0,
-      jamLabel: t.jamLabelText,
-      timeRange: t.timeRangeText,
-      subject: t.subject,
-      className: t.className,
-      room: t.room,
-      teacherName: t.name,
-      teacherCode: t.code,
-      status: t.statusKBM === 'Sedang Mengajar' ? 'Berlangsung' : t.statusKBM === 'Selesai Mengajar' ? 'Selesai' : 'Jadwal',
-      isJurnalFilled: t.isJurnalFilled,
-    }));
-  }, [todayTeacherSchedule]);
+    });
+  }, [teachers, schedule, JAM_SLOTS, currentActiveJam, elapsedJams, todayStr, todayName, academicCalendar, calendarCategories, journalResult]);
 
   const totalGuruMengajarHariIni = todayTeacherSchedule.length;
   const jurnalSubmittedCount = todayTeacherSchedule.filter(t => t.isJurnalFilled).length;
@@ -698,11 +687,13 @@ export default function KepsekExecutiveDashboard({
   // ── Sarpras ───────────────────────────────────────────────────────────────
   const sarprasStats = useMemo(() => {
     const total = (rooms || []).length;
-    const activeRooms = [...new Set(todayTeacherSchedule.filter(c => c.isCurrentlyTeaching).map(c => c.room))];
-    const terpakai = Math.min(activeRooms.length, total);
+    const activeRooms = new Set(todayTeacherSchedule.flatMap(teacher => teacher.lessons
+      .filter(lesson => lesson.slotNumber === currentActiveJam && lesson.room)
+      .map(lesson => lesson.room)));
+    const terpakai = Math.min(activeRooms.size, total);
     const kosong = Math.max(0, total - terpakai);
     return { total, terpakai, kosong, utilisasi: pct(terpakai, total || 1) };
-  }, [rooms, todayTeacherSchedule]);
+  }, [rooms, todayTeacherSchedule, currentActiveJam]);
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const totalGuruCount = dashLogs?.totalTeachers || (teachers || []).length || guruStats.total || 0;
@@ -764,7 +755,6 @@ export default function KepsekExecutiveDashboard({
     return { totalPeople, totalHadir, totalTelat, totalIzinSakit, totalAlpa, totalBelumAbsen, overallPct, chartData };
   }, [guruStats, karyawanStats, siswaStats, siswaDenom]);
 
-  const [activeDashboardTab, setActiveDashboardTab] = useState('ringkasan'); // 'ringkasan' | 'jam_ajar' | 'perangkat_ajar'
   const [showReportModal, setShowReportModal] = useState(false);
 
   // Native tab integration (bridges legacy modal state to unified dashboard tab)
@@ -795,15 +785,24 @@ export default function KepsekExecutiveDashboard({
       if (!matchSearch) return false;
       if (scheduleStatusFilter === 'ongoing') return t.isCurrentlyTeaching;
       if (scheduleStatusFilter === 'done') return t.statusKBM === 'Selesai Mengajar';
-      if (scheduleStatusFilter === 'unfilled') return !t.isJurnalFilled;
+      if (scheduleStatusFilter === 'unfilled') return journalsReady && !t.isJurnalFilled;
       if (scheduleStatusFilter === 'filled') return t.isJurnalFilled;
       return true;
     });
-  }, [todayTeacherSchedule, scheduleSearch, scheduleStatusFilter]);
+  }, [todayTeacherSchedule, scheduleSearch, scheduleStatusFilter, journalsReady]);
 
   // Filtered List Timeline Jam (1-7)
   const filteredJamScheduleList = useMemo(() => {
-    return todayTeacherSchedule.filter(t => t.assignedJams.includes(selectedJamFilter));
+    return todayTeacherSchedule.flatMap(teacher => teacher.lessons
+      .filter(lesson => lesson.slotNumber === selectedJamFilter)
+      .map(lesson => ({
+        name: teacher.name,
+        code: teacher.code,
+        className: lesson.className || '—',
+        subject: lesson.subject || '—',
+        room: lesson.room || '—',
+        isJurnalFilled: teacher.journalGroups.get(lesson.groupKey),
+      })));
   }, [todayTeacherSchedule, selectedJamFilter]);
 
   const filteredSyllabusList = useMemo(() => {
@@ -926,7 +925,7 @@ export default function KepsekExecutiveDashboard({
                 ? 'bg-white/20 text-white'
                 : 'bg-teal-100 text-teal-800'
             }`}>
-              {syllabusStatsPerTeacher.filter(t => t.completionPct >= 100).length}/{syllabusStatsPerTeacher.length} Lengkap
+              {documentsReady ? `${syllabusStatsPerTeacher.filter(t => t.completionPct >= 100).length}/${syllabusStatsPerTeacher.length} Lengkap` : '—'}
             </span>
           </button>
         </div>
@@ -945,13 +944,14 @@ export default function KepsekExecutiveDashboard({
       {/* ═══════════════ TAB VIEW 1: RINGKASAN EKSEKUTIF ═══════════════ */}
       {activeDashboardTab === 'ringkasan' && (
         <>
+          <KepsekAttendanceSummary authToken={authToken} />
           {/* ═══════════════ 7 KPI PILLARS DI PALING ATAS ═══════════════ */}
           <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-2.5">
         {[
           { id: 'sdm', icon: '/icons/045-account.svg', label: 'Guru Hadir', value: guruStats.totalMasuk, sub: `/ ${guruStats.total}`, badge: `${guruPresentPct}%`, badgeColor: 'text-indigo-700 bg-indigo-50 border-indigo-200/80', barColor: 'bg-indigo-500', barPct: guruPresentPct, detail: `${guruStats.Terlambat} terlambat · ${guruStats.belumAbsen} belum hadir`, onClick: () => gotoTab('hikvision_report_guru') },
           { id: 'sdm_karyawan', icon: '/icons/045-account.svg', label: 'Karyawan Hadir', value: karyawanStats.totalMasuk, sub: `/ ${karyawanStats.total}`, badge: `${karyawanPresentPct}%`, badgeColor: 'text-teal-700 bg-teal-50 border-teal-200/80', barColor: 'bg-teal-500', barPct: karyawanPresentPct, detail: `${karyawanStats.Terlambat} terlambat · ${karyawanStats.belumAbsen} belum hadir`, onClick: () => gotoTab('hikvision_report_karyawan') },
           { id: 'kesiswaan', icon: '/icons/066-education.svg', label: 'Siswa Hadir', value: siswaPresentTotal, sub: `/ ${siswaDenom}`, badge: `${siswaPresentPct}%`, badgeColor: 'text-emerald-700 bg-emerald-50 border-emerald-200/80', barColor: 'bg-emerald-500', barPct: siswaPresentPct, detail: `${siswaStats.Terlambat} terlambat · ${siswaStats.Hadir} tepat waktu`, onClick: () => gotoTab('hikvision_report_siswa') },
-          { id: 'kurikulum', icon: '/icons/011-schedule.svg', label: 'Jurnal KBM', value: jurnalSubmittedCount, sub: `/ ${totalGuruMengajarHariIni} Guru`, badge: `${jurnalPct}%`, badgeColor: 'text-sky-700 bg-sky-50 border-sky-200/80', barColor: 'bg-sky-500', barPct: jurnalPct, detail: `${jurnalUnfilledCount} guru belum isi jurnal`, onClick: () => gotoTab('rekap_jurnal_kelas') },
+          { id: 'kurikulum', icon: '/icons/011-schedule.svg', label: 'Jurnal KBM', value: journalsReady ? jurnalSubmittedCount : '—', sub: `/ ${totalGuruMengajarHariIni} Guru`, badge: journalsReady ? `${jurnalPct}%` : null, badgeColor: 'text-sky-700 bg-sky-50 border-sky-200/80', barColor: 'bg-sky-500', barPct: jurnalPct, detail: journalsReady ? `${jurnalUnfilledCount} guru belum isi jurnal` : journalMessage, onClick: () => gotoTab('rekap_jurnal_kelas') },
           { id: 'sarpras', icon: '/icons/031-monitor.svg', label: 'Utilisasi Ruang', value: sarprasStats.terpakai, sub: `/ ${sarprasStats.total} Ruang`, badge: `${sarprasStats.utilisasi}%`, badgeColor: 'text-rose-700 bg-rose-50 border-rose-200/80', barColor: 'bg-rose-500', barPct: sarprasStats.utilisasi, detail: `${sarprasStats.kosong} ruang kosong saat ini`, onClick: () => gotoTab('ruangan') },
           { id: 'hubin', icon: '/icons/008-warehouse.svg', label: 'Peserta PKL', value: pklCount, sub: 'Aktif', badge: `${pklLocationCount} DUDI`, badgeColor: 'text-amber-700 bg-amber-50 border-amber-200/80', barColor: 'bg-amber-500', barPct: pct(pklCount, totalSiswaCount || 1), detail: `${pklLocationCount} mitra DUDI aktif`, onClick: () => gotoTab('pkl_dashboard') },
           { id: 'kesiswaan_k', icon: '/icons/014-award.svg', label: 'Kedisiplinan', value: (dashLogs?.problematicStudentLogs?.length || 0), sub: 'Perlu Binaan', badge: `${dashLogs?.achievingStudentLogs?.length || 0} Prestasi`, badgeColor: 'text-purple-700 bg-purple-50 border-purple-200/80', barColor: 'bg-purple-500', barPct: pct(dashLogs?.achievingStudentLogs?.length || 0, totalSiswaCount || 1), detail: `${dashLogs?.achievingStudentLogs?.length || 0} siswa berprestasi`, onClick: () => gotoTab('kedisiplinan_hub') },
@@ -1083,7 +1083,7 @@ export default function KepsekExecutiveDashboard({
           </div>
         </div>
 
-        {/* Box 3 (3 Kolom): Jam Ajar Guru & KBM Hari Ini (Live Jam 1 - 7) */}
+        {/* Box 3 (3 Kolom): Jam Ajar Guru & KBM Hari Ini (Live Jam) */}
         <div className="lg:col-span-3 flex flex-col h-full">
           <div className="bg-amber-50/50 rounded-[var(--ui-radius-card)] border border-amber-200/60 shadow-xs hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between h-full">
             
@@ -1096,7 +1096,7 @@ export default function KepsekExecutiveDashboard({
                   </div>
                   <div>
                     <h4 className="text-xs sm:text-[13px] font-black text-slate-800 leading-tight">Jam Ajar & KBM Live</h4>
-                    <p className="text-[9.5px] text-slate-400 font-medium">Monitoring KBM (Maks. Jam 1-7)</p>
+                    <p className="text-[9.5px] text-slate-400 font-medium">Monitoring KBM</p>
                   </div>
                 </div>
                 <span className="text-[9.5px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/80 shadow-2xs shrink-0 flex items-center gap-1">
@@ -1113,7 +1113,7 @@ export default function KepsekExecutiveDashboard({
                 </div>
                 <div className="p-2 bg-emerald-50/80 rounded-xl border border-emerald-200/70 shadow-2xs text-center">
                   <span className="text-[8.5px] text-emerald-700 font-bold block uppercase tracking-wider">Jurnal KBM</span>
-                  <span className="text-xs sm:text-sm font-black text-emerald-800 leading-tight block mt-0.5">{jurnalPct}%</span>
+                  <span className="text-xs sm:text-sm font-black text-emerald-800 leading-tight block mt-0.5">{journalsReady ? `${jurnalPct}%` : '—'}</span>
                 </div>
                 <div className="p-2 bg-indigo-50/80 rounded-xl border border-indigo-200/70 shadow-2xs text-center">
                   <span className="text-[8.5px] text-indigo-700 font-bold block uppercase tracking-wider">Ruang/Lab</span>
@@ -1121,9 +1121,9 @@ export default function KepsekExecutiveDashboard({
                 </div>
               </div>
 
-              {/* Timeline Mini Jam 1-7 Bar */}
+              {/* Timeline Mini Jam Bar */}
               <div className="space-y-1 mb-2.5">
-                <span className="text-[9.5px] font-black text-slate-500 uppercase tracking-wider block">Timeline Jam Belajar (1-7):</span>
+                <span className="text-[9.5px] font-black text-slate-500 uppercase tracking-wider block">Timeline Jam Belajar</span>
                 <div className="grid grid-cols-7 gap-1">
                   {JAM_SLOTS.map(s => {
                     const isNow = currentActiveJam === s.num;
@@ -1220,7 +1220,7 @@ export default function KepsekExecutiveDashboard({
               </div>
               <div>
                 <h3 className="text-sm sm:text-base font-black text-slate-800 tracking-tight">Ringkasan Jam Ajar Guru Hari Ini</h3>
-                <p className="text-[10.5px] text-slate-500 font-semibold">{todayLong} · Standar Jam Pelajaran 1 s/d 7 (07.00 - 13.45 WIB)</p>
+                <p className="text-[10.5px] text-slate-500 font-semibold">{todayLong} · Jadwal Pelajaran WIB</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1244,6 +1244,11 @@ export default function KepsekExecutiveDashboard({
             </div>
           </div>
 
+          {!JAM_SLOTS.length && <p role="status" className="px-5 py-3 text-sm text-slate-600">Belum ada jam pelajaran yang dikonfigurasi untuk hari ini.</p>}
+          {JAM_SLOTS.length > 0 && !totalGuruMengajarHariIni && (
+            <p role="status" className="px-5 py-3 text-sm text-slate-600">Tidak ada KBM terjadwal hari ini setelah pengecualian kalender akademik.</p>
+          )}
+          {!journalsReady && <p role="status" className="px-5 py-3 text-sm text-slate-600">{journalMessage}</p>}
           {/* Quick KPI Stats Summary */}
           <div className="p-4 sm:p-5 pb-3 bg-slate-50/50 border-b border-slate-100">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1263,8 +1268,8 @@ export default function KepsekExecutiveDashboard({
                   <CheckCircle2 size={13} className="text-emerald-500" />
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-lg font-black text-emerald-700">{jurnalSubmittedCount}</span>
-                  <span className="text-[11px] text-emerald-600 font-bold">Guru ({jurnalPct}%)</span>
+                  <span className="text-lg font-black text-emerald-700">{journalsReady ? jurnalSubmittedCount : '—'}</span>
+                  <span className="text-[11px] text-emerald-600 font-bold">Guru ({journalsReady ? `${jurnalPct}%` : '—'})</span>
                 </div>
               </div>
               <div className="p-3 bg-rose-50/50 border border-rose-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
@@ -1273,7 +1278,7 @@ export default function KepsekExecutiveDashboard({
                   <AlertTriangle size={13} className="text-rose-500" />
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-lg font-black text-rose-700">{jurnalUnfilledCount}</span>
+                  <span className="text-lg font-black text-rose-700">{journalsReady ? jurnalUnfilledCount : '—'}</span>
                   <span className="text-[11px] text-rose-500 font-medium">Guru Pengajar</span>
                 </div>
               </div>
@@ -1314,7 +1319,7 @@ export default function KepsekExecutiveDashboard({
                   }`}
                 >
                   
-                  <span>Timeline Jam 1 - 7</span>
+                  <span>Timeline Jam</span>
                 </button>
               </div>
 
@@ -1341,7 +1346,7 @@ export default function KepsekExecutiveDashboard({
               )}
             </div>
 
-            {/* Jam 1 - 7 Selector Bar (When in Jam View) */}
+            {/* Jam Selector Bar (When in Jam View) */}
             {scheduleViewMode === 'jam' && (
               <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5 mt-3 pt-2 border-t border-slate-200/50">
                 {JAM_SLOTS.map(slot => (
@@ -1401,7 +1406,7 @@ export default function KepsekExecutiveDashboard({
                       <th className="p-2.5">Nama Guru Pengajar</th>
                       <th className="p-2.5">Mata Pelajaran</th>
                       <th className="p-2.5">Rombel & Ruang</th>
-                      <th className="p-2.5 text-center">Alokasi Jam (Maks. 1-7)</th>
+                      <th className="p-2.5 text-center">Alokasi Jam</th>
                       <th className="p-2.5 text-center">Status Sesi</th>
                       <th className="p-2.5 text-center">Status Jurnal</th>
                     </tr>
@@ -1463,7 +1468,7 @@ export default function KepsekExecutiveDashboard({
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                                 : 'bg-rose-50 text-rose-700 border-rose-200'
                             }`}>
-                              {t.isJurnalFilled ? (
+                              {!journalsReady ? '—' : t.isJurnalFilled ? (
                                 <>
                                   <CheckCircle2 size={11} className="text-emerald-600" />
                                   <span>Sudah Terisi</span>
@@ -1519,7 +1524,7 @@ export default function KepsekExecutiveDashboard({
                         </tr>
                       ) : (
                         filteredJamScheduleList.map((t, idx) => (
-                          <tr key={t.code || idx} className="hover:bg-slate-50/80 transition-colors">
+                          <tr key={`${t.code}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
                             <td className="p-2.5 text-center font-bold text-slate-400">{idx + 1}</td>
                             <td className="p-2.5 font-black text-slate-900">
                               <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200/80 shadow-2xs">
@@ -1542,7 +1547,7 @@ export default function KepsekExecutiveDashboard({
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                                   : 'bg-rose-50 text-rose-700 border-rose-200'
                               }`}>
-                                {t.isJurnalFilled ? (
+                                {!journalsReady ? '—' : t.isJurnalFilled ? (
                                   <>
                                     <CheckCircle2 size={11} className="text-emerald-600" />
                                     <span>Sudah Terisi</span>
@@ -1630,6 +1635,8 @@ export default function KepsekExecutiveDashboard({
             </div>
           </div>
 
+          {!documentsReady && <p role="status" className="px-5 py-3 text-sm text-slate-600">{documentMessage}</p>}
+          {documentsReady && <>
           {/* Quick KPI Overview */}
           <div className="p-4 sm:p-5 pb-2 bg-slate-50/50 border-b border-slate-100">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1725,7 +1732,7 @@ export default function KepsekExecutiveDashboard({
                     <th className="p-2.5 text-center w-10">No</th>
                     <th className="p-2.5">Nama Guru Pengajar</th>
                     <th className="p-2.5">Mata Pelajaran Diampu</th>
-                    <th className="p-2.5 text-center">Modul / Target</th>
+                    <th className="p-2.5 text-center">Perangkat Wajib</th>
                     <th className="p-2.5" style={{ minWidth: 160 }}>Kelengkapan</th>
                     <th className="p-2.5 text-center">Update Terakhir</th>
                     <th className="p-2.5 text-center">Status</th>
@@ -1790,7 +1797,7 @@ export default function KepsekExecutiveDashboard({
 
           {/* Section Footer */}
           <div className="px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/90">
-            <span className="text-[10.5px] text-slate-500 font-medium">Kelengkapan dihitung berdasarkan silabus & modul ajar per rombel yang telah diunggah guru</span>
+            <span className="text-[10.5px] text-slate-500 font-medium">Kelengkapan dihitung berdasarkan kategori perangkat ajar wajib pada menu Kelola Silabus & Modul Ajar</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1810,6 +1817,7 @@ export default function KepsekExecutiveDashboard({
               </button>
             </div>
           </div>
+          </>}
         </div>
       )}
 
@@ -2041,7 +2049,7 @@ export default function KepsekExecutiveDashboard({
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-2 border border-slate-300 rounded bg-slate-50 flex justify-between items-center">
                     <span>Pengisian Jurnal KBM Guru:</span>
-                    <strong>{jurnalSubmitted} / {todaySchedule.length} Slot ({jurnalPct}%)</strong>
+                    <strong>{journalsReady ? `${jurnalSubmitted} / ${totalGuruMengajarHariIni} Guru (${jurnalPct}%)` : '—'}</strong>
                   </div>
                   <div className="p-2 border border-slate-300 rounded bg-slate-50 flex justify-between items-center">
                     <span>Utilisasi Ruang & Lab:</span>
