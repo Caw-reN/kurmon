@@ -1673,7 +1673,7 @@ export default function KepsekExecutiveDashboard({
               </div>
               <div className="p-3 bg-rose-50/50 border border-rose-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-rose-700 font-bold uppercase tracking-wider block">Perlu Dilengkapi (&lt;50%)</span>
+                  <span className="text-[10px] text-rose-700 font-bold uppercase tracking-wider block">Belum Mengisi</span>
                   <AlertTriangle size={13} className="text-rose-500" />
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
