@@ -552,18 +552,25 @@ export default function KepsekExecutiveDashboard({
     if (!authToken) return;
     const controller = new AbortController();
     const headers = { Authorization: `Bearer ${authToken}` };
-    async function load(url, onResult) {
+    async function load(url) {
       try {
         const response = await fetch(url, { headers, signal: controller.signal });
         const payload = await response.json();
         if (!response.ok || !payload.ok || !Array.isArray(payload.data)) throw new Error('Gagal memuat data.');
-        if (!controller.signal.aborted) onResult({ data: payload.data });
+        return { data: payload.data };
       } catch {
-        if (!controller.signal.aborted) onResult({ error: true });
+        return { error: true };
       }
     }
-    load('/api/modul-ajar-guru', setDocumentResult);
-    load(`/api/jurnal/harian?tanggal=${todayStr}`, setJournalResult);
+    Promise.all(['/api/modul-ajar-guru', '/api/materi-ajar'].map(load))
+      .then(([documents, materials]) => {
+        if (!controller.signal.aborted) setDocumentResult(documents.error || materials.error
+          ? { error: true }
+          : { data: documents.data, materials: materials.data });
+      });
+    load(`/api/jurnal/harian?tanggal=${todayStr}`).then(result => {
+      if (!controller.signal.aborted) setJournalResult(result);
+    });
     return () => controller.abort();
   }, [authToken, todayStr, activeDashboardTab]);
 
@@ -573,7 +580,7 @@ export default function KepsekExecutiveDashboard({
   const documentMessage = documentResult?.error || !authToken ? 'Data perangkat ajar gagal dimuat.' : 'Memuat data perangkat ajar...';
   const syllabusStatsPerTeacher = useMemo(() => {
     if (!documentResult?.data) return [];
-    return buildTeachingDocumentMonitoring(teachers, documentResult.data, [], classes, teachingLoads)
+    return buildTeachingDocumentMonitoring(teachers, documentResult.data, documentResult.materials, classes, teachingLoads)
       .map(row => {
         const latestUpload = row.documents.map(doc => doc.uploaded_at).filter(Boolean).sort().at(-1);
         return {
@@ -583,7 +590,7 @@ export default function KepsekExecutiveDashboard({
           totalExpected: WAJIB_COUNT,
           completionPct: row.progressPercent,
           lastUpdatedText: latestUpload ? latestUpload.slice(0, 10).split('-').reverse().join('/') : '—',
-          status: row.hasSubmitted ? 'Lengkap' : row.progressPercent >= 50 ? 'Dalam Progres' : 'Perlu Dilengkapi',
+          status: row.hasSubmitted ? 'Lengkap' : row.hasUploaded ? 'Dalam Progres' : 'Belum Mengisi',
         };
       }).sort((a, b) => b.completionPct - a.completionPct);
   }, [teachers, documentResult, classes, teachingLoads]);
@@ -815,8 +822,8 @@ export default function KepsekExecutiveDashboard({
       
       if (!matchSearch) return false;
       if (syllabusStatusFilter === 'complete') return t.completionPct >= 100;
-      if (syllabusStatusFilter === 'progress') return t.completionPct >= 50 && t.completionPct < 100;
-      if (syllabusStatusFilter === 'incomplete') return t.completionPct < 50;
+      if (syllabusStatusFilter === 'progress') return t.status === 'Dalam Progres';
+      if (syllabusStatusFilter === 'incomplete') return t.status === 'Belum Mengisi';
       return true;
     });
   }, [syllabusStatsPerTeacher, syllabusSearch, syllabusStatusFilter]);
@@ -1654,12 +1661,12 @@ export default function KepsekExecutiveDashboard({
               </div>
               <div className="p-3 bg-amber-50/50 border border-amber-200/90 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider block">Dalam Progres (50-99%)</span>
+                  <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider block">Dalam Progres</span>
                   <Clock size={13} className="text-amber-500" />
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
                   <span className="text-lg font-black text-amber-700">
-                    {syllabusStatsPerTeacher.filter(t => t.completionPct >= 50 && t.completionPct < 100).length}
+                    {syllabusStatsPerTeacher.filter(t => t.status === 'Dalam Progres').length}
                   </span>
                   <span className="text-[11px] text-slate-500 font-medium">Guru Mengunggah</span>
                 </div>
@@ -1671,9 +1678,9 @@ export default function KepsekExecutiveDashboard({
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
                   <span className="text-lg font-black text-rose-700">
-                    {syllabusStatsPerTeacher.filter(t => t.completionPct < 50).length}
+                    {syllabusStatsPerTeacher.filter(t => t.status === 'Belum Mengisi').length}
                   </span>
-                  <span className="text-[11px] text-slate-500 font-medium">Perlu Tindak Lanjut</span>
+                  <span className="text-[11px] text-slate-500 font-medium">Belum Mengisi</span>
                 </div>
               </div>
             </div>
@@ -1705,7 +1712,7 @@ export default function KepsekExecutiveDashboard({
                   { id: 'all', label: `Semua Guru (${syllabusStatsPerTeacher.length})` },
                   { id: 'complete', label: 'Lengkap' },
                   { id: 'progress', label: 'Progres' },
-                  { id: 'incomplete', label: 'Perlu Dilengkapi' },
+                  { id: 'incomplete', label: 'Belum Mengisi' },
                 ].map(f => (
                   <button
                     key={f.id}
