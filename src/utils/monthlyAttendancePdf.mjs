@@ -1,4 +1,5 @@
 import { monthlyAttendanceTotals } from './monthlyAttendanceCell.js';
+import { getSchoolName, resolveSchoolName } from './schoolIdentity.js';
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -977,7 +978,7 @@ export async function downloadMonthlyAttendancePdf({
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const profile = settings.schoolProfile || {};
-  const school = String(settings.kopSuratBaris3 || profile.nama_sekolah || profile.schoolName || profile.name || settings.schoolName || 'SEKOLAH').toUpperCase();
+  const school = resolveSchoolName(settings.kopSuratBaris3, getSchoolName(settings, profile)).toUpperCase();
   const title = type === 'siswa' ? 'LAPORAN KEHADIRAN SISWA' : type === 'guru' ? 'LAPORAN KINERJA & KEHADIRAN GURU' : 'LAPORAN KINERJA & KEHADIRAN KARYAWAN';
 
   const { top: marginTop, right: marginRight, bottom: marginBottom, left: marginLeft } = resolvedMargins;

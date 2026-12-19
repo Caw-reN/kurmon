@@ -1,3 +1,4 @@
+import { getSchoolName, normalizeSchoolBranding, normalizeSchoolProfile } from '../src/utils/schoolIdentity.js';
 import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
 import { groupStudentBiometricLogs, isSecurityStaff } from './utils/attendanceTimeConfig.mjs';
 import { formatEsuratNumber, parseEsuratIssueDate } from './utils/esuratNumbering.mjs';
@@ -2053,7 +2054,10 @@ const readMainPayload = async () => {
   const { rows } = await dbPool.query(`SELECT data FROM app_data WHERE store_key = 'main_store'`);
   if (rows.length === 0 || !rows[0].data) return null;
   try {
-    return JSON.parse(rows[0].data);
+    const payload = JSON.parse(rows[0].data);
+    if (payload?.appSettings) payload.appSettings = normalizeSchoolBranding(payload.appSettings, payload.schoolProfile ?? payload.appSettings.schoolProfile);
+    if (payload?.schoolProfile) payload.schoolProfile = normalizeSchoolProfile(payload.schoolProfile, getSchoolName(payload.appSettings, payload.schoolProfile));
+    return payload;
   } catch (error) {
     const invalidPayloadError = new Error(getDatabaseErrorMessage({ code: "DB_PAYLOAD_INVALID" }));
     invalidPayloadError.code = "DB_PAYLOAD_INVALID";
@@ -4241,7 +4245,7 @@ const server = createServer(async (req, res) => {
           const { rows } = await dbPool.query("SELECT key, value FROM school_profile");
           const profile = {};
           rows.forEach(r => { profile[r.key] = r.value; });
-          send(req, res, 200, { ok: true, data: profile });
+          send(req, res, 200, { ok: true, data: normalizeSchoolProfile(profile) });
         } catch (err) { sendDatabaseError(req, res, err); }
         return;
       }
@@ -4250,7 +4254,7 @@ const server = createServer(async (req, res) => {
         try {
           const body = await readJsonBody(req);
           const session = getSession(req);
-          for (const [key, value] of Object.entries(body)) {
+          for (const [key, value] of Object.entries(normalizeSchoolProfile(body))) {
             await dbPool.query(
               "INSERT INTO school_profile (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = CURRENT_TIMESTAMP",
               [key, String(value ?? "")]

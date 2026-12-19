@@ -3,13 +3,13 @@ import { Button } from '../../../components/ui.jsx';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { 
   MessageSquare, LayoutTemplate, Pin, Calendar, User, EyeOff, Eye,
-  AlertTriangle, AlertOctagon, Info, CheckCircle2, Wrench, Shield, Clock, Phone, Megaphone, Power, Monitor, Lock, ShieldCheck, Sliders, RefreshCw, LogIn
+  AlertTriangle, AlertOctagon, Info, CheckCircle2, Wrench, Shield, Clock, Phone, Megaphone, Power, Monitor, ShieldCheck, Sliders
 } from '../../../components/ui/publicIconComponents.js';
 import { UISelect } from '../../../components/ui.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { useDataStore } from '../../../store/useDataStore.js';
 import { isSuperAdminRole, isLeadershipRole, normalizeUserRole } from '../../../utils/constants.js';
-import { resolveSchoolName } from '../../../utils/schoolIdentity.js';
+import GlobalMaintenancePage from '../../../components/maintenance/GlobalMaintenancePage.jsx';
 
 export default function TabPesan(props) {
   const { 
@@ -37,11 +37,7 @@ export default function TabPesan(props) {
   const storeAppSettings = useAppStore(state => state.appSettings) || useDataStore.getState().appSettings || {};
   const appSettings = propAppSettings || storeAppSettings;
   const setAppSettings = propSetAppSettings || useAppStore.getState().setAppSettings;
-  const schoolName = resolveSchoolName(
-    appSettings?.instansiName,
-    appSettings?.schoolProfile?.nama_sekolah,
-    appSettings?.schoolName,
-  );
+
 
   // ── 1. State Broadcast Alert Form ──
   const defaultBroadcast = {
@@ -1043,104 +1039,8 @@ export default function TabPesan(props) {
                 Miniatur tampilan responsif yang dilihat guru, siswa, dan pengunjung saat mode pemeliharaan aktif:
               </p>
 
-              {/* Browser Window Mockup Frame */}
-              <div className="bg-white rounded-[var(--ui-radius-card)] border border-slate-200/90 shadow-sm overflow-hidden text-center flex flex-col">
-                
-                {/* Browser Window Top Bar */}
-                <div className="bg-slate-100/90 px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-                  </div>
-                  <div className="flex items-center justify-center gap-1 bg-white/90 px-2.5 py-0.5 rounded-full border border-slate-200/80 text-[9.5px] font-bold text-slate-500 max-w-[180px] truncate">
-                    <Lock size={10} className="text-emerald-600 shrink-0" />
-                    <span className="truncate">sekolah.sch.id</span>
-                  </div>
-                  <div className="w-7 shrink-0" />
-                </div>
-
-                {/* Live Preview Canvas (Matching Image 4) */}
-                <div 
-                  className="p-5 sm:p-6 flex flex-col items-center gap-3 relative select-none"
-                  style={{
-                    backgroundColor: "var(--ui-bg-page, #f8fafc)"
-                  }}
-                >
-                  {/* Maintenance Icon Badge with Clock Sub-badge */}
-                  <div className="relative mb-2 mt-1">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-300 text-amber-600 flex items-center justify-center shadow-xs">
-                      <Wrench size={30} strokeWidth={2.2} />
-                    </div>
-                    <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs">
-                      <Clock size={11} strokeWidth={2.5} />
-                    </span>
-                  </div>
-
-                  {/* Status Pill Badge */}
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black tracking-wide uppercase shadow-2xs mb-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    <span>Mode Pemeliharaan Sistem Aktif</span>
-                  </div>
-
-                  {/* Title & Description */}
-                  <div className="space-y-1 w-full max-w-xs mb-1">
-                    <h5 className="text-sm sm:text-base font-black text-slate-800 tracking-tight leading-snug">
-                      {maintenanceForm.title || "Sistem Sedang Dalam Pemeliharaan"}
-                    </h5>
-                    <p className="text-xs text-slate-500 font-semibold leading-relaxed line-clamp-3">
-                      {maintenanceForm.message || "Aplikasi sedang melakukan peningkatan performa dan sinkronisasi server berkala. Silakan kembali lagi nanti."}
-                    </p>
-                  </div>
-
-                  {/* 2 Feature Cards (Matching Image 4) */}
-                  <div className="grid grid-cols-2 gap-2.5 w-full max-w-xs text-left mb-1">
-                    <div className="bg-white/95 border border-slate-200/90 rounded-xl p-2.5 flex items-start gap-2 shadow-2xs">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                        {maintenanceForm.estimatedEnd ? <Clock size={14} strokeWidth={2.4} /> : <CheckCircle2 size={14} strokeWidth={2.4} />}
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[8.5px] font-bold text-slate-400 uppercase tracking-wider block">
-                          {maintenanceForm.estimatedEnd ? "Estimasi" : "Proses Berjalan"}
-                        </span>
-                        <span className="text-[10px] font-black text-slate-700 truncate block mt-0.5">
-                          {maintenanceForm.estimatedEnd || "Pembaruan Rutin"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="bg-white/95 border border-slate-200/90 rounded-xl p-2.5 flex items-start gap-2 shadow-2xs">
-                      <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
-                        {maintenanceForm.contactInfo ? <Phone size={14} strokeWidth={2.4} /> : <Shield size={14} strokeWidth={2.4} />}
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[8.5px] font-bold text-slate-400 uppercase tracking-wider block">
-                          {maintenanceForm.contactInfo ? "Bantuan" : "Keamanan Data"}
-                        </span>
-                        <span className="text-[10px] font-black text-slate-700 truncate block mt-0.5">
-                          {maintenanceForm.contactInfo || "Data Aman Terjaga"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Refresh Button Mock (Matching Image 4) */}
-                  <div className="w-full max-w-xs mt-1">
-                    <div className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-black text-xs flex items-center justify-center gap-2 shadow-xs cursor-default">
-                      <RefreshCw size={13} strokeWidth={2.5} />
-                      <span>Muat Ulang / Cek Status Sistem</span>
-                    </div>
-                  </div>
-
-                  {/* Mini Footer (Matching Image 4) */}
-                  <div className="w-full max-w-xs pt-3 mt-1 border-t border-slate-200/70 flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                    <span>{schoolName} • {appSettings?.appName || 'KG2 School'}</span>
-                    <span className="inline-flex items-center gap-1.5 text-slate-700 bg-white/95 border border-slate-200/90 px-2.5 py-1 rounded-lg shadow-2xs font-extrabold text-[10px]">
-                      <LogIn size={11} strokeWidth={2.4} />
-                      <span>Login Admin</span>
-                    </span>
-                  </div>
-                </div>
+              <div className="overflow-hidden rounded-[var(--ui-radius-card)] border border-slate-200/80">
+                <GlobalMaintenancePage preview maintenance={maintenanceForm} appSettings={appSettings} />
               </div>
             </div>
           </aside>

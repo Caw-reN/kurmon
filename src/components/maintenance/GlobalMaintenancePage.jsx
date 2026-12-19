@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Shield, Clock, Phone, RefreshCw, X } from '../ui/publicIconComponents.js';
 import './globalMaintenance.css';
+import { getSchoolName } from '../../utils/schoolIdentity.js';
+import KaraSignalGame from './KaraSignalGame.jsx';
 
-export default function GlobalMaintenancePage({ maintenance, appSettings, onAdminLoginSuccess }) {
+export default function GlobalMaintenancePage({ maintenance, appSettings, onAdminLoginSuccess, preview = false }) {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
@@ -27,9 +29,10 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
   const message = maintenance?.message || "Kami sedang memperbarui layanan. Silakan cek kembali beberapa saat lagi.";
   const estimatedEnd = maintenance?.estimatedEnd || "";
   const contactInfo = maintenance?.contactInfo || "";
-  const schoolName = appSettings?.schoolName || appSettings?.siteTitle || "Sistem Informasi Sekolah";
+  const schoolName = getSchoolName(appSettings);
   const appName = appSettings?.appName || "KG2 School";
   const primaryColor = appSettings?.primaryColor || "#064e3b";
+  const Page = preview ? 'div' : 'main';
 
   const handleRefresh = () => {
     setIsChecking(true);
@@ -88,61 +91,57 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
   };
 
   return (
-    <main className="maintenance-page min-h-dvh bg-slate-50 px-4 py-6 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 sm:px-8" style={{ '--maintenance-accent': primaryColor }}>
+    <Page className={`maintenance-page ${preview ? 'maintenance-preview px-4 py-4' : 'min-h-dvh px-5 py-6 sm:px-10'} text-slate-900 dark:text-zinc-100`} style={{ '--maintenance-accent': primaryColor }}>
       <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-5xl flex-col">
-        <header className="flex items-center justify-between gap-3">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200/80 pb-5 dark:border-zinc-800">
           <div className="min-w-0">
-            <p className="text-sm font-extrabold tracking-tight">{appName}</p>
+            <p className="text-base font-extrabold tracking-tight">{appName}</p>
             <p className="break-words text-xs text-slate-600 dark:text-zinc-400">{schoolName}</p>
           </div>
-          <button type="button" onClick={() => setShowLoginModal(true)}
+          <button type="button" disabled={preview} onClick={() => setShowLoginModal(true)}
             className="inline-flex shrink-0 items-center gap-2 rounded-[var(--ui-radius-control)] border border-slate-200/80 bg-white px-3 py-2 text-xs font-semibold shadow-2xs hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
             <Shield size={15} aria-hidden="true" />
             Masuk Admin
           </button>
         </header>
 
-        <section aria-labelledby="maintenance-title" className="maintenance-enter my-auto grid items-center gap-7 py-9 md:grid-cols-[1.5fr_1fr] md:gap-10">
+        <section aria-labelledby="maintenance-title" className="maintenance-enter my-auto grid items-center gap-8 py-9 md:grid-cols-[1.05fr_1fr] md:gap-14">
           <div className="order-2 space-y-5 md:order-1">
-            <p className="flex w-fit items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+            <p className="flex w-fit items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-900 dark:text-amber-200">
               <span className="maintenance-dot h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
               Pemeliharaan
             </p>
             <div className="space-y-3">
-              <h1 id="maintenance-title" className="break-words text-4xl font-black leading-tight tracking-tight sm:text-5xl">
+              <h1 id="maintenance-title" className="max-w-[16ch] text-balance break-words text-[clamp(2rem,5vw,3.8rem)] font-extrabold leading-[1.1] tracking-tight">
                 {title}
               </h1>
               <p className="max-w-xl whitespace-pre-line break-words text-sm leading-7 text-slate-600 dark:text-zinc-300 sm:text-base">{message}</p>
             </div>
             {(estimatedEnd || contactInfo) && (
-              <dl className="grid gap-3 sm:grid-cols-2">
+              <dl className="grid gap-3 border-y border-slate-200/80 py-3 sm:grid-cols-2 dark:border-zinc-800">
                 {estimatedEnd && (
-                  <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="min-w-0">
                     <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-zinc-300"><Clock size={15} aria-hidden="true" /> Estimasi selesai</dt>
                     <dd className="mt-1 break-words text-sm font-bold">{estimatedEnd}</dd>
                   </div>
                 )}
                 {contactInfo && (
-                  <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="min-w-0">
                     <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-zinc-300"><Phone size={15} aria-hidden="true" /> Kontak bantuan</dt>
                     <dd className="mt-1 break-words text-sm font-bold">{contactInfo}</dd>
                   </div>
                 )}
               </dl>
             )}
-            <button type="button" onClick={handleRefresh} disabled={isChecking} aria-busy={isChecking}
+            <button type="button" onClick={handleRefresh} disabled={preview || isChecking} aria-busy={isChecking}
               className="maintenance-primary inline-flex w-full items-center justify-center gap-2 rounded-[var(--ui-radius-control)] px-4 py-3 text-sm font-bold shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:w-auto">
               <RefreshCw size={16} className={isChecking ? 'motion-safe:animate-spin' : ''} aria-hidden="true" />
               {isChecking ? 'Memeriksa status…' : 'Cek status'}
             </button>
           </div>
 
-          <div className="maintenance-art order-1 mx-auto flex w-full max-w-[22rem] items-center justify-center overflow-hidden rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white py-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 md:order-2 md:aspect-square md:py-8" aria-hidden="true">
-            <img src="/maskot/04-Jurusan/tkj-kara.svg" alt="" width="160" height="160"
-              className="maintenance-mascot relative h-24 w-24 object-contain sm:h-32 sm:w-32 md:h-44 md:w-44"
-              onError={event => {
-                if (!event.currentTarget.src.endsWith('/kara-avatar.svg')) event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg';
-              }} />
+          <div className="order-3 min-w-0 md:order-2">
+            <KaraSignalGame />
           </div>
         </section>
       </div>
@@ -171,6 +170,6 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
           </button>
         </form>
       </dialog>
-    </main>
+    </Page>
   );
 }

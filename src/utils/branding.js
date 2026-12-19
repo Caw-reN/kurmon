@@ -1,3 +1,4 @@
+import { normalizeSchoolBranding } from './schoolIdentity.js';
 const DEFAULT_TITLE = "KG2 School — Sistem Informasi Akademik";
 const DEFAULT_FAVICON = "/favicon.svg";
 
@@ -29,6 +30,7 @@ const ensureFaviconTag = () => {
 export const applyDocumentBranding = (settings = {}) => {
   if (typeof document === "undefined") return;
 
+  settings = normalizeSchoolBranding(settings) || {};
   const appName = settings.appName || "KG2 School";
   document.title = settings.siteTitle || `${appName} — Sistem Informasi Akademik`;
 

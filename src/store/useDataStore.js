@@ -1,3 +1,4 @@
+import { normalizeSchoolBranding } from '../utils/schoolIdentity.js';
 import { create } from 'zustand';
 import { loadInitialState } from '../utils/state.js';
 import { getDatabaseSnapshot } from '../utils/dataSource.js';
@@ -81,11 +82,11 @@ export const useDataStore = create((set) => ({
     try {
       const snapshotSettings = getDatabaseSnapshot()?.appSettings;
       const initial = loadInitialState("appSettings", defaultAppSettings);
-      return {
+      return normalizeSchoolBranding({
         ...defaultAppSettings,
         ...(snapshotSettings || {}),
         ...(initial || {})
-      };
+      });
     } catch {
       return defaultAppSettings;
     }
@@ -120,7 +121,7 @@ export const useDataStore = create((set) => ({
           .replace(/Modul/gi, "Materi");
       }
     }
-    return { appSettings: nextSettings };
+    return { appSettings: normalizeSchoolBranding(nextSettings) };
   }),
 
   // Scheduling Data

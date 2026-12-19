@@ -1,3 +1,4 @@
+import { normalizeSchoolBranding } from '../../src/utils/schoolIdentity.js';
 import { isDeepStrictEqual } from 'node:util';
 import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
 import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
@@ -289,6 +290,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
         return true;
       }
       const payload = { ...body.payload };
+      if (payload.appSettings) payload.appSettings = normalizeSchoolBranding(payload.appSettings, payload.schoolProfile ?? payload.appSettings.schoolProfile);
       // Reject malformed snapshots before any upsert/delete can discard valid rows.
       const masterKeys = {
         majors: ['name'], classes: ['name'], rooms: ['id'], subjects: ['name'],

@@ -1,3 +1,4 @@
+import { normalizeSchoolBranding } from '../utils/schoolIdentity.js';
 import { create } from 'zustand';
 import { getDatabaseSnapshot, subscribeDatabaseSnapshot } from '../utils/dataSource.js';
 import { normalizeLayoutBlockLabels } from '../utils/state.js';
@@ -668,8 +669,8 @@ export const useAppStore = create((set) => ({
   removeCalendarEvent: (id) => set((state) => ({ academicCalendar: state.academicCalendar.filter(e => e.id !== id) })),
   setAcademicCalendar: (academicCalendar) => set({ academicCalendar }),
 
-  appSettings: (initialState.appSettings && typeof initialState.appSettings === "object") ? initialState.appSettings : {},
-  setAppSettings: (appSettings) => set({ appSettings }),
+  appSettings: (initialState.appSettings && typeof initialState.appSettings === "object") ? normalizeSchoolBranding(initialState.appSettings) : {},
+  setAppSettings: (appSettings) => set({ appSettings: normalizeSchoolBranding(appSettings) }),
 
   getTeachers: () => readPrimaryState().teachers || [],
   getSubjects: () => readPrimaryState().subjects || [],

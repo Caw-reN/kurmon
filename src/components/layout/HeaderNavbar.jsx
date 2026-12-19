@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { X, Menu, ExternalLink, Sun, SunMedium, CloudSun, CloudRain, CloudDrizzle, CloudLightning, Moon } from '../ui/publicIconComponents.js';
 import { PublicHelpModal } from '../landing/LandingModals.jsx';
-import { resolveSchoolName } from '../../utils/schoolIdentity.js';
+import { getSchoolName } from '../../utils/schoolIdentity.js';
 import ThemeToggleButton from '../ui/ThemeToggleButton.jsx';
 
 const InstagramIcon = ({ size = 14, className = "" }) => (
@@ -77,11 +77,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
   const logoUrl = appSettings?.logoWebUrl || schoolProfile?.logo_url || appSettings?.logoUrl;
   const logoText = appSettings?.logoText || '2';
   const appName = appSettings?.appName || 'KG2 School';
-  const schoolName = resolveSchoolName(
-    appSettings?.instansiName,
-    appSettings?.schoolName,
-    schoolProfile?.nama_sekolah,
-  );
+  const schoolName = getSchoolName(appSettings, schoolProfile || appSettings?.schoolProfile);
 
   // Official 4-color brand palette
   const primaryColor = '#3DAA37';

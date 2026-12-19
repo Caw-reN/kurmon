@@ -1,10 +1,9 @@
 .maintenance-page {
-  background-image: radial-gradient(ellipse at 88% 18%, color-mix(in srgb, var(--maintenance-accent) 10%, transparent), transparent 48%);
+  background: #f7f9f5;
 }
 
-.maintenance-art {
-  position: relative;
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--maintenance-accent) 12%, transparent), transparent 68%);
+.dark .maintenance-page {
+  background: #111713;
 }
 
 .maintenance-primary {
@@ -18,19 +17,155 @@
   backdrop-filter: blur(3px);
 }
 
+.maintenance-preview > div {
+  min-height: 0;
+}
+
+.maintenance-preview section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1rem 0;
+}
+
+.maintenance-preview h1 {
+  max-width: none;
+  font-size: 1.5rem;
+}
+
+.kara-game {
+  --kara-console: #162d24;
+  --kara-ink: #e6f4da;
+  --kara-edge: #385344;
+  color: var(--kara-ink);
+  background: var(--kara-console);
+  border: 1px solid var(--kara-edge);
+  border-radius: var(--ui-radius-card, 1rem);
+  padding: 14px;
+  font-family: ui-monospace, Consolas, monospace;
+  box-shadow: 0 12px 30px rgb(22 45 36 / 12%);
+}
+
+.kara-game:focus-visible {
+  outline: 2px solid #71a354;
+  outline-offset: 4px;
+}
+
+.kara-hud, .kara-game-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kara-hud {
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.kara-hud > span {
+  color: #ffdf8f;
+  font-variant-numeric: tabular-nums;
+}
+
+.kara-arena {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.55;
+  background: #203e35;
+  border: 1px solid #4c6958;
+  isolation: isolate;
+}
+
+.kara-night-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.65;
+  background-image:
+    linear-gradient(to right, transparent calc(100% - 1px), #4c6958 1px),
+    radial-gradient(circle, #91af82 1px, transparent 1px);
+  background-size: 20% 100%, 19px 19px;
+}
+
+.kara-ground {
+  position: absolute;
+  inset: auto 0 0;
+  height: 21%;
+  background: repeating-linear-gradient(90deg, #547346 0 12px, #5f804d 12px 24px);
+  border-top: 4px solid #9cba65;
+  box-shadow: inset 0 -8px #304e35;
+}
+
+.kara-sprite, .kara-packet {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.kara-sprite {
+  bottom: 10%;
+  width: clamp(48px, 14%, 76px);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.kara-packet {
+  width: 10px;
+  height: 10px;
+  background: #ffdb80;
+  box-shadow: 0 0 0 2px #a06e37, 3px 3px #172f25;
+}
+
+.kara-game-footer { margin-top: 12px; }
+.kara-game-controls { display: flex; gap: 6px; }
+.kara-game-controls button, .kara-start {
+  min-width: 40px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #64846e;
+  border-radius: var(--ui-radius-control, 0.5rem);
+  background: #28463a;
+  touch-action: manipulation;
+}
+
+.kara-game-controls button:disabled { opacity: .38; }
+
+.kara-start {
+  padding-inline: 12px;
+  color: #192f24;
+  background: #d4ec9e;
+  border-color: #d4ec9e;
+  font-size: .75rem;
+  font-weight: 800;
+}
+
+.kara-game-result, .kara-game-hint {
+  font-size: .7rem;
+  color: #c3d7bf;
+}
+
+.kara-game-result {
+  min-height: 1.1rem;
+  margin-top: 8px;
+}
+
+.kara-mobile-hint { display: none; }
+
+@media (max-width: 767px) {
+  .kara-arena { aspect-ratio: 1.15; }
+  .kara-game-controls { gap: 10px; }
+  .kara-game-controls button { min-width: 49px; min-height: 44px; }
+  .kara-mobile-hint { display: inline; }
+  .kara-desktop-hint { display: none; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .maintenance-enter,
-  .maintenance-dialog[open] {
-    animation: maintenance-appear 420ms ease-out both;
-  }
-
-  .maintenance-mascot {
-    animation: maintenance-float 1.65s ease-in-out 2;
-  }
-
-  .maintenance-dot {
-    animation: maintenance-signal 1.25s ease-out 3;
-  }
+  .maintenance-enter, .maintenance-dialog[open] { animation: maintenance-appear 420ms ease-out both; }
+  .kara-sprite { transition: left 110ms steps(3, end); }
+  .kara-arena:not(.kara-running) .kara-packet { animation: kara-packet-idle 1.3s steps(4, end) 2 alternate; }
+  .kara-arena:not(.kara-running) .kara-packet:nth-of-type(2) { animation-delay: 140ms; }
+  .kara-arena:not(.kara-running) .kara-packet:nth-of-type(3) { animation-delay: 280ms; }
 }
 
 @keyframes maintenance-appear {
@@ -38,12 +173,7 @@
   to { opacity: 1; translate: 0 0; }
 }
 
-@keyframes maintenance-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -6px; }
-}
-
-@keyframes maintenance-signal {
-  from { box-shadow: 0 0 0 0 rgb(245 158 11 / 44%); }
-  to { box-shadow: 0 0 0 6px rgb(245 158 11 / 0%); }
+@keyframes kara-packet-idle {
+  from { translate: -50% -5px; }
+  to { translate: -50% 7px; }
 }

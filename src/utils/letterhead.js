@@ -1,13 +1,16 @@
+import { getSchoolName, normalizeSchoolBranding } from './schoolIdentity.js';
+
 const pxToMm = 25.4 / 96;
 const number = (value, fallback, max) => Math.min(max, Math.max(0, Number.isFinite(Number(value ?? NaN)) ? Number(value) : fallback));
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 export function letterhead(settings = {}) {
+  settings = normalizeSchoolBranding(settings);
   const profile = settings.schoolProfile || {};
   const banner = settings.useKopSuratGambar && settings.kopSuratGambar;
   const contact = [profile.telepon && 'Telp: '+profile.telepon, profile.website, profile.email].filter(Boolean).join(' | ');
   return {
     banner, logo: settings.kopSuratLogo || profile.logo_url || settings.logoUrl,
-    lines: [settings.kopSuratBaris1, settings.kopSuratBaris2, settings.kopSuratBaris3 || profile.nama_sekolah || settings.schoolName || profile.schoolName, settings.kopSuratAlamat || profile.alamat || profile.address, settings.kopSuratKontak || contact],
+    lines: [settings.kopSuratBaris1, settings.kopSuratBaris2, settings.kopSuratBaris3 || getSchoolName(settings), settings.kopSuratAlamat || profile.alamat || profile.address, settings.kopSuratKontak || contact],
     top: number(settings.kopMarginTop,15,50), side: number(settings.kopMarginSide,20,50), bottom: number(settings.kopMarginBottom,15,50),
     logoSize: number(settings.kopLogoSize,72,180)*pxToMm, bannerHeight: number(settings.kopBannerHeight,130,300)*pxToMm,
     spacing: number(settings.kopSpacing,20,100)*pxToMm, align: settings.kopAlign === 'left' ? 'left' : 'center',

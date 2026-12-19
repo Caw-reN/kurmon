@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from '../ui/publicIconComponents.js';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.js';
-import { resolveSchoolName } from '../../utils/schoolIdentity.js';
+import { getSchoolName } from '../../utils/schoolIdentity.js';
 
 export default function PublicFooter({ 
   appSettings = {}, 
@@ -37,11 +37,7 @@ export default function PublicFooter({
   // Dynamic colors from admin settings
   const primaryColor = appSettings?.primaryColor || '#059669';
 
-  const schoolName = resolveSchoolName(
-    appSettings?.instansiName,
-    appSettings?.schoolName,
-    schoolProfile?.nama_sekolah,
-  );
+  const schoolName = getSchoolName(appSettings, schoolProfile || appSettings?.schoolProfile);
 
   const appName = appSettings?.appName || 'KG2 School';
   const logoUrl = appSettings?.logoWebUrl || schoolProfile?.logo_url || appSettings?.logoUrl;
