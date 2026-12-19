@@ -14,6 +14,7 @@ import { handleDataRoutes } from "./routes/data.mjs";
 import { handleAuthRoutes } from "./routes/auth.mjs";
 import { handleSettingsRoutes } from "./routes/settings.mjs";
 import { handleJurnalRoutes } from "./routes/jurnal.mjs";
+import { seedKbmScheduleVersion } from './utils/kbmScheduleHistory.mjs';
 import { handleAdministrasiRoutes } from "./routes/administrasi.mjs";
 import { handleBackupRoutes } from "./routes/backup.mjs";
 import { handleStudentRoutes } from "./routes/students.mjs";
@@ -795,6 +796,7 @@ const initDb = async () => {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    await seedKbmScheduleVersion(dbPool);
 
     await dbPool.query(`
       CREATE TABLE IF NOT EXISTS mst_majors (

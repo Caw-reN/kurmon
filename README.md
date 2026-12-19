@@ -45,6 +45,8 @@ TimeSchedule (Kurmon) adalah aplikasi web enterprise berbasis React 19, Vite, da
 
 ## 📖 Dokumentasi Lengkap
 
+**[Panduan Penggunaan Kurmon Bergambar](./docs/panduan-kurmon.md)** mencakup cara masuk, panduan per peran, dan langkah menggunakan fitur utama.
+
 Seluruh informasi arsitektur sistem, skema database, detail API, konfigurasi environment, dan panduan pengoperasian tersedia pada:
 
 👉 **[Baca DOCUMENTATION.md untuk panduan lengkap](./DOCUMENTATION.md)**

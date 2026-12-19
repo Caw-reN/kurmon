@@ -2,11 +2,33 @@ import { getAcademicDayStatus } from './academicCalendar.js';
 import { getHolidayInfoForDate } from './adminHelpers.js';
 
 export function getKbmPeriodDates(start, end) {
+  if (![start, end].every(date => /^\d{4}-\d{2}-\d{2}$/.test(date))) return [];
   const first = Date.parse(`${start}T00:00:00Z`);
   const last = Date.parse(`${end}T00:00:00Z`);
   const count = (last - first) / 86400000 + 1;
   if (!Number.isInteger(count) || count < 1 || count > 31) return [];
+  if (new Date(first).toISOString().slice(0, 10) !== start || new Date(last).toISOString().slice(0, 10) !== end) return [];
   return Array.from({ length: count }, (_, i) => new Date(first + i * 86400000).toISOString().slice(0, 10));
+}
+
+const weekdayFormatter = new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' });
+export const getKbmWeekday = date => weekdayFormatter.format(new Date(`${date}T12:00:00+07:00`));
+
+export function selectKbmScheduleVersion(versions, date) {
+  return versions.reduce((selected, version) => version.effectiveDate <= date &&
+    (!selected || version.effectiveDate > selected.effectiveDate) ? version : selected, null);
+}
+
+export async function requestKbm(path, authToken, { signal, body } = {}) {
+  const response = await fetch(`/api/jurnal/${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${authToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    signal,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const payload = await response.json();
+  if (!response.ok || !payload.ok) throw new Error(payload.error || 'Permintaan gagal.');
+  return payload.data;
 }
 
 export async function fetchKbmJournals({ start, end, authToken, signal }) {
@@ -37,7 +59,7 @@ export function buildKbmTeacherSchedule({
   teachers, schedule, slots: JAM_SLOTS, journals = [], kbmDate, academicCalendar, calendarCategories,
   currentActiveJam = 0, elapsedJams = JAM_SLOTS.length,
 }) {
-  const kbmDay = new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' }).format(new Date(`${kbmDate}T12:00:00+07:00`));
+  const kbmDay = getKbmWeekday(kbmDate);
   const teacherMap = new Map();
   const normalize = value => String(value ?? '').trim().toLowerCase();
   const teacherLookup = new Map(teachers.flatMap(teacher =>

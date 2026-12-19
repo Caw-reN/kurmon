@@ -18,7 +18,8 @@ import { useAuthToken } from '../../hooks/useAuthToken.js';
 import { buildTeachingDocumentMonitoring, PERANGKAT_AJAR_LIST, WAJIB_COUNT } from '../../utils/teachingDocumentMonitoring.js';
 import { getHolidayInfoForDate } from '../../utils/adminHelpers.js';
 import { buildPrincipalStudentAttendance } from '../../utils/principalStudentAttendance.js';
-import { buildKbmTeacherSchedule, fetchKbmJournals, getKbmSlots } from '../../utils/principalKbmJournals.js';
+import { buildKbmTeacherSchedule, fetchKbmJournals, getKbmSlots, requestKbm, selectKbmScheduleVersion } from '../../utils/principalKbmJournals.js';
+import { KepsekFollowUp, KepsekQuickJournal } from './KepsekAcademicActions.jsx';
 import KepsekJournalPeriod from './KepsekJournalPeriod.jsx';
 
 // ─── Mini Helpers ────────────────────────────────────────────────────────────
@@ -385,10 +386,14 @@ export default function KepsekExecutiveDashboard({
   const kbmDay = kbmDateLabel.split(',')[0];
   const kbmHoliday = getHolidayInfoForDate(academicCalendar, calendarCategories, kbmDate);
   const timeSlots = useDataStore(state => state.timeSlots);
-  const dailySlots = timeSlots?.[kbmDay];
   const { token: authToken } = useAuthToken();
   const [documentResult, setDocumentResult] = useState(null);
   const [journalResponse, setJournalResult] = useState(null);
+  const [journalRevision, setJournalRevision] = useState(0);
+  const [quickJournal, setQuickJournal] = useState(null);
+  const [followUp, setFollowUp] = useState(null);
+  const [quickMessage, setQuickMessage] = useState('');
+  const openFollowUp = (title = '', owner = '') => setFollowUp({ title: title.slice(0, 240), owner: owner.slice(0, 120) });
 
   useEffect(() => {
     if (!authToken) return;
@@ -408,16 +413,25 @@ export default function KepsekExecutiveDashboard({
       .then(([documents, materials]) => {
         if (!controller.signal.aborted) setDocumentResult(documents.error || materials.error
           ? { error: true }
-          : { data: documents.data, materials: materials.data });
+          : { data: documents.data, materials: materials.data, fetchedAt: new Date().toISOString() });
       });
-    fetchKbmJournals({ start: kbmDate, end: kbmDate, authToken, signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) setJournalResult({ data, date: kbmDate }); })
+    const params = new URLSearchParams({ start: kbmDate, end: kbmDate });
+    Promise.all([
+      fetchKbmJournals({ start: kbmDate, end: kbmDate, authToken, signal: controller.signal }),
+      requestKbm(`versi-jadwal?${params}`, authToken, { signal: controller.signal }),
+    ]).then(([data, versions]) => {
+      if (!controller.signal.aborted) setJournalResult({ data, versions, date: kbmDate });
+    })
       .catch(() => { if (!controller.signal.aborted) setJournalResult({ error: true, date: kbmDate }); });
     return () => controller.abort();
-  }, [authToken, kbmDate, activeDashboardTab]);
+  }, [authToken, kbmDate, activeDashboardTab, journalRevision]);
 
   const documentsReady = Boolean(documentResult?.data);
   const journalResult = journalResponse?.date === kbmDate ? journalResponse : null;
+  const version = selectKbmScheduleVersion(journalResult?.versions || [], kbmDate);
+  const historicalVersion = kbmDate < todayStr ? version : null;
+  const effectiveSchedule = historicalVersion?.schedule ?? schedule;
+  const dailySlots = (historicalVersion?.timeSlots ?? timeSlots)?.[kbmDay];
   const journalsReady = Boolean(journalResult?.data);
   const journalMessage = journalResult?.error || !authToken ? 'Data jurnal gagal dimuat.' : 'Memuat data jurnal...';
   const documentMessage = documentResult?.error || !authToken ? 'Data perangkat ajar gagal dimuat.' : 'Memuat data perangkat ajar...';
@@ -453,9 +467,9 @@ export default function KepsekExecutiveDashboard({
   const elapsedJams = kbmDate < todayStr ? JAM_SLOTS.length : JAM_SLOTS.filter(slot => nowMinutes >= toMinutes(slot.time.split(' - ')[1])).length;
 
   const todayTeacherSchedule = useMemo(() => buildKbmTeacherSchedule({
-    teachers, schedule, slots: JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate,
+    teachers, schedule: effectiveSchedule, slots: JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate,
     academicCalendar, calendarCategories, journals: journalResult?.data,
-  }), [teachers, schedule, JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate, academicCalendar, calendarCategories, journalResult]);
+  }), [teachers, effectiveSchedule, JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate, academicCalendar, calendarCategories, journalResult]);
 
   const totalGuruMengajarHariIni = todayTeacherSchedule.length;
   const jurnalSubmittedCount = todayTeacherSchedule.filter(t => t.isJurnalFilled).length;
@@ -536,6 +550,8 @@ export default function KepsekExecutiveDashboard({
 
     return { totalPeople, totalHadir, totalTelat, totalIzinSakit, totalAlpa, totalBelumAbsen, totalLibur, overallPct, chartData };
   }, [guruStats, karyawanStats, siswaStats, siswaDenom]);
+
+  const formatSyncTime = value => value ? new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' : 'Belum tercatat';
 
   const [showReportModal, setShowReportModal] = useState(false);
 
@@ -764,6 +780,19 @@ export default function KepsekExecutiveDashboard({
       </div>
 
       {/* ═══════════════ TAB VIEW 1: RINGKASAN EKSEKUTIF ═══════════════ */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          <span>Presensi dimuat: {formatSyncTime(dashLogs?.dashboardFetchedAt)}</span>
+          <span>Versi jadwal disimpan: {formatSyncTime(version?.savedAt)}</span>
+          <span>Perangkat ajar dimuat: {formatSyncTime(documentResult?.fetchedAt)}</span>
+        </div>
+        <button type="button" onClick={() => openFollowUp()} className="rounded-xl border border-slate-300 px-3 py-1.5 font-semibold dark:border-zinc-600">Tindak Lanjut Akademik</button>
+      </div>
+      {quickMessage && <p role="status" className="text-sm text-emerald-700">{quickMessage}</p>}
+      {quickJournal && <KepsekQuickJournal row={quickJournal} authToken={authToken} onClose={() => setQuickJournal(null)}
+        onSaved={() => { setQuickJournal(null); setJournalRevision(revision => revision + 1); setQuickMessage('Jurnal susulan tersimpan.'); }} />}
+      {followUp && <KepsekFollowUp initial={followUp} authToken={authToken} today={todayStr} onClose={() => setFollowUp(null)} />}
+
       {activeDashboardTab === 'ringkasan' && (
         <>
           <KepsekAttendanceSummary authToken={authToken} />
@@ -1087,6 +1116,9 @@ export default function KepsekExecutiveDashboard({
             <p role="status" className="px-5 py-3 text-sm text-slate-600">Tidak ada KBM terjadwal pada tanggal ini setelah pengecualian kalender akademik.</p>
           )}
           {!journalsReady && <p role="status" className="px-5 py-3 text-sm text-slate-600">{journalMessage}</p>}
+          {journalsReady && kbmDate < todayStr && <p className="px-5 py-2 text-xs text-slate-500">
+            {historicalVersion ? `Versi jadwal berlaku sejak ${historicalVersion.effectiveDate}.` : 'Belum ada versi jadwal untuk tanggal ini. Rekap memakai jadwal reguler saat ini.'}
+          </p>}
           <KepsekJournalPeriod
             authToken={authToken}
             today={todayStr}
@@ -1095,6 +1127,9 @@ export default function KepsekExecutiveDashboard({
             timeSlots={timeSlots}
             academicCalendar={academicCalendar}
             calendarCategories={calendarCategories}
+            journalRevision={journalRevision}
+            onQuickFill={setQuickJournal}
+            onFollowUp={openFollowUp}
           />
           {/* Quick KPI Stats Summary */}
           <div className="p-4 sm:p-5 pb-3 bg-slate-50/50 border-b border-slate-100">
@@ -1336,6 +1371,10 @@ export default function KepsekExecutiveDashboard({
                                       <strong>{group.className} ? {group.subject}</strong>
                                       <p>Jam {[...group.periods].sort((a, b) => a - b).join(', ')}</p>
                                       <p>{group.journal ? 'Terisi' : 'Belum diisi'}{group.journal?.submitted_at && ` ? ${group.journal.submitted_at.replace('T', ' ')} WIB`}</p>
+                                      {!group.journal && kbmDate < todayStr && (
+                                        <button type="button" className="mt-1 text-teal-700 underline dark:text-teal-300"
+                                          onClick={() => setQuickJournal({ date: kbmDate, code: t.code, teacher: t.name, ...group })}>Isi Cepat</button>
+                                      )}
                                     </li>
                                   ))}
                                 </ul>
@@ -1636,6 +1675,8 @@ export default function KepsekExecutiveDashboard({
                               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                                 {t.missingCategories.map(category => <li key={category}>{category}</li>)}
                               </ul>
+                              <button type="button" className="mt-1 text-teal-700 underline dark:text-teal-300"
+                                onClick={() => openFollowUp(`Perangkat ajar ${t.name} · ${t.missingCategories.join(', ')}`, t.name)}>Buat Tindak Lanjut</button>
                             </details>
                           )}
                         </td>

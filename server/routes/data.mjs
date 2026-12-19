@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
 import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
 import { getPublicHeroAsset, publicHeroUrl } from '../utils/publicHeroAsset.mjs';
 
@@ -600,6 +601,11 @@ export async function handleDataRoutes(req, res, url, ctx) {
         if (!Object.hasOwn(body.payload ?? {}, 'adminUser') || !['admin', 'superadmin'].includes(_role)) delete restPayload.adminUser;
         if (!['admin', 'superadmin'].includes(_role)) delete restPayload.rolePermissions;
         const dataString = JSON.stringify(restPayload);
+        if (Object.hasOwn(restPayload, 'schedule') || Object.hasOwn(restPayload, 'timeSlots')) {
+          await client.query("SELECT pg_advisory_xact_lock(hashtext('kurmon-kbm-schedule'))");
+          const previous = await client.query("SELECT data FROM app_data WHERE store_key = 'main_store' FOR UPDATE");
+          await saveKbmScheduleVersion(client, parseStoredData(previous.rows[0]?.data), restPayload);
+        }
         await client.query(`
           INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
           ON CONFLICT (store_key) DO UPDATE SET data = (

@@ -1,6 +1,9 @@
 import { getSchoolDate } from '../../src/utils/schoolDate.js';
 import { loadNisResolver } from '../utils/studentNis.mjs';
 import { getAcademicDayStatus } from '../../src/utils/academicCalendar.js';
+import { buildKbmTeacherSchedule, getKbmPeriodDates, getKbmSlots, getKbmWeekday, selectKbmScheduleVersion } from '../../src/utils/principalKbmJournals.js';
+import { loadKbmScheduleVersions, parseStoredData } from '../utils/kbmScheduleHistory.mjs';
+import { randomUUID } from 'node:crypto';
 
 const findJournalExemption = (date, className, payload = {}) => {
   const events = Array.isArray(payload.academicCalendar) ? payload.academicCalendar : [];
@@ -18,7 +21,7 @@ const findJournalExemption = (date, className, payload = {}) => {
  */
 
 export async function handleJurnalRoutes(req, res, url, ctx) {
-  const { dbPool, send, sendDatabaseError, requireAuthenticated, getSession, readJsonBody } = ctx;
+  const { dbPool, send, sendDatabaseError, requireAuthenticated, getSession, readJsonBody, logAudit } = ctx;
 
   // === JURNAL HARIAN GURU ===
   if (url.pathname.startsWith('/api/jurnal/')) {
@@ -40,6 +43,87 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
     }
 
     try {
+      if (['/api/jurnal/versi-jadwal', '/api/jurnal/tindak-lanjut', '/api/jurnal/isi-cepat'].includes(url.pathname)) {
+        const manager = ['kepsek', 'admin', 'superadmin', 'super_admin', 'kurikulum', 'waka_kurikulum'].includes(sessionRole)
+          || (sessionRole === 'waka' && sessionDivision === 'kurikulum');
+        if (!manager) return send(req, res, 403, { ok: false, error: 'Akses pengelola diperlukan.' });
+        if (url.pathname === '/api/jurnal/versi-jadwal' && req.method === 'GET') {
+          const start = url.searchParams.get('start') || '';
+          const end = url.searchParams.get('end') || '';
+          if (!getKbmPeriodDates(start, end).length) return send(req, res, 400, { ok: false, error: 'Rentang tanggal tidak valid.' });
+          return send(req, res, 200, { ok: true, data: await loadKbmScheduleVersions(dbPool, start, end) });
+        }
+        if (url.pathname === '/api/jurnal/tindak-lanjut' && req.method === 'GET') {
+          const { rows } = await dbPool.query("SELECT data FROM app_data WHERE store_key LIKE 'kbm_task:%' ORDER BY updated_at DESC");
+          return send(req, res, 200, { ok: true, data: rows.map(row => parseStoredData(row.data)) });
+        }
+        if (url.pathname === '/api/jurnal/tindak-lanjut' && req.method === 'POST') {
+          const body = await readJsonBody(req);
+          const title = String(body.title || '').trim();
+          const owner = String(body.owner || '').trim();
+          const due = String(body.due || '');
+          if (!title || title.length > 240 || !owner || owner.length > 120 || !getKbmPeriodDates(due, due).length ||
+              (body.id && !/^[a-f0-9-]{36}$/.test(body.id))) {
+            return send(req, res, 400, { ok: false, error: 'Isi judul, penanggung jawab, dan tenggat yang valid.' });
+          }
+          const task = { id: body.id || randomUUID(), title, owner, due, done: body.done === true, updatedAt: new Date().toISOString() };
+          const key = 'kbm_task:' + task.id;
+          const write = body.id
+            ? await dbPool.query("UPDATE app_data SET data = $2, updated_at = CURRENT_TIMESTAMP WHERE store_key = $1 AND data::jsonb->>'updatedAt' = $3", [key, JSON.stringify(task), body.updatedAt || ''])
+            : await dbPool.query("INSERT INTO app_data (store_key, data) VALUES ($1, $2)", [key, JSON.stringify(task)]);
+          if (!write.rowCount) return send(req, res, 409, { ok: false, error: 'Tugas telah berubah. Muat ulang daftar tugas.' });
+          await logAudit?.(dbPool, session, req, 'UPDATE', 'kbm_follow_up', 'Menyimpan tindak lanjut akademik', task.id);
+          return send(req, res, 200, { ok: true, data: task });
+        }
+        if (url.pathname === '/api/jurnal/isi-cepat' && req.method === 'POST') {
+          const body = await readJsonBody(req);
+          const date = String(body.tanggal || '');
+          const material = String(body.materi || '').trim();
+          const activity = String(body.kegiatan || '').trim();
+          if (!getKbmPeriodDates(date, date).length || date >= getSchoolDate() || !material || !activity || material.length > 4000 || activity.length > 8000) {
+            return send(req, res, 400, { ok: false, error: 'Pilih sesi lampau dan isi materi serta kegiatan.' });
+          }
+          const raw = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store'");
+          const current = parseStoredData(raw.rows[0]?.data);
+          const snapshot = selectKbmScheduleVersion(await loadKbmScheduleVersions(dbPool, date, date), date) || current;
+          const teacherRows = await dbPool.query('SELECT payload FROM mst_teachers');
+          const teacher = buildKbmTeacherSchedule({
+            teachers: teacherRows.rows.map(row => parseStoredData(row.payload)),
+            schedule: snapshot.schedule || [], slots: getKbmSlots(snapshot.timeSlots?.[getKbmWeekday(date)]),
+            kbmDate: date, academicCalendar: current.academicCalendar || [], calendarCategories: current.calendarCategories || [],
+          }).find(item => String(item.code) === String(body.kode));
+          const group = [...(teacher?.journalGroups.values() || [])].find(item => item.className === body.kelas && item.subject === body.mapel);
+          if (!group) return send(req, res, 409, { ok: false, error: 'Sesi tidak cocok dengan jadwal dan kalender.' });
+          const periods = [...group.periods].sort((a, b) => a - b);
+          const client = await dbPool.connect();
+          let inserted;
+          try {
+            await client.query('BEGIN');
+            await client.query('LOCK TABLE jurnal_harian_guru IN SHARE ROW EXCLUSIVE MODE');
+            inserted = await client.query(`
+              INSERT INTO jurnal_harian_guru (teacher_code, teacher_name, tanggal, kelas, mapel, jam_ke, slot_label,
+                materi_pokok, kegiatan_pembelajaran, catatan, submitted_at)
+              SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta'
+              WHERE NOT EXISTS (
+                SELECT 1 FROM jurnal_harian_guru
+                WHERE LOWER(TRIM(teacher_code)) = LOWER(TRIM($1)) AND tanggal = $3
+                  AND LOWER(TRIM(kelas)) = LOWER(TRIM($4)) AND LOWER(TRIM(mapel)) = LOWER(TRIM($5)) AND jam_ke = ANY($11::int[])
+              ) RETURNING id
+            `, [teacher.code, teacher.name, date, group.className, group.subject, periods[0], `Jam ${periods.join(', ')}`,
+              material, activity, `Entri susulan oleh ${session.name || session.username || 'pengelola'}.`, periods]);
+            await client.query('COMMIT');
+          } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+          } finally {
+            client.release();
+          }
+          if (!inserted.rowCount) return send(req, res, 409, { ok: false, error: 'Jurnal sesi ini sudah tercatat. Muat ulang rekap.' });
+          await logAudit?.(dbPool, session, req, 'INSERT', 'jurnal_harian_guru', 'Mengisi jurnal KBM susulan', String(inserted.rows[0].id));
+          return send(req, res, 200, { ok: true });
+        }
+        return send(req, res, 405, { ok: false, error: 'Metode tidak didukung.' });
+      }
       // GET /api/jurnal/harian — daftar jurnal (guru: milik sendiri; kurikulum/admin: semua)
       if (req.method === 'GET' && url.pathname === '/api/jurnal/harian') {
         const isKurikulum = isCurriculumManager;

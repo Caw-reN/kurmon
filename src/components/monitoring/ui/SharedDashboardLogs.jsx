@@ -184,7 +184,7 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
       .then(r => r.json())
       .then(res => {
         if (res && res.ok && res.data) {
-          const payload = res.data;
+          const payload = { ...res.data, dashboardFetchedAt: new Date().toISOString() };
           setDashLogs(payload);
           if (onLogsFetched) onLogsFetched(payload);
           try {

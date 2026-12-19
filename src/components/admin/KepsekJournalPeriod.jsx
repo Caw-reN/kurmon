@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CustomSelect } from '../CustomSelect.jsx';
-import { buildKbmTeacherSchedule, fetchKbmJournals, getKbmPeriodDates, getKbmSlots } from '../../utils/principalKbmJournals.js';
+import { buildKbmTeacherSchedule, fetchKbmJournals, getKbmPeriodDates, getKbmSlots, getKbmWeekday, requestKbm, selectKbmScheduleVersion } from '../../utils/principalKbmJournals.js';
 
-const weekday = new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' });
 const statuses = [
   { value: 'all', label: 'Semua status' },
   { value: 'filled', label: 'Terisi' },
   { value: 'missing', label: 'Belum diisi' },
+  { value: 'unmatched', label: 'Belum cocok dengan jadwal' },
 ];
 const controlClass = 'rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900';
 const pageSize = 20;
 
-export default function KepsekJournalPeriod({ authToken, today, teachers, schedule, timeSlots, academicCalendar, calendarCategories }) {
+export default function KepsekJournalPeriod({ authToken, today, teachers, schedule, timeSlots, academicCalendar, calendarCategories, onQuickFill, onFollowUp, journalRevision }) {
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(today);
   const [request, setRequest] = useState(null);
@@ -20,15 +20,20 @@ export default function KepsekJournalPeriod({ authToken, today, teachers, schedu
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [validation, setValidation] = useState('');
+  const [exportState, setExportState] = useState('');
 
   useEffect(() => {
     if (!request || !authToken) return;
     const controller = new AbortController();
-    fetchKbmJournals({ start: request.start, end: request.end, authToken, signal: controller.signal })
-      .then(journals => { if (!controller.signal.aborted) setResult({ request, journals }); })
+    const params = new URLSearchParams({ start: request.start, end: request.end });
+    Promise.all([
+      fetchKbmJournals({ start: request.start, end: request.end, authToken, signal: controller.signal }),
+      requestKbm(`versi-jadwal?${params}`, authToken, { signal: controller.signal }),
+    ])
+      .then(([journals, versions]) => { if (!controller.signal.aborted) setResult({ request, journals, versions }); })
       .catch(() => { if (!controller.signal.aborted) setResult({ request, error: true }); });
     return () => controller.abort();
-  }, [request, authToken]);
+  }, [request, authToken, journalRevision]);
 
   const activeResult = result?.request === request ? result : null;
   const rows = useMemo(() => {
@@ -40,9 +45,10 @@ export default function KepsekJournalPeriod({ authToken, today, teachers, schedu
       byDate.get(date).push(journal);
     }
     return activeResult.request.dates.flatMap(date => {
-      const day = weekday.format(new Date(`${date}T12:00:00+07:00`));
+      const version = selectKbmScheduleVersion(activeResult.versions, date);
+      const slots = getKbmSlots((version?.timeSlots ?? timeSlots)?.[getKbmWeekday(date)]);
       return buildKbmTeacherSchedule({
-        teachers, schedule, slots: getKbmSlots(timeSlots?.[day]), journals: byDate.get(date),
+        teachers, schedule: version?.schedule ?? schedule, slots, journals: byDate.get(date),
         kbmDate: date, academicCalendar, calendarCategories,
       }).flatMap(teacher => [...teacher.journalGroups.values()].map(group => ({
         ...group, date, code: teacher.code, teacher: teacher.name,
@@ -50,13 +56,44 @@ export default function KepsekJournalPeriod({ authToken, today, teachers, schedu
     });
   }, [activeResult, academicCalendar, calendarCategories, schedule, teachers, timeSlots]);
   const filled = rows.filter(row => row.journal).length;
+  const matchedIds = new Set(rows.map(row => row.journal?.id).filter(id => id != null));
+  const unmatched = (activeResult?.journals || []).filter(journal => !matchedIds.has(journal.id)).map(journal => ({
+    unmatched: true, journal, date: journal.tanggal, code: journal.teacher_code,
+    teacher: journal.teacher_name || journal.teacher_code, className: journal.kelas,
+    subject: journal.mapel, periods: [journal.jam_ke],
+  }));
+  const rowStatus = row => row.unmatched ? 'Belum cocok dengan jadwal' : row.journal ? 'Terisi' : 'Belum diisi';
   const needle = query.trim().toLowerCase();
-  const filtered = rows.filter(row =>
-    (status === 'all' || Boolean(row.journal) === (status === 'filled'))
+  const filtered = (status === 'unmatched' ? unmatched : rows).filter(row =>
+    (status === 'all' || status === 'unmatched' || Boolean(row.journal) === (status === 'filled'))
     && (!needle || `${row.teacher} ${row.className} ${row.subject}`.toLowerCase().includes(needle))
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
+
+  const rowValues = row => [row.date, row.teacher, row.className, row.subject,
+    [...row.periods].sort((a, b) => a - b).join(', '), rowStatus(row),
+    row.journal?.submitted_at?.replace('T', ' ') || '—'];
+  const columns = ['Tanggal', 'Guru', 'Kelas', 'Mata Pelajaran', 'Jam', 'Status', 'Waktu Pengisian (WIB)'];
+
+  async function exportPeriod() {
+    setExportState('Menyiapkan Excel…');
+    try {
+      const [excel, saver] = await Promise.all([import('exceljs'), import('file-saver')]);
+      const workbook = new (excel.default || excel).Workbook();
+      const sheet = workbook.addWorksheet('Rekap Jurnal KBM');
+      sheet.addRow(columns);
+      sheet.getRow(1).font = { bold: true };
+      sheet.columns.forEach(column => { column.width = 24; });
+      filtered.forEach(row => sheet.addRow(rowValues(row)));
+      const saveAs = saver.saveAs || saver.default?.saveAs || saver.default;
+      saveAs(new Blob([await workbook.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        `Jurnal-KBM-${request.start}-${request.end}.xlsx`);
+      setExportState(`${filtered.length} baris diekspor.`);
+    } catch {
+      setExportState('Ekspor gagal. Silakan coba lagi.');
+    }
+  }
 
   function showPeriod(event) {
     event.preventDefault();
@@ -88,26 +125,32 @@ export default function KepsekJournalPeriod({ authToken, today, teachers, schedu
       {activeResult?.journals && (
         <>
           <p className="mt-3 font-semibold" role="status">
-            {request.start} s.d. {request.end} · {rows.length} sesi · {filled} terisi · {rows.length - filled} belum diisi
+            {request.start} s.d. {request.end} · {rows.length} sesi · {filled} terisi · {rows.length - filled} belum diisi · {unmatched.length} jurnal belum cocok
           </p>
-          <p className="mt-1 text-slate-500 dark:text-zinc-400">Sesi dihitung dari jadwal reguler yang tersimpan dan pengecualian kalender akademik pada tanggal terpilih.</p>
+          {!selectKbmScheduleVersion(activeResult.versions, request.start) && (
+            <p className="mt-1 text-slate-500 dark:text-zinc-400">Tanggal sebelum versi pertama memakai jadwal reguler yang tersedia sekarang.</p>
+          )}
           <div className="my-3 flex flex-wrap gap-2">
             <div className="w-40">
               <CustomSelect ariaLabel="Status jurnal periode" searchable={false} options={statuses} value={status} onChange={value => { setStatus(value); setPage(1); }} />
             </div>
             <input type="search" aria-label="Cari jurnal periode" placeholder="Cari guru, kelas, atau mapel" className={controlClass} value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+            <button type="button" className={controlClass} disabled={!filtered.length || exportState === 'Menyiapkan Excel…'} onClick={exportPeriod}>Ekspor Rekap Jurnal (Excel)</button>
+            {exportState && <span role="status">{exportState}</span>}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left">
               <thead className="bg-slate-50 dark:bg-zinc-800">
-                <tr>{['Tanggal', 'Guru', 'Kelas', 'Mata Pelajaran', 'Jam', 'Status', 'Waktu Pengisian (WIB)'].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr>
+                <tr>{[...columns, 'Tindakan'].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr>
               </thead>
               <tbody>
                 {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(row => (
-                  <tr key={JSON.stringify([row.date, row.code, row.className, row.subject])} className="border-b border-slate-100 dark:border-zinc-800">
-                    {[row.date, row.teacher, row.className, row.subject, [...row.periods].sort((a, b) => a - b).join(', '),
-                      row.journal ? 'Terisi' : 'Belum diisi', row.journal?.submitted_at?.replace('T', ' ') || '—']
-                      .map((value, index) => <td key={index} className="p-2">{value}</td>)}
+                  <tr key={row.unmatched ? `unmatched-${row.journal.id}` : JSON.stringify([row.date, row.code, row.className, row.subject])} className="border-b border-slate-100 dark:border-zinc-800">
+                    {rowValues(row).map((value, index) => <td key={index} className="p-2">{value}</td>)}
+                    <td className="space-y-1 p-2">
+                      {!row.journal && row.date < today && <button type="button" className={controlClass} onClick={() => onQuickFill(row)}>Isi Cepat</button>}
+                      {(row.unmatched || !row.journal) && <button type="button" className={controlClass} onClick={() => onFollowUp(`Jurnal ${row.date} · ${row.teacher} · ${row.className} · ${row.subject}`, row.teacher)}>Tindak Lanjut</button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
