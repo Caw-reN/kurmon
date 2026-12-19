@@ -1,3 +1,4 @@
+import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { Button } from '../../../components/ui.jsx';
 import { useState, useEffect, useCallback } from'react';
 import { MonitorSmartphone, Users, UserCheck, HardDrive, Edit2, Trash2, Save, RefreshCw, LayoutDashboard } from'../../../components/ui/publicIconComponents.js';
@@ -391,12 +392,16 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
           </div>
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">Jalur koneksi</label>
-            <select className="px-3 py-2 bg-slate-50 rounded-[var(--ui-radius-small)] text-sm w-full"
+            <CustomSelect
+              ariaLabel="Jalur koneksi"
+              searchable={false}
               value={formData.relay_only ? 'relay' : 'direct'}
-              onChange={e => setFormData({ ...formData, relay_only: e.target.value === 'relay' })}>
-              <option value="direct">Langsung dari server ke mesin</option>
-              <option value="relay">Melalui relay lokal</option>
-            </select>
+              onChange={value => setFormData(current => ({ ...current, relay_only: value === 'relay' }))}
+              options={[
+                { value: 'direct', label: 'Langsung dari server ke mesin' },
+                { value: 'relay', label: 'Melalui relay lokal' },
+              ]}
+            />
             {!formData.relay_only && <p className="text-xs text-slate-500 mt-1">Pastikan server dapat mengakses IP mesin dan username serta password ISAPI benar.</p>}
           </div>
           <div>

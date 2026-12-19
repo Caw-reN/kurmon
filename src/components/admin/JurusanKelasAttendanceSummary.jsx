@@ -29,6 +29,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
 
   // Evaluasi cutoff jam masuk presensi resmi (Sesuai AGENTS.md: Alpa hanya dievaluasi setelah jam masuk resmi berakhir)
   const isPastCutoff = useMemo(() => {
+    if (siswaStats?.statuses) return false;
     if (siswaStats?.isPastCutoff !== undefined) return Boolean(siswaStats.isPastCutoff);
     const d = new Date();
     const day = d.getDay();
@@ -43,7 +44,9 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
 
   // 1. Process individual student attendance map for today
   // 1. Process comprehensive student attendance map for today
+  const sharedStatuses = siswaStats?.statuses;
   const studentAttendanceMap = useMemo(() => {
+    if (sharedStatuses) return null;
     const hikLogs = dashLogs?.hikvisionStudentToday || [];
     const recentLogs = (dashLogs?.recentLogs || []).filter(r => {
       const type = String(r?.true_person_type || r?.person_type || 'siswa').toLowerCase();
@@ -90,7 +93,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
     }
 
     return uniq;
-  }, [dashLogs]);
+  }, [dashLogs, sharedStatuses]);
 
   // 2. Aggregate stats by Jurusan (Major)
   const majorStats = useMemo(() => {
@@ -137,9 +140,9 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
       const name = String(s.name || s.nama || '').trim().toLowerCase();
       const id = String(s.id || '').trim().toLowerCase();
 
-      const log = (nis && studentAttendanceMap.get(`id:${nis}`)) || 
+      const log = sharedStatuses ? { status: sharedStatuses.get(s) } : ((nis && studentAttendanceMap.get(`id:${nis}`)) ||
                   (id && studentAttendanceMap.get(`id:${id}`)) || 
-                  (name && studentAttendanceMap.get(`name:${name}`));
+                  (name && studentAttendanceMap.get(`name:${name}`)));
 
       if (log) {
         const st = String(log.status || 'hadir').toLowerCase();
@@ -147,6 +150,8 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
         else if (st.includes('izin')) map[code].izin += 1;
         else if (st.includes('sakit')) map[code].sakit += 1;
         else if (st.includes('alpa')) map[code].alpa += 1;
+        else if (st === 'libur') map[code].libur = (map[code].libur || 0) + 1;
+        else if (st === 'belum') return;
         else map[code].hadir += 1;
       }
     });
@@ -155,7 +160,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
       .filter(m => m.total > 0)
       .map(m => {
         const presentTotal = m.hadir + m.telat;
-        const accounted = presentTotal + m.izin + m.sakit + m.alpa;
+        const accounted = presentTotal + m.izin + m.sakit + m.alpa + (m.libur || 0);
         const unrecorded = Math.max(0, m.total - accounted);
         let alpa = m.alpa;
         let belumAbsen = 0;
@@ -175,7 +180,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
         };
       })
       .sort((a, b) => b.presentPct - a.presentPct);
-  }, [students, studentAttendanceMap, isPastCutoff]);
+  }, [students, studentAttendanceMap, sharedStatuses, isPastCutoff]);
 
   // 3. Aggregate stats by Grade (Tingkat X, XI, XII)
   const gradeStatsList = useMemo(() => {
@@ -199,9 +204,9 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
       const name = String(s.name || s.nama || '').trim().toLowerCase();
       const id = String(s.id || '').trim().toLowerCase();
 
-      const log = (nis && studentAttendanceMap.get(`id:${nis}`)) || 
+      const log = sharedStatuses ? { status: sharedStatuses.get(s) } : ((nis && studentAttendanceMap.get(`id:${nis}`)) ||
                   (id && studentAttendanceMap.get(`id:${id}`)) || 
-                  (name && studentAttendanceMap.get(`name:${name}`));
+                  (name && studentAttendanceMap.get(`name:${name}`)));
 
       if (log) {
         const st = String(log.status || 'hadir').toLowerCase();
@@ -209,6 +214,8 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
         else if (st.includes('izin')) computed[grade].izin += 1;
         else if (st.includes('sakit')) computed[grade].sakit += 1;
         else if (st.includes('alpa')) computed[grade].alpa += 1;
+        else if (st === 'libur') computed[grade].libur = (computed[grade].libur || 0) + 1;
+        else if (st === 'belum') return;
         else computed[grade].hadir += 1;
       }
     });
@@ -216,7 +223,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
     return ['X', 'XI', 'XII'].map(g => {
       const st = (raw && raw[g] && raw[g].total > 0) ? raw[g] : computed[g];
       const presentTotal = (st.hadir || 0) + (st.telat || 0);
-      const accounted = presentTotal + (st.izin || 0) + (st.sakit || 0) + (st.alpa || 0);
+      const accounted = presentTotal + (st.izin || 0) + (st.sakit || 0) + (st.alpa || 0) + (st.libur || 0);
       const unrecorded = Math.max(0, (st.total || 0) - accounted);
       const alpa = isPastCutoff ? ((st.alpa || 0) + unrecorded) : (st.alpa || 0);
       const belumAbsen = isPastCutoff ? 0 : unrecorded;
@@ -230,12 +237,13 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
         izin: st.izin || 0,
         sakit: st.sakit || 0,
         alpa,
+        libur: st.libur || 0,
         belumAbsen,
         presentTotal,
         presentPct
       };
     });
-  }, [students, studentAttendanceMap, siswaStats, isPastCutoff]);
+  }, [students, studentAttendanceMap, sharedStatuses, siswaStats, isPastCutoff]);
 
   // 4. Aggregate stats per Class (Rombel)
   const classListStats = useMemo(() => {
@@ -251,9 +259,9 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
       const nis = String(s.nis || s.code || s.employee_id || '').trim().toLowerCase();
       const name = String(s.name || s.nama || '').trim().toLowerCase();
       const id = String(s.id || '').trim().toLowerCase();
-      const log = (nis && studentAttendanceMap.get(`id:${nis}`)) || 
+      const log = sharedStatuses ? { status: sharedStatuses.get(s) } : ((nis && studentAttendanceMap.get(`id:${nis}`)) ||
                   (id && studentAttendanceMap.get(`id:${id}`)) || 
-                  (name && studentAttendanceMap.get(`name:${name}`));
+                  (name && studentAttendanceMap.get(`name:${name}`)));
 
       if (log) {
         const st = String(log.status || 'Hadir').toLowerCase();
@@ -261,13 +269,15 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
         else if (st.includes('izin')) map[cls].izin += 1;
         else if (st.includes('sakit')) map[cls].sakit += 1;
         else if (st.includes('alpa')) map[cls].alpa += 1;
+        else if (st === 'libur') map[cls].libur = (map[cls].libur || 0) + 1;
+        else if (st === 'belum') return;
         else map[cls].hadir += 1;
       }
     });
 
     const result = Object.values(map).map(c => {
       const presentTotal = c.hadir + c.telat;
-      const accounted = presentTotal + c.izin + c.sakit + c.alpa;
+      const accounted = presentTotal + c.izin + c.sakit + c.alpa + (c.libur || 0);
       const unrecorded = Math.max(0, c.total - accounted);
       let alpa = c.alpa;
       let belumAbsen = 0;
@@ -391,15 +401,17 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[9px] font-bold text-slate-500 pt-1.5 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] font-bold text-slate-500 pt-1.5 border-t border-slate-100">
                   <span className="text-emerald-700">● {major.hadir} Hadir</span>
                   <span className="text-amber-600">● {major.telat} Telat</span>
                   <span className="text-sky-600">● {major.izin + major.sakit} Izin/Skt</span>
-                  {isPastCutoff ? (
+                  {(isPastCutoff || sharedStatuses) && (
                     <span className="text-rose-600">● {major.alpa} Alpa</span>
-                  ) : (
+                  )}
+                  {!isPastCutoff && (
                     <span className="text-slate-500">● {major.belumAbsen} Belum Hadir</span>
                   )}
+                  {major.libur > 0 && <span>{major.libur} Libur / Dikecualikan</span>}
                 </div>
               </div>
             ))}
@@ -445,11 +457,13 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
                   <div className="text-emerald-700"><p className="text-[8px] text-slate-400 font-semibold uppercase">Hadir</p>{g.hadir}</div>
                   <div className="text-amber-600"><p className="text-[8px] text-slate-400 font-semibold uppercase">Telat</p>{g.telat}</div>
                   <div className="text-sky-600"><p className="text-[8px] text-slate-400 font-semibold uppercase">Izin</p>{g.izin + g.sakit}</div>
-                  {isPastCutoff ? (
+                  {(isPastCutoff || sharedStatuses) && (
                     <div className="text-rose-600"><p className="text-[8px] text-slate-400 font-semibold uppercase">Alpa</p>{g.alpa}</div>
-                  ) : (
+                  )}
+                  {!isPastCutoff && (
                     <div className="text-slate-500"><p className="text-[8px] text-slate-400 font-semibold uppercase">Belum</p>{g.belumAbsen}</div>
                   )}
+                  {g.libur > 0 && <div><p className="text-[8px] uppercase">Libur / Dikecualikan</p>{g.libur}</div>}
                 </div>
               </div>
             ))}
@@ -478,7 +492,7 @@ export default function JurusanKelasAttendanceSummary({ students = [], classes =
                   className="bg-slate-50/70 p-2.5 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col justify-between hover:bg-white hover:border-slate-300 hover:shadow-xs transition-all duration-200 text-xs"
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-black text-slate-800 text-[11px] truncate">{c.className}</span>
+                    <span className="font-black text-slate-800 text-[11px] truncate">{c.className}{c.libur > 0 && <span className="block text-[10px] font-normal">{c.libur} libur / dikecualikan</span>}</span>
                     <span className={`text-[9px] font-black px-1.5 py-0.2 rounded-full border shadow-2xs ${
                       c.presentPct >= 85 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}>

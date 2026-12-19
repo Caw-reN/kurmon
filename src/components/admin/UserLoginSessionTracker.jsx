@@ -103,16 +103,8 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
     // Sekarang: jika tidak ada data audit, biarkan map kosong → empty state.
     // (Kosong bukan berarti error — mungkin memang belum ada login hari ini)
 
-    // Convert map to array with computed metrics
-    const todayStart = new Date(`${today}T05:00:00+07:00`); // 05:00 WIB today
-
     const result = Array.from(map.values()).map(item => {
-      const effectiveStart = Math.max(todayStart.getTime(), item.firstLoginTime);
-      const durationMs = Math.max(0, Math.min(now - effectiveStart, 12 * 60 * 60 * 1000));
-      const durationMins = Math.floor(durationMs / 60000);
-      const isOnline = (now - item.latestLoginTime) < 20 * 60000; // Active within last 20m
-
-      // Format duration
+      const durationMins = Math.max(0, Math.floor((now - item.firstLoginTime) / 60000));
       let durationStr = `${durationMins} mnt`;
       if (durationMins >= 60) {
         const h = Math.floor(durationMins / 60);
@@ -120,15 +112,10 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
         durationStr = `${h}j ${m}m`;
       }
 
-      // Percentage of standard 8-hour workday (480 mins)
-      const durationPct = Math.min(100, Math.max(1, Math.round((durationMins / 480) * 100)));
-
       return {
         ...item,
         durationMins,
-        durationStr,
-        durationPct,
-        isOnline
+        durationStr
       };
     });
 
@@ -189,10 +176,10 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-black text-slate-800 tracking-tight truncate">
-                  Log Sesi & Durasi Login
+                  Log Login Hari Ini
                 </h3>
                 <p className="text-[10px] text-slate-400 font-medium mt-0.5 truncate">
-                  Pantau guru/staf yang login, frekuensi sesi, jam akses, dan durasi aktif
+                  Frekuensi dan waktu login berhasil
                 </p>
               </div>
             </div>
@@ -220,7 +207,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
               <p className="text-xs font-black text-indigo-700 mt-0.5">{statsSummary.totalLoginEvents}x Sesi</p>
             </div>
             <div>
-              <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">Rata-Rata Durasi</p>
+              <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">Rata-Rata Sejak Login Pertama</p>
               <p className="text-xs font-black text-teal-700 mt-0.5">{statsSummary.avgDurationStr}</p>
             </div>
           </div>
@@ -293,9 +280,6 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
                       <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-xs text-slate-700 shadow-2xs group-hover:bg-white transition-colors">
                         {userInitial}
                       </div>
-                      <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
-                        session.isOnline ? 'bg-emerald-500' : 'bg-slate-300'
-                      }`} title={session.isOnline ? 'Aktif Sekarang' : 'Selesai Sesi'} />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -315,18 +299,9 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
                         )}
                       </div>
 
-                      {/* Mini Duration Bar */}
-                      <div className="flex items-center gap-2 mt-1">
-                        <div className="w-20 sm:w-28 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
-                          <div 
-                            className="h-full bg-emerald-500 rounded-full transition-all duration-300"
-                            style={{ width: `${session.durationPct}%` }}
-                          />
-                        </div>
-                        <span className="text-[9.5px] text-slate-500 font-bold whitespace-nowrap">
-                          Aktif: <strong className="text-slate-800">{session.durationStr}</strong> ({session.durationPct}%)
-                        </span>
-                      </div>
+                      <p className="mt-1 text-[9.5px] text-slate-500">
+                        Sejak login pertama: <strong className="text-slate-800">{session.durationStr}</strong>
+                      </p>
                     </div>
                   </div>
 

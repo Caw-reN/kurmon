@@ -15,7 +15,9 @@ import JurusanKelasAttendanceSummary from './JurusanKelasAttendanceSummary.jsx';
 import KepsekAttendanceSummary from './KepsekAttendanceSummary.jsx';
 import AttendanceTrendChartCard from './AttendanceTrendChartCard.jsx';
 import { useAuthToken } from '../../hooks/useAuthToken.js';
-import { buildTeachingDocumentMonitoring, WAJIB_COUNT } from '../../utils/teachingDocumentMonitoring.js';
+import { buildTeachingDocumentMonitoring, PERANGKAT_AJAR_LIST, WAJIB_COUNT } from '../../utils/teachingDocumentMonitoring.js';
+import { getHolidayInfoForDate } from '../../utils/adminHelpers.js';
+import { buildPrincipalStudentAttendance } from '../../utils/principalStudentAttendance.js';
 import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
 
 // ─── Mini Helpers ────────────────────────────────────────────────────────────
@@ -168,7 +170,6 @@ export default function KepsekExecutiveDashboard({
   const todayStr = getSchoolDate();
   const now = new Date();
   const todayLong = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jakarta' });
-  const todayName = now.toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' });
   const [currentHour, currentMinute] = now.toLocaleTimeString('en-GB', {
     hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta',
   }).split(':').map(Number);
@@ -183,15 +184,17 @@ export default function KepsekExecutiveDashboard({
   };
 
   const isPastOrCutoff = (role) => {
-    const todayJkt = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-    if (todayStr && todayStr < todayJkt) return true;
-    const d = new Date();
-    const day = d.getDay();
+    const day = new Date(`${todayStr}T00:00:00Z`).getUTCDay();
     if (day === 0 || day === 6) return false;
     const currentTimeJkt = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(11, 19);
     const cutoff = getCutoffTime(role);
     return currentTimeJkt >= cutoff;
   };
+
+  const guruHoliday = Boolean(getHolidayInfoForDate(academicCalendar, calendarCategories, todayStr, 'GURU'));
+  const staffHoliday = Boolean(getHolidayInfoForDate(academicCalendar, calendarCategories, todayStr, 'KARYAWAN'));
+  const guruCutoffPassed = isPastOrCutoff('guru');
+  const staffCutoffPassed = isPastOrCutoff('karyawan');
 
   const guruStats = useMemo(() => {
     const baseTotalGuru = (teachers || []).length;
@@ -246,12 +249,12 @@ export default function KepsekExecutiveDashboard({
     Object.keys(merged).forEach(k => { if (!validTeachers.has(k)) unknownCount++; });
     const dynamicTotal = baseTotalGuru + unknownCount;
 
-    if (isPastOrCutoff('guru')) {
-      const recorded = Object.keys(merged).filter(k => validTeachers.has(k)).length;
-      s.Alpa += Math.max(0, baseTotalGuru - recorded);
-    }
-    return { ...s, totalMasuk: s.Hadir + s.Terlambat, belumAbsen: Math.max(0, dynamicTotal - Object.keys(merged).length), total: dynamicTotal };
-  }, [attendanceRecords, todayStr, teachers, dashLogs]);
+    const unrecorded = Math.max(0, dynamicTotal - Object.keys(merged).length);
+    if (guruCutoffPassed && !guruHoliday) s.Alpa += unrecorded;
+    const libur = guruHoliday ? unrecorded + s.Alpa : 0;
+    if (guruHoliday) s.Alpa = 0;
+    return { ...s, totalMasuk: s.Hadir + s.Terlambat, belumAbsen: guruHoliday || guruCutoffPassed ? 0 : unrecorded, Libur: libur, total: dynamicTotal };
+  }, [attendanceRecords, todayStr, teachers, dashLogs, guruHoliday, guruCutoffPassed]);
 
   // ── Karyawan Attendance ───────────────────────────────────────────────────
   const karyawanStats = useMemo(() => {
@@ -351,202 +354,39 @@ export default function KepsekExecutiveDashboard({
     const totalMasuk = s.Hadir + s.Terlambat;
     const totalKaryawan = baseTotalKaryawan;
 
-    if (isPastOrCutoff('karyawan')) {
+    if (staffCutoffPassed && !staffHoliday) {
       s.Alpa = Math.max(0, totalKaryawan - (totalMasuk + s.Izin + s.Sakit));
     }
 
+    if (staffHoliday) s.Alpa = 0;
+    const missing = Math.max(0, totalKaryawan - (totalMasuk + s.Izin + s.Sakit + s.Alpa));
     return {
       ...s,
       totalMasuk,
-      belumAbsen: Math.max(0, totalKaryawan - (totalMasuk + s.Izin + s.Sakit + s.Alpa)),
+      Libur: staffHoliday ? missing : 0,
+      belumAbsen: staffHoliday ? 0 : missing,
       total: totalKaryawan
     };
-  }, [todayStr, staffs, teachers, dashLogs]);
+  }, [todayStr, staffs, teachers, dashLogs, staffCutoffPassed, staffHoliday]);
 
   // ── Siswa Attendance ──────────────────────────────────────────────────────
-  const siswaStats = useMemo(() => {
-    const hikLogs = dashLogs?.hikvisionStudentToday || [];
-    const recentLogs = (dashLogs?.recentLogs || []).filter(r => {
-      const type = String(r?.true_person_type || r?.person_type || 'siswa').toLowerCase();
-      const empId = String(r?.employee_id || r?.nis || r?.username || '');
-      if (empId.toUpperCase().startsWith('K')) return false;
-      if (type.includes('guru') || type.includes('karyawan')) return false;
-      
-      const logDate = r?.timestamp || r?.created_at || r?.date || '';
-      if (!logDate) return false;
-      const logDateStr = (typeof logDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(logDate))
-        ? logDate.slice(0, 10)
-        : new Date(logDate).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-      return logDateStr === (new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }));
-    });
-    let allLogs = [...hikLogs];
-    if (allLogs.length === 0 && recentLogs.length > 0) {
-      allLogs = recentLogs;
-    }
+  const studentCutoffPassed = isPastOrCutoff('siswa');
+  const siswaStats = useMemo(() => buildPrincipalStudentAttendance({
+    students, dashLogs, today: todayStr, cutoffPassed: studentCutoffPassed, academicCalendar, calendarCategories,
+  }), [students, dashLogs, todayStr, studentCutoffPassed, academicCalendar, calendarCategories]);
 
-    const nisMap = {};
-    const nameMap = {};
-    const gradeStats = {
-      'X': { total: 0, hadir: 0, telat: 0, izin: 0, sakit: 0, alpa: 0 },
-      'XI': { total: 0, hadir: 0, telat: 0, izin: 0, sakit: 0, alpa: 0 },
-      'XII': { total: 0, hadir: 0, telat: 0, izin: 0, sakit: 0, alpa: 0 },
-      'Unknown': { total: 0, hadir: 0, telat: 0, izin: 0, sakit: 0, alpa: 0 }
-    };
-
-    (students || []).forEach(s => {
-      const nis = String(s.nis || s.code || s.employee_id || '').trim().toLowerCase();
-      const name = String(s.name || s.nama || '').trim().toLowerCase();
-      if (nis) {
-        nisMap[nis] = s;
-        if (nis.length >= 6) {
-          nisMap[nis.slice(-8)] = s;
-        }
-      }
-      if (name) nameMap[name] = s;
-      
-      // Hitung total base per kelas
-      const cls = String(s.class_name || s.kelas || '').toUpperCase();
-      let grade = 'Unknown';
-      if (cls.startsWith('XII ') || cls === 'XII') grade = 'XII';
-      else if (cls.startsWith('XI ') || cls === 'XI') grade = 'XI';
-      else if (cls.startsWith('X ') || cls === 'X') grade = 'X';
-      
-      if (gradeStats[grade]) gradeStats[grade].total++;
-    });
-    
-    const uniq = {};
-    allLogs.forEach(r => {
-      const idCandidates = [
-        String(r?.canonical_nis || '').trim().toLowerCase(),
-        String(r?.siswa_nis || '').trim().toLowerCase(),
-        String(r?.employee_id || '').trim().toLowerCase(),
-        String(r?.nis || '').trim().toLowerCase(),
-        String(r?.username || '').trim().toLowerCase()
-      ].filter(Boolean);
-
-      let k = '';
-      for (const cand of idCandidates) {
-        if (nisMap[cand]) {
-          k = String(nisMap[cand].nis || nisMap[cand].id || cand).toLowerCase();
-          break;
-        }
-      }
-      if (!k) {
-        const nameRaw = String(r?.true_person_name || r?.name || '').trim().toLowerCase();
-        if (nameRaw && nameMap[nameRaw]) {
-          k = String(nameMap[nameRaw].nis || nameMap[nameRaw].id || nameRaw).toLowerCase();
-        }
-      }
-      if (!k) {
-        k = idCandidates[0] || String(r?.name || r?.id || '').trim().toLowerCase();
-      }
-
-      if (k) {
-        if (!uniq[k]) {
-          uniq[k] = r;
-        } else {
-          // Ambil scan TERAWAL
-          const curTime = new Date(uniq[k].timestamp || uniq[k].created_at || uniq[k].date || 0).getTime();
-          const newTime = new Date(r.timestamp || r.created_at || r.date || 0).getTime();
-          if (newTime > 0 && (curTime === 0 || newTime < curTime)) {
-            uniq[k] = r;
-          }
-        }
-      }
-    });
-
-    // Merge manual absences from studentAbsenceLogs (strictly today only)
-    if (dashLogs?.studentAbsenceLogs) {
-      const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-      dashLogs.studentAbsenceLogs.forEach(a => {
-        const itemDate = a.date || a.tanggal || a.created_at || '';
-        const itemDateStr = itemDate ? new Date(itemDate).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }) : '';
-        if (itemDateStr && itemDateStr !== todayStr) return;
-        const rawK = String(a.siswa_nis || a.nis || '').trim().toLowerCase();
-        const k = (nisMap[rawK] ? String(nisMap[rawK].nis || rawK).toLowerCase() : rawK);
-        if (k) {
-          // If already present in uniq (e.g. they scanned but also got an absence log for some reason), we overlay the manual status
-          if (!uniq[k]) {
-            uniq[k] = { employee_id: k, canonical_nis: k, status: a.status, timestamp: a.tanggal || a.date };
-          } else if (a.status && String(a.status).toLowerCase() !== 'hadir') {
-            // Manual overrides scan
-            uniq[k].status = a.status;
-          }
-        }
-      });
-    }
-
-    const s = { Hadir: 0, Terlambat: 0, Izin: 0, Sakit: 0, Alpa: 0 };
-    Object.values(uniq).forEach(r => {
-      const idRaw = String(r?.employee_id || r?.nis || r?.id || '').trim().toLowerCase();
-      const nameRaw = String(r?.true_person_name || r?.name || '').trim().toLowerCase();
-      const sMaster = nisMap[idRaw] || nameMap[nameRaw] || nameMap[idRaw];
-      
-      const cls = String(sMaster?.class_name || sMaster?.kelas || '').toUpperCase();
-      let grade = 'Unknown';
-      if (cls.startsWith('XII ') || cls === 'XII') grade = 'XII';
-      else if (cls.startsWith('XI ') || cls === 'XI') grade = 'XI';
-      else if (cls.startsWith('X ') || cls === 'X') grade = 'X';
-
-      let st = String(r?.status || 'Hadir').toLowerCase();
-      if (st === 'late') st = 'terlambat';
-      
-      if (st.includes('hadir')) { s.Hadir++; gradeStats[grade].hadir++; }
-      else if (st.includes('terlambat')) { s.Terlambat++; gradeStats[grade].telat++; }
-      else if (st.includes('izin')) { s.Izin++; gradeStats[grade].izin++; }
-      else if (st.includes('sakit')) { s.Sakit++; gradeStats[grade].sakit++; }
-      else if (st.includes('alpa')) { s.Alpa++; gradeStats[grade].alpa++; }
-      else { s.Hadir++; gradeStats[grade].hadir++; }
-    });
-
-    const majorMap = {};
-    (students || []).forEach(s => {
-      let cls = String(s.class_name || s.kelas || '').trim().toUpperCase();
-      let major = cls.replace(/^(X|XI|XII|XIII)\s+/i, '').replace(/\s+\d+$/i, '').trim();
-      if (!major || major === '-' || major === 'UNDEFINED') major = 'Umum';
-      if (!majorMap[major]) majorMap[major] = { total: 0, hadir: 0 };
-      majorMap[major].total++;
-    });
-
-    Object.values(uniq).forEach(r => {
-      const idRaw = String(r?.employee_id || r?.nis || r?.id || '').trim().toLowerCase();
-      const nameRaw = String(r?.true_person_name || r?.name || '').trim().toLowerCase();
-      const sMaster = nisMap[idRaw] || nameMap[nameRaw] || nameMap[idRaw];
-      if (sMaster) {
-        let cls = String(sMaster.class_name || sMaster.kelas || '').trim().toUpperCase();
-        let major = cls.replace(/^(X|XI|XII|XIII)\s+/i, '').replace(/\s+\d+$/i, '').trim();
-        if (!major || major === '-' || major === 'UNDEFINED') major = 'Umum';
-        if (majorMap[major]) majorMap[major].hadir++;
-      }
-    });
-
-    const topMajors = Object.entries(majorMap)
-      .map(([name, data]) => ({ name, ...data, pct: pct(data.hadir, data.total) }))
-      .sort((a, b) => b.pct - a.pct)
-      .slice(0, 4);
-    
-    const totalSiswaInSchool = (students || []).length || dashLogs?.totalStudents || 0;
-    
-    // Auto-calculate Alpa for each grade if past cutoff
-    if (isPastOrCutoff('siswa')) {
-      ['X', 'XI', 'XII', 'Unknown'].forEach(g => {
-        const recorded = gradeStats[g].hadir + gradeStats[g].telat + gradeStats[g].izin + gradeStats[g].sakit + gradeStats[g].alpa;
-        const unrecorded = Math.max(0, gradeStats[g].total - recorded);
-        gradeStats[g].alpa += unrecorded;
-      });
-      const totalRecorded = s.Hadir + s.Terlambat + s.Izin + s.Sakit + s.Alpa;
-      s.Alpa += Math.max(0, totalSiswaInSchool - totalRecorded);
-    }
-    
-    return { ...s, total: Object.keys(uniq).length, totalSiswaInSchool, gradeStats, topMajors };
-  }, [dashLogs, students]);
-
-  // ── Syllabus Stats ────────────────────────────────────────────────────────
-  const dailySlots = useDataStore(state => state.timeSlots?.[todayName]);
-  const { token: authToken } = useAuthToken();
   const [activeDashboardTab, setActiveDashboardTab] = useState('ringkasan');
+  const [selectedKbmDate, setSelectedKbmDate] = useState('');
+  const kbmDate = activeDashboardTab === 'jam_ajar' && selectedKbmDate ? selectedKbmDate : todayStr;
+  const kbmDateLabel = new Date(`${kbmDate}T12:00:00+07:00`).toLocaleDateString('id-ID', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jakarta',
+  });
+  const kbmDay = kbmDateLabel.split(',')[0];
+  const kbmHoliday = getHolidayInfoForDate(academicCalendar, calendarCategories, kbmDate);
+  const dailySlots = useDataStore(state => state.timeSlots?.[kbmDay]);
+  const { token: authToken } = useAuthToken();
   const [documentResult, setDocumentResult] = useState(null);
-  const [journalResult, setJournalResult] = useState(null);
+  const [journalResponse, setJournalResult] = useState(null);
 
   useEffect(() => {
     if (!authToken) return;
@@ -568,13 +408,14 @@ export default function KepsekExecutiveDashboard({
           ? { error: true }
           : { data: documents.data, materials: materials.data });
       });
-    load(`/api/jurnal/harian?tanggal=${todayStr}`).then(result => {
-      if (!controller.signal.aborted) setJournalResult(result);
+    load(`/api/jurnal/harian?tanggal=${kbmDate}`).then(result => {
+      if (!controller.signal.aborted) setJournalResult({ ...result, date: kbmDate });
     });
     return () => controller.abort();
-  }, [authToken, todayStr, activeDashboardTab]);
+  }, [authToken, kbmDate, activeDashboardTab]);
 
   const documentsReady = Boolean(documentResult?.data);
+  const journalResult = journalResponse?.date === kbmDate ? journalResponse : null;
   const journalsReady = Boolean(journalResult?.data);
   const journalMessage = journalResult?.error || !authToken ? 'Data jurnal gagal dimuat.' : 'Memuat data jurnal...';
   const documentMessage = documentResult?.error || !authToken ? 'Data perangkat ajar gagal dimuat.' : 'Memuat data perangkat ajar...';
@@ -588,6 +429,7 @@ export default function KepsekExecutiveDashboard({
           uniqueSubjects: row.mapel ? row.mapel.split(', ') : [],
           totalUploaded: row.uploadedWajibCount,
           totalExpected: WAJIB_COUNT,
+          missingCategories: PERANGKAT_AJAR_LIST.filter(category => category.type === 'wajib' && !row.checkKat(category.id)).map(category => category.id),
           completionPct: row.progressPercent,
           lastUpdatedText: latestUpload ? latestUpload.slice(0, 10).split('-').reverse().join('/') : '—',
           status: row.hasSubmitted ? 'Lengkap' : row.hasUploaded ? 'Dalam Progres' : 'Belum Mengisi',
@@ -605,12 +447,12 @@ export default function KepsekExecutiveDashboard({
     const [hours, minutes] = value.trim().split(/[:.]/).map(Number);
     return hours * 60 + minutes;
   };
-  const activeSlot = JAM_SLOTS.find(slot => {
+  const activeSlot = kbmDate === todayStr && JAM_SLOTS.find(slot => {
     const [start, end] = slot.time.split(' - ');
     return nowMinutes >= toMinutes(start) && nowMinutes < toMinutes(end);
   });
   const currentActiveJam = activeSlot?.num || 0;
-  const elapsedJams = JAM_SLOTS.filter(slot => nowMinutes >= toMinutes(slot.time.split(' - ')[1])).length;
+  const elapsedJams = kbmDate < todayStr ? JAM_SLOTS.length : JAM_SLOTS.filter(slot => nowMinutes >= toMinutes(slot.time.split(' - ')[1])).length;
 
   const todayTeacherSchedule = useMemo(() => {
     const teacherMap = new Map();
@@ -628,9 +470,9 @@ export default function KepsekExecutiveDashboard({
     }
 
     for (const item of schedule) {
-      if (normalize(item.day || item.hari) !== normalize(todayName)) continue;
+      if (normalize(item.day || item.hari) !== normalize(kbmDay)) continue;
       const className = item.className || item.kelas;
-      if (getAcademicDayStatus(todayStr, academicCalendar, calendarCategories, className)?.exemptJournal) continue;
+      if (getHolidayInfoForDate(academicCalendar, calendarCategories, kbmDate, className) || getAcademicDayStatus(kbmDate, academicCalendar, calendarCategories, className)?.exemptJournal) continue;
       const slotId = item.slotId ?? item.slot_id;
       const slotNumber = slotNumbers.get(String(slotId)) ?? (slotId == null ? Number(item.jamKe ?? item.jam_ke) : null);
       if (!Number.isInteger(slotNumber) || slotNumber < 1) continue;
@@ -683,7 +525,7 @@ export default function KepsekExecutiveDashboard({
         isJurnalFilled: [...item.journalGroups.values()].every(Boolean),
       };
     });
-  }, [teachers, schedule, JAM_SLOTS, currentActiveJam, elapsedJams, todayStr, todayName, academicCalendar, calendarCategories, journalResult]);
+  }, [teachers, schedule, JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate, kbmDay, academicCalendar, calendarCategories, journalResult]);
 
   const totalGuruMengajarHariIni = todayTeacherSchedule.length;
   const jurnalSubmittedCount = todayTeacherSchedule.filter(t => t.isJurnalFilled).length;
@@ -749,17 +591,20 @@ export default function KepsekExecutiveDashboard({
     const totalTelat = (guruStats.Terlambat || 0) + (karyawanStats.Terlambat || 0) + (siswaStats.Terlambat || 0);
     const totalIzinSakit = (guruStats.Izin || 0) + (guruStats.Sakit || 0) + (karyawanStats.Izin || 0) + (karyawanStats.Sakit || 0) + (siswaStats.Izin || 0) + (siswaStats.Sakit || 0);
     const totalAlpa = (guruStats.Alpa || 0) + (karyawanStats.Alpa || 0) + (siswaStats.Alpa || 0);
-    const totalBelumAbsen = Math.max(0, totalPeople - (totalHadir + totalTelat + totalIzinSakit + totalAlpa));
+    const totalBelumAbsen = (guruStats.belumAbsen || 0) + (karyawanStats.belumAbsen || 0) + siswaStats.Belum;
+    const totalLibur = (guruStats.Libur || 0) + (karyawanStats.Libur || 0) + siswaStats.Libur;
     const overallPct = totalPeople > 0 ? Math.round(((totalHadir + totalTelat) / totalPeople) * 100) : 0;
 
     const chartData = [
       { name: 'Tepat Waktu', value: totalHadir, color: '#10b981' }, // emerald-500
       { name: 'Terlambat', value: totalTelat, color: '#f59e0b' }, // amber-500
       { name: 'Izin / Sakit', value: totalIzinSakit, color: '#0ea5e9' }, // sky-500
-      { name: totalAlpa > 0 ? 'Alpa' : 'Belum Hadir', value: totalAlpa > 0 ? totalAlpa : totalBelumAbsen, color: totalAlpa > 0 ? '#f43f5e' : '#94a3b8' },
+      { name: 'Alpa', value: totalAlpa, color: '#f43f5e' },
+      { name: 'Belum Hadir', value: totalBelumAbsen, color: '#94a3b8' },
+      { name: 'Libur / Dikecualikan', value: totalLibur, color: '#a78bfa' },
     ].filter(d => d.value > 0);
 
-    return { totalPeople, totalHadir, totalTelat, totalIzinSakit, totalAlpa, totalBelumAbsen, overallPct, chartData };
+    return { totalPeople, totalHadir, totalTelat, totalIzinSakit, totalAlpa, totalBelumAbsen, totalLibur, overallPct, chartData };
   }, [guruStats, karyawanStats, siswaStats, siswaDenom]);
 
   const [showReportModal, setShowReportModal] = useState(false);
@@ -1050,10 +895,12 @@ export default function KepsekExecutiveDashboard({
                 </div>
                 <div className="bg-rose-50/70 px-2 py-1 rounded-[var(--ui-radius-small)] border border-rose-200/70 shadow-2xs flex items-center justify-between">
                   <span className="text-rose-800 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Belum Hadir
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Alpa
                   </span>
-                  <span className="text-rose-950 font-black">{combinedAttendanceStats.totalBelumAbsen}</span>
+                  <span className="text-rose-950 font-black">{combinedAttendanceStats.totalAlpa}</span>
                 </div>
+                <div className="px-2 py-1 flex justify-between"><span>Belum Hadir</span><strong>{combinedAttendanceStats.totalBelumAbsen}</strong></div>
+                {combinedAttendanceStats.totalLibur > 0 && <div className="px-2 py-1 flex justify-between"><span>Libur / Dikecualikan</span><strong>{combinedAttendanceStats.totalLibur}</strong></div>}
               </div>
             </div>
 
@@ -1108,7 +955,7 @@ export default function KepsekExecutiveDashboard({
                 </div>
                 <span className="text-[9.5px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/80 shadow-2xs shrink-0 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  {currentActiveJam > 0 && currentActiveJam <= 7 ? `Jam Ke-${currentActiveJam}` : 'KBM Aktif'}
+                  {currentActiveJam > 0 && totalGuruMengajarHariIni > 0 ? `Jam Ke-${currentActiveJam}` : 'Di luar jam KBM'}
                 </span>
               </div>
 
@@ -1161,7 +1008,7 @@ export default function KepsekExecutiveDashboard({
               >
                 <div className="flex items-center gap-2">
                   <BookOpen size={13} className="text-amber-600" />
-                  <span>Lihat Jam Ajar Guru (1-7)</span>
+                  <span>Lihat Jam Ajar Guru</span>
                 </div>
                 <ChevronRight size={13} className="text-amber-500" />
               </button>
@@ -1226,11 +1073,24 @@ export default function KepsekExecutiveDashboard({
                 <BookOpen size={18} />
               </div>
               <div>
-                <h3 className="text-sm sm:text-base font-black text-slate-800 tracking-tight">Ringkasan Jam Ajar Guru Hari Ini</h3>
-                <p className="text-[10.5px] text-slate-500 font-semibold">{todayLong} · Jadwal Pelajaran WIB</p>
+                <h3 className="text-sm sm:text-base font-black text-slate-800 tracking-tight">Ringkasan Jam Ajar Guru</h3>
+                <p className="text-[10.5px] text-slate-500 font-semibold">{kbmDateLabel} (WIB)</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="date"
+                aria-label="Tanggal KBM"
+                value={kbmDate}
+                max={todayStr}
+                onChange={event => {
+                  if (event.target.value && event.target.value <= todayStr) {
+                    setSelectedKbmDate(event.target.value);
+                    setSelectedJamFilter(1);
+                  }
+                }}
+                className="rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+              />
               <button
                 type="button"
                 onClick={() => setActiveDashboardTab('ringkasan')}
@@ -1251,9 +1111,10 @@ export default function KepsekExecutiveDashboard({
             </div>
           </div>
 
-          {!JAM_SLOTS.length && <p role="status" className="px-5 py-3 text-sm text-slate-600">Belum ada jam pelajaran yang dikonfigurasi untuk hari ini.</p>}
-          {JAM_SLOTS.length > 0 && !totalGuruMengajarHariIni && (
-            <p role="status" className="px-5 py-3 text-sm text-slate-600">Tidak ada KBM terjadwal hari ini setelah pengecualian kalender akademik.</p>
+          {kbmHoliday && <p role="status" className="px-5 py-3 text-sm text-slate-600">{kbmHoliday.reason}</p>}
+          {!kbmHoliday && !JAM_SLOTS.length && <p role="status" className="px-5 py-3 text-sm text-slate-600">Belum ada jam pelajaran yang dikonfigurasi pada tanggal ini.</p>}
+          {!kbmHoliday && JAM_SLOTS.length > 0 && !totalGuruMengajarHariIni && (
+            <p role="status" className="px-5 py-3 text-sm text-slate-600">Tidak ada KBM terjadwal pada tanggal ini setelah pengecualian kalender akademik.</p>
           )}
           {!journalsReady && <p role="status" className="px-5 py-3 text-sm text-slate-600">{journalMessage}</p>}
           {/* Quick KPI Stats Summary */}
@@ -1261,7 +1122,7 @@ export default function KepsekExecutiveDashboard({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl shadow-2xs hover:shadow-xs transition-all relative overflow-hidden">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Guru Mengajar Hari Ini</span>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Guru Terjadwal</span>
                   <Users size={13} className="text-slate-400" />
                 </div>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
@@ -1581,7 +1442,7 @@ export default function KepsekExecutiveDashboard({
           <div className="px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/90">
             <span className="text-[10.5px] text-slate-500 font-medium">
               {scheduleViewMode === 'teacher' 
-                ? `Menampilkan ${filteredTeacherScheduleList.length} dari ${totalGuruMengajarHariIni} guru pengajar hari ini` 
+                ? `Menampilkan ${filteredTeacherScheduleList.length} dari ${totalGuruMengajarHariIni} guru pengajar`
                 : `Menampilkan ${filteredJamScheduleList.length} kelas pada Jam Ke-${selectedJamFilter}`}
             </span>
             <div className="flex items-center gap-2">
@@ -1767,6 +1628,14 @@ export default function KepsekExecutiveDashboard({
                         </td>
                         <td className="p-2.5 text-center font-bold text-slate-700">
                           {t.totalUploaded} / {t.totalExpected}
+                          {t.missingCategories.length > 0 && (
+                            <details className="mt-1 text-left text-[10px] font-medium text-slate-600 dark:text-zinc-300">
+                              <summary className="cursor-pointer text-center">Rincian yang kurang</summary>
+                              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                                {t.missingCategories.map(category => <li key={category}>{category}</li>)}
+                              </ul>
+                            </details>
+                          )}
                         </td>
                         <td className="p-2.5">
                           <div className="flex items-center gap-2">
