@@ -5,6 +5,81 @@ import { buildKbmTeacherSchedule, getKbmPeriodDates, getKbmSlots, getKbmWeekday,
 import { loadKbmScheduleVersions, parseStoredData } from '../utils/kbmScheduleHistory.mjs';
 import { randomUUID } from 'node:crypto';
 
+function validLateEntry(body) {
+  if (!body || typeof body !== 'object') return false;
+  const date = String(body.tanggal || '');
+  const material = String(body.materi || '').trim();
+  const activity = String(body.kegiatan || '').trim();
+  return getKbmPeriodDates(date, date).length > 0 && date < getSchoolDate() && material && activity
+    && material.length <= 4000 && activity.length <= 8000
+    && typeof body.kelas === 'string' && typeof body.mapel === 'string' && body.kelas.trim() && body.mapel.trim();
+}
+
+async function loadLateJournalContext(db, start, end) {
+  const [raw, versions, teacherRows] = await Promise.all([
+    db.query("SELECT data FROM app_data WHERE store_key = 'main_store'"),
+    loadKbmScheduleVersions(db, start, end),
+    db.query('SELECT id, payload FROM mst_teachers'),
+  ]);
+  return {
+    current: parseStoredData(raw.rows[0]?.data),
+    versions,
+    teachers: teacherRows.rows.map(row => ({ id: row.id, ...parseStoredData(row.payload) })),
+  };
+}
+
+const normalizeTeacherCode = value => String(value ?? '').trim().toLowerCase();
+function isOwnScheduledTeacher(teacher, session) {
+  const code = normalizeTeacherCode(session?.code);
+  const id = normalizeTeacherCode(session?.id);
+  return code ? normalizeTeacherCode(teacher.code) === code
+    : Boolean(id && [teacher.id, teacher.code].some(value => normalizeTeacherCode(value) === id));
+}
+
+async function saveLateEntry(dbPool, { current, versions, teachers }, body, session, ownOnly = false) {
+  const date = String(body.tanggal || '');
+  const material = String(body.materi || '').trim();
+  const activity = String(body.kegiatan || '').trim();
+  const snapshot = selectKbmScheduleVersion(versions, date) || current;
+  const code = String(body.kode || '').trim().toLowerCase();
+  const teacher = buildKbmTeacherSchedule({
+    teachers,
+    schedule: snapshot.schedule || [], slots: getKbmSlots(snapshot.timeSlots?.[getKbmWeekday(date)]),
+    kbmDate: date, academicCalendar: current.academicCalendar || [], calendarCategories: current.calendarCategories || [],
+  }).find(item => ownOnly ? isOwnScheduledTeacher(item, session)
+    : [item.code, item.id].some(identifier => normalizeTeacherCode(identifier) === code));
+  const group = [...(teacher?.journalGroups.values() || [])].find(item => item.className === body.kelas && item.subject === body.mapel);
+  if (!group) return { status: 'invalid', message: 'Sesi tidak cocok dengan jadwal dan kalender.' };
+  const storedCode = ownOnly ? String(body.kode).trim() : String(teacher.code);
+  const aliases = [storedCode, teacher.code, teacher.id].filter(Boolean).map(value => String(value).trim().toLowerCase());
+  const periods = [...group.periods].sort((a, b) => a - b);
+  const client = await dbPool.connect();
+  let inserted;
+  try {
+    await client.query('BEGIN');
+    await client.query('LOCK TABLE jurnal_harian_guru IN SHARE ROW EXCLUSIVE MODE');
+    inserted = await client.query(`
+      INSERT INTO jurnal_harian_guru (teacher_code, teacher_name, tanggal, kelas, mapel, jam_ke, slot_label,
+        materi_pokok, kegiatan_pembelajaran, catatan, submitted_at)
+      SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta'
+      WHERE NOT EXISTS (
+        SELECT 1 FROM jurnal_harian_guru
+        WHERE LOWER(TRIM(teacher_code)) = ANY($12::text[]) AND tanggal = $3
+          AND LOWER(TRIM(kelas)) = LOWER(TRIM($4)) AND LOWER(TRIM(mapel)) = LOWER(TRIM($5)) AND jam_ke = ANY($11::int[])
+      ) RETURNING id
+    `, [storedCode, teacher.name, date, group.className, group.subject, periods[0], `Jam ${periods.join(', ')}`,
+      material, activity, ownOnly ? 'Entri susulan melalui isi massal.' : `Entri susulan oleh ${session.name || session.username || 'pengelola'}.`, periods, aliases]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  if (!inserted.rowCount) return { status: 'duplicate', message: 'Jurnal sesi ini sudah tercatat.' };
+  return { status: 'saved', id: inserted.rows[0].id };
+}
+
 const findJournalExemption = (date, className, payload = {}) => {
   const events = Array.isArray(payload.academicCalendar) ? payload.academicCalendar : [];
   const categories = Array.isArray(payload.calendarCategories) ? payload.calendarCategories : [];
@@ -43,6 +118,64 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
     }
 
     try {
+      if (url.pathname === '/api/jurnal/isi-massal' && req.method === 'GET') {
+        const identity = String(session?.code || session?.id || '').trim().toLowerCase();
+        if (!isTeacher || !identity) return send(req, res, 403, { ok: false, error: 'Isi massal tersedia untuk akun guru terjadwal.' });
+        const start = url.searchParams.get('start') || '';
+        const end = url.searchParams.get('end') || '';
+        const dates = getKbmPeriodDates(start, end);
+        if (!dates.length || end >= getSchoolDate()) return send(req, res, 400, { ok: false, error: 'Pilih rentang tanggal lampau yang valid.' });
+        const { current, versions, teachers } = await loadLateJournalContext(dbPool, start, end);
+        const teacher = teachers.find(item => isOwnScheduledTeacher(item, session));
+        const codes = [identity, teacher?.code, teacher?.id].filter(Boolean).map(value => String(value).trim().toLowerCase());
+        const result = await dbPool.query(`
+          SELECT id, teacher_code, kelas, mapel, jam_ke, TO_CHAR(tanggal,'YYYY-MM-DD') AS tanggal,
+            TO_CHAR(submitted_at,'YYYY-MM-DD"T"HH24:MI:SS') AS submitted_at
+          FROM jurnal_harian_guru WHERE LOWER(TRIM(teacher_code)) = ANY($1::text[])
+            AND tanggal BETWEEN $2 AND $3 ORDER BY tanggal DESC, jam_ke, id
+        `, [codes, start, end]);
+        const journals = result.rows;
+        const candidates = dates.slice().reverse().flatMap(date => {
+          const snapshot = selectKbmScheduleVersion(versions, date) || current;
+          const items = buildKbmTeacherSchedule({
+            teachers, schedule: snapshot.schedule || [], slots: getKbmSlots(snapshot.timeSlots?.[getKbmWeekday(date)]),
+            kbmDate: date, academicCalendar: current.academicCalendar || [], calendarCategories: current.calendarCategories || [],
+            journals: journals.filter(row => row.tanggal === date),
+          }).find(item => isOwnScheduledTeacher(item, session));
+          return [...(items?.journalGroups.values() || [])].filter(group => !group.journal).map(group => ({
+            tanggal: date, kelas: group.className, mapel: group.subject, jam: [...group.periods].sort((a, b) => a - b),
+          }));
+        });
+        return send(req, res, 200, { ok: true, data: {
+          candidates,
+          late: journals.filter(row => row.submitted_at && row.submitted_at.slice(0, 10) > row.tanggal),
+        } });
+      }
+      if (url.pathname === '/api/jurnal/isi-massal' && req.method === 'POST') {
+        const code = String(session?.code || session?.id || '').trim();
+        if (!isTeacher || !code) return send(req, res, 403, { ok: false, error: 'Isi massal tersedia untuk akun guru terjadwal.' });
+        const body = await readJsonBody(req);
+        const entries = body?.entries;
+        if (!Array.isArray(entries) || !entries.length || entries.length > 20 ||
+            entries.some(entry => !validLateEntry(entry)) || new Set(entries.map(entry => entry.mapel.trim().toLowerCase())).size !== 1) {
+          return send(req, res, 400, { ok: false, error: 'Pilih 1?20 sesi lampau untuk mapel yang sama dan lengkapi setiap isian.' });
+        }
+        const dates = entries.map(entry => entry.tanggal).sort();
+        if (!getKbmPeriodDates(dates[0], dates.at(-1)).length) return send(req, res, 400, { ok: false, error: 'Rentang sesi maksimal 31 hari.' });
+        const context = await loadLateJournalContext(dbPool, dates[0], dates.at(-1));
+        const results = [];
+        for (const entry of entries) {
+          try {
+            results.push(await saveLateEntry(dbPool, context, { ...entry, kode: code }, session, true));
+          } catch (error) {
+            console.error('Gagal menyimpan jurnal susulan:', error.message);
+            results.push({ status: 'error', message: 'Sesi gagal disimpan. Coba lagi.' });
+          }
+        }
+        const saved = results.filter(result => result.status === 'saved').length;
+        if (saved) await logAudit?.(dbPool, session, req, 'INSERT', 'jurnal_harian_guru', `Isi massal ${saved} jurnal susulan milik sendiri`);
+        return send(req, res, 200, { ok: true, data: results });
+      }
       if (['/api/jurnal/versi-jadwal', '/api/jurnal/tindak-lanjut', '/api/jurnal/isi-cepat'].includes(url.pathname)) {
         const manager = ['kepsek', 'admin', 'superadmin', 'super_admin', 'kurikulum', 'waka_kurikulum'].includes(sessionRole)
           || (sessionRole === 'waka' && sessionDivision === 'kurikulum');
@@ -77,49 +210,11 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         }
         if (url.pathname === '/api/jurnal/isi-cepat' && req.method === 'POST') {
           const body = await readJsonBody(req);
-          const date = String(body.tanggal || '');
-          const material = String(body.materi || '').trim();
-          const activity = String(body.kegiatan || '').trim();
-          if (!getKbmPeriodDates(date, date).length || date >= getSchoolDate() || !material || !activity || material.length > 4000 || activity.length > 8000) {
-            return send(req, res, 400, { ok: false, error: 'Pilih sesi lampau dan isi materi serta kegiatan.' });
-          }
-          const raw = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store'");
-          const current = parseStoredData(raw.rows[0]?.data);
-          const snapshot = selectKbmScheduleVersion(await loadKbmScheduleVersions(dbPool, date, date), date) || current;
-          const teacherRows = await dbPool.query('SELECT payload FROM mst_teachers');
-          const teacher = buildKbmTeacherSchedule({
-            teachers: teacherRows.rows.map(row => parseStoredData(row.payload)),
-            schedule: snapshot.schedule || [], slots: getKbmSlots(snapshot.timeSlots?.[getKbmWeekday(date)]),
-            kbmDate: date, academicCalendar: current.academicCalendar || [], calendarCategories: current.calendarCategories || [],
-          }).find(item => String(item.code) === String(body.kode));
-          const group = [...(teacher?.journalGroups.values() || [])].find(item => item.className === body.kelas && item.subject === body.mapel);
-          if (!group) return send(req, res, 409, { ok: false, error: 'Sesi tidak cocok dengan jadwal dan kalender.' });
-          const periods = [...group.periods].sort((a, b) => a - b);
-          const client = await dbPool.connect();
-          let inserted;
-          try {
-            await client.query('BEGIN');
-            await client.query('LOCK TABLE jurnal_harian_guru IN SHARE ROW EXCLUSIVE MODE');
-            inserted = await client.query(`
-              INSERT INTO jurnal_harian_guru (teacher_code, teacher_name, tanggal, kelas, mapel, jam_ke, slot_label,
-                materi_pokok, kegiatan_pembelajaran, catatan, submitted_at)
-              SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta'
-              WHERE NOT EXISTS (
-                SELECT 1 FROM jurnal_harian_guru
-                WHERE LOWER(TRIM(teacher_code)) = LOWER(TRIM($1)) AND tanggal = $3
-                  AND LOWER(TRIM(kelas)) = LOWER(TRIM($4)) AND LOWER(TRIM(mapel)) = LOWER(TRIM($5)) AND jam_ke = ANY($11::int[])
-              ) RETURNING id
-            `, [teacher.code, teacher.name, date, group.className, group.subject, periods[0], `Jam ${periods.join(', ')}`,
-              material, activity, `Entri susulan oleh ${session.name || session.username || 'pengelola'}.`, periods]);
-            await client.query('COMMIT');
-          } catch (error) {
-            await client.query('ROLLBACK');
-            throw error;
-          } finally {
-            client.release();
-          }
-          if (!inserted.rowCount) return send(req, res, 409, { ok: false, error: 'Jurnal sesi ini sudah tercatat. Muat ulang rekap.' });
-          await logAudit?.(dbPool, session, req, 'INSERT', 'jurnal_harian_guru', 'Mengisi jurnal KBM susulan', String(inserted.rows[0].id));
+          if (!validLateEntry(body)) return send(req, res, 400, { ok: false, error: 'Pilih sesi lampau dan isi materi serta kegiatan.' });
+          const context = await loadLateJournalContext(dbPool, body.tanggal, body.tanggal);
+          const result = await saveLateEntry(dbPool, context, { ...body, kode: body.kode }, session);
+          if (result.status !== 'saved') return send(req, res, 409, { ok: false, error: result.message });
+          await logAudit?.(dbPool, session, req, 'INSERT', 'jurnal_harian_guru', 'Mengisi jurnal KBM susulan', String(result.id));
           return send(req, res, 200, { ok: true });
         }
         return send(req, res, 405, { ok: false, error: 'Metode tidak didukung.' });

@@ -15,6 +15,7 @@ import { PaginationControls } from'../../components/ui/PaginationControls.jsx';
 import { Modal, Button } from '../../components/ui.jsx';
 import { logJournalEntry } from '../../utils/auditLogger.js';
 import RekapJurnalKelas from './RekapJurnalKelas.jsx';
+import BulkLateJournal from './BulkLateJournal.jsx';
 import { getJurnalSubmissionStatus } from '../../utils/jurnalHelpers.js';
 import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
 export { getJurnalSubmissionStatus };
@@ -1615,6 +1616,8 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
   const [activeView, setActiveView] = useState(initialView || 'harian'); // harian | rekap_kelas | rekap
   const [harianSubView, setHarianSubView] = useState('hari_ini'); // hari_ini | terlewat | riwayat
   const [missedRangeDays, setMissedRangeDays] = useState(14); // 7 | 14 | 30
+  const [showBulkLateJournal, setShowBulkLateJournal] = useState(false);
+  const canBulkFillOwnJournal = Boolean(teacherCode && (['guru', 'teacher', 'walas', 'walikelas'].includes(role) || role.includes('guru')));
   const [missedSearch, setMissedSearch] = useState('');
   const [missedClassFilter, setMissedClassFilter] = useState('all');
   const [missedCurrentPage, setMissedCurrentPage] = useState(1);
@@ -3040,6 +3043,9 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
 
                 {/* Filter controls */}
                 <div className="flex flex-wrap items-center gap-2">
+                  {canBulkFillOwnJournal && (
+                    <Button type="button" onClick={() => setShowBulkLateJournal(true)}>Isi Massal / Rekap Susulan</Button>
+                  )}
                   <span className="text-[11px] font-bold text-slate-500">Rentang:</span>
                   {[7, 14, 30].map(d => (
                     <button
@@ -3094,6 +3100,15 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
               </div>
 
               {/* Missed Cards List */}
+              {canBulkFillOwnJournal && showBulkLateJournal && (
+                <BulkLateJournal
+                  authToken={authToken}
+                  teacherCode={teacherCode}
+                  days={missedRangeDays}
+                  onClose={() => setShowBulkLateJournal(false)}
+                  onSaved={() => { fetchJurnal(); fetchRecentJurnals(); }}
+                />
+              )}
               {filteredMissedSlots.length === 0 ? (
                 <div className="ui-card p-10 rounded-[var(--ui-radius-card)] text-center flex flex-col items-center justify-center gap-3 border border-emerald-100">
                   <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">

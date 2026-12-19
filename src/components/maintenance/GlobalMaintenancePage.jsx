@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Shield, Clock, Phone, RefreshCw, X, AlertTriangle, CheckCircle2 } from '../ui/publicIconComponents.js';
+import { useEffect, useRef, useState } from 'react';
+import { Shield, Clock, Phone, RefreshCw, X } from '../ui/publicIconComponents.js';
+import './globalMaintenance.css';
 
 export default function GlobalMaintenancePage({ maintenance, appSettings, onAdminLoginSuccess }) {
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -8,9 +9,22 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
   const [loginError, setLoginError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    if (showLoginModal && !dialogRef.current?.open) dialogRef.current?.showModal();
+  }, [showLoginModal]);
+
+  function closeLogin() {
+    if (isSubmitting) return;
+    dialogRef.current?.close();
+    setShowLoginModal(false);
+    setAdminPassword('');
+    setLoginError('');
+  }
 
   const title = maintenance?.title || "Sistem Sedang Dalam Pemeliharaan";
-  const message = maintenance?.message || "Aplikasi sedang melakukan peningkatan performa dan sinkronisasi server berkala. Silakan kembali lagi nanti.";
+  const message = maintenance?.message || "Kami sedang memperbarui layanan. Silakan cek kembali beberapa saat lagi.";
   const estimatedEnd = maintenance?.estimatedEnd || "";
   const contactInfo = maintenance?.contactInfo || "";
   const schoolName = appSettings?.schoolName || appSettings?.siteTitle || "Sistem Informasi Sekolah";
@@ -74,190 +88,89 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
   };
 
   return (
-    <div 
-      className="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden font-sans select-none"
-      style={{
-        backgroundColor: "var(--ui-bg-page, #f8fafc)"
-      }}
-    >
-      {/* Background Subtle Gear Watermarks */}
-      <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-emerald-100/40 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-teal-100/40 blur-3xl pointer-events-none" />
-
-      {/* Main Glass Card */}
-      <div className="w-full max-w-lg relative z-10 bg-white/90 backdrop-blur-xl border border-slate-200/90 rounded-[var(--ui-radius-card,1.25rem)] shadow-xl p-6 sm:p-8 flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-300">
-        
-        {/* Animated Mascot Maintenance Badge */}
-        <div className="relative mb-4 flex flex-col items-center">
-          <div className="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
-            <img 
-              src="/maskot/04-Jurusan/tkj-kara.svg" 
-              alt="Kara Pemeliharaan Sistem"
-              className="w-full h-full object-contain drop-shadow-md select-none animate-pulse"
-              onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
-            />
+    <main className="maintenance-page min-h-dvh bg-slate-50 px-4 py-6 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 sm:px-8" style={{ '--maintenance-accent': primaryColor }}>
+      <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-5xl flex-col">
+        <header className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold tracking-tight">{appName}</p>
+            <p className="break-words text-xs text-slate-600 dark:text-zinc-400">{schoolName}</p>
           </div>
-          <div className="w-16 h-1.5 bg-slate-300/60 rounded-full blur-2xs mt-0.5" />
-        </div>
-
-        {/* Live Pill Status Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black tracking-wide uppercase shadow-2xs mb-3">
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-          <span>Mode Pemeliharaan Sistem Aktif</span>
-        </div>
-
-        {/* Titles */}
-        <h1 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight leading-snug mb-2">
-          {title}
-        </h1>
-        <p className="text-xs sm:text-sm font-semibold text-slate-500 leading-relaxed max-w-md mb-6">
-          {message}
-        </p>
-
-        {/* Info Grid (Estimated Time & Contact) */}
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 text-left">
-          {estimatedEnd ? (
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Clock size={16} strokeWidth={2.4} />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Estimasi Selesai</span>
-                <span className="text-xs font-black text-slate-700 truncate block mt-0.5">{estimatedEnd}</span>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                <CheckCircle2 size={16} strokeWidth={2.4} />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Proses Berjalan</span>
-                <span className="text-xs font-black text-slate-700 truncate block mt-0.5">Pembaruan Rutin</span>
-              </div>
-            </div>
-          )}
-
-          {contactInfo ? (
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Phone size={16} strokeWidth={2.4} />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kontak Bantuan</span>
-                <span className="text-xs font-black text-slate-700 truncate block mt-0.5">{contactInfo}</span>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Shield size={16} strokeWidth={2.4} />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Keamanan Data</span>
-                <span className="text-xs font-black text-slate-700 truncate block mt-0.5">Data Aman Terjaga</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Action Button: Refresh */}
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={isChecking}
-          className="w-full h-11 px-4 rounded-[var(--ui-radius-control)] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98] cursor-pointer disabled:opacity-60"
-          style={{ background: primaryColor }}
-        >
-          <RefreshCw size={15} className={isChecking ? "animate-spin" : ""} />
-          <span>{isChecking ? "Memeriksa Status..." : "Muat Ulang / Cek Status Sistem"}</span>
-        </button>
-
-        {/* Admin Login Prompt */}
-        <div className="mt-6 pt-4 border-t border-slate-100 w-full flex items-center justify-between text-xs">
-          <span className="text-[11px] font-bold text-slate-400">
-            {schoolName} • {appName}
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowLoginModal(true)}
-            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-emerald-700 font-black text-xs transition-colors cursor-pointer bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-[var(--ui-radius-control)] shadow-2xs"
-          >
-            
-            <span>Login Admin</span>
+          <button type="button" onClick={() => setShowLoginModal(true)}
+            className="inline-flex shrink-0 items-center gap-2 rounded-[var(--ui-radius-control)] border border-slate-200/80 bg-white px-3 py-2 text-xs font-semibold shadow-2xs hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+            <Shield size={15} aria-hidden="true" />
+            Masuk Admin
           </button>
-        </div>
+        </header>
+
+        <section aria-labelledby="maintenance-title" className="maintenance-enter my-auto grid items-center gap-7 py-9 md:grid-cols-[1.5fr_1fr] md:gap-10">
+          <div className="order-2 space-y-5 md:order-1">
+            <p className="flex w-fit items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              <span className="maintenance-dot h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+              Pemeliharaan
+            </p>
+            <div className="space-y-3">
+              <h1 id="maintenance-title" className="break-words text-4xl font-black leading-tight tracking-tight sm:text-5xl">
+                {title}
+              </h1>
+              <p className="max-w-xl whitespace-pre-line break-words text-sm leading-7 text-slate-600 dark:text-zinc-300 sm:text-base">{message}</p>
+            </div>
+            {(estimatedEnd || contactInfo) && (
+              <dl className="grid gap-3 sm:grid-cols-2">
+                {estimatedEnd && (
+                  <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                    <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-zinc-300"><Clock size={15} aria-hidden="true" /> Estimasi selesai</dt>
+                    <dd className="mt-1 break-words text-sm font-bold">{estimatedEnd}</dd>
+                  </div>
+                )}
+                {contactInfo && (
+                  <div className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                    <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-zinc-300"><Phone size={15} aria-hidden="true" /> Kontak bantuan</dt>
+                    <dd className="mt-1 break-words text-sm font-bold">{contactInfo}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            <button type="button" onClick={handleRefresh} disabled={isChecking} aria-busy={isChecking}
+              className="maintenance-primary inline-flex w-full items-center justify-center gap-2 rounded-[var(--ui-radius-control)] px-4 py-3 text-sm font-bold shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:w-auto">
+              <RefreshCw size={16} className={isChecking ? 'motion-safe:animate-spin' : ''} aria-hidden="true" />
+              {isChecking ? 'Memeriksa status…' : 'Cek status'}
+            </button>
+          </div>
+
+          <div className="maintenance-art order-1 mx-auto flex w-full max-w-[22rem] items-center justify-center overflow-hidden rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white py-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 md:order-2 md:aspect-square md:py-8" aria-hidden="true">
+            <img src="/maskot/04-Jurusan/tkj-kara.svg" alt="" width="160" height="160"
+              className="maintenance-mascot relative h-24 w-24 object-contain sm:h-32 sm:w-32 md:h-44 md:w-44"
+              onError={event => {
+                if (!event.currentTarget.src.endsWith('/kara-avatar.svg')) event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg';
+              }} />
+          </div>
+        </section>
       </div>
 
-      {/* Admin Login Modal (Bypass during maintenance) */}
-      {showLoginModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-sm bg-white rounded-[var(--ui-radius-card)] border border-slate-200 shadow-2xl p-6 relative animate-in zoom-in-95 duration-200">
-            <button
-              type="button"
-              onClick={() => { setShowLoginModal(false); setLoginError(''); }}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <X size={16} strokeWidth={2.5} />
-            </button>
-
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-[var(--ui-radius-control)] bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
-                <Shield size={20} strokeWidth={2.5} />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-slate-800 tracking-tight">Akses Administrator</h3>
-                <p className="text-[11px] font-semibold text-slate-400">Masuk untuk mengelola &amp; mematikan maintenance</p>
-              </div>
-            </div>
-
-            {loginError && (
-              <div className="mb-4 p-3 rounded-[var(--ui-radius-control)] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-start gap-2">
-                <AlertTriangle size={15} className="shrink-0 mt-0.5 text-rose-500" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleAdminLogin} className="space-y-3.5">
-              <div>
-                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1 ml-0.5">Username Admin</label>
-                <input
-                  type="text"
-                  autoFocus
-                  required
-                  value={adminUsername}
-                  onChange={(e) => setAdminUsername(e.target.value)}
-                  placeholder="admin"
-                  className="w-full h-10 px-3.5 rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50/80 hover:bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 text-xs font-bold text-slate-800 outline-none transition-all shadow-2xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1 ml-0.5">Password</label>
-                <input
-                  type="password"
-                  required
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-10 px-3.5 rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50/80 hover:bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 text-xs font-bold text-slate-800 outline-none transition-all shadow-2xs"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full mt-2 h-10 px-4 rounded-[var(--ui-radius-control)] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-xs active:scale-[0.98] cursor-pointer disabled:opacity-60"
-                style={{ background: primaryColor }}
-              >
-                
-                <span>{isSubmitting ? "Memverifikasi..." : "Masuk ke Panel Admin"}</span>
-              </button>
-            </form>
-          </div>
+      <dialog ref={dialogRef} aria-labelledby="maintenance-admin-title" onCancel={event => { event.preventDefault(); closeLogin(); }}
+        className="maintenance-dialog m-auto w-[calc(100%-2rem)] max-w-sm rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-5 text-slate-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="maintenance-admin-title" className="text-lg font-extrabold">Masuk Admin</h2>
+          <button type="button" onClick={closeLogin} disabled={isSubmitting} aria-label="Tutup dialog"
+            className="rounded-[var(--ui-radius-control)] p-2 hover:bg-slate-100 dark:hover:bg-zinc-800">
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
-      )}
-    </div>
+        {loginError && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-200">{loginError}</p>}
+        <form onSubmit={handleAdminLogin} className="space-y-4">
+          <label className="grid gap-1.5 text-sm font-semibold">Username admin
+            <input name="username" autoComplete="username" required value={adminUsername} onChange={event => setAdminUsername(event.target.value)}
+              className="rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-950" />
+          </label>
+          <label className="grid gap-1.5 text-sm font-semibold">Kata sandi
+            <input name="password" type="password" autoComplete="current-password" required value={adminPassword} onChange={event => setAdminPassword(event.target.value)}
+              className="rounded-[var(--ui-radius-control)] border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-950" />
+          </label>
+          <button type="submit" disabled={isSubmitting} className="maintenance-primary w-full rounded-[var(--ui-radius-control)] px-4 py-2.5 text-sm font-bold disabled:opacity-60">
+            {isSubmitting ? 'Memverifikasi…' : 'Masuk ke Panel Admin'}
+          </button>
+        </form>
+      </dialog>
+    </main>
   );
 }
-

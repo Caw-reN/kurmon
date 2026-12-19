@@ -94,4 +94,22 @@ test('isi cepat memakai guru terjadwal, mencatat pengelola, dan menolak duplikas
   session.role = 'guru';
   await handleJurnalRoutes(req, {}, url, ctx);
   assert.equal(response, 403);
+
+  const bulkUrl = new URL('https://example.test/api/jurnal/isi-massal');
+  const ownedEntry = { ...body, kode: '99' };
+  const foreignEntry = { ...body, kelas: 'X TKJ 2', kode: '99' };
+  session.code = '11';
+  ctx.readJsonBody = async () => ({ entries: [ownedEntry, foreignEntry] });
+  let bulkResults;
+  ctx.send = (_req, _res, code, payload) => { response = code; bulkResults = payload.data; };
+  written = false;
+  await handleJurnalRoutes(req, {}, bulkUrl, ctx);
+  assert.equal(response, 200);
+  assert.deepEqual(bulkResults.map(result => result.status), ['saved', 'invalid']);
+  assert.equal(insertParams[0], '11');
+  await handleJurnalRoutes(req, {}, bulkUrl, ctx);
+  assert.deepEqual(bulkResults.map(result => result.status), ['duplicate', 'invalid']);
+  session.role = 'kepsek';
+  await handleJurnalRoutes(req, {}, bulkUrl, ctx);
+  assert.equal(response, 403);
 });

@@ -85,6 +85,14 @@ Bagian atas dashboard menampilkan waktu presensi dan perangkat ajar berhasil dim
 4. Untuk perangkat ajar, buka **Modul & Perangkat Ajar**, pilih tab dokumen yang sesuai, lalu gunakan aksi unggah. Isi kategori, mapel, kelas, atau periode sesuai kolom yang ditampilkan. Pastikan unggahan masuk kategori yang benar pada monitoring.
 5. Jika menjadi wali kelas, buka laporan wali kelas atau rekap absensi kelas. Cocokkan tanggal, kelas, dan keterangan resmi sebelum menindaklanjuti ketidakhadiran.
 
+**Isi massal jurnal terlewat untuk guru**
+
+1. Pada **Jurnal Harian → Jurnal Terlewat**, pilih rentang **7**, **14**, atau **30 hari**, lalu buka **Isi Massal / Rekap Susulan**.
+2. Pilih mata pelajaran dan centang maksimal 20 sesi milik Anda. Isi templat materi dan kegiatan. Pilih **Simpan Templat** jika ingin memakai teks yang sama pada browser ini nanti.
+3. Pilih **Tinjau Sesi**. Periksa tanggal, rombel, dan jam, lalu sesuaikan isi setiap baris sebelum menyimpan.
+4. Periksa hasil per sesi. Jika sebuah jurnal sudah terisi, sistem menandainya dan melewati penyimpanan ulang. Sesi yang gagal dapat diperiksa dan dicoba lagi.
+5. Buka **Rekap Jurnal Susulan Saya** untuk melihat tanggal KBM dan waktu kirim jurnal yang baru diisi setelah tanggal mengajar.
+
 ### Operator presensi, Kesiswaan, dan BK
 
 1. Buka **Laporan Kehadiran**, lalu pilih **Siswa**, **Guru**, atau **Karyawan** sesuai tugas.
