@@ -18,7 +18,8 @@ import { useAuthToken } from '../../hooks/useAuthToken.js';
 import { buildTeachingDocumentMonitoring, PERANGKAT_AJAR_LIST, WAJIB_COUNT } from '../../utils/teachingDocumentMonitoring.js';
 import { getHolidayInfoForDate } from '../../utils/adminHelpers.js';
 import { buildPrincipalStudentAttendance } from '../../utils/principalStudentAttendance.js';
-import { getAcademicDayStatus } from '../../utils/academicCalendar.js';
+import { buildKbmTeacherSchedule, fetchKbmJournals, getKbmSlots } from '../../utils/principalKbmJournals.js';
+import KepsekJournalPeriod from './KepsekJournalPeriod.jsx';
 
 // ─── Mini Helpers ────────────────────────────────────────────────────────────
 const pct = (v, t) => (t > 0 ? Math.min(100, Math.round((v / t) * 100)) : 0);
@@ -383,7 +384,8 @@ export default function KepsekExecutiveDashboard({
   });
   const kbmDay = kbmDateLabel.split(',')[0];
   const kbmHoliday = getHolidayInfoForDate(academicCalendar, calendarCategories, kbmDate);
-  const dailySlots = useDataStore(state => state.timeSlots?.[kbmDay]);
+  const timeSlots = useDataStore(state => state.timeSlots);
+  const dailySlots = timeSlots?.[kbmDay];
   const { token: authToken } = useAuthToken();
   const [documentResult, setDocumentResult] = useState(null);
   const [journalResponse, setJournalResult] = useState(null);
@@ -408,9 +410,9 @@ export default function KepsekExecutiveDashboard({
           ? { error: true }
           : { data: documents.data, materials: materials.data });
       });
-    load(`/api/jurnal/harian?tanggal=${kbmDate}`).then(result => {
-      if (!controller.signal.aborted) setJournalResult({ ...result, date: kbmDate });
-    });
+    fetchKbmJournals({ start: kbmDate, end: kbmDate, authToken, signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setJournalResult({ data, date: kbmDate }); })
+      .catch(() => { if (!controller.signal.aborted) setJournalResult({ error: true, date: kbmDate }); });
     return () => controller.abort();
   }, [authToken, kbmDate, activeDashboardTab]);
 
@@ -437,11 +439,7 @@ export default function KepsekExecutiveDashboard({
       }).sort((a, b) => b.completionPct - a.completionPct);
   }, [teachers, documentResult, classes, teachingLoads]);
 
-  const JAM_SLOTS = useMemo(() => (dailySlots || [])
-    .filter(slot => !slot.isBreak)
-    .map((slot, index) => ({
-      id: slot.id, num: index + 1, label: `Jam Ke-${index + 1}`, time: slot.label || '',
-    })), [dailySlots]);
+  const JAM_SLOTS = useMemo(() => getKbmSlots(dailySlots), [dailySlots]);
   const nowMinutes = currentHour * 60 + currentMinute;
   const toMinutes = (value = '') => {
     const [hours, minutes] = value.trim().split(/[:.]/).map(Number);
@@ -454,78 +452,10 @@ export default function KepsekExecutiveDashboard({
   const currentActiveJam = activeSlot?.num || 0;
   const elapsedJams = kbmDate < todayStr ? JAM_SLOTS.length : JAM_SLOTS.filter(slot => nowMinutes >= toMinutes(slot.time.split(' - ')[1])).length;
 
-  const todayTeacherSchedule = useMemo(() => {
-    const teacherMap = new Map();
-    const normalize = value => String(value ?? '').trim().toLowerCase();
-    const teacherLookup = new Map(teachers.flatMap(teacher =>
-      [teacher.code, teacher.id, teacher.username].filter(Boolean).map(value => [normalize(value), teacher])
-    ));
-    const slotNumbers = new Map(JAM_SLOTS.map(slot => [String(slot.id), slot.num]));
-    const journalKey = (code, className, subject) => JSON.stringify([normalize(code), normalize(className), normalize(subject)]);
-    const submittedPeriods = new Map();
-    for (const journal of journalResult?.data || []) {
-      const key = journalKey(journal.teacher_code, journal.kelas, journal.mapel);
-      if (!submittedPeriods.has(key)) submittedPeriods.set(key, new Set());
-      submittedPeriods.get(key).add(Number(journal.jam_ke));
-    }
-
-    for (const item of schedule) {
-      if (normalize(item.day || item.hari) !== normalize(kbmDay)) continue;
-      const className = item.className || item.kelas;
-      if (getHolidayInfoForDate(academicCalendar, calendarCategories, kbmDate, className) || getAcademicDayStatus(kbmDate, academicCalendar, calendarCategories, className)?.exemptJournal) continue;
-      const slotId = item.slotId ?? item.slot_id;
-      const slotNumber = slotNumbers.get(String(slotId)) ?? (slotId == null ? Number(item.jamKe ?? item.jam_ke) : null);
-      if (!Number.isInteger(slotNumber) || slotNumber < 1) continue;
-      const subject = item.subject || item.subjectName || item.mapel;
-      const codes = String(item.teacherCode || item.teacher_code || '').split(',').map(code => code.trim()).filter(Boolean);
-
-      for (const code of codes) {
-        const teacher = teacherLookup.get(normalize(code));
-        const teacherCode = teacher?.code || code;
-        const key = normalize(teacherCode);
-        const existing = teacherMap.get(key) || {
-          id: teacher?.id || teacherCode,
-          code: teacherCode,
-          name: teacher?.name || teacher?.nama || item.teacherName || teacherCode,
-          nip: teacher?.nip || '-',
-          subjects: new Set(), classes: new Set(), rooms: new Set(),
-          assignedJams: [], lessons: [], journalGroups: new Map(),
-        };
-        existing.assignedJams.push(slotNumber);
-        if (subject) existing.subjects.add(subject);
-        if (className) existing.classes.add(className);
-        if (item.roomId || item.room) existing.rooms.add(item.roomId || item.room);
-        const groupKey = journalKey(teacherCode, className, subject);
-        const hasJournal = [teacherCode, code, teacher?.id, teacher?.username].filter(Boolean).some(identifier =>
-          submittedPeriods.get(journalKey(identifier, className, subject))?.has(slotNumber)
-        );
-        existing.journalGroups.set(groupKey, existing.journalGroups.get(groupKey) || hasJournal);
-        existing.lessons.push({ slotNumber, groupKey, className, subject, room: item.roomId || item.room });
-        teacherMap.set(key, existing);
-      }
-    }
-
-    return Array.from(teacherMap.values()).map(item => {
-      const assignedJams = [...new Set(item.assignedJams)].sort((a, b) => a - b);
-      const isCurrentlyTeaching = assignedJams.includes(currentActiveJam);
-      const isFinished = assignedJams.length > 0 && assignedJams.every(jam => jam <= elapsedJams);
-      const jamStartObj = JAM_SLOTS.find(slot => slot.num === assignedJams[0]);
-      const jamEndObj = JAM_SLOTS.find(slot => slot.num === assignedJams[assignedJams.length - 1]);
-      return {
-        ...item,
-        subject: [...item.subjects].join(', ') || '-',
-        className: [...item.classes].join(', ') || '-',
-        room: [...item.rooms].join(', ') || '-',
-        assignedJams,
-        jamLabelText: `Jam ${assignedJams.join(', ')}`,
-        timeRangeText: jamStartObj && jamEndObj ? `${jamStartObj.time.split(' - ')[0]} - ${jamEndObj.time.split(' - ')[1]}` : '-',
-        totalJP: assignedJams.length,
-        statusKBM: isCurrentlyTeaching ? 'Sedang Mengajar' : isFinished ? 'Selesai Mengajar' : 'Akan Mengajar',
-        isCurrentlyTeaching,
-        isJurnalFilled: [...item.journalGroups.values()].every(Boolean),
-      };
-    });
-  }, [teachers, schedule, JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate, kbmDay, academicCalendar, calendarCategories, journalResult]);
+  const todayTeacherSchedule = useMemo(() => buildKbmTeacherSchedule({
+    teachers, schedule, slots: JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate,
+    academicCalendar, calendarCategories, journals: journalResult?.data,
+  }), [teachers, schedule, JAM_SLOTS, currentActiveJam, elapsedJams, kbmDate, academicCalendar, calendarCategories, journalResult]);
 
   const totalGuruMengajarHariIni = todayTeacherSchedule.length;
   const jurnalSubmittedCount = todayTeacherSchedule.filter(t => t.isJurnalFilled).length;
@@ -622,6 +552,46 @@ export default function KepsekExecutiveDashboard({
   const [scheduleStatusFilter, setScheduleStatusFilter] = useState('all');
   const [syllabusSearch, setSyllabusSearch] = useState('');
   const [syllabusStatusFilter, setSyllabusStatusFilter] = useState('all');
+  const [exportStatus, setExportStatus] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const followUpRows = syllabusStatsPerTeacher.filter(row => row.missingCategories.length > 0);
+
+  async function exportTeachingFollowUp() {
+    if (!followUpRows.length || exporting) return;
+    setExporting(true);
+    setExportStatus('');
+    try {
+      const [excel, fileSaver] = await Promise.all([import('exceljs'), import('file-saver')]);
+      const ExcelJS = excel.default || excel;
+      const saveAs = fileSaver.saveAs || fileSaver.default?.saveAs || fileSaver.default;
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Tindak Lanjut');
+      sheet.columns = [
+        { header: 'Kode Guru', key: 'code', width: 15 },
+        { header: 'Nama Guru', key: 'name', width: 38 },
+        { header: 'Mata Pelajaran', key: 'mapel', width: 38 },
+        { header: 'Perangkat Wajib Terisi', key: 'uploaded', width: 23 },
+        { header: 'Target', key: 'target', width: 12 },
+        { header: 'Kategori yang Kurang', key: 'missing', width: 65 },
+      ];
+      sheet.getRow(1).font = { bold: true };
+      sheet.getColumn('missing').alignment = { wrapText: true };
+      sheet.views = [{ state: 'frozen', ySplit: 1 }];
+      for (const row of followUpRows) {
+        sheet.addRow({
+          code: String(row.code ?? ''), name: row.name, mapel: row.mapel,
+          uploaded: row.totalUploaded, target: row.totalExpected, missing: row.missingCategories.join(', '),
+        });
+      }
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Tindak-Lanjut-Perangkat-Ajar-${todayStr}.xlsx`);
+      setExportStatus(`Daftar ${followUpRows.length} guru siap diunduh.`);
+    } catch {
+      setExportStatus('Ekspor gagal. Silakan coba lagi.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   // Filtered List Guru Mengajar Hari Ini
   const filteredTeacherScheduleList = useMemo(() => {
@@ -653,7 +623,7 @@ export default function KepsekExecutiveDashboard({
         className: lesson.className || '—',
         subject: lesson.subject || '—',
         room: lesson.room || '—',
-        isJurnalFilled: teacher.journalGroups.get(lesson.groupKey),
+        isJurnalFilled: Boolean(teacher.journalGroups.get(lesson.groupKey)?.journal),
       })));
   }, [todayTeacherSchedule, selectedJamFilter]);
 
@@ -1117,6 +1087,15 @@ export default function KepsekExecutiveDashboard({
             <p role="status" className="px-5 py-3 text-sm text-slate-600">Tidak ada KBM terjadwal pada tanggal ini setelah pengecualian kalender akademik.</p>
           )}
           {!journalsReady && <p role="status" className="px-5 py-3 text-sm text-slate-600">{journalMessage}</p>}
+          <KepsekJournalPeriod
+            authToken={authToken}
+            today={todayStr}
+            teachers={teachers}
+            schedule={schedule}
+            timeSlots={timeSlots}
+            academicCalendar={academicCalendar}
+            calendarCategories={calendarCategories}
+          />
           {/* Quick KPI Stats Summary */}
           <div className="p-4 sm:p-5 pb-3 bg-slate-50/50 border-b border-slate-100">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1348,6 +1327,20 @@ export default function KepsekExecutiveDashboard({
                                 </>
                               )}
                             </span>
+                            {journalsReady && (
+                              <details className="mt-1 text-left">
+                                <summary className="cursor-pointer text-center font-semibold">Rincian jurnal</summary>
+                                <ul className="mt-2 space-y-2">
+                                  {[...t.journalGroups.values()].map(group => (
+                                    <li key={JSON.stringify([group.className, group.subject])}>
+                                      <strong>{group.className} ? {group.subject}</strong>
+                                      <p>Jam {[...group.periods].sort((a, b) => a - b).join(', ')}</p>
+                                      <p>{group.journal ? 'Terisi' : 'Belum diisi'}{group.journal?.submitted_at && ` ? ${group.journal.submitted_at.replace('T', ' ')} WIB`}</p>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -1503,6 +1496,15 @@ export default function KepsekExecutiveDashboard({
             </div>
           </div>
 
+          {documentsReady && (
+            <div className="flex flex-wrap items-center gap-2 px-5 pt-3">
+              <button type="button" onClick={exportTeachingFollowUp} disabled={exporting || !followUpRows.length}
+                className="rounded-[var(--ui-radius-control)] border border-teal-200 px-3 py-1.5 text-xs font-bold text-teal-700 disabled:opacity-50 dark:border-teal-800 dark:text-teal-300">
+                {exporting ? 'Menyiapkan Excel...' : 'Ekspor Tindak Lanjut (Excel)'}
+              </button>
+              {exportStatus && <span role="status" className="text-xs">{exportStatus}</span>}
+            </div>
+          )}
           {!documentsReady && <p role="status" className="px-5 py-3 text-sm text-slate-600">{documentMessage}</p>}
           {documentsReady && <>
           {/* Quick KPI Overview */}

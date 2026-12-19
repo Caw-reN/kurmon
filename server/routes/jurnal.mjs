@@ -115,7 +115,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         }
 
         const sortDir = (url.searchParams.get('sort') || (isRekapKelas ? 'asc' : 'desc')).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
-        query += ` ORDER BY j.tanggal ${sortDir}, j.jam_ke ASC`;
+        query += ` ORDER BY j.tanggal ${sortDir}, j.jam_ke ASC, j.id ASC`;
 
         // Limit di-cap maksimum 2000 baris untuk keamanan performa server dan kelengkapan 1 semester
         const rawLimit = url.searchParams.get('limit');
