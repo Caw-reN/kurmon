@@ -9,7 +9,6 @@ import {
   Search, 
   Users, 
   Building2, 
-  Phone, 
   Globe, 
   Navigation, 
   Briefcase, 
@@ -82,10 +81,10 @@ export const extractKota = (loc) => {
   return 'Bekasi';
 };
 
-// Helper kuota yang sinkron dengan admin (default 15 jika belum diatur)
+// Helper kuota riil dari database (0 jika belum diatur, tidak memalsukan nilai)
 export const getLocKuota = (loc) => {
   const val = Number(loc?.kuota);
-  return val > 0 ? val : 15;
+  return Number.isFinite(val) && val > 0 ? val : 0;
 };
 
 // Custom modern SVG pin icon generator
@@ -137,7 +136,7 @@ const createModernIcon = (color, isSelected = false) => L.divIcon({
 });
 
 // Helper component for smooth map camera fly-to
-function MapFlyController({ targetCoord, zoomLevel }) {
+function MapFlyController({ targetCoord, zoomLevel, viewMode }) {
   const map = useMap();
   useEffect(() => {
     if (targetCoord && targetCoord[0] && targetCoord[1]) {
@@ -147,6 +146,12 @@ function MapFlyController({ targetCoord, zoomLevel }) {
       });
     }
   }, [targetCoord, zoomLevel, map]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try { map.invalidateSize(); } catch {}
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [viewMode, map]);
   return null;
 }
 
@@ -155,8 +160,9 @@ export default function PklLocationsPublicPage() {
   const [search, setSearch] = useState('');
   const [selectedJurusan, setSelectedJurusan] = useState('ALL');
   const [selectedKota, setSelectedKota] = useState('ALL');
-  const [filterStatus, setFilterStatus] = useState('ALL'); // 'ALL' | 'verified' | 'pending'
+  const [filterStatus, setFilterStatus] = useState('ALL');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [viewMode, setViewMode] = useState('map'); // 'map' | 'grid' | 'split'
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [mapCenter, setMapCenter] = useState([-6.2618, 107.0005]);
@@ -194,6 +200,8 @@ export default function PklLocationsPublicPage() {
   // Fetch verified & active PKL locations from API dengan re-fetch realtime
   useEffect(() => {
     let isMounted = true;
+    setLoading(true);
+    setLoadError(false);
     fetch('/api/monitoring/lokasi-pkl/public')
       .then((r) => r.ok ? r.json() : Promise.reject(r))
       .then((data) => {
@@ -207,7 +215,10 @@ export default function PklLocationsPublicPage() {
         }
       })
       .catch(() => {
-        if (isMounted) setLocations([]);
+        if (isMounted) {
+          setLocations([]);
+          setLoadError(true);
+        }
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -215,14 +226,17 @@ export default function PklLocationsPublicPage() {
     return () => { isMounted = false; };
   }, [dataVersion]);
 
-  // Extract unique cities & majors for filter chips
+  // Extract unique cities (case-insensitive dedupe) & majors for filter chips
   const uniqueKotas = useMemo(() => {
-    const kotas = new Set();
+    const kotasMap = new Map();
     locations.forEach(loc => {
       const k = extractKota(loc);
-      if (k) kotas.add(k);
+      if (k) {
+        const lower = k.toLowerCase();
+        if (!kotasMap.has(lower)) kotasMap.set(lower, k);
+      }
     });
-    return Array.from(kotas).sort();
+    return Array.from(kotasMap.values()).sort((a, b) => a.localeCompare(b));
   }, [locations]);
 
   const uniqueJurusans = useMemo(() => {
@@ -314,7 +328,7 @@ export default function PklLocationsPublicPage() {
   };
 
   return (
-    <div className="w-full flex flex-col gap-3 select-none animate-in fade-in duration-300">
+    <div className="w-full flex flex-col gap-3 animate-in fade-in duration-300">
       
       {/* ── HERO HEADER CARD (SEJAJAR PERSIS DENGAN NAVBAR) ── */}
       <PublicPageHeader
@@ -356,28 +370,6 @@ export default function PklLocationsPublicPage() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
-            {/* Status Filter Tabs (Sinkron dengan Admin) */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-[var(--ui-radius-control,12px)] shrink-0">
-              {[
-                { id: 'ALL', label: 'Semua Status' },
-                { id: 'verified', label: 'Terverifikasi' },
-                { id: 'pending', label: 'Menunggu' }
-              ].map(st => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setFilterStatus(st.id)}
-                  className={`px-3 py-1.5 rounded-[var(--ui-radius-small,8px)] text-xs font-black transition-all cursor-pointer border-none whitespace-nowrap ${
-                    filterStatus === st.id 
-                      ? 'bg-white text-slate-800 shadow-xs' 
-                      : 'text-slate-500 hover:text-slate-800 bg-transparent'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
-
             {/* View Mode Switcher Buttons */}
             <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-[var(--ui-radius-control,12px)] shrink-0">
               <button
@@ -447,7 +439,7 @@ export default function PklLocationsPublicPage() {
           </button>
 
           {/* Dynamic Jurusan Chips */}
-          {uniqueJurusans.slice(0, 6).map((j, idx) => {
+          {uniqueJurusans.map((j, idx) => {
             const isSelected = selectedJurusan.toLowerCase() === j.toLowerCase();
             const badgeColor = getJurusanColor(j);
             return (
@@ -510,6 +502,23 @@ export default function PklLocationsPublicPage() {
           <div className="w-12 h-12 border-3 border-[#3DAA37]/20 border-t-[#3DAA37] rounded-full animate-spin mb-4" />
           <p className="text-sm font-black text-slate-700">Memuat direktori data tempat PKL...</p>
         </div>
+      ) : loadError ? (
+        <div className="w-full py-20 px-6 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-rose-200/80 shadow-xs">
+          <div className="w-16 h-16 rounded-3xl bg-rose-50 flex items-center justify-center text-rose-500 mb-4 shadow-2xs">
+            <Building2 size={32} strokeWidth={1.8} />
+          </div>
+          <h3 className="text-lg font-black text-slate-800">Gagal Memuat Direktori Tempat PKL</h3>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-sm mt-1 mb-4 leading-relaxed">
+            Koneksi ke server sedang terganggu. Silakan muat ulang untuk menampilkan daftar mitra DUDI.
+          </p>
+          <button
+            type="button"
+            onClick={() => setDataVersion(v => v + 1)}
+            className="px-5 h-10 rounded-xl bg-[var(--ui-primary)] hover:opacity-90 text-white font-bold text-xs uppercase tracking-wider cursor-pointer border-none shadow-xs"
+          >
+            Muat Ulang
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="w-full py-20 px-6 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-slate-200 shadow-xs">
           <div className="w-16 h-16 rounded-3xl bg-slate-100 flex items-center justify-center text-slate-400 mb-4 shadow-2xs">
@@ -559,7 +568,7 @@ export default function PklLocationsPublicPage() {
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   />
 
-                  <MapFlyController targetCoord={mapCenter} zoomLevel={mapZoom} />
+                  <MapFlyController targetCoord={mapCenter} zoomLevel={mapZoom} viewMode={viewMode} />
 
                   {/* Marker Pins for all filtered companies with GPS */}
                   {filteredWithCoords.map((loc) => {
@@ -607,7 +616,7 @@ export default function PklLocationsPublicPage() {
                             </p>
 
                             <p className="text-[10.5px] font-bold text-slate-600 mb-2">
-                              Kapasitas: <span className="font-black text-emerald-700">{getLocKuota(loc)} Siswa</span>
+                              Penempatan: <span className="font-black text-emerald-700">{Number(loc.placed_count) || 0}/{getLocKuota(loc)} siswa</span>
                             </p>
 
                             <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
@@ -621,15 +630,6 @@ export default function PklLocationsPublicPage() {
                                 <Navigation size={11} />
                                 <span>Rute</span>
                               </a>
-                              {loc.telepon && (
-                                <a
-                                  href={`tel:${loc.telepon}`}
-                                  className="h-7 px-2.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10.5px] flex items-center justify-center no-underline"
-                                  title="Hubungi"
-                                >
-                                  <Phone size={12} />
-                                </a>
-                              )}
                             </div>
                           </div>
                         </Popup>
@@ -658,7 +658,7 @@ export default function PklLocationsPublicPage() {
                             {selectedLocation.verified || selectedLocation.status === 'aktif' ? 'Terverifikasi' : 'Menunggu'}
                           </span>
                           <span className="text-[10px] font-bold text-slate-400">
-                            • {extractKota(selectedLocation)} • {getLocKuota(selectedLocation)} Kuota
+                            • {extractKota(selectedLocation)} • {Number(selectedLocation.placed_count) || 0}/{getLocKuota(selectedLocation)} terisi
                           </span>
                         </div>
                         
@@ -692,16 +692,6 @@ export default function PklLocationsPublicPage() {
                         <span>Buka Petunjuk Arah</span>
                       </a>
 
-                      {selectedLocation.telepon && (
-                        <a
-                          href={`tel:${selectedLocation.telepon}`}
-                          className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1 no-underline active:scale-95 transition-transform"
-                          title="Hubungi Perusahaan"
-                        >
-                          <Phone size={13} />
-                          <span className="hidden sm:inline">Hubungi</span>
-                        </a>
-                      )}
                     </div>
                   </div>
                 )}
@@ -778,7 +768,9 @@ function PklCardItem({ loc, isSelected, onSelect }) {
           <span 
             className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider truncate max-w-[140px]"
             style={{ 
-              backgroundColor: `${color}15`,
+              backgroundColor: color.startsWith('var(')
+                ? `color-mix(in srgb, ${color} 14%, transparent)`
+                : `${color}15`,
               color: color
             }}
           >
@@ -798,7 +790,7 @@ function PklCardItem({ loc, isSelected, onSelect }) {
             {/* Kuota Penempatan */}
             <span className="flex items-center gap-1 text-[11px] font-black text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full shrink-0">
               <Users size={11} className="text-slate-400" />
-              <span>{kuota} Kuota</span>
+              <span>{Number(loc.placed_count) || 0}/{kuota} terisi</span>
             </span>
           </div>
         </div>
@@ -869,15 +861,6 @@ function PklCardItem({ loc, isSelected, onSelect }) {
           </a>
         )}
 
-        {loc.telepon && (
-          <a
-            href={`tel:${loc.telepon}`}
-            className="w-9 h-9 rounded-[var(--ui-radius-control,10px)] bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center no-underline shrink-0 active:scale-95 transition-all"
-            title={`Hubungi ${loc.telepon}`}
-          >
-            <Phone size={14} strokeWidth={2.2} />
-          </a>
-        )}
 
         {loc.website && (
           <a

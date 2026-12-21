@@ -9,10 +9,16 @@ import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
 const getToken = () => {
   try {
-    const raw = sessionStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken;
+    const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
+    if (raw) return JSON.parse(raw)?.authToken || null;
   } catch (e) {}
   return null;
+};
+
+const matchesEligibleGrade = (className, eligibleGrade) => {
+  const grade = String(eligibleGrade || 'XII').trim().toUpperCase();
+  const firstToken = String(className || '').trim().toUpperCase().split(/\s+/)[0];
+  return Boolean(grade) && firstToken === grade;
 };
 
 const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topActiveTab = 'pkl_penugasan', setActiveTab: setTopActiveTab }) => {
@@ -30,7 +36,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
 
   const {
     assignments, getLoadPerGuru, getSisaKapasitas,
-    kapasitasGuru, assignManual, unassign, generateAutoAssign, applyPreview,
+    kapasitasGuru, assignManual, unassign, hydrateAssignments, generateAutoAssign, applyPreview,
   } = usePenugasanStore();
 
   const [activeTab, setActiveTab] = useState('manual');
@@ -64,11 +70,13 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
       if (locData?.ok) setLocations(Array.isArray(locData.data) ? locData.data : []);
       if (pklData?.ok && Array.isArray(pklData.data)) {
         setPklStudentsMapping(pklData.data);
+        const syncedMap = {};
         pklData.data.forEach(item => {
           if (item.teacher_code) {
-            assignManual(item.nis, item.teacher_code);
+            syncedMap[String(item.nis).trim()] = item.teacher_code;
           }
         });
+        hydrateAssignments(syncedMap);
       }
       if (settingsData?.ok && settingsData.data?.eligibleClass) {
         setEligibleClass(settingsData.data.eligibleClass);
@@ -106,10 +114,12 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
 
   // Map student fields with live database mapping
   const mappedStudents = useMemo(() => {
-    const targetPrefix = String(eligibleClass || 'XII').toUpperCase();
+    const activeNisSet = new Set(pklStudentsMapping.map(m => String(m.nis || '').trim()));
     const propFiltered = students.filter(s => {
+      const nisKey = String(s.nis || s.code || s.id || '').trim();
+      if (s.is_mutasi && !activeNisSet.has(nisKey)) return false;
       const kelasStr = s.kelas || s.class_name || '';
-      return kelasStr.toUpperCase().startsWith(targetPrefix);
+      return matchesEligibleGrade(kelasStr, eligibleClass);
     });
 
     const source = propFiltered.length > 0 ? propFiltered : pklStudentsMapping;
@@ -120,7 +130,9 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
       const kelasStr = s.kelas || s.class_name || mapping.class_name || '';
       const jurusanStr = s.jurusan || s.major || mapping.major || (kelasStr.includes(' ') ? kelasStr.split(' ')[1] : 'Umum');
       
-      const teacherCode = assignments[studentNis] || mapping.teacher_code || null;
+      const teacherCode = Object.prototype.hasOwnProperty.call(assignments, studentNis)
+        ? assignments[studentNis]
+        : (mapping.teacher_code || null);
       const locationId = mapping.location_id ? String(mapping.location_id) : (s.perusahaanId ? String(s.perusahaanId) : 'unassigned');
       const studentName = s.nama || s.name || mapping.name || mapping.student_name || `Siswa ${studentNis}`;
 
@@ -166,71 +178,160 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
     return groups;
   }, [filteredStudents]);
 
+  const resolveStudentRawStatus = (nis, locId) => {
+    const existing = pklStudentsMapping.find(m => String(m.nis).trim() === String(nis).trim());
+    if (existing?.raw_status) return existing.raw_status;
+    if (existing?.status && existing.status !== 'belum_mulai' && existing.status !== 'selesai') return existing.status;
+    return locId && locId !== 'unassigned' ? 'aktif' : 'pending';
+  };
+
+  const handleAssignSingle = async (siswaId, locId, guruId) => {
+    if (readOnly) return;
+    if (!guruId) {
+      await handleUnassignSingle(siswaId, locId);
+      return;
+    }
+    const prevTeacher = assignments[siswaId] || null;
+    assignManual(siswaId, guruId);
+
+    const token = getToken();
+    try {
+      const res = await fetch("/api/monitoring/pkl-students/bulk", {
+        method: "POST",
+        headers: { ...(token ? { "Authorization": `Bearer ${token}` } : {}), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          updates: [{
+            nis: siswaId,
+            location_id: locId !== 'unassigned' ? Number(locId) : null,
+            teacher_code: guruId,
+            status: resolveStudentRawStatus(siswaId, locId)
+          }]
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
+        showToast("Guru pembimbing berhasil diperbarui!");
+        fetchData();
+      } else {
+        if (prevTeacher) assignManual(siswaId, prevTeacher);
+        else unassign(siswaId);
+        showToast(data?.error || "Gagal menyimpan penugasan guru.", "error");
+      }
+    } catch (err) {
+      if (prevTeacher) assignManual(siswaId, prevTeacher);
+      else unassign(siswaId);
+      showToast("Gagal menyimpan penugasan guru.", "error");
+    }
+  };
+
   const handleBulkAssign = async (locId, guruId) => {
-    if (!guruId) return;
+    if (readOnly || !guruId) return;
     const studentsInCompany = studentsByCompany[locId] || [];
     const selectedInCompany = studentsInCompany.filter(s => selectedStudents.has(s.uniqueId));
     const targetStudents = selectedInCompany.length > 0 ? selectedInCompany : studentsInCompany;
-    
+    if (targetStudents.length === 0) return;
+
+    const prevMap = { ...assignments };
     targetStudents.forEach(s => {
       assignManual(s.uniqueId, guruId);
     });
 
     const token = getToken();
     try {
-      await fetch("/api/monitoring/pkl-students/bulk", {
+      const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+        headers: { ...(token ? { "Authorization": `Bearer ${token}` } : {}), "Content-Type": "application/json" },
         body: JSON.stringify({
           updates: targetStudents.map(s => ({
             nis: s.uniqueId,
             location_id: locId !== 'unassigned' ? Number(locId) : null,
-            teacher_code: guruId
+            teacher_code: guruId,
+            status: resolveStudentRawStatus(s.uniqueId, locId)
           }))
         })
       });
-      showToast(`Guru berhasil ditugaskan ke ${targetStudents.length} siswa!`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
+        showToast(`Guru berhasil ditugaskan ke ${targetStudents.length} siswa!`);
+        if (selectedInCompany.length > 0) {
+          setSelectedStudents(prev => {
+            const next = new Set(prev);
+            selectedInCompany.forEach(s => next.delete(s.uniqueId));
+            return next;
+          });
+        }
+        fetchData();
+      } else {
+        hydrateAssignments(prevMap);
+        showToast(data?.error || "Gagal menyimpan penugasan.", "error");
+      }
     } catch (err) {
+      hydrateAssignments(prevMap);
       showToast("Gagal menyimpan penugasan", "error");
-    }
-    
-    if (selectedInCompany.length > 0) {
-      setSelectedStudents(prev => {
-        const next = new Set(prev);
-        selectedInCompany.forEach(s => next.delete(s.uniqueId));
-        return next;
-      });
     }
   };
 
   const handleUnassignSingle = async (siswaId, locId) => {
+    if (readOnly) return;
+    const prevTeacher = assignments[siswaId] || null;
     unassign(siswaId);
     const token = getToken();
     try {
-      await fetch("/api/monitoring/pkl-students/bulk", {
+      const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+        headers: { ...(token ? { "Authorization": `Bearer ${token}` } : {}), "Content-Type": "application/json" },
         body: JSON.stringify({
           updates: [{
             nis: siswaId,
             location_id: locId !== 'unassigned' ? Number(locId) : null,
-            teacher_code: null
+            teacher_code: null,
+            status: resolveStudentRawStatus(siswaId, locId)
           }]
         })
       });
-      showToast("Penugasan guru dilepas.");
-    } catch (e) {}
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
+        showToast("Penugasan guru dilepas.");
+        fetchData();
+      } else {
+        if (prevTeacher) assignManual(siswaId, prevTeacher);
+        showToast(data?.error || "Gagal melepas penugasan guru.", "error");
+      }
+    } catch (e) {
+      if (prevTeacher) assignManual(siswaId, prevTeacher);
+      showToast("Gagal melepas penugasan guru.", "error");
+    }
   };
+
+  const teacherLoadMap = useMemo(() => {
+    const counts = {};
+    mappedStudents.forEach(s => {
+      if (s.guruPembimbingCode) {
+        const k = String(s.guruPembimbingCode);
+        counts[k] = (counts[k] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [mappedStudents]);
 
   const teacherSelectOptions = useMemo(() => {
     return [
       { value: "", label: "-- Pilih Guru Pembimbing --" },
-      ...teachers.map(g => ({
-        value: String(g.code || g.id),
-        label: `${g.name || g.nama} (${g.mapel || g.subject || 'Guru'})`
-      }))
+      ...teachers.map(g => {
+        const gCode = String(g.code || g.id);
+        const count = teacherLoadMap[gCode] || 0;
+        return {
+          value: gCode,
+          label: `${g.name || g.nama} (${g.mapel || g.subject || 'Guru'} · ${count} siswa)`
+        };
+      })
     ];
-  }, [teachers]);
+  }, [teachers, teacherLoadMap]);
+
+  const bulkTeacherSelectOptions = useMemo(
+    () => teacherSelectOptions.filter(o => o.value !== ""),
+    [teacherSelectOptions]
+  );
 
   const handleGenerateAutoAssign = () => {
     setIsCalculatingAuto(true);
@@ -289,9 +390,16 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
             let score = (maxKap - (workingLoad[code] || 0)) * 10;
             const reasons = [];
 
-            const tJurusan = (t.jurusan || t.major || t.mapel || '').toLowerCase();
-            const sJurusan = (siswa.jurusanFix || siswa.jurusan || '').toLowerCase();
-            const isMajorMatch = sJurusan && tJurusan.includes(sJurusan);
+            const prefMajor = String(t.preferredMajor || '').toLowerCase();
+            const tJurusan = [
+              t.jurusan,
+              t.major,
+              prefMajor && prefMajor !== 'semua' ? prefMajor : '',
+              t.mapel,
+              t.subject
+            ].filter(Boolean).join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+            const sJurusan = (siswa.jurusanFix || siswa.jurusan || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+            const isMajorMatch = Boolean(sJurusan) && ` ${tJurusan} `.includes(` ${sJurusan} `);
             if (isMajorMatch) {
               score += 1000;
               reasons.push("Kesesuaian Jurusan");
@@ -353,15 +461,12 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
 
     setIsApplyingAuto(true);
     try {
-      validAssignments.forEach(p => {
-        assignManual(p.siswa.uniqueId, p.teacherCode);
-      });
-
       const token = getToken();
       const updates = validAssignments.map(p => ({
         nis: p.siswa.uniqueId,
         location_id: p.siswa.perusahaanId !== 'unassigned' ? Number(p.siswa.perusahaanId) : null,
-        teacher_code: p.teacherCode
+        teacher_code: p.teacherCode,
+        status: resolveStudentRawStatus(p.siswa.uniqueId, p.siswa.perusahaanId)
       }));
 
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
@@ -372,14 +477,17 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
         },
         body: JSON.stringify({ updates })
       });
-      const data = await res.json();
-      if (res.ok && data.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        validAssignments.forEach(p => {
+          assignManual(p.siswa.uniqueId, p.teacherCode);
+        });
         showToast(`Berhasil menerapkan penugasan untuk ${validAssignments.length} siswa ke server!`);
         setAutoPreviewList(null);
         setActiveTab('manual');
         fetchData();
       } else {
-        showToast(data.error || "Gagal menyimpan penugasan otomatis ke server.", "error");
+        showToast(data?.error || "Gagal menyimpan penugasan otomatis ke server.", "error");
       }
     } catch (e) {
       console.error(e);
@@ -582,7 +690,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                       <div className="min-w-0">
                         <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate" title={locName}>{locName}</h3>
                         <p className="text-[10.5px] sm:text-[11px] text-slate-400 font-semibold mt-0.5">
-                          {compStudents.length} Siswa Terdaftar • {locObj?.kota || 'Bekasi'}
+                          {compStudents.length} Siswa Terdaftar{locId !== 'unassigned' && locObj?.kota ? ` • ${locObj.kota}` : ''}
                         </p>
                       </div>
                     </div>
@@ -592,7 +700,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                         <CustomSelect
                           value=""
                           onChange={val => handleBulkAssign(locId, val)}
-                          options={teacherSelectOptions}
+                          options={bulkTeacherSelectOptions}
                           placeholder="Tugaskan 1 Guru untuk Semua Siswa"
                           searchable={true}
                         />
@@ -632,13 +740,11 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
                             <div className="w-full sm:w-[240px]">
                               <CustomSelect
                                 value={s.guruPembimbingCode || ""}
-                                onChange={val => {
-                                  assignManual(s.uniqueId, val);
-                                  handleBulkAssign(locId, val);
-                                }}
+                                onChange={val => handleAssignSingle(s.uniqueId, locId, val)}
                                 options={teacherSelectOptions}
                                 placeholder="-- Pilih Guru Pembimbing --"
                                 searchable={true}
+                                disabled={Boolean(readOnly)}
                               />
                             </div>
                             {s.guruPembimbingCode && !readOnly && (

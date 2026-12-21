@@ -86,11 +86,17 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
     return true;
   }
 
+  const parseAppData = (raw, fallback) => {
+    if (!raw) return fallback;
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw); } catch { return fallback; }
+  };
+
   if (req.method === "GET" && url.pathname === "/api/settings/pkl") {
     if (!requireAuthenticated(req, res)) return true;
     try {
       const { rows } = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'pkl_settings'");
-      const pklSettings = rows.length > 0 ? JSON.parse(rows[0].data) : { eligibleClass: "XII" };
+      const pklSettings = rows.length > 0 ? parseAppData(rows[0].data, { eligibleClass: "XII" }) : { eligibleClass: "XII" };
       send(req, res, 200, { ok: true, data: pklSettings });
     } catch (err) {
       sendDatabaseError(req, res, err);
@@ -100,22 +106,42 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
 
   if ((req.method === "PUT" || req.method === "POST") && url.pathname === "/api/settings/pkl") {
     const session = getSession(req);
-    const role = String(session?.role || '').toLowerCase();
-    const isAuthorized = isAdminRole(role) || ['admin', 'superadmin', 'tu', 'tata_usaha', 'waka', 'waka_kurikulum', 'waka_hubin', 'kaprog', 'hubin'].includes(role);
+    const role = String(session?.role || '').toLowerCase().trim();
+    const subrole = String(session?.subrole || '').toLowerCase().trim();
+    const division = String(session?.division || '').toLowerCase().trim();
+    const isHubinWriter = (
+      ['waka_hubin', 'hubin', 'sekretaris_hubin'].includes(role) ||
+      ['waka_hubin', 'sekretaris_hubin', 'hubin'].includes(subrole) ||
+      (role === 'waka' && division === 'hubin') ||
+      (Boolean(session?.isHubin) && role !== 'anggota_hubin' && subrole !== 'anggota_hubin')
+    );
+    const isAuthorized = Boolean(session) && role !== 'kepsek' && role !== 'kaprog' && role !== 'anggota_hubin' && subrole !== 'anggota_hubin' && (
+      isAdminRole(role) ||
+      ['admin', 'superadmin', 'super_admin'].includes(role) ||
+      isHubinWriter
+    );
     if (!isAuthorized) {
-      send(req, res, 403, { ok: false, error: "Hanya Admin/Manajemen Sekolah yang dapat mengubah pengaturan PKL" });
+      send(req, res, 403, { ok: false, error: "Hanya Admin/Tim Hubin yang dapat mengubah pengaturan PKL" });
       return true;
     }
     const body = await readJsonBody(req);
+    if (body.startDate && body.endDate && String(body.endDate).slice(0, 10) < String(body.startDate).slice(0, 10)) {
+      send(req, res, 400, { ok: false, error: "Tanggal selesai PKL tidak boleh lebih awal dari tanggal mulai." });
+      return true;
+    }
     try {
-      const { rows } = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'pkl_settings'");
-      const current = rows.length > 0 ? JSON.parse(rows[0].data) : { eligibleClass: "XII" };
-      const updated = { 
-        ...current, 
+      const patch = {
         ...body,
         updated_at: new Date().toISOString()
       };
-      await dbPool.query("INSERT INTO app_data (store_key, data) VALUES ('pkl_settings', $1) ON CONFLICT (store_key) DO UPDATE SET data = EXCLUDED.data", [JSON.stringify(updated)]);
+      const { rows } = await dbPool.query(`
+        INSERT INTO app_data (store_key, data)
+        VALUES ('pkl_settings', ('{"eligibleClass":"XII"}'::jsonb || $1::jsonb)::text)
+        ON CONFLICT (store_key) DO UPDATE
+        SET data = (COALESCE(app_data.data::jsonb, '{}'::jsonb) || $1::jsonb)::text
+        RETURNING data
+      `, [JSON.stringify(patch)]);
+      const updated = parseAppData(rows[0].data, patch);
 
       // Jika syncToStudents dicentang dan startDate/endDate diisi, perbarui tabel pkl_students
       let syncedCount = 0;

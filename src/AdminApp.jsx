@@ -198,7 +198,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "dashboard", "generate", "akademik", "absensiguru", "jurnal_harian",
     "modul_ajar", "ketersediaan", "beban", "pesan",
     "siswa", "kelas", "jurusan", "pkl_dashboard", "pkl_data_siswa",
-    "pkl_data_perusahaan", "pkl_jurnal", "pkl_laporan", "pkl_administrasi",
+    "pkl_data_perusahaan", "pkl_penugasan", "pkl_import", "pkl_jurnal", "pkl_laporan", "pkl_administrasi",
     "pkl_absensi_setting"
   ],
   anggota_hubin: [
@@ -206,7 +206,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
     "modul_ajar", "ketersediaan", "beban", "pesan",
     "siswa", "kelas", "jurusan", "pkl_dashboard", "pkl_data_siswa",
     "pkl_data_perusahaan", "pkl_penugasan", "pkl_administrasi", "pkl_jurnal",
-    "pkl_laporan"
+    "pkl_laporan", "pkl_absensi_setting"
   ],
   sekretaris_sarpras: [
     "dashboard", "generate", "akademik", "absensiguru", "jurnal_harian",
@@ -318,7 +318,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
   waka_hubin: [
     "dashboard", "generate", "ketersediaan", "beban",
     "modul_ajar", "jurnal_harian", "absensiguru", "akademik", "pesan",
-    "pkl_dashboard", "pkl_data_siswa", "pkl_data_perusahaan", "pkl_penugasan",
+    "pkl_dashboard", "pkl_data_siswa", "pkl_data_perusahaan", "pkl_penugasan", "pkl_import",
     "pkl_administrasi", "pkl_jurnal", "pkl_laporan", "pkl_absensi_setting",
     "walas_report", "catatan_walikelas",
     "siswa", "kelas", "jurusan", "kedisiplinan_absensi"
@@ -326,7 +326,7 @@ export const GLOBAL_ROLE_DEFAULTS = {
   hubin: [
     "dashboard", "generate", "ketersediaan", "beban",
     "modul_ajar", "jurnal_harian", "absensiguru", "akademik", "pesan",
-    "pkl_dashboard", "pkl_data_siswa", "pkl_data_perusahaan", "pkl_penugasan",
+    "pkl_dashboard", "pkl_data_siswa", "pkl_data_perusahaan", "pkl_penugasan", "pkl_import",
     "pkl_administrasi", "pkl_jurnal", "pkl_laporan", "pkl_absensi_setting",
     "walas_report", "catatan_walikelas",
     "siswa", "kelas", "jurusan", "kedisiplinan_absensi"
@@ -3151,7 +3151,10 @@ export default function App() {
 
       const isHubinTeam = (role === "waka" && division === "hubin") || role === "hubin" || role === "waka_hubin" || ["waka_hubin", "sekretaris_hubin", "anggota_hubin"].includes(subrole) || ["waka_hubin", "sekretaris_hubin", "anggota_hubin"].includes(effectiveRoleKey);
       if (isHubinTeam) {
-        if (tab.startsWith("pkl_") || ["absensiguru", "jurnal_harian", "modul_ajar", "akademik", "pesan", "hikvision_report_siswa", "siswa", "kelas", "jurusan", "laporan_absensi"].includes(tab)) return "edit";
+        if (tab.startsWith("pkl_")) {
+          return (subrole === "anggota_hubin" || effectiveRoleKey === "anggota_hubin") ? "view" : "edit";
+        }
+        if (["absensiguru", "jurnal_harian", "modul_ajar", "akademik", "pesan", "hikvision_report_siswa", "siswa", "kelas", "jurusan", "laporan_absensi"].includes(tab)) return "edit";
       }
 
       if (["sekretaris_kurikulum", "anggota_kurikulum"].includes(effectiveRoleKey) || ["sekretaris_kurikulum", "anggota_kurikulum"].includes(subrole)) {
@@ -3305,7 +3308,7 @@ export default function App() {
         "gdrive_backup", "status_password", "pengaturanuser", "log_password",
         "absensi", "absensiguru", "catatan_walikelas", "walas_report", "keamanan",
         "jurnal_harian", "kedisiplinan_absensi", "keterangan_massal", "kedisiplinan_piket",
-        "tatib_skor", "esurat", "kartu_pelajar", "pkl_jurnal",
+        "tatib_skor", "esurat", "kartu_pelajar",
         "hikvision", "hikvision_students", "hikvision_devices", "tampilan", "profil_sekolah"
       ];
       if (forbiddenForKepsek.includes(checkId)) return false;

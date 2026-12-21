@@ -235,35 +235,53 @@ const StudentAbsensi = () => {
   // BUG-01 + BUG-05 FIX: handleDoAbsen sekarang menyimpan absensi ke database melalui API.
   // Catch block tidak lagi menampilkan "berhasil" saat terjadi error.
   const handleDoAbsen = async (type = 'masuk') => {
+    if (type === 'masuk' && todayStatus?.timeIn) {
+      showToast('Anda sudah melakukan absen masuk hari ini.', 'error');
+      return;
+    }
+    if (type === 'pulang' && !todayStatus?.timeIn) {
+      showToast('Silakan lakukan absen masuk terlebih dahulu sebelum absen pulang.', 'error');
+      return;
+    }
+    if (type === 'pulang' && todayStatus?.timeOut) {
+      showToast('Anda sudah melakukan absen pulang hari ini.', 'error');
+      return;
+    }
     // Validasi GPS radius jika dikonfigurasi
     if (metode?.gps && !companyCoords) {
-      alert('Koordinat tempat PKL belum tersedia. Absensi berbasis radius belum dapat dilakukan. Hubungi pembimbing atau admin Hubin.');
+      showToast('Koordinat tempat PKL belum tersedia. Hubungi pembimbing atau admin Hubin.', 'error');
       return;
     }
     if (metode?.gps && !userCoords) {
-      alert('Posisi GPS belum diperoleh. Aktifkan izin lokasi lalu coba kembali.');
+      showToast('Posisi GPS belum diperoleh. Aktifkan izin lokasi lalu coba kembali.', 'error');
       return;
     }
     if (metode?.gps && distanceMeters !== null && !withinRadius) {
-      alert(`Posisi Anda (${distanceMeters}m) melebihi batas radius absensi (${allowedRadius}m) dari tempat PKL.`);
+      showToast(`Posisi Anda (${distanceMeters}m) melebihi batas radius absensi (${allowedRadius}m) dari tempat PKL.`, 'error');
       return;
     }
 
     // Validasi selfie jika diperlukan
     if (metode?.selfie && !selfiePhoto) {
-      alert('Metode Selfie aktif. Silakan upload / ambil foto selfie terlebih dahulu.');
+      showToast('Metode Selfie aktif. Silakan ambil foto selfie terlebih dahulu.', 'error');
       return;
     }
 
     setCheckingIn(true);
     try {
-      const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      let token = user?.authToken || null;
+      if (!token) {
+        try {
+          const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+          token = raw ? JSON.parse(raw)?.authToken || null : null;
+        } catch {}
+      }
 
       const payload = {
         type,
         nis: user?.username || user?.nis,
-        lat: userCoords?.lat || null,
-        lng: userCoords?.lng || null,
+        lat: userCoords?.lat ?? null,
+        lng: userCoords?.lng ?? null,
         selfiePhoto: metode?.selfie ? selfiePhoto : null,
         method: metode?.gps ? 'GPS' : (metode?.selfie ? 'Selfie' : 'Manual'),
       };
@@ -277,28 +295,25 @@ const StudentAbsensi = () => {
         body: JSON.stringify(payload),
       });
 
-      const resData = await res.json();
+      const resData = await res.json().catch(() => ({}));
 
-      if (!resData.ok) {
-        // BUG-05 FIX: Tampilkan pesan error yang akurat dari server
+      if (!res.ok || !resData.ok) {
         throw new Error(resData.error || 'Gagal melakukan absensi. Coba lagi.');
       }
 
-      // Sukses — perbarui status hari ini dan tampilkan toast sukses
-      const serverTime = resData.time || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      // Sukses — perbarui status hari ini tanpa menimpa status Terlambat pagi saat Absen Pulang
+      const serverTime = resData.time || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
       setTodayStatus(previous => ({
         ...previous,
         [type === 'masuk' ? 'timeIn' : 'timeOut']: serverTime,
-        status: resData.status,
+        status: type === 'pulang' ? (previous?.status || resData.status) : resData.status,
         method: payload.method,
       }));
       showToast(`Absen ${type === 'masuk' ? 'Masuk' : 'Pulang'} berhasil dicatat pukul ${serverTime} — Status: ${resData.status}`, 'success');
       setShowFormModal(false);
       setSelfiePhoto(null);
-      // Refresh kalender absensi
       fetchAbsensiData();
     } catch (err) {
-      // BUG-05 FIX: Catch block menampilkan error yang sebenarnya, bukan "berhasil"
       const errMsg = err.message || 'Terjadi kesalahan saat melakukan absensi.';
       showToast(errMsg, 'error');
       console.error('[handleDoAbsen] Error:', err);
@@ -681,19 +696,19 @@ const StudentAbsensi = () => {
               <button 
                 type="button" 
                 onClick={() => handleDoAbsen('masuk')} 
-                disabled={checkingIn} 
-                className="py-3 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black shadow-xs border-none cursor-pointer hover:opacity-90 transition-opacity"
+                disabled={checkingIn || Boolean(todayStatus?.timeIn)}
+                className="py-3 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black shadow-xs border-none cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-45 disabled:cursor-not-allowed"
                 style={{ backgroundColor: themeColorCSS }}
               >
-                Absen Masuk
+                {todayStatus?.timeIn ? `Sudah Masuk (${todayStatus.timeIn})` : 'Absen Masuk'}
               </button>
               <button 
                 type="button" 
                 onClick={() => handleDoAbsen('pulang')} 
-                disabled={checkingIn} 
-                className="py-3 rounded-[var(--ui-radius-small)] bg-slate-800 text-white text-xs font-black shadow-xs border-none cursor-pointer hover:bg-slate-900 transition-colors"
+                disabled={checkingIn || !todayStatus?.timeIn || Boolean(todayStatus?.timeOut)}
+                className="py-3 rounded-[var(--ui-radius-small)] bg-slate-800 text-white text-xs font-black shadow-xs border-none cursor-pointer hover:bg-slate-900 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                Absen Pulang
+                {todayStatus?.timeOut ? `Sudah Pulang (${todayStatus.timeOut})` : 'Absen Pulang'}
               </button>
             </div>
           </div>

@@ -46,6 +46,7 @@ export const SIDEBAR_GROUP_BY_TAB = {
   hikvision_report_siswa: "kesiswaan",
   hikvision_students: "absensi",
   walas_report: "absensi",
+  pkl_dashboard: "hubin",
   pkl_data_siswa: "hubin",
   pkl_data_perusahaan: "hubin",
   pkl_penugasan: "hubin",
@@ -53,6 +54,7 @@ export const SIDEBAR_GROUP_BY_TAB = {
   pkl_jurnal: "hubin",
   pkl_laporan: "hubin",
   pkl_absensi_setting: "hubin",
+  pkl_import: "hubin",
   akademik: "informasiUmum",
   pesan: "informasiUmum",
   struktur: "tataUsaha",
@@ -1035,7 +1037,7 @@ export const normalizeTabId = (tab) => {
   if (t === 'silabus' || t === 'silabusguru' || t === 'rpp_guru') return 'modul_ajar';
   if (t === 'datasiswa') return 'siswa';
   if (t === 'dataguru') return 'data_pegawai';
-  if (t === 'dataperusahaan') return 'pkl_data_perusahaan';
+  if (t === 'dataperusahaan' || t === 'pkl_lokasi') return 'pkl_data_perusahaan';
   if (t === 'kalender' || t === 'kalender_akademik') return 'akademik';
   if (t === 'jadwal') return 'generate';
   if (t === 'kedisiplinan_bpbk' || t === 'buku_konseling') return 'kedisiplinan_hub';

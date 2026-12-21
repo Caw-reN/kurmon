@@ -147,7 +147,7 @@ const KartuPelajarSiswa = () => {
 
     // Fetch Live Master Student Profile from mst_students
     reloadStudentProfile();
-  }, [appSettings]);
+  }, [primaryColor, appSettings?.accentColor, appSettings?.secondaryColor]);
 
   // Fetch Card Requests History
   const fetchCardRequests = async () => {
@@ -233,9 +233,10 @@ const KartuPelajarSiswa = () => {
     if (!tempatLahir && !tanggalLahir) return '';
     let tglText = tanggalLahir;
     if (tanggalLahir) {
-      const d = new Date(tanggalLahir);
+      const clean = String(tanggalLahir).slice(0, 10);
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(clean) ? new Date(`${clean}T12:00:00Z`) : new Date(tanggalLahir);
       if (!isNaN(d.getTime())) {
-        tglText = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        tglText = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
       }
     }
     return tempatLahir && tglText ? `${tempatLahir.trim()}, ${tglText}` : (tempatLahir || tglText);
@@ -876,6 +877,7 @@ const KartuPelajarSiswa = () => {
       <style>{`
         @media print {
           body * { visibility: hidden !important; }
+          #high-res-card-export, #high-res-card-export * { display: none !important; visibility: hidden !important; }
           .student-card-wrapper, .student-card-wrapper * { visibility: visible !important; }
           .student-card-wrapper { position: fixed; top: 20px; left: 20px; z-index: 999999 !important; }
         }

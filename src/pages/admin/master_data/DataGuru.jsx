@@ -219,14 +219,15 @@ const DataGuru = ({ teachers = [], students = [], setTeachers }) => {
           </div>
         ) : (
         currentTeachers.map(guru => {
-          const siswaGuru = students.filter(s => s.guruPembimbingId === guru.id);
-          const kapasitas = kapasitasGuru[guru.id] || 5;
-          const terpakai  = load[guru.id] || 0;
+          const gKey = String(guru.code || guru.id || '');
+          const siswaGuru = gKey ? students.filter(s => String(s.guruPembimbingId || s.teacher_code || '') === gKey) : [];
+          const kapasitas = kapasitasGuru[gKey] || 5;
+          const terpakai  = load[gKey] || 0;
           const persen    = Math.round((terpakai / kapasitas) * 100);
-          const isEditing = editingKapasitas === guru.id;
+          const isEditing = Boolean(gKey) && editingKapasitas === gKey;
 
           return (
-            <div key={guru.id}
+            <div key={gKey || guru.nama || guru.name}
               className="bg-white border-none rounded-[var(--ui-radius-small)] p-5 space-y-4">
               {/* Header */}
               <div className="flex items-start gap-3">
@@ -252,12 +253,12 @@ const DataGuru = ({ teachers = [], students = [], setTeachers }) => {
                           focus:outline-none focus:ring-2 focus:ring-[var(--ui-primary)]"
                         autoFocus
                       />
-                      <Button variant="outline" onClick={() =>handleSaveKapasitas(guru.id)}
+                      <Button variant="outline" onClick={() => handleSaveKapasitas(gKey)}
                         >
                         <Check size={12} /></Button>
                     </div>
                   ) : (
-                    <Button variant="outline" onClick={() =>handleEditKapasitas(guru.id, kapasitas)}
+                    <Button variant="outline" onClick={() => handleEditKapasitas(gKey, kapasitas)}
                       className="flex items-center gap-1">
                       Edit</Button>
                   )}

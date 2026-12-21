@@ -97,7 +97,7 @@ const StudentLayout = () => {
         }
       } catch (e) {}
       logout();
-      navigate('/login');
+      navigate('/', { replace: true });
     }
   };
 
@@ -366,11 +366,22 @@ const StudentLayout = () => {
                 type="button"
                 onClick={() => {
                   setShowProfileModal(false);
+                  navigate('/student/profil');
+                }}
+                className="w-full py-3 px-4 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
+              >
+                <User className="h-[15px] w-[15px]" /> Lihat &amp; Edit Profil
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowProfileModal(false);
                   setShowPasswordModal(true);
                 }}
                 className="w-full py-3 px-4 rounded-[var(--ui-radius-small)] border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
               >
-                <User className="h-[15px] w-[15px]" /> Edit Profil &amp; Kata Sandi
+                <Lock className="h-[15px] w-[15px]" /> Ganti Kata Sandi
               </button>
 
               <button
@@ -412,6 +423,29 @@ const StudentLayout = () => {
             </div>
 
             <form onSubmit={handleChangePasswordSubmit} className="space-y-3">
+              {passError && (
+                <div role="alert" className="p-3 rounded-[var(--ui-radius-small)] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                  {passError}
+                </div>
+              )}
+              {passSuccess && (
+                <div role="status" className="p-3 rounded-[var(--ui-radius-small)] bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                  {passSuccess}
+                </div>
+              )}
+              {!user?.mustChangePassword && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Password Lama</label>
+                  <input
+                    type="password"
+                    value={passForm.oldPass}
+                    onChange={e => setPassForm({ ...passForm, oldPass: e.target.value })}
+                    placeholder="Masukkan password saat ini"
+                    className="w-full h-10 px-3 text-xs rounded-[var(--ui-radius-small)] border border-slate-200 focus:outline-none focus:border-indigo-500 bg-slate-50"
+                    required
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Password Baru</label>
                 <input

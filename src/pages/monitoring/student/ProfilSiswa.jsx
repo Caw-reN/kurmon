@@ -23,7 +23,12 @@ const ProfilSiswa = () => {
   const [ttlError, setTtlError] = useState('');
   const [ttlSuccess, setTtlSuccess] = useState('');
 
-  const authToken = user?.authToken;
+  const authToken = user?.authToken || (() => {
+    try {
+      const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+      return raw ? JSON.parse(raw)?.authToken || null : null;
+    } catch { return null; }
+  })();
 
   useEffect(() => {
     if (!authToken) { setLoading(false); return; }
@@ -73,9 +78,24 @@ const ProfilSiswa = () => {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
         body: JSON.stringify({ oldPassword: passForm.oldPass, newPassword: passForm.newPass })
       });
-      const data = await res.json();
-      if (data.ok) { setPassSuccess('Password berhasil diperbarui!'); setPassForm({ oldPass: '', newPass: '', confirmPass: '' }); setTimeout(() => { setShowPasswordModal(false); setPassSuccess(''); }, 1500); }
-      else { setPassError(data.error || 'Gagal mengubah password.'); }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        try {
+          const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            parsed.mustChangePassword = false;
+            parsed.isDefaultPassword = false;
+            sessionStorage.setItem('school_schedule_session_v1', JSON.stringify(parsed));
+            localStorage.setItem('school_schedule_session_v1', JSON.stringify(parsed));
+          }
+        } catch {}
+        setPassSuccess('Password berhasil diperbarui!');
+        setPassForm({ oldPass: '', newPass: '', confirmPass: '' });
+        setTimeout(() => { setShowPasswordModal(false); setPassSuccess(''); }, 1500);
+      } else {
+        setPassError(data.message || data.error || 'Gagal mengubah password.');
+      }
     } catch { setPassError('Terjadi kesalahan sistem.'); }
     setSubmitting(false);
   };

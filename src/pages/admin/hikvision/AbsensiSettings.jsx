@@ -6,11 +6,12 @@ import {
 } from '../../../components/ui/publicIconComponents.js';
 import useAbsensiStore from '../../../store/monitoring/absensiStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
+import { CustomSelect } from '../../../components/CustomSelect.jsx';
 
 const getToken = () => {
   try {
-    const raw = sessionStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken;
+    const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
+    if (raw) return JSON.parse(raw)?.authToken || null;
   } catch (e) {}
   return null;
 };
@@ -32,7 +33,7 @@ const METODE_CONFIG = [
     icon: Camera,
     badge: 'Anti-Kecurangan',
     badgeCls: 'bg-sky-50 text-sky-700 border-sky-200',
-    detailNote: 'Foto disimpan dan dapat diverifikasi langsung oleh guru pembimbing di jurnal/laporan.',
+    detailNote: 'Siswa wajib melampirkan selfie saat check-in jika metode ini aktif.',
   },
   {
     key: 'qrCode',
@@ -41,7 +42,8 @@ const METODE_CONFIG = [
     icon: QrCode,
     badge: 'Cepat & Praktis',
     badgeCls: 'bg-purple-50 text-purple-700 border-purple-200',
-    detailNote: 'Admin dapat mencetak lembar QR Code unik untuk setiap perusahaan mitra.',
+    detailNote: 'Check-in dengan QR Code belum tersedia.',
+    unavailable: true,
   },
   {
     key: 'manual',
@@ -50,7 +52,8 @@ const METODE_CONFIG = [
     icon: PenLine,
     badge: 'Metode Cadangan',
     badgeCls: 'bg-amber-50 text-amber-700 border-amber-200',
-    detailNote: 'Memerlukan persetujuan manual dari guru pembimbing sebelum diakui sebagai hadir.',
+    detailNote: 'Check-in manual belum tersedia.',
+    unavailable: true,
   },
 ];
 
@@ -63,7 +66,8 @@ const PRESETS_PERIODE = [
 ];
 
 const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiveTab }) => {
-  const { metode, gpsConfig, toggleMetode, setGpsRadius, resetMetode } = useAbsensiStore();
+  const { metode, gpsConfig, hydrateFromServer } = useAbsensiStore();
+  const [draftMetode, setDraftMetode] = useState(metode);
   const [loading, setLoading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [radius, setRadius] = useState(gpsConfig.radiusMeters || 150);
@@ -85,7 +89,10 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
     setTimeout(() => setToast(null), 3500);
   };
 
-  const activeCount = Object.values(metode).filter(Boolean).length;
+  const activeCount = METODE_CONFIG.filter(cfg => !cfg.unavailable && draftMetode[cfg.key]).length;
+  const toggleDraftMetode = (key) => {
+    setDraftMetode(prev => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const calculateDays = (start, end) => {
     if (!start || !end) return 0;
@@ -106,13 +113,17 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
       .then(res => res.json())
       .then(data => {
         if (data.ok && data.data) {
-          if (data.data.radiusMeters) {
-            setRadius(data.data.radiusMeters);
-            setGpsRadius(Number(data.data.radiusMeters));
+          hydrateFromServer(data.data);
+          if (data.data.metode && typeof data.data.metode === 'object') {
+            setDraftMetode(prev => ({ ...prev, ...data.data.metode }));
+          }
+          const parsedRadius = Number(data.data.radiusMeters);
+          if (Number.isFinite(parsedRadius) && parsedRadius > 0) {
+            setRadius(parsedRadius);
           }
           if (data.data.jamMasuk) setJamMasuk(data.data.jamMasuk);
           if (data.data.jamPulang) setJamPulang(data.data.jamPulang);
-          if (data.data.toleransi) setToleransi(data.data.toleransi);
+          if (data.data.toleransi !== undefined && data.data.toleransi !== null) setToleransi(data.data.toleransi);
           if (data.data.startDate) setStartDate(data.data.startDate);
           if (data.data.endDate) setEndDate(data.data.endDate);
           if (data.data.durasiBulan) setDurasiBulan(data.data.durasiBulan);
@@ -122,11 +133,24 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
           }
         }
       }).catch(() => {});
-  }, []);
+  }, [hydrateFromServer]);
 
   const handleSave = async () => {
+    if (readOnly) return;
+    if (!activeCount) {
+      showToast("Aktifkan GPS atau selfie sebelum menyimpan.", "error");
+      return;
+    }
+    if (startDate && endDate && endDate < startDate) {
+      showToast("Tanggal selesai PKL tidak boleh lebih awal dari tanggal mulai.", "error");
+      return;
+    }
+    if (jamMasuk && jamPulang && jamPulang <= jamMasuk) {
+      showToast("Jam pulang harus lebih akhir daripada jam masuk.", "error");
+      return;
+    }
     setLoading(true);
-    setGpsRadius(Number(radius));
+    const parsedRadius = Math.max(10, Number(radius) || 150);
 
     const token = getToken();
     try {
@@ -134,8 +158,8 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
-          radiusMeters: Number(radius),
-          metode,
+          radiusMeters: parsedRadius,
+          metode: draftMetode,
           jamMasuk,
           jamPulang,
           toleransi: Number(toleransi),
@@ -147,8 +171,9 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
           syncToStudents
         })
       });
-      const json = await res.json();
-      if (json.ok) {
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        hydrateFromServer({ metode: draftMetode, radiusMeters: parsedRadius });
         setSaveSuccess(true);
         const msg = json.syncedCount 
           ? `Pengaturan absensi & periode PKL disimpan! (${json.syncedCount} siswa disinkronkan)`
@@ -165,7 +190,8 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
   };
 
   const handleReset = () => {
-    resetMetode();
+    if (readOnly) return;
+    setDraftMetode({ gps: true, selfie: false, qrCode: false, manual: false });
     setRadius(150);
     setJamMasuk("08:00");
     setJamPulang("17:00");
@@ -173,8 +199,9 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
     setStartDate("2026-06-01");
     setEndDate("2026-09-30");
     setDurasiBulan(3);
+    setEligibleClass("XII");
     setAutoExemptFingerprint(true);
-    showToast("Pengaturan dikembalikan ke standar default.");
+    showToast("Draf pengaturan dikembalikan ke standar default. Klik Simpan Pengaturan untuk menerapkan.");
   };
 
   return (
@@ -216,7 +243,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {METODE_CONFIG.map((cfg) => {
           const Icon = cfg.icon;
-          const isChecked = Boolean(metode[cfg.key]);
+          const isChecked = !cfg.unavailable && Boolean(draftMetode[cfg.key]);
 
           return (
             <div
@@ -246,12 +273,12 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
                   </div>
 
                   {/* Toggle Switch */}
-                  {!readOnly && (
+                  {!readOnly && !cfg.unavailable && (
                     <label className="relative inline-flex items-center cursor-pointer shrink-0">
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        onChange={() => toggleMetode(cfg.key)}
+                        onChange={() => toggleDraftMetode(cfg.key)}
                         className="sr-only peer"
                       />
                       <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--ui-primary)]"></div>
@@ -415,13 +442,16 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
             <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
               Kelas Peserta PKL
             </label>
-            <input
-              type="text"
+            <CustomSelect
               value={eligibleClass}
               disabled={readOnly}
-              onChange={e => setEligibleClass(e.target.value.toUpperCase())}
-              placeholder="XII"
-              className="w-full h-9 px-3 font-bold uppercase rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] bg-slate-50 text-slate-800 focus:bg-white focus:outline-none focus:border-[var(--ui-primary)]"
+              onChange={val => setEligibleClass(val)}
+              options={[
+                { value: 'X', label: 'Kelas X' },
+                { value: 'XI', label: 'Kelas XI' },
+                { value: 'XII', label: 'Kelas XII' },
+              ]}
+              placeholder="Pilih Tingkat"
             />
           </div>
         </div>
@@ -455,7 +485,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
             <div className="text-xs">
               <span className="font-bold text-slate-800">Sinkronkan Rentang Tanggal ke Database Penempatan Siswa PKL</span>
               <p className="text-[11px] text-slate-500">
-                Saat tombol "Simpan Pengaturan" ditekan, tanggal mulai dan selesai ini akan otomatis disimpan ke seluruh 382 data siswa di tabel <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-[10px]">pkl_students</code>.
+                Saat tombol "Simpan Pengaturan" ditekan, tanggal mulai dan selesai ini akan otomatis disimpan ke seluruh data siswa PKL terdaftar di tabel <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-[10px]">pkl_students</code>.
               </p>
             </div>
           </label>
@@ -525,7 +555,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
           <button
             type="button"
             onClick={handleSave}
-            disabled={loading}
+            disabled={loading || activeCount === 0}
             className="px-5 py-2 text-xs font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-[var(--ui-shadow-control)] flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
           >
             

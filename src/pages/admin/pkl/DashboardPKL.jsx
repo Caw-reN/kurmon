@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 import { Users, Clock, Building, FileBarChart2, MapIcon, CheckCircle2, AlertTriangle, GraduationCap, LayoutDashboard, Briefcase, UserCheck } from '../../../components/ui/publicIconComponents.js';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -47,8 +48,12 @@ const createCustomIcon = (color = '#059669') => {
 };
 
 const getToken = () => {
-  try { return JSON.parse(sessionStorage.getItem("school_schedule_session_v1"))?.authToken; }
-  catch { return null; }
+  try {
+    const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
+    return raw ? JSON.parse(raw)?.authToken || null : null;
+  } catch {
+    return null;
+  }
 };
 
 // Component to handle dynamic map recentering
@@ -76,6 +81,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
   
   const [journals, setJournals] = useState([]);
   const [locations, setLocations] = useState([]);
+  const [pklSettings, setPklSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -90,16 +96,19 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
     setLoading(true);
     setError(null);
 
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
     Promise.all([
-      fetch("/api/pkl/dashboard-stats", { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).catch(() => ({ ok: false })),
-      fetch("/api/pkl/logbooks", { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
-      fetch("/api/pkl/locations", { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
-    ]).then(([statsData, journalsData, locData]) => {
+      fetch("/api/pkl/dashboard-stats", { headers }).then(r => r.json()).catch(() => ({ ok: false })),
+      fetch("/api/pkl/logbooks?limit=500", { headers }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
+      fetch("/api/pkl/locations", { headers }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
+      fetch("/api/settings/pkl", { headers }).then(r => r.json()).catch(() => ({ ok: false })),
+    ]).then(([statsData, journalsData, locData, settingsData]) => {
       if (statsData?.ok) setStats(statsData.data || {});
       else setError("Gagal memuat statistik PKL dari server.");
       
       if (journalsData?.ok) setJournals(Array.isArray(journalsData.data) ? journalsData.data : []);
       if (locData?.ok) setLocations(Array.isArray(locData.data) ? locData.data : []);
+      if (settingsData?.ok && settingsData.data) setPklSettings(settingsData.data);
       
       setLastUpdated(new Date());
       setLoading(false);
@@ -112,27 +121,34 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
 
   useEffect(() => { fetchData(); }, []);
 
-  // Filtered locations with valid GPS coordinates
-  const filteredLocations = useMemo(() => {
-    let list = locations.filter(loc => loc.lat && loc.lng && loc.lat !== 'null');
-    if (selectedCityFilter !== 'all') {
-      list = list.filter(loc => {
-        const city = (loc.kota || loc.alamat || '').toLowerCase();
-        return city.includes(selectedCityFilter.toLowerCase());
-      });
-    }
-    return list;
+  const listedLocations = useMemo(() => {
+    if (selectedCityFilter === 'all') return locations;
+    return locations.filter(loc => (loc.kota || loc.alamat || '').toLowerCase().includes(selectedCityFilter.toLowerCase()));
   }, [locations, selectedCityFilter]);
+  const filteredLocations = useMemo(() =>
+    listedLocations.filter(loc => {
+      if (loc.lat === null || loc.lat === undefined || loc.lat === '' || loc.lng === null || loc.lng === undefined || loc.lng === '') return false;
+      const lat = Number(loc.lat);
+      const lng = Number(loc.lng);
+      return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+    }), [listedLocations]);
 
   // Dynamic map center based on filtered locations
   const mapCenter = useMemo(() => {
     if (filteredLocations.length === 0) return [-6.2618, 107.0005]; // Default to Bekasi / Tambun
-    const avgLat = filteredLocations.reduce((s, l) => s + parseFloat(l.lat), 0) / filteredLocations.length;
-    const avgLng = filteredLocations.reduce((s, l) => s + parseFloat(l.lng), 0) / filteredLocations.length;
-    return [avgLat, avgLng];
+    const avgLat = filteredLocations.reduce((s, l) => s + Number(l.lat), 0) / filteredLocations.length;
+    const avgLng = filteredLocations.reduce((s, l) => s + Number(l.lng), 0) / filteredLocations.length;
+    return Number.isFinite(avgLat) && Number.isFinite(avgLng) ? [avgLat, avgLng] : [-6.2618, 107.0005];
   }, [filteredLocations]);
 
-  // Pending logbooks or fallback to recent journals
+  // Actual pending logbooks count (never miscounts approved journals as pending!)
+  const actualPendingCount = useMemo(() => {
+    const fromFullList = journals.filter(j => j.status === 'pending').length;
+    if (journals.length > 0) return fromFullList;
+    return Array.isArray(stats?.jurnalPending) ? stats.jurnalPending.length : 0;
+  }, [stats, journals]);
+
+  // Feed items: pending logbooks first, fallback to recent journals for activity display
   const pendingJurnals = useMemo(() => {
     if (stats?.jurnalPending && stats.jurnalPending.length > 0) return stats.jurnalPending;
     const pendingList = journals.filter(j => j.status === 'pending');
@@ -179,6 +195,11 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
 
   return (
     <div className="space-y-4 sm:space-y-6 animate-fade-in w-full pb-8">
+      {pklSettings.endDate && String(pklSettings.endDate).slice(0, 10) < getSchoolDate() && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          Periode PKL berakhir pada {String(pklSettings.endDate).slice(0, 10)}.
+        </p>
+      )}
       {/* Header */}
       <PageHeader
         icon={FileBarChart2}
@@ -261,10 +282,10 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
           </div>
           <div className="mt-2 pt-2 sm:mt-3 sm:pt-3 border-t border-slate-100 flex items-center justify-between text-[10px] sm:text-[11px]">
             <span className="font-bold text-emerald-700 bg-emerald-50 px-1.5 sm:px-2 py-0.5 rounded-md border border-emerald-200/60 truncate">
-              100% Kelas XII
+              Kelas {pklSettings?.eligibleClass || 'XII'}
             </span>
             <span className="font-bold text-slate-400 hidden sm:inline">
-              {Object.keys(majorDistribution).filter(k => Number(majorDistribution[k]) > 0).length || 4} Konsentrasi
+              {Object.keys(majorDistribution).filter(k => Number(majorDistribution[k]) > 0).length} Konsentrasi
             </span>
           </div>
         </div>
@@ -306,9 +327,9 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
               </span>
               <div className="flex items-baseline gap-1 sm:gap-2">
                 <h3 className="text-xl sm:text-3xl font-black text-slate-800 tracking-tight">
-                  {pendingJurnals.length}
+                  {actualPendingCount}
                 </h3>
-                <span className="text-[10px] sm:text-xs font-bold text-slate-400">Logbook</span>
+                <span className="text-[10px] sm:text-xs font-bold text-slate-400">Pending</span>
               </div>
             </div>
             <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/60 flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-all">
@@ -317,15 +338,19 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
           </div>
           <div className="mt-2 pt-2 sm:mt-3 sm:pt-3 border-t border-slate-100 flex items-center justify-between text-[10px] sm:text-[11px]">
             <span className={`font-bold px-1.5 sm:px-2 py-0.5 rounded-md border truncate ${
-              pendingJurnals.length > 0
+              actualPendingCount > 0
                 ? 'text-amber-700 bg-amber-50 border-amber-200/60'
                 : 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
             }`}>
-              {pendingJurnals.length > 0 ? `${pendingJurnals.length} Review` : 'Selesai'}
+              {actualPendingCount > 0 ? `${actualPendingCount} Review` : 'Semua Valid'}
             </span>
-            <span className="font-bold text-slate-400 hidden sm:inline">
+            <button
+              type="button"
+              onClick={() => setActiveTab && setActiveTab('pkl_jurnal')}
+              className="font-bold text-slate-500 hover:text-[var(--ui-primary)] hidden sm:inline bg-transparent border-none cursor-pointer"
+            >
               Lihat &rarr;
-            </span>
+            </button>
           </div>
         </div>
       </div>
@@ -445,7 +470,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                                 </span>
                               )}
                               <span className="font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                                Kuota: {loc.kuota || 15} Siswa
+                                Kuota: {loc.kuota ?? 0} Siswa
                               </span>
                             </div>
                           </div>
@@ -463,7 +488,8 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
               )
             ) : (
               <div className="h-full overflow-y-auto custom-scrollbar divide-y divide-[var(--ui-border-muted)] p-2">
-                {filteredLocations.map(loc => (
+                {!listedLocations.length && <p className="p-4 text-sm text-slate-600">Tidak ada mitra pada filter ini.</p>}
+                {listedLocations.map(loc => (
                   <div key={loc.id} className="p-3 bg-white hover:bg-[var(--ui-surface-muted)] rounded-[var(--ui-radius-control)] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-transparent hover:border-[var(--ui-border-soft)] mb-1">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -478,7 +504,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-[var(--ui-radius-pill)] border border-emerald-200/60">
-                        Kuota: {loc.kuota || 15} Siswa
+                        Kuota: {loc.kuota ?? 0} Siswa
                       </span>
                     </div>
                   </div>
@@ -489,7 +515,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
 
           {/* Bottom Map Bar Summary */}
           <div className="px-4 py-2.5 bg-[var(--ui-surface-muted)] border-t border-[var(--ui-border-muted)] flex items-center justify-between text-[11px] font-semibold text-slate-500 shrink-0">
-            <span>Menampilkan <strong>{filteredLocations.length}</strong> mitra industri terpetakan di Jabodetabek &amp; Cikarang</span>
+            <span><strong>{filteredLocations.length}</strong> dari <strong>{listedLocations.length}</strong> mitra memiliki titik GPS</span>
             <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-[var(--ui-radius-pill)] border border-emerald-200/60 hidden sm:inline-block">
               GPS Synchronized
             </span>
@@ -549,9 +575,11 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                       <span className={`text-[9px] font-black px-2 py-0.5 rounded-[var(--ui-radius-pill)] border uppercase shrink-0 ${
                         j.status === 'pending'
                           ? 'bg-amber-50 text-amber-700 border-amber-200/60'
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
+                          : j.status === 'revision'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200/60'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
                       }`}>
-                        {j.status === 'pending' ? 'Perlu Review' : 'Tervalidasi'}
+                        {j.status === 'pending' ? 'Perlu Review' : j.status === 'revision' ? 'Perlu Revisi' : 'Tervalidasi'}
                       </span>
                     </div>
 

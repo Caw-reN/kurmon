@@ -75,10 +75,23 @@ const createCustomIcon = (color = '#059669') => {
 
 const getToken = () => {
   try {
-    const raw = sessionStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken;
+    const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
+    if (raw) return JSON.parse(raw)?.authToken || null;
   } catch (e) {}
   return null;
+};
+
+const safeParseKompetensi = (raw) => {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
 };
 
 function ChangeMapView({ center, zoom }) {
@@ -118,8 +131,9 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     telepon: '', 
     jurusan: 'TKJ', 
     kuota: 15, 
-    lat: -6.2618, 
-    lng: 107.0005, 
+    status: 'aktif',
+    lat: '',
+    lng: '',
     kompetensi: [] 
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,8 +165,11 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
   }, []);
 
   const jurusanOptions = useMemo(() => {
-    const fromSchool = majors || [];
-    const fromLocations = locations.map(p => p.jurusan).filter(Boolean);
+    const fromSchool = (majors || []).map(m => (typeof m === 'object' ? (m?.name || m?.kode || '') : String(m || ''))).map(s => s.trim()).filter(Boolean);
+    const fromLocations = locations
+      .flatMap(p => String(p.jurusan || '').split(/[,/|]+/))
+      .map(s => s.trim())
+      .filter(Boolean);
     const unique = Array.from(new Set([...fromSchool, ...fromLocations]));
     unique.sort((a, b) => a.localeCompare(b));
     return ['Semua', ...unique];
@@ -177,6 +194,21 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     setIsSubmitting(true);
     const token = getToken();
     try {
+      const normalizeCoord = (val) => {
+        if (val === null || val === undefined) return null;
+        const cleaned = String(val).trim().replace(',', '.');
+        if (!cleaned) return null;
+        const parsed = Number(cleaned);
+        return Number.isFinite(parsed) ? parsed : NaN;
+      };
+      const normLat = normalizeCoord(formData.lat);
+      const normLng = normalizeCoord(formData.lng);
+      if ((normLat !== null && (!Number.isFinite(normLat) || normLat < -90 || normLat > 90)) ||
+          (normLng !== null && (!Number.isFinite(normLng) || normLng < -180 || normLng > 180))) {
+        showToast('Format koordinat Latitude/Longitude tidak valid.', 'error');
+        setIsSubmitting(false);
+        return;
+      }
       const isEdit = !!formData.id;
       const url = isEdit ? `/api/pkl/locations/${formData.id}` : '/api/pkl/locations';
       const method = isEdit ? 'PUT' : 'POST';
@@ -184,18 +216,19 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
         method: method,
         headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({ ...formData, lat: normLat, lng: normLng })
       });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
         setShowAddModal(false);
         fetchLocationsAndPlacements();
         notifyPklLocationsChange();
         showToast(isEdit ? 'Data perusahaan berhasil diperbarui!' : 'Perusahaan mitra baru berhasil ditambahkan!');
-        setFormData({ id: null, nama_perusahaan: '', alamat: '', kota: 'Bekasi', bidang: '', telepon: '', jurusan: 'TKJ', kuota: 15, lat: -6.2618, lng: 107.0005, kompetensi: [] });
+        setFormData({ id: null, nama_perusahaan: '', alamat: '', kota: 'Bekasi', bidang: '', telepon: '', jurusan: 'TKJ', kuota: 15, status: 'aktif', lat: '', lng: '', kompetensi: [] });
       } else {
-        showToast('Gagal menyimpan data perusahaan.', 'error');
+        showToast(data?.error || 'Gagal menyimpan data perusahaan.', 'error');
       }
     } catch (error) {
       showToast('Terjadi kesalahan koneksi.', 'error');
@@ -212,30 +245,34 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
       bidang: p.bidang || '',
       telepon: p.telepon || '',
       jurusan: p.jurusan || 'TKJ',
-      kuota: p.kuota || 15,
-      lat: p.lat || -6.2618,
-      lng: p.lng || 107.0005,
-      kompetensi: typeof p.kompetensi === 'string' ? JSON.parse(p.kompetensi || '[]') : (p.kompetensi || [])
+      kuota: p.kuota ?? 15,
+      status: p.status || (p.verified ? 'aktif' : 'pending'),
+      lat: p.lat !== null && p.lat !== undefined && String(p.lat).trim() !== '' ? String(p.lat) : '',
+      lng: p.lng !== null && p.lng !== undefined && String(p.lng).trim() !== '' ? String(p.lng) : '',
+      kompetensi: safeParseKompetensi(p.kompetensi)
     });
     setShowAddModal(true);
   };
 
   const handleDelete = async (id, nama) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm(`Yakin ingin menghapus perusahaan "${nama}"? Data penempatan siswa di perusahaan ini akan dilepas.`)) return;
-    }
+    const msg = `Yakin ingin menghapus perusahaan "${nama}"? Data penempatan siswa di perusahaan ini akan dilepas.`;
+    const ok = typeof window !== 'undefined' && typeof window.confirmAsync === 'function'
+      ? await window.confirmAsync(msg)
+      : (typeof window !== 'undefined' && typeof window.confirm === 'function' ? await Promise.resolve(window.confirm(msg)) : true);
+    if (!ok) return;
     const token = getToken();
     try {
       const res = await fetch(`/api/pkl/locations/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
         showToast(`Perusahaan "${nama}" berhasil dihapus.`);
         fetchLocationsAndPlacements();
         notifyPklLocationsChange();
       } else {
-        showToast('Gagal menghapus data.', 'error');
+        showToast(data?.error || 'Gagal menghapus data.', 'error');
       }
     } catch (err) {
       showToast('Gagal menghapus data.', 'error');
@@ -247,12 +284,15 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     try {
       const res = await fetch(`/api/pkl/locations/${id}/verify`, {
         method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
         showToast(`Perusahaan "${nama}" berhasil diverifikasi.`);
         fetchLocationsAndPlacements();
         notifyPklLocationsChange();
+      } else {
+        showToast(data?.error || 'Gagal memverifikasi perusahaan.', 'error');
       }
     } catch (err) { 
       showToast('Gagal memverifikasi perusahaan.', 'error');
@@ -304,7 +344,12 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
 
   // Map coordinates calculation
   const locationsWithCoords = useMemo(() => {
-    return filtered.filter(l => l.lat && l.lng && !isNaN(parseFloat(l.lat)) && !isNaN(parseFloat(l.lng)));
+    return filtered.filter(l => {
+      if (l.lat === null || l.lat === undefined || l.lat === '' || l.lng === null || l.lng === undefined || l.lng === '') return false;
+      const lat = Number(l.lat);
+      const lng = Number(l.lng);
+      return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+    });
   }, [filtered]);
 
   const mapCenter = useMemo(() => {
@@ -318,6 +363,10 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
   const pendingCount = locations.filter(l => !l.verified && l.status !== 'aktif').length;
 
   const handleExport = async () => {
+    if (filtered.length === 0) {
+      showToast('Tidak ada data perusahaan untuk diekspor.', 'error');
+      return;
+    }
     const ExcelJS = (await import('exceljs')).default;
     const exportData = filtered.map(p => {
       const terisi = pklStudentsMapping.filter(s => String(s.location_id) === String(p.id)).length;
@@ -331,7 +380,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
         Jurusan: p.jurusan,
         "Kuota Maks": p.kuota,
         "Siswa Ditempatkan": terisi,
-        Status: p.verified ? "Terverifikasi" : "Menunggu"
+        Status: (p.verified || p.status === 'aktif') ? "Terverifikasi" : "Menunggu"
       };
     });
     const wb = new ExcelJS.Workbook();
@@ -346,21 +395,43 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     });
   };
 
+  const handleDownloadImportTemplate = async () => {
+    try {
+      const ExcelJS = (await import('exceljs')).default;
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("Template Perusahaan");
+      ws.addRow(["Nama Perusahaan", "Bidang Usaha", "Alamat", "Kota", "Telepon", "Jurusan", "Kuota", "Lat", "Lng"]);
+      ws.addRow(["PT Contoh Mitra Industri", "Teknologi Informasi", "Jl. Raya Bekasi KM 18", "Bekasi", "021-8800123", "TKJ", 10, -6.2618, 107.0005]);
+      const buf = await wb.xlsx.writeBuffer();
+      saveAs(new Blob([buf]), "Template_Perusahaan_PKL.xlsx");
+    } catch {
+      showToast('Gagal mengunduh template Excel.', 'error');
+    }
+  };
+
   const handleProcessImport = async (jsonData) => {
     let successCount = 0;
+    let failCount = 0;
     const token = getToken();
 
     for (const row of jsonData) {
+      const rawLat = row['Lat'] ?? row['lat'] ?? row['Latitude'];
+      const rawLng = row['Lng'] ?? row['lng'] ?? row['Longitude'];
+      const cleanLat = rawLat !== undefined && rawLat !== null ? String(rawLat).trim().replace(',', '.') : '';
+      const cleanLng = rawLng !== undefined && rawLng !== null ? String(rawLng).trim().replace(',', '.') : '';
+      const parsedLat = cleanLat && Number.isFinite(Number(cleanLat)) ? Number(cleanLat) : null;
+      const parsedLng = cleanLng && Number.isFinite(Number(cleanLng)) ? Number(cleanLng) : null;
       const payload = {
-        nama_perusahaan: row['Nama Perusahaan'] || row['nama_perusahaan'] || '',
-        alamat: row['Alamat'] || row['alamat'] || '',
-        kota: row['Kota'] || row['kota'] || 'Bekasi',
-        telepon: row['Telepon'] || row['telepon'] || '',
-        bidang: row['Bidang Usaha'] || row['Bidang'] || row['bidang'] || '',
-        jurusan: row['Jurusan'] || row['jurusan'] || 'TKJ',
-        kuota: parseInt(row['Kuota'] || row['kuota']) || 15,
-        lat: -6.2618,
-        lng: 107.0005,
+        nama_perusahaan: String(row['Nama Perusahaan'] || row['nama_perusahaan'] || '').trim(),
+        alamat: String(row['Alamat'] || row['alamat'] || '').trim(),
+        kota: String(row['Kota'] || row['kota'] || 'Bekasi').trim(),
+        telepon: String(row['Telepon'] || row['telepon'] || '').trim(),
+        bidang: String(row['Bidang Usaha'] || row['Bidang'] || row['bidang'] || '').trim(),
+        jurusan: String(row['Jurusan'] || row['jurusan'] || 'TKJ').trim(),
+        kuota: Math.max(0, parseInt(row['Kuota'] || row['kuota'], 10) || 15),
+        status: 'aktif',
+        lat: parsedLat,
+        lng: parsedLng,
         kompetensi: []
       };
       
@@ -371,17 +442,26 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}` 
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
           },
           body: JSON.stringify(payload)
         });
         if (res.ok) successCount++;
+        else failCount++;
       } catch (err) {
+        failCount++;
         console.error("Gagal menyimpan row", payload.nama_perusahaan, err);
       }
     }
     
-    showToast(`Berhasil menyimpan ${successCount} data perusahaan baru.`);
+    if (successCount > 0) {
+      notifyPklLocationsChange();
+      showToast(failCount > 0
+        ? `Berhasil menyimpan ${successCount} perusahaan (${failCount} gagal).`
+        : `Berhasil menyimpan ${successCount} data perusahaan baru.`);
+    } else {
+      showToast(failCount > 0 ? `Gagal mengimpor ${failCount} data perusahaan.` : 'Tidak ada baris perusahaan yang valid untuk diimpor.', 'error');
+    }
     fetchLocationsAndPlacements();
   };
 
@@ -401,8 +481,8 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
         activeTab={activeTab || 'pkl_data_perusahaan'}
         onTabChange={setActiveTab}
         rightContent={
-          !readOnly && (
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            {!readOnly && (
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -411,27 +491,29 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
               >
                 Impor
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleExport} 
-                className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
-              >
-                Ekspor
-              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
+            >
+              Ekspor
+            </Button>
+            {!readOnly && (
               <Button 
                 variant="primary" 
                 size="sm" 
                 onClick={() => {
-                  setFormData({ id: null, nama_perusahaan: '', alamat: '', kota: 'Bekasi', bidang: '', telepon: '', jurusan: 'TKJ', kuota: 15, lat: -6.2618, lng: 107.0005, kompetensi: [] });
+                  setFormData({ id: null, nama_perusahaan: '', alamat: '', kota: 'Bekasi', bidang: '', telepon: '', jurusan: 'TKJ', kuota: 15, status: 'aktif', lat: '', lng: '', kompetensi: [] });
                   setShowAddModal(true);
                 }} 
                 className="flex items-center gap-1.5 font-bold shadow-sm"
               >
                 Tambah Mitra
               </Button>
-            </div>
-          )
+            )}
+          </div>
         }
       />
 
@@ -644,7 +726,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                             {loc.jurusan || 'Umum'}
                           </span>
                           <span className="font-black text-emerald-700">
-                            {terisi} / {loc.kuota || 15} Siswa
+                            {Number(loc.kuota) > 0 ? `${terisi} / ${loc.kuota} siswa` : `${terisi} siswa · kuota belum ditetapkan`}
                           </span>
                         </div>
                       </div>
@@ -661,7 +743,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             {currentLocations.map(p => {
               const terisi = pklStudentsMapping.filter(s => String(s.location_id) === String(p.id)).length;
-              const maxKuota = Number(p.kuota) || 15;
+              const maxKuota = Number(p.kuota) || 0;
               const percent = maxKuota > 0 ? Math.min(100, Math.round((terisi / maxKuota) * 100)) : 0;
               const isVerified = p.verified || p.status === 'aktif';
 
@@ -736,7 +818,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                     <div>
                       <div className="flex items-center justify-between text-[11px] font-bold mb-1">
                         <span className="text-slate-500">Kapasitas Penempatan:</span>
-                        <span className="text-slate-800 font-black">{terisi} / {maxKuota} Siswa ({percent}%)</span>
+                        <span className="text-slate-800 font-black">{maxKuota > 0 ? `${terisi} / ${maxKuota} siswa (${percent}%)` : `${terisi} siswa · kuota belum ditetapkan`}</span>
                       </div>
                       <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                         <div 
@@ -874,7 +956,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                 <label className="text-xs font-bold text-slate-700 block mb-1">Kapasitas Kuota</label>
                 <input
                   type="number"
-                  min={1}
+                  min={0}
                   value={formData.kuota}
                   onChange={e => setFormData({ ...formData, kuota: parseInt(e.target.value) || 0 })}
                   className="w-full h-9 px-3 text-xs font-bold rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] bg-white text-slate-800 focus:outline-none focus:border-[var(--ui-primary)] focus:shadow-[var(--ui-focus-ring)]"
@@ -897,20 +979,22 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
               <div>
                 <label className="text-[11px] font-bold text-slate-500 block mb-1">Latitude GPS</label>
                 <input
-                  type="number"
-                  step="any"
-                  value={formData.lat}
-                  onChange={e => setFormData({ ...formData, lat: parseFloat(e.target.value) || 0 })}
+                  type="text"
+                  inputMode="decimal"
+                  value={formData.lat ?? ''}
+                  onChange={e => setFormData({ ...formData, lat: e.target.value })}
+                  placeholder="-6.2618"
                   className="w-full h-8 px-2.5 text-xs font-mono rounded-[var(--ui-radius-control)] border border-[var(--ui-border-muted)] bg-slate-50 text-slate-700"
                 />
               </div>
               <div>
                 <label className="text-[11px] font-bold text-slate-500 block mb-1">Longitude GPS</label>
                 <input
-                  type="number"
-                  step="any"
-                  value={formData.lng}
-                  onChange={e => setFormData({ ...formData, lng: parseFloat(e.target.value) || 0 })}
+                  type="text"
+                  inputMode="decimal"
+                  value={formData.lng ?? ''}
+                  onChange={e => setFormData({ ...formData, lng: e.target.value })}
+                  placeholder="107.0005"
                   className="w-full h-8 px-2.5 text-xs font-mono rounded-[var(--ui-radius-control)] border border-[var(--ui-border-muted)] bg-slate-50 text-slate-700"
                 />
               </div>
@@ -946,8 +1030,9 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
           isOpen={showImportModal}
           onClose={() => setShowImportModal(false)}
           onImport={handleProcessImport}
+          onDownloadTemplate={handleDownloadImportTemplate}
+          expectedColumns={['Nama Perusahaan', 'Bidang Usaha', 'Alamat', 'Kota', 'Telepon', 'Jurusan', 'Kuota', 'Lat', 'Lng']}
           title="Impor Data Perusahaan PKL"
-          templateName="Template_Perusahaan_PKL"
         />
       )}
 

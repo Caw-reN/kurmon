@@ -3,6 +3,16 @@ import { persist } from 'zustand/middleware';
 import useAuthStore from './authStore.js';
 import useAbsensiStore from './absensiStore.js';
 import { useAppStore } from '../useAppStore.js';
+import { getDatabaseSnapshot, setDatabaseSnapshot } from '../../utils/dataSource.js';
+
+const readStoredToken = () => {
+  try {
+    const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+    return raw ? JSON.parse(raw)?.authToken || null : null;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * fiturStore.js
@@ -104,10 +114,22 @@ const applyServerFitur = (settings) => {
   for (const [key, value] of Object.entries(settings)) {
     if (typeof value === 'boolean') fitur[key] = value;
   }
+  if (typeof settings.absensi === 'boolean' && typeof settings.attendance !== 'boolean') {
+    fitur.attendance = settings.absensi;
+  } else if (typeof settings.attendance === 'boolean' && typeof settings.absensi !== 'boolean') {
+    fitur.absensi = settings.attendance;
+  }
+  const mergedFeatureSettings = {
+    ...(useAppStore.getState().featureSettings || {}),
+    ...settings,
+    ...(typeof fitur.absensi === 'boolean' ? { absensi: fitur.absensi, attendance: fitur.attendance ?? fitur.absensi } : {}),
+  };
   useFiturStore.setState({ fitur });
-  useAppStore.setState((state) => ({
-    featureSettings: { ...state.featureSettings, ...settings },
-  }));
+  useAppStore.setState({ featureSettings: mergedFeatureSettings });
+  try {
+    const snap = getDatabaseSnapshot() || {};
+    setDatabaseSnapshot({ ...snap, featureSettings: mergedFeatureSettings });
+  } catch {}
 };
 
 const useFiturStore = create(
@@ -136,7 +158,11 @@ const useFiturStore = create(
       /** Set fitur ke nilai spesifik */
       setFitur: async (key, value) => {
         if (!/^[a-zA-Z][a-zA-Z0-9_]{0,60}$/.test(key)) throw new Error('Kunci fitur tidak valid.');
-        const saved = await get().saveFiturToServer({ [key]: Boolean(value) });
+        const boolVal = Boolean(value);
+        const patch = key === 'absensi' || key === 'attendance'
+          ? { absensi: boolVal, attendance: boolVal }
+          : { [key]: boolVal };
+        const saved = await get().saveFiturToServer(patch);
         applyServerFitur(saved);
       },
 
@@ -150,7 +176,7 @@ const useFiturStore = create(
         set({ syncStatus: 'loading' });
         try {
           const authUser = useAuthStore.getState().user;
-          const token = authUser?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+          const token = authUser?.authToken || readStoredToken();
           const headers = token ? { Authorization: `Bearer ${token}` } : {};
           const res = await fetch("/api/settings/feature", { headers });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -175,7 +201,7 @@ const useFiturStore = create(
       
       saveFiturToServer: async (patch) => {
           const authUser = useAuthStore.getState().user;
-          const token = authUser?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+          const token = authUser?.authToken || readStoredToken();
           if (!token) throw new Error('Sesi admin tidak tersedia. Masuk kembali sebelum menyimpan.');
           const res = await fetch("/api/settings/feature", {
             method: "PUT",

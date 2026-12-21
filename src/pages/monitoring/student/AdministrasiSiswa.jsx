@@ -1,13 +1,44 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Trash2, FileText, XCircle, CheckCircle2 } from '../../../components/ui/publicIconComponents.js';
+import { X, Trash2, FileText, XCircle, CheckCircle2, Printer, Award } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import useAuthStore from '../../../store/monitoring/authStore.js';
+import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
+import { buildSuratPengantarHtml, buildSertifikatPklHtml, openPrintDocument } from '../../../utils/pklDocuments.js';
 
 /**
  * AdministrasiSiswa.jsx — Dedicated PKL Administration Portal.
  * Clean, modern, responsive, matches Student Dashboard Header Banner, Theme Colors, Radius & Shadows.
  */
+
+const getAuthToken = (user) => {
+  if (user?.authToken) return user.authToken;
+  try {
+    const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+    return raw ? JSON.parse(raw)?.authToken || null : null;
+  } catch {
+    return null;
+  }
+};
+
+const resolveMutasiDisplayStatus = (item) => {
+  const finalStatus = String(item?.final_status || '').trim().toLowerCase();
+  if (finalStatus === 'acc' || finalStatus === 'disetujui' || finalStatus === 'rejected' || finalStatus === 'ditolak') {
+    return finalStatus;
+  }
+  const hubin = String(item?.acc_hubin || '').trim().toLowerCase();
+  if (hubin === 'acc' || hubin === 'rejected') return hubin;
+  const kaprog = String(item?.acc_kaprog || '').trim().toLowerCase();
+  if (kaprog === 'rejected') return 'rejected';
+  if (kaprog === 'acc') return 'acc_kaprog';
+  const pembimbing = String(item?.acc_pembimbing || '').trim().toLowerCase();
+  if (pembimbing === 'rejected') return 'rejected';
+  if (pembimbing === 'acc') return 'acc_pembimbing';
+  const walas = String(item?.acc_walas || '').trim().toLowerCase();
+  if (walas === 'rejected') return 'rejected';
+  if (walas === 'acc') return 'acc_walas';
+  return 'pending';
+};
 
 const AdministrasiSiswa = () => {
   const { user } = useAuthStore();
@@ -23,6 +54,8 @@ const AdministrasiSiswa = () => {
   const [suratList, setSuratList] = useState([]);
   const [mutasiList, setMutasiList] = useState([]);
   const [pklRecord, setPklRecord] = useState(null);
+  const [myGrade, setMyGrade] = useState(null);
+  const [pklSettings, setPklSettings] = useState({});
 
   // Form Pengajuan Surat
   const [formSurat, setFormSurat] = useState({ 
@@ -43,14 +76,14 @@ const AdministrasiSiswa = () => {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const fetchSurat = async () => {
+  const fetchSurat = useCallback(async () => {
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const token = getAuthToken(user);
       const res = await fetch("/api/pkl/surat-pengantar", {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.data)) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && Array.isArray(data.data)) {
         setSuratList(data.data);
       } else {
         setSuratList([]);
@@ -58,40 +91,112 @@ const AdministrasiSiswa = () => {
     } catch {
       setSuratList([]);
     }
-  };
+  }, [user]);
 
-  const fetchMutasi = async () => {
+  const fetchMutasi = useCallback(async () => {
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const token = getAuthToken(user);
       const res = await fetch("/api/pkl/mutasi", {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.data)) setMutasiList(data.data);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && Array.isArray(data.data)) setMutasiList(data.data);
     } catch (e) { console.error(e); }
-  };
+  }, [user]);
 
   const fetchPklRecord = useCallback(async () => {
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const token = getAuthToken(user);
       const res = await fetch('/api/monitoring/pkl-students', {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       const nis = String(user?.nis || user?.username || '').trim();
-      setPklRecord(data.ok && Array.isArray(data.data) && nis
+      setPklRecord(res.ok && data.ok && Array.isArray(data.data) && nis
         ? (data.data.find((record) => String(record.nis || '').trim() === nis) || null)
         : null);
     } catch {
       setPklRecord(null);
     }
-  }, [user?.nis, user?.username]);
+  }, [user]);
+
+  const fetchMyGradeAndSettings = useCallback(async () => {
+    const token = getAuthToken(user);
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    try {
+      const [gRes, sRes] = await Promise.all([
+        fetch('/api/pkl/grades', { headers }).catch(() => null),
+        fetch('/api/settings/pkl', { headers }).catch(() => null),
+      ]);
+      if (gRes && gRes.ok) {
+        const gJson = await gRes.json().catch(() => ({}));
+        const nis = String(user?.nis || user?.username || '').trim();
+        const found = gJson?.ok && gJson.data ? (gJson.data[nis] || Object.values(gJson.data)[0] || null) : null;
+        setMyGrade(found);
+      }
+      if (sRes && sRes.ok) {
+        const sJson = await sRes.json().catch(() => ({}));
+        if (sJson?.ok && sJson.data) setPklSettings(sJson.data);
+      }
+    } catch {}
+  }, [user]);
 
   useEffect(() => {
     fetchSurat();
     fetchMutasi();
     fetchPklRecord();
-  }, [fetchPklRecord]);
+    fetchMyGradeAndSettings();
+  }, [fetchSurat, fetchMutasi, fetchPklRecord, fetchMyGradeAndSettings]);
+
+  const handlePrintSurat = async (item) => {
+    try {
+      const snapshot = getDatabaseSnapshot() || {};
+      const html = buildSuratPengantarHtml({ surat: item, appSettings: snapshot.appSettings || {}, pklSettings });
+      await openPrintDocument(html);
+    } catch (err) {
+      showToast(err?.message || 'Gagal membuka pratinjau cetak surat.', 'error');
+    }
+  };
+
+  const handlePrintSertifikat = async () => {
+    if (!myGrade) return;
+    try {
+      const snapshot = getDatabaseSnapshot() || {};
+      const studentObj = {
+        nis: user?.nis || user?.username || pklRecord?.nis || '-',
+        nama: user?.name || user?.nama || pklRecord?.name || '-',
+        kelas: user?.class_name || user?.kelas || pklRecord?.class_name || '-',
+        jurusan: user?.jurusan || user?.major || pklRecord?.major || '-',
+        perusahaan: pklRecord?.company_name || 'Mitra DUDI',
+        guruPembimbing: pklRecord?.teacher_name || pklRecord?.teacher_code || 'Pembimbing PKL',
+      };
+      const html = buildSertifikatPklHtml({
+        student: studentObj,
+        grade: myGrade,
+        appSettings: snapshot.appSettings || {},
+        pklSettings,
+      });
+      await openPrintDocument(html);
+    } catch (err) {
+      showToast(err?.message || 'Gagal membuka cetak sertifikat PKL.', 'error');
+    }
+  };
+
+  useEffect(() => {
+    const defaultNis = user?.nis || user?.username || "";
+    const defaultNama = user?.name || user?.nama || "";
+    const defaultKelas = user?.class_name || user?.kelas || "";
+    if (!defaultNis && !defaultNama && !defaultKelas) return;
+    setFormSurat(prev => {
+      if (!prev.students.length) return prev;
+      const first = prev.students[0];
+      if (first.nis || first.nama || first.kelas) return prev;
+      return {
+        ...prev,
+        students: [{ ...first, nis: defaultNis, nama: defaultNama, kelas: defaultKelas }, ...prev.students.slice(1)]
+      };
+    });
+  }, [user?.nis, user?.username, user?.name, user?.nama, user?.class_name, user?.kelas]);
 
   const handleAddStudent = () => {
     setFormSurat(prev => ({
@@ -109,11 +214,10 @@ const AdministrasiSiswa = () => {
   };
 
   const handleStudentChange = (index, field, value) => {
-    setFormSurat(prev => {
-      const updated = [...prev.students];
-      updated[index][field] = value;
-      return { ...prev, students: updated };
-    });
+    setFormSurat(prev => ({
+      ...prev,
+      students: prev.students.map((st, idx) => (idx === index ? { ...st, [field]: value } : st))
+    }));
   };
 
   const handleCreateSurat = async (e) => {
@@ -121,14 +225,14 @@ const AdministrasiSiswa = () => {
     if (loading) return;
     setSuratError("");
 
-    if (!formSurat.pt_name.trim() || !formSurat.pt_address.trim()) {
-      setSuratError("Nama PT dan Alamat PT wajib diisi.");
+    if (formSurat.pt_name.trim().length < 2 || formSurat.pt_address.trim().length < 5) {
+      setSuratError("Nama PT minimal 2 karakter dan Alamat PT minimal 5 karakter.");
       return;
     }
 
     setLoading(true);
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const token = getAuthToken(user);
       const res = await fetch("/api/pkl/surat-pengantar", {
         method: "POST",
         headers: { 
@@ -144,7 +248,7 @@ const AdministrasiSiswa = () => {
         setFormSurat({ 
           pt_name: "", 
           pt_address: "", 
-          students: [{ nis: user?.username || "", nama: user?.name || "", kelas: user?.class_name || "", nisn: "" }] 
+          students: [{ nis: user?.nis || user?.username || "", nama: user?.name || user?.nama || "", kelas: user?.class_name || user?.kelas || "", nisn: "" }]
         });
         fetchSurat();
       } else {
@@ -162,14 +266,18 @@ const AdministrasiSiswa = () => {
     if (loading) return;
     setMutasiError("");
 
-    if (!formMutasi.new_pt_name.trim() || !formMutasi.alasan.trim()) {
-      setMutasiError("Nama Perusahaan Baru dan Alasan Mutasi wajib diisi.");
+    if (formMutasi.new_pt_name.trim().length < 2) {
+      setMutasiError("Nama Perusahaan Baru minimal 2 karakter.");
+      return;
+    }
+    if (formMutasi.alasan.trim().length < 10) {
+      setMutasiError("Alasan mutasi minimal 10 karakter agar dapat ditinjau sekolah.");
       return;
     }
 
     setLoading(true);
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const token = getAuthToken(user);
       const res = await fetch("/api/pkl/mutasi", {
         method: "POST",
         headers: { 
@@ -204,8 +312,12 @@ const AdministrasiSiswa = () => {
       case 'acc':
       case 'acc_hubin':
         return <span className="rounded-[var(--ui-radius-small)] bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">Disetujui</span>;
+      case 'acc_kaprog':
+        return <span className="bg-indigo-100 text-indigo-800 border border-indigo-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">ACC KAPROG</span>;
       case 'acc_pembimbing':
         return <span className="bg-sky-100 text-sky-800 border border-sky-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">ACC PEMBIMBING</span>;
+      case 'acc_walas':
+        return <span className="bg-teal-100 text-teal-800 border border-teal-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">ACC WALAS</span>;
       case 'ditolak':
       case 'rejected':
         return <span className="bg-rose-100 text-rose-800 border border-rose-300 px-3 py-1 rounded-[var(--ui-radius-small)] text-xs font-black">DITOLAK</span>;
@@ -234,6 +346,7 @@ const AdministrasiSiswa = () => {
           ['surat', 'Surat pengantar'],
           ['konfirmasi', 'Penempatan'],
           ['mutasi', 'Pindah PKL'],
+          ['nilai', 'Nilai & Sertifikat'],
         ].map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)}
             className={`flex min-w-max flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--ui-radius-small)] px-2.5 py-2 text-xs font-semibold transition-colors ${activeTab === id ? 'bg-[var(--ui-primary)] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
@@ -267,15 +380,30 @@ const AdministrasiSiswa = () => {
                 <div key={item.id} className="ui-card space-y-2.5 p-3.5 sm:p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="break-words text-sm font-semibold text-slate-900">{item.pt_name}</h3>
-                      <p className="mt-0.5 break-words text-xs text-slate-600">{item.pt_address}</p>
+                      <h3 className="break-words text-sm font-semibold text-slate-900">{item.nama_perusahaan || item.pt_name_temp || item.pt_name || 'Perusahaan Mitra'}</h3>
+                      <p className="mt-0.5 break-words text-xs text-slate-600">{item.pt_address || 'Alamat belum tercatat'}</p>
+                      {item.nomor_surat && (
+                        <p className="mt-1 font-mono text-[11px] font-bold text-indigo-700">No. Surat: {item.nomor_surat}</p>
+                      )}
                     </div>
                     {getStatusBadge(item.status)}
                   </div>
-                  <p className="text-xs text-slate-500">Diajukan {item.created_at
-                        ? new Date(item.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-                        : 'Belum tersedia'}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-slate-500">Diajukan {item.created_at
+                          ? new Date(item.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                          : 'Belum tersedia'}
+                    </p>
+                    {['acc_hubin', 'stempel_selesai', 'stamped', 'disetujui'].includes(String(item.status || '').toLowerCase()) && (
+                      <button
+                        type="button"
+                        onClick={() => handlePrintSurat(item)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        <span>Cetak Surat</span>
+                      </button>
+                    )}
+                  </div>
                   {Array.isArray(item.students) && item.students.length > 0 && <details className="border-t border-slate-100 pt-2 text-xs text-slate-600">
                     <summary className="cursor-pointer font-semibold text-[var(--ui-primary)]">Lihat anggota tim ({item.students.length})</summary>
                     <ul className="mt-2 space-y-1">{item.students.map((st, idx) => <li key={idx} className="break-words">{st.nama} · {st.kelas} · NIS {st.nis}</li>)}</ul>
@@ -298,27 +426,38 @@ const AdministrasiSiswa = () => {
             <div className="rounded-[var(--ui-radius-small)] bg-slate-50 p-3"><p className="text-slate-500">Perusahaan</p><p className="mt-1 break-words font-semibold text-slate-900">{pklRecord?.company_name || 'Belum ditetapkan'}</p></div>
             <div className="rounded-[var(--ui-radius-small)] bg-slate-50 p-3"><p className="text-slate-500">Pembimbing</p><p className="mt-1 font-semibold text-slate-900">{pklRecord?.teacher_name || pklRecord?.teacher_code || 'Belum ditetapkan'}</p></div>
           </div>
-          <p className="text-xs text-slate-600">{pklRecord?.start_date || pklRecord?.end_date
-            ? `Periode: ${pklRecord.start_date || 'belum ditentukan'} – ${pklRecord.end_date || 'belum ditentukan'}`
+          <p className="text-xs text-slate-600">{pklRecord?.start_date || pklRecord?.end_date || pklSettings.startDate || pklSettings.endDate
+            ? `Periode: ${pklRecord?.start_date || pklSettings.startDate || 'belum ditentukan'} – ${pklRecord?.end_date || pklSettings.endDate || 'belum ditentukan'}`
             : 'Periode pelaksanaan belum ditentukan.'}</p>
           <p className="border-t border-slate-100 pt-2 text-xs text-slate-600">Sudah menerima surat balasan perusahaan? Hubungi pembimbing atau Hubin untuk memperbarui penempatan.</p>
         </div>
       )}
 
       {/* TAB 3: MUTASI PKL */}
-      {activeTab === 'mutasi' && (
+      {activeTab === 'mutasi' && (() => {
+        const hasActivePlacement = Boolean(pklRecord?.location_id) && ['aktif', 'active'].includes(String(pklRecord?.raw_status || pklRecord?.status || '').toLowerCase());
+        const hasPendingMutasi = mutasiList.some(m => String(m.final_status || 'pending').toLowerCase() === 'pending');
+        const canSubmitMutasi = hasActivePlacement && !hasPendingMutasi;
+        return (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold leading-snug text-slate-900 flex items-center gap-2">
-              Pengajuan pindah tempat
-            </h2>
+            <div>
+              <h2 className="text-sm font-semibold leading-snug text-slate-900 flex items-center gap-2">
+                Pengajuan pindah tempat
+              </h2>
+              {!canSubmitMutasi && (
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {hasPendingMutasi ? 'Pengajuan sebelumnya masih menunggu persetujuan.' : 'Mutasi hanya dapat diajukan saat penempatan PKL sudah aktif.'}
+                </p>
+              )}
+            </div>
 
             <button
               type="button"
+              disabled={!canSubmitMutasi}
               onClick={() => { setMutasiError(''); setShowMutasiModal(true); }}
-              className="px-4 py-2.5 rounded-[var(--ui-radius-control,16px)] bg-amber-600 hover:opacity-90 text-white text-xs font-black flex items-center gap-2 border-none cursor-pointer shadow-sm transition-all active:scale-[0.98]"
+              className="px-4 py-2.5 rounded-[var(--ui-radius-control,16px)] bg-amber-600 hover:opacity-90 text-white text-xs font-black flex items-center gap-2 border-none cursor-pointer shadow-sm transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              
               <span>Ajukan pindah</span>
             </button>
           </div>
@@ -328,18 +467,103 @@ const AdministrasiSiswa = () => {
           ) : (
             <div className="space-y-3">
               {mutasiList.map((item) => (
-                <div key={item.id} className="ui-card flex flex-col justify-between gap-2 p-3.5 sm:flex-row sm:items-center sm:p-4">
-                  <div>
-                    <span className="text-xs font-semibold text-slate-500">Perusahaan tujuan</span>
-                    <h3 className="text-sm font-semibold text-slate-900">{item.new_pt_name}</h3>
-                    <p className="text-xs text-slate-500 font-semibold mt-1">Alasan: {item.alasan}</p>
+                <div key={item.id} className="ui-card space-y-2.5 p-3.5 sm:p-4">
+                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                    <div>
+                      <span className="text-xs font-semibold text-slate-500">
+                        {item.old_pt_name ? `Dari ${item.old_pt_name} ke` : 'Perusahaan tujuan'}
+                      </span>
+                      <h3 className="text-sm font-semibold text-slate-900">{item.new_pt_name || item.new_pt_name_temp || 'Lokasi Baru'}</h3>
+                      <p className="text-xs text-slate-500 font-semibold mt-1">Alasan: {item.alasan}</p>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      {getStatusBadge(resolveMutasiDisplayStatus(item))}
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-3">
-                    {getStatusBadge(item.final_status || item.status || item.acc_hubin || item.acc_pembimbing)}
+                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                    {[
+                      { label: 'Walas', val: item.acc_walas },
+                      { label: 'Pembimbing', val: item.acc_pembimbing },
+                      { label: 'Kaprog', val: item.acc_kaprog },
+                      { label: 'Hubin', val: item.acc_hubin },
+                    ].map(stage => {
+                      const st = String(stage.val || 'pending').toLowerCase();
+                      const cls = st === 'acc'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : st === 'rejected'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-slate-50 text-slate-500 border-slate-200';
+                      return (
+                        <span key={stage.label} className={`px-2 py-0.5 rounded-[var(--ui-radius-small)] border text-[10px] font-bold ${cls}`}>
+                          {stage.label}: {st === 'acc' ? 'ACC' : st === 'rejected' ? 'Tolak' : 'Menunggu'}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+        );
+      })()}
+
+      {/* TAB 4: NILAI & SERTIFIKAT PKL */}
+      {activeTab === 'nilai' && (
+        <div className="ui-card space-y-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-[var(--ui-primary)]" />
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Nilai &amp; Sertifikat PKL</h2>
+                <p className="text-xs text-slate-500">Hasil evaluasi pembimbing industri &amp; sekolah</p>
+              </div>
+            </div>
+            {myGrade && (
+              <button
+                type="button"
+                onClick={handlePrintSertifikat}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] hover:opacity-90 text-white text-xs font-bold cursor-pointer shadow-xs"
+              >
+                <Printer className="h-4 w-4" />
+                <span>Cetak Sertifikat PKL</span>
+              </button>
+            )}
+          </div>
+
+          {!myGrade ? (
+            <DataStateNotice
+              state="empty"
+              title="Nilai PKL belum diterbitkan"
+              description="Nilai akhir dan sertifikat akan tampil di sini setelah pembimbing atau Hubin menginput penilaian PKL Anda."
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {[
+                  { label: 'Sikap (30%)', val: myGrade.sikap },
+                  { label: 'Teknis (50%)', val: myGrade.teknis },
+                  { label: 'Laporan (20%)', val: myGrade.laporan },
+                  { label: 'Nilai Akhir', val: `${myGrade.nilaiAkhir} (${myGrade.huruf})`, highlight: true },
+                ].map(item => (
+                  <div
+                    key={item.label}
+                    className={`rounded-[var(--ui-radius-small)] border p-3 text-center ${
+                      item.highlight
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-slate-50 border-slate-200/80 text-slate-800'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase text-slate-500">{item.label}</p>
+                    <p className="text-lg font-black font-mono mt-1">{item.val}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-[var(--ui-radius-small)] bg-slate-50 border border-slate-200/80 p-3 text-xs space-y-1">
+                <p><span className="text-slate-500">Predikat:</span> <strong className="text-emerald-700">{myGrade.predikat} ({myGrade.huruf})</strong></p>
+                {myGrade.nomorSertifikat && <p><span className="text-slate-500">No. Sertifikat:</span> <strong className="font-mono text-slate-800">{myGrade.nomorSertifikat}</strong></p>}
+                {myGrade.catatan && <p><span className="text-slate-500">Catatan:</span> <span className="text-slate-700">{myGrade.catatan}</span></p>}
+              </div>
             </div>
           )}
         </div>
@@ -399,7 +623,7 @@ const AdministrasiSiswa = () => {
 
                 {formSurat.students.map((st, idx) => (
                   <div key={idx} className="p-3 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-200 space-y-2 relative">
-                    {formSurat.students.length > 1 && (
+                    {idx > 0 && formSurat.students.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleRemoveStudent(idx)}
@@ -412,17 +636,21 @@ const AdministrasiSiswa = () => {
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="text"
+                        required
+                        readOnly={idx === 0}
                         placeholder="Nama Siswa"
                         value={st.nama}
                         onChange={(e) => handleStudentChange(idx, 'nama', e.target.value)}
-                        className="bg-white border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-1.5 text-xs font-bold text-slate-800"
+                        className={`border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-1.5 text-xs font-bold text-slate-800 ${idx === 0 ? 'bg-slate-100' : 'bg-white'}`}
                       />
                       <input
                         type="text"
-                        placeholder="NIS"
+                        required
+                        readOnly={idx === 0}
+                        placeholder="NIS (satu kelas)"
                         value={st.nis}
                         onChange={(e) => handleStudentChange(idx, 'nis', e.target.value)}
-                        className="bg-white border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-1.5 text-xs font-bold text-slate-800"
+                        className={`border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-1.5 text-xs font-bold text-slate-800 ${idx === 0 ? 'bg-slate-100' : 'bg-white'}`}
                       />
                     </div>
                   </div>

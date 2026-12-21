@@ -1,11 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Search, History, Calendar, HelpCircle, CheckCircle2, Clock, Info, HeartPulse, XCircle, Star } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
+import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { attendanceStatus } from './attendanceStatus.mjs';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import { getAttendanceStatusVisual } from '../../../components/monitoring/ui/attendanceStatusVisuals.mjs';
 import useAuthStore from '../../../store/monitoring/authStore';
+
+const MONTH_OPTIONS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+].map((label, idx) => ({ value: idx + 1, label }));
 
 /**
  * student/RiwayatAbsensi.jsx — Overhauled Attendance History & Analytics.
@@ -26,6 +32,10 @@ const STATUS_ICONS = {
 const RiwayatAbsensi = () => {
   const { user } = useAuthStore();
 
+  const todayJkt = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+  const [initYear, initMonth] = todayJkt.split('-').map(Number);
+  const [selectedMonth, setSelectedMonth] = useState(initMonth);
+  const [selectedYear, setSelectedYear] = useState(initYear);
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -34,18 +44,21 @@ const RiwayatAbsensi = () => {
   const studentName = user?.name || user?.nama || user?.username || 'Siswa';
   const studentNis = user?.username || user?.nis || '-';
   const studentClass = user?.class_name || user?.kelas || '-';
+  const yearOptions = [initYear - 1, initYear, initYear + 1].map(y => ({ value: y, label: String(y) }));
 
   const fetchAttendanceHistory = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     try {
-      const sessionData = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}');
-      const authToken = sessionData?.authToken;
+      let authToken = user?.authToken;
+      if (!authToken) {
+        const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+        authToken = raw ? JSON.parse(raw)?.authToken : null;
+      }
 
-      const now = new Date();
       const params = new URLSearchParams({
-        month: String(now.getMonth() + 1),
-        year: String(now.getFullYear()),
+        month: String(selectedMonth),
+        year: String(selectedYear),
       });
       const res = await fetch(`/api/monitoring/absensi/siswa?${params}`, {
         headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
@@ -54,7 +67,9 @@ const RiwayatAbsensi = () => {
       if (!res.ok || !data.ok) throw new Error(data.error || 'Riwayat absensi gagal dimuat.');
       
       const records = data.ok && data.data?.records && typeof data.data.records === 'object'
-        ? Object.entries(data.data.records).map(([date, record]) => ({ date, ...record }))
+        ? Object.entries(data.data.records)
+            .filter(([date]) => date <= todayJkt)
+            .map(([date, record]) => ({ date, ...record }))
         : [];
       setAttendance(records);
     } catch (error) {
@@ -63,7 +78,7 @@ const RiwayatAbsensi = () => {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, selectedMonth, selectedYear, todayJkt]);
 
   useEffect(() => {
     fetchAttendanceHistory();
@@ -121,16 +136,34 @@ const RiwayatAbsensi = () => {
             Histori Absensi Harian
           </h2>
 
-          {/* Search Box */}
-          <div className="relative w-full sm:w-56">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5" />
-            <input
-              type="text"
-              placeholder="Cari tanggal atau status..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-small)] pl-8 pr-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-medium"
-            />
+          {/* Month/Year Filters + Search Box */}
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="w-32">
+              <CustomSelect
+                value={selectedMonth}
+                onChange={val => setSelectedMonth(Number(val))}
+                options={MONTH_OPTIONS}
+                placeholder="Bulan"
+              />
+            </div>
+            <div className="w-24">
+              <CustomSelect
+                value={selectedYear}
+                onChange={val => setSelectedYear(Number(val))}
+                options={yearOptions}
+                placeholder="Tahun"
+              />
+            </div>
+            <div className="relative flex-1 sm:w-48">
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5" />
+              <input
+                type="text"
+                placeholder="Cari tanggal/status..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-small)] pl-8 pr-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-medium"
+              />
+            </div>
           </div>
         </div>
 
@@ -149,8 +182,10 @@ const RiwayatAbsensi = () => {
               const StatusIcon = STATUS_ICONS[visualKey] || Clock;
 
               const dateVal = item.date || item.timestamp || item.created_at;
-              const dateDisplay = dateVal 
-                ? new Date(dateVal).toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })
+              const cleanDate = dateVal ? String(dateVal).slice(0, 10) : '';
+              const dateDisplay = cleanDate
+                ? (/^\d{4}-\d{2}-\d{2}$/.test(cleanDate) ? new Date(`${cleanDate}T12:00:00Z`) : new Date(dateVal))
+                    .toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
                 : '-';
 
               return (

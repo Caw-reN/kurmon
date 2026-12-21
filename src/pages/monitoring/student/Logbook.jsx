@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Lock, CheckCircle2, Clock, Calendar, XCircle, FileText, Loader2, RefreshCw, ClipboardList } from '../../../components/ui/publicIconComponents.js';
+import { Lock, CheckCircle2, Clock, Calendar, XCircle, FileText, Loader2, RefreshCw, ClipboardList, PenLine, AlertCircle, Trash2 } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import useFiturStore from '../../../store/monitoring/fiturStore';
@@ -10,12 +10,61 @@ import useFiturStore from '../../../store/monitoring/fiturStore';
  * Form dan riwayat jurnal memakai ikon SVG publik tanpa emoji.
  */
 
+const getAuthToken = () => {
+  try {
+    const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+    return raw ? JSON.parse(raw)?.authToken || null : null;
+  } catch {
+    return null;
+  }
+};
+
+const formatDateId = (dateStr, withWeekday = false) => {
+  if (!dateStr) return '-';
+  const clean = String(dateStr).slice(0, 10);
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(clean) ? new Date(`${clean}T12:00:00Z`) : new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return String(dateStr);
+  return parsed.toLocaleDateString('id-ID', {
+    ...(withWeekday ? { weekday: 'long' } : {}),
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+};
+
+const getLogbookStatusMeta = (item) => {
+  const status = String(item?.status || (item?.validated ? 'approved' : 'pending')).toLowerCase();
+  if (status === 'approved') {
+    return {
+      key: 'approved',
+      label: 'Disetujui Guru',
+      className: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+      Icon: CheckCircle2,
+    };
+  }
+  if (status === 'revision') {
+    return {
+      key: 'revision',
+      label: 'Perlu Revisi',
+      className: 'bg-rose-50 text-rose-800 border border-rose-200',
+      Icon: AlertCircle,
+    };
+  }
+  return {
+    key: 'pending',
+    label: 'Menunggu Validasi',
+    className: 'bg-amber-50 text-amber-800 border border-amber-200',
+    Icon: Clock,
+  };
+};
+
 const Logbook = () => {
   const { isFiturAktif } = useFiturStore();
-  const today = new Date();
-  const todayStr = today.toLocaleDateString('en-CA');
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 
   const [activeSubTab, setActiveSubTab] = useState('write'); // 'write' | 'history'
+  const [editingEntry, setEditingEntry] = useState(null); // { id, catatanGuru }
 
   const [form, setForm] = useState({
     tanggal: todayStr,
@@ -34,6 +83,7 @@ const Logbook = () => {
   // History Data State
   const [historyList, setHistoryList] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState('');
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -42,18 +92,21 @@ const Logbook = () => {
 
   const fetchHistory = useCallback(async () => {
     setLoadingHistory(true);
+    setHistoryError('');
     try {
-      const sessionData = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}');
-      const authToken = sessionData?.authToken;
+      const authToken = getAuthToken();
       const res = await fetch('/api/pkl/logbooks/student', {
-        headers: { 'Authorization': `Bearer ${authToken}` }
+        headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
       });
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.data)) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && Array.isArray(data.data)) {
         setHistoryList(data.data);
+      } else {
+        setHistoryError(data.error || 'Gagal memuat riwayat jurnal PKL.');
       }
     } catch (e) {
       console.error(e);
+      setHistoryError('Tidak dapat terhubung ke server untuk memuat riwayat jurnal.');
     }
     setLoadingHistory(false);
   }, []);
@@ -66,11 +119,48 @@ const Logbook = () => {
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (next[field]) next[field] = '';
+      if ((field === 'jamMasuk' || field === 'jamKeluar') && next.jam) next.jam = '';
+      return next;
+    });
+  };
+
+  const startEditLogbook = (item) => {
+    setEditingEntry({ id: item.id, catatanGuru: item.catatanGuru || '' });
+    setForm({
+      tanggal: String(item.tanggal || todayStr).slice(0, 10),
+      kegiatan: item.kegiatan || '',
+      kendala: item.kendala || '',
+      solusi: item.solusi || '',
+      jamMasuk: item.jamMasuk || '',
+      jamKeluar: item.jamKeluar || '',
+    });
+    setErrors({});
+    setSubmitError('');
+    setSubmitDone(false);
+    setActiveSubTab('write');
+  };
+
+  const cancelEdit = () => {
+    setEditingEntry(null);
+    setForm({
+      tanggal: todayStr,
+      kegiatan: '',
+      kendala: '',
+      solusi: '',
+      jamMasuk: '',
+      jamKeluar: '',
+    });
+    setErrors({});
+    setSubmitError('');
   };
 
   const validate = () => {
     const errs = {};
+    if (!form.tanggal || !/^\d{4}-\d{2}-\d{2}$/.test(form.tanggal) || form.tanggal > todayStr)
+      errs.tanggal = 'Tanggal kegiatan tidak valid atau melebihi hari ini.';
     if (!form.kegiatan.trim() || form.kegiatan.trim().length < 20)
       errs.kegiatan = 'Deskripsi kegiatan minimal 20 karakter.';
     if (!form.kendala.trim())
@@ -90,17 +180,23 @@ const Logbook = () => {
     setSubmitError('');
     setIsSubmitting(true);
     try {
-      const sessionData = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}');
-      const authToken = sessionData?.authToken;
-      const res = await fetch('/api/pkl/logbooks/student', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+      const authToken = getAuthToken();
+      const isEdit = Boolean(editingEntry?.id);
+      const url = isEdit ? `/api/pkl/logbooks/student/${editingEntry.id}` : '/api/pkl/logbooks/student';
+      const method = isEdit ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+        },
         body: JSON.stringify(form)
       });
-      const data = await res.json();
-      if (data.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setEditingEntry(null);
         setSubmitDone(true);
-        showToast('Jurnal berhasil disimpan');
+        showToast(isEdit ? 'Revisi jurnal berhasil dikirim ulang' : 'Jurnal berhasil disimpan');
       } else {
         setSubmitError(data.error || 'Gagal menyimpan logbook');
       }
@@ -108,6 +204,30 @@ const Logbook = () => {
       setSubmitError('Terjadi kesalahan saat menyimpan');
     }
     setIsSubmitting(false);
+  };
+
+  const handleDeleteLogbook = async (item) => {
+    if (!item?.id) return;
+    const confirmed = typeof window !== 'undefined' && typeof window.confirmAsync === 'function'
+      ? await window.confirmAsync(`Hapus jurnal tanggal ${formatDateId(item.tanggal)}?`)
+      : (typeof window !== 'undefined' && window.confirm ? await window.confirm(`Hapus jurnal tanggal ${formatDateId(item.tanggal)}?`) : true);
+    if (!confirmed) return;
+    try {
+      const authToken = getAuthToken();
+      const res = await fetch(`/api/pkl/logbooks/${item.id}`, {
+        method: 'DELETE',
+        headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setHistoryList(prev => prev.filter(h => h.id !== item.id));
+        showToast('Jurnal berhasil dihapus.');
+      } else {
+        showToast(data.error || 'Gagal menghapus jurnal.', 'error');
+      }
+    } catch {
+      showToast('Gagal terhubung ke server.', 'error');
+    }
   };
 
   if (!isFiturAktif('jurnal')) {
@@ -135,7 +255,11 @@ const Logbook = () => {
           ['history', 'Riwayat jurnal'],
         ].map(([id, label]) => (
           <button key={id} type="button" aria-pressed={activeSubTab === id}
-            onClick={() => { setActiveSubTab(id); if (id === 'write') setSubmitDone(false); }}
+            onClick={() => {
+              setActiveSubTab(id);
+              setEditingEntry(null);
+              if (id === 'write') setSubmitDone(false);
+            }}
             className={`cursor-pointer rounded-[var(--ui-radius-small)] px-3 py-2 text-sm font-semibold ${activeSubTab === id ? 'bg-[var(--ui-primary)] text-white' : 'text-slate-700 hover:bg-slate-50'}`}>
             {label}
           </button>
@@ -148,7 +272,7 @@ const Logbook = () => {
           </div>
           <h2 className="text-xl font-black text-slate-800">Jurnal Hari Ini Tersimpan!</h2>
           <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-            Laporan kegiatan tanggal <span className="font-bold text-slate-800">{new Date(form.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span> telah berhasil dikirim.
+            Laporan kegiatan tanggal <span className="font-bold text-slate-800">{formatDateId(form.tanggal)}</span> telah berhasil dikirim.
           </p>
 
           <div className="p-3.5 rounded-[var(--ui-radius-control)] bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center justify-center gap-2">
@@ -161,7 +285,9 @@ const Logbook = () => {
               type="button"
               onClick={() => {
                 setSubmitDone(false);
-                setForm({ ...form, kegiatan: '', kendala: '', solusi: '', jamMasuk: '', jamKeluar: '' });
+                setEditingEntry(null);
+                setSubmitError('');
+                setForm({ tanggal: '', kegiatan: '', kendala: '', solusi: '', jamMasuk: '', jamKeluar: '' });
               }}
               className="w-full sm:w-auto px-5 py-2.5 rounded-[var(--ui-radius-control)] bg-[var(--ui-primary,#064e3b)] text-white text-xs font-black hover:opacity-95 border-none cursor-pointer shadow-xs"
             >
@@ -181,6 +307,29 @@ const Logbook = () => {
       {/* ── WRITE JOURNAL FORM ───────────────────────────────────────── */}
       {!submitDone && activeSubTab === 'write' && (
         <div className="space-y-3 sm:space-y-4">
+          {editingEntry && (
+            <div className="ui-card border border-rose-200 bg-rose-50/70 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <p className="text-xs font-black text-rose-800 flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>Mode Perbaikan / Revisi Jurnal ({formatDateId(form.tanggal)})</span>
+                </p>
+                {editingEntry.catatanGuru && (
+                  <p className="text-xs font-medium text-rose-700">
+                    Catatan Guru: &ldquo;{editingEntry.catatanGuru}&rdquo;
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="px-3 py-1.5 rounded-[var(--ui-radius-control)] bg-white border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 cursor-pointer shrink-0"
+              >
+                Batal Edit
+              </button>
+            </div>
+          )}
+
           {/* Waktu & Tanggal Card */}
           <div className="ui-card space-y-3 border border-slate-200/80 p-3.5 sm:p-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
@@ -197,9 +346,11 @@ const Logbook = () => {
                   type="date"
                   value={form.tanggal}
                   max={todayStr}
+                  disabled={Boolean(editingEntry)}
                   onChange={(e) => handleChange('tanggal', e.target.value)}
-                  className="w-full p-3 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)]"
+                  className="w-full p-3 rounded-[var(--ui-radius-control)] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[var(--ui-primary,#064e3b)] disabled:bg-slate-100 disabled:text-slate-500"
                 />
+                {errors.tanggal && <p className="text-rose-600 text-[11px] font-bold">{errors.tanggal}</p>}
               </div>
 
               <div className="space-y-1">
@@ -253,7 +404,7 @@ const Logbook = () => {
                     <XCircle className="h-[13px] w-[13px]" /> {errors.kegiatan}
                   </span>
                 ) : (
-                  <span>{form.kegiatan.length} Karakter (Min. 20 Karakter)</span>
+                  <span>{form.kegiatan.trim().length} Karakter (Min. 20 Karakter)</span>
                 )}
               </div>
             </div>
@@ -314,11 +465,11 @@ const Logbook = () => {
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Menyimpan Jurnal Hari Ini...
+                  <Loader2 className="h-4 w-4 animate-spin" /> {editingEntry ? 'Mengirim Revisi Jurnal...' : 'Menyimpan Jurnal Hari Ini...'}
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="h-4 w-4" /> Kirim Jurnal Hari Ini
+                  <CheckCircle2 className="h-4 w-4" /> {editingEntry ? 'Simpan & Kirim Ulang Jurnal' : 'Kirim Jurnal Hari Ini'}
                 </>
               )}
             </button>
@@ -344,36 +495,72 @@ const Logbook = () => {
 
           {loadingHistory ? (
             <DataStateNotice state="loading" title="Memuat riwayat jurnal" />
+          ) : historyError ? (
+            <DataStateNotice state="error" title="Gagal memuat riwayat jurnal" description={historyError} onAction={fetchHistory} actionLabel="Coba lagi" />
           ) : historyList.length === 0 ? (
             <DataStateNotice state="empty" title="Belum ada riwayat jurnal" description="Jurnal kegiatan harian yang dikirim akan tampil di sini." onAction={() => setActiveSubTab('write')} actionLabel="Tulis jurnal" />
           ) : (
             <div className="space-y-3">
-              {historyList.map((item) => (
+              {historyList.map((item) => {
+                const statusMeta = getLogbookStatusMeta(item);
+                const StatusIcon = statusMeta.Icon;
+                const canEdit = statusMeta.key === 'revision' || statusMeta.key === 'pending';
+                return (
                 <div key={item.id || item.tanggal} className="ui-card p-5 border border-slate-200/80 space-y-3 hover:border-slate-300 transition-colors">
-                  <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
-                      <span className="font-black text-slate-800 text-sm">
-                        {new Date(item.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                      </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4" />
+                        <span className="font-black text-slate-800 text-sm">
+                          {formatDateId(item.tanggal, true)}
+                        </span>
+                      </div>
+                      {(item.jamMasuk || item.jamKeluar) && (
+                        <p className="text-[11px] font-semibold text-slate-500 pl-6">
+                          Jam kerja: {item.jamMasuk || '--:--'} – {item.jamKeluar || '--:--'} WIB
+                        </p>
+                      )}
                     </div>
 
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black uppercase tracking-wider ${
-                      item.validated ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
-                    }`}>
-                      {item.validated ? (
+                    <div className="flex items-center gap-2">
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--ui-radius-small)] text-[10px] font-black uppercase tracking-wider ${statusMeta.className}`}>
+                        <StatusIcon className="h-3 w-3" />
+                        <span>{statusMeta.label}</span>
+                      </span>
+                      {canEdit && (
                         <>
-                          <CheckCircle2 className="h-3 w-3" />
-                          <span>Tervalidasi Guru</span>
-                        </>
-                      ) : (
-                        <>
-                          <Clock className="h-3 w-3" />
-                          <span>Menunggu Validasi</span>
+                          <button
+                            type="button"
+                            onClick={() => startEditLogbook(item)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold border border-slate-200 cursor-pointer"
+                          >
+                            <PenLine className="h-3 w-3" />
+                            <span>{statusMeta.key === 'revision' ? 'Perbaiki' : 'Edit'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLogbook(item)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--ui-radius-small)] bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold border border-rose-200 cursor-pointer"
+                            title="Hapus Jurnal"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Hapus</span>
+                          </button>
                         </>
                       )}
-                    </span>
+                    </div>
                   </div>
+
+                  {item.catatanGuru && (
+                    <div className={`p-3 rounded-[var(--ui-radius-small)] border text-xs ${
+                      statusMeta.key === 'revision'
+                        ? 'bg-rose-50 border-rose-200 text-rose-800'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    }`}>
+                      <p className="font-black uppercase text-[9.5px] tracking-wider mb-0.5">Catatan Guru Pembimbing</p>
+                      <p className="font-medium leading-relaxed">{item.catatanGuru}</p>
+                    </div>
+                  )}
 
                   <div className="space-y-2 text-xs">
                     <div>
@@ -396,7 +583,8 @@ const Logbook = () => {
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

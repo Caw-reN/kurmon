@@ -1,4 +1,5 @@
-import { useState, useEffect } from'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Loader2, User, GraduationCap, Clock, CheckCircle2, XCircle } from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore.js';
 import { Badge, StatCard, Avatar, PageHeader, SharedDashboardLogs } from'../../../components/monitoring/ui/index.js';
@@ -16,30 +17,57 @@ import { Badge, StatCard, Avatar, PageHeader, SharedDashboardLogs } from'../../.
 
 
 
+const getAuthToken = (user) => {
+  if (user?.authToken) return user.authToken;
+  try {
+    const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+    return raw ? JSON.parse(raw)?.authToken || null : null;
+  } catch {
+    return null;
+  }
+};
+
 const TeacherDashboard = () => {
   const [siswas, setSiswas] = useState([]);
   const [jurnalPending, setJurnalPending] = useState([]);
   const [jadwalPiket, setJadwalPiket] = useState([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuthStore();
+  const navigate = useNavigate();
 
   const today = new Date().toLocaleDateString('id-ID', {
-    weekday:'long', day:'numeric', month:'long', year:'numeric',
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta'
   });
 
   useEffect(() => {
-    const authToken = JSON.parse(sessionStorage.getItem('school_schedule_session_v1'))?.authToken;
-    const headers = {'Authorization': `Bearer ${authToken}` };
+    const authToken = getAuthToken(user);
+    const headers = authToken ? { 'Authorization': `Bearer ${authToken}` } : {};
+    const teacherIdentifiers = new Set(
+      [user?.code, user?.id, user?.username]
+        .filter(Boolean)
+        .map(v => String(v).trim().toLowerCase())
+    );
+    const role = String(user?.role || '').toLowerCase();
+    const isTeacherOnly = ['guru', 'teacher', 'pembimbing'].includes(role);
 
     Promise.all([
-      fetch('/api/monitoring/pkl-students', { headers }).then(r => r.json()),
-      fetch('/api/pkl/logbooks', { headers }).then(r => r.json()),
-      fetch('/api/kedisiplinan/jadwal', { headers }).then(r => r.json()),
+      fetch('/api/monitoring/pkl-students', { headers }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
+      fetch('/api/pkl/logbooks', { headers }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
+      fetch('/api/kedisiplinan/jadwal', { headers }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
     ]).then(([studData, logData, jadwalData]) => {
-      if (studData.ok) setSiswas(studData.data || []);
-      if (logData.ok) setJurnalPending((logData.data || []).filter(j => j.status ==='pending'));
-      if (jadwalData?.ok && user?.id) {
-        const myJadwal = jadwalData.data.filter(s => Array.isArray(s.guru_ids) && s.guru_ids.includes(user.id));
+      if (studData?.ok && Array.isArray(studData.data)) {
+        const list = isTeacherOnly && teacherIdentifiers.size > 0
+          ? studData.data.filter(s => teacherIdentifiers.has(String(s.teacher_code || '').trim().toLowerCase()))
+          : studData.data;
+        setSiswas(list);
+      }
+      if (logData?.ok && Array.isArray(logData.data)) {
+        setJurnalPending(logData.data.filter(j => j.status === 'pending'));
+      }
+      if (jadwalData?.ok && Array.isArray(jadwalData.data) && teacherIdentifiers.size > 0) {
+        const myJadwal = jadwalData.data.filter(s =>
+          Array.isArray(s.guru_ids) && s.guru_ids.some(gid => teacherIdentifiers.has(String(gid).trim().toLowerCase()))
+        );
         setJadwalPiket(myJadwal);
       }
       setLoading(false);
@@ -69,7 +97,7 @@ const TeacherDashboard = () => {
                    Pengingat Jadwal Piket
                 </h2>
                 <p className="text-white/90 text-sm">
-                   Anda memiliki jadwal piket mingguan pada hari: <strong className="font-black bg-white/20 px-2 py-0.5 rounded-[var(--ui-radius-small)] ml-1">{jadwalPiket.map(j => j.hari).join(',')}</strong>
+                   Anda memiliki jadwal piket mingguan pada hari: <strong className="font-black bg-white/20 px-2 py-0.5 rounded-[var(--ui-radius-small)] ml-1">{jadwalPiket.map(j => j.hari).join(', ')}</strong>
                 </p>
              </div>
           </div>
@@ -78,34 +106,38 @@ const TeacherDashboard = () => {
 
       {/* ─────── Stat Cards ─────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <StatCard
-          label="Siswa Bimbingan"
-          value={loading ?'-' : siswas.length}
-          icon={GraduationCap}
-          iconBg="bg-[var(--ui-primary)]/10"
-          iconColor="text-[var(--ui-primary)]"
-        />
-        <StatCard
-          label="Jurnal Pending"
-          value={loading ?'-' : jurnalPending.length}
-          sub="perlu divalidasi"
-          icon={Clock}
-          iconBg="bg-amber-100"
-          iconColor="text-amber-600"
-        />
+        <div role="button" tabIndex={0} onClick={() => navigate('/pkl-teacher/siswa')} onKeyDown={e => e.key === 'Enter' && navigate('/pkl-teacher/siswa')} className="cursor-pointer">
+          <StatCard
+            label="Siswa Bimbingan"
+            value={loading ? '-' : siswas.length}
+            icon={GraduationCap}
+            iconBg="bg-[var(--ui-primary)]/10"
+            iconColor="text-[var(--ui-primary)]"
+          />
+        </div>
+        <div role="button" tabIndex={0} onClick={() => navigate('/pkl-teacher/validasi')} onKeyDown={e => e.key === 'Enter' && navigate('/pkl-teacher/validasi')} className="cursor-pointer">
+          <StatCard
+            label="Jurnal Pending"
+            value={loading ? '-' : jurnalPending.length}
+            sub="perlu divalidasi"
+            icon={Clock}
+            iconBg="bg-amber-100"
+            iconColor="text-amber-600"
+          />
+        </div>
         <StatCard
           label="Siswa Aktif"
-          value={loading ?'-' : siswas.filter(s => s.status ==='aktif').length}
+          value={loading ? '-' : siswas.filter(s => ['aktif', 'active'].includes(String(s.status || '').toLowerCase())).length}
           icon={CheckCircle2}
           iconBg="bg-emerald-100"
           iconColor="text-emerald-600"
         />
         <StatCard
-          label="Tidak Aktif"
-          value={loading ?'-' : siswas.filter(s => s.status !=='aktif').length}
+          label="Selesai / Nonaktif"
+          value={loading ? '-' : siswas.filter(s => !['aktif', 'active'].includes(String(s.status || '').toLowerCase())).length}
           icon={XCircle}
-          iconBg="bg-rose-100"
-          iconColor="text-rose-600"
+          iconBg="bg-slate-100"
+          iconColor="text-slate-600"
         />
       </div>
 
@@ -134,8 +166,10 @@ const TeacherDashboard = () => {
                 className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition-colors">
                 <Avatar name={s.name || s.nis ||'?'} size="md" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-slate-800">{s.name || s.username ||'Siswa'}</p>
-                  <p className="text-xs text-slate-400">{s.kelas || s.class ||'-'} · NIS: {s.nis}</p>
+                  <p className="font-semibold text-slate-800">{s.name || s.username || 'Siswa'}</p>
+                  <p className="text-xs text-slate-400">
+                    {s.class_name || s.kelas || s.class || '-'} · NIS: {s.nis}{s.company_name ? ` · ${s.company_name}` : ''}
+                  </p>
                 </div>
                 <div className="text-right flex-shrink-0 space-y-1.5">
                   <Badge variant={s.status ||'aktif'} label={s.status ||'Aktif'} />

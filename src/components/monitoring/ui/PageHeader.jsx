@@ -15,11 +15,14 @@ export default function PageHeader({
   variant = "default",
   onBack,
   actions,
+  rightContent,
+  customButtons,
   children,
   className,
   compact = false,
   showOnMobile = false
 }) {
+  const resolvedActions = actions || rightContent || customButtons || null;
   const mappedTabs = tabs.map(tab => ({
     ...tab,
     isActive: tab.isActive !== undefined ? tab.isActive : tab.id === activeTab,
@@ -30,10 +33,20 @@ export default function PageHeader({
 
   return (
     <div className={cn("relative z-20 flex flex-col", compact ? "gap-1.5" : "gap-2.5", isPlain ? '-mb-2' : '')}>
-      {/* Mobile Actions Bar (Only if actions exist, without duplicating header title/icon with AdminHeader) */}
-      {!isPlain && !showOnMobile && actions && (
-        <div className="sm:hidden flex items-center justify-end gap-2 px-1 py-0.5">
-          {actions}
+      {/* Mobile Actions Bar (Only if actions/children/guide exist, without duplicating header title/icon with AdminHeader) */}
+      {!isPlain && !showOnMobile && (resolvedActions || children || onGuideClick) && (
+        <div className="sm:hidden flex flex-wrap items-center justify-end gap-2 px-1 py-0.5">
+          {resolvedActions}
+          {children}
+          {onGuideClick && (
+            <button
+              type="button"
+              onClick={onGuideClick}
+              className="px-2.5 py-1.5 rounded-[var(--ui-radius-control)] border border-slate-200 bg-white text-xs font-bold text-slate-600 cursor-pointer"
+            >
+              Panduan
+            </button>
+          )}
         </div>
       )}
 
@@ -112,7 +125,7 @@ export default function PageHeader({
         </div>
 
         {/* Actions or Tabs */}
-        {(mappedTabs.length > 1 || actions || children) && (
+        {(mappedTabs.length > 1 || resolvedActions || children || onGuideClick) && (
           <div className={cn('overflow-x-auto scrollbar-none relative z-10 shrink-0', showOnMobile ? 'w-auto max-w-full' : 'w-full md:w-auto')}>
             <div 
               role={mappedTabs.length > 1 ? "tablist" : undefined}
@@ -143,7 +156,7 @@ export default function PageHeader({
                 );
               })}
 
-              {actions}
+              {resolvedActions}
               {children}
 
               {onGuideClick && (

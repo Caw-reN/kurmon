@@ -1,6 +1,6 @@
 import { Button, UISelect } from '../../../components/ui.jsx';
-import { MapPin, CheckCircle2, Camera, Loader2 } from '../../../components/ui/publicIconComponents.js';
-import { useState, useEffect } from 'react';
+import { MapPin, CheckCircle2, Camera, Loader2, Clock, AlertCircle } from '../../../components/ui/publicIconComponents.js';
+import { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { compressImage } from '../../../utils/imageUtils.js';
 
@@ -19,6 +19,7 @@ function getDistance(lat1, lon1, lat2, lon2) {
 
 export default function KunjunganPKL() {
   const [companies, setCompanies] = useState([]);
+  const [loadingCompanies, setLoadingCompanies] = useState(true);
   const [selectedCompanyId, setSelectedCompanyId] = useState('');
   const [location, setLocation] = useState(null);
   const [loadingLoc, setLoadingLoc] = useState(false);
@@ -26,34 +27,85 @@ export default function KunjunganPKL() {
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [visitResult, setVisitResult] = useState(null);
+  const [visitHistory, setVisitHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [allowedRadius, setAllowedRadius] = useState(150);
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
   };
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const storeAuthToken = useAuthStore(state => state.user?.authToken);
   const user = useAuthStore(state => state.user);
+  const authToken = storeAuthToken || (() => {
+    try {
+      const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+      return raw ? JSON.parse(raw)?.authToken || null : null;
+    } catch {
+      return null;
+    }
+  })();
 
-  // B5-MINOR-A FIX: Gunakan useEffect bukan useState untuk fetch side-effect.
-  // Sebelumnya menggunakan useState(() => fetch()) yang merupakan anti-pattern:
-  // tidak bisa di-cleanup dan tidak refresh jika authToken berubah.
-  useEffect(() => {
-    if (!authToken) return;
-    fetch('/api/monitoring/pkl-students', {
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+  const fetchVisitHistory = useCallback(() => {
+    if (!authToken) {
+      setLoadingHistory(false);
+      return;
+    }
+    setLoadingHistory(true);
+    fetch('/api/pkl/kunjungan-guru', {
+      headers: { Authorization: `Bearer ${authToken}` }
     })
       .then(r => r.json())
       .then(res => {
         if (res.ok && Array.isArray(res.data)) {
-          const teacherCode = String(user?.code || user?.username || user?.id || '').trim().toLowerCase();
-          const assigned = res.data.filter(item => String(item.teacher_code || '').trim().toLowerCase() === teacherCode);
+          setVisitHistory(res.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingHistory(false));
+  }, [authToken]);
+
+  useEffect(() => {
+    fetchVisitHistory();
+  }, [fetchVisitHistory]);
+
+  useEffect(() => {
+    if (!authToken) {
+      setLoadingCompanies(false);
+      return;
+    }
+    setLoadingCompanies(true);
+    Promise.all([
+      fetch('/api/monitoring/pkl-students', {
+        headers: { Authorization: `Bearer ${authToken}` }
+      }).then(r => r.json()).catch(() => ({ ok: false })),
+      fetch('/api/settings/pkl', {
+        headers: { Authorization: `Bearer ${authToken}` }
+      }).then(r => r.json()).catch(() => ({ ok: false }))
+    ])
+      .then(([res, settingsRes]) => {
+        if (settingsRes?.ok && settingsRes.data) {
+          const r = Number(settingsRes.data.visitRadiusMeters || settingsRes.data.radiusMeters);
+          if (Number.isFinite(r) && r >= 10) setAllowedRadius(r);
+        }
+        if (res.ok && Array.isArray(res.data)) {
+          const teacherIds = new Set(
+            [user?.code, user?.id, user?.username]
+              .filter(Boolean)
+              .map(v => String(v).trim().toLowerCase())
+          );
+          const assigned = res.data.filter(item =>
+            (teacherIds.size === 0 || teacherIds.has(String(item.teacher_code || '').trim().toLowerCase())) &&
+            ['aktif', 'active'].includes(String(item.raw_status || item.status || '').toLowerCase())
+          );
           const uniqueCompanies = Array.from(new Map(assigned
             .filter(item => item.location_id)
             .map(item => [String(item.location_id), {
               id: item.location_id,
               nama_perusahaan: item.company_name,
-              kota: item.company_address,
+              alamat: item.company_address,
               jurusan: item.major,
               lat: item.lat,
               lng: item.lng,
@@ -64,12 +116,15 @@ export default function KunjunganPKL() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => showToast("Gagal memuat daftar lokasi DUDI bimbingan.", "error"))
+      .finally(() => setLoadingCompanies(false));
   }, [authToken, user?.code, user?.username, user?.id]);
 
   const selectedCompany = companies.find(c => String(c.id) === String(selectedCompanyId));
-  const companyLat = Number(selectedCompany?.lat);
-  const companyLng = Number(selectedCompany?.lng);
+  const hasCompanyCoords = selectedCompany?.lat !== null && selectedCompany?.lat !== undefined && selectedCompany?.lat !== '' &&
+    selectedCompany?.lng !== null && selectedCompany?.lng !== undefined && selectedCompany?.lng !== '';
+  const companyLat = hasCompanyCoords ? Number(selectedCompany.lat) : NaN;
+  const companyLng = hasCompanyCoords ? Number(selectedCompany.lng) : NaN;
 
   const getGPSLocation = () => {
     setLoadingLoc(true);
@@ -98,9 +153,9 @@ export default function KunjunganPKL() {
   const handlePhotoUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
-      compressImage(file, { maxWidth: 600, maxHeight: 600, quality: 0.8 }).then(compressedBase64 => {
-        setPhoto(compressedBase64);
-      });
+      compressImage(file, { maxWidth: 600, maxHeight: 600, quality: 0.8 })
+        .then(compressedBase64 => setPhoto(compressedBase64))
+        .catch(() => showToast("Gagal memproses foto kunjungan. Coba ulangi.", "error"));
     }
   };
 
@@ -132,10 +187,16 @@ export default function KunjunganPKL() {
           notes
         })
       });
-      const data = await res.json();
-      if (data.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setVisitResult(data.data || null);
         setSuccess(true);
-        showToast("Check-in kunjungan PKL berhasil disimpan!");
+        fetchVisitHistory();
+        if (data.data && data.data.is_valid_radius === false) {
+          showToast(`Kunjungan dicatat di luar radius (${data.data.distance_meters} m > ${data.data.allowed_radius} m).`, "warning");
+        } else {
+          showToast("Check-in kunjungan PKL berhasil disimpan!");
+        }
       } else {
         showToast(data.error || "Gagal menyimpan check-in kunjungan.", "error");
       }
@@ -148,7 +209,7 @@ export default function KunjunganPKL() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-300">
-      <div className="bg-white p-6 rounded-[var(--ui-radius-card)] shadow-sm border-none">
+      <div className="bg-white p-6 rounded-[var(--ui-radius-card)] shadow-sm border border-slate-200/80">
         <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
           <MapPin className="h-6 w-6" /> Check-in Kunjungan PKL
         </h1>
@@ -156,39 +217,57 @@ export default function KunjunganPKL() {
       </div>
 
       {success ? (
-        <div className="bg-emerald-50 border border-emerald-200 p-8 rounded-[var(--ui-radius-small)] text-center space-y-4">
+        <div className={`border p-8 rounded-[var(--ui-radius-small)] text-center space-y-4 ${
+          visitResult?.is_valid_radius === false
+            ? 'bg-amber-50 border-amber-200'
+            : 'bg-emerald-50 border-emerald-200'
+        }`}>
           <CheckCircle2 className="mx-auto h-12 w-12" />
-          <h2 className="text-xl font-bold text-emerald-800">Check-in Berhasil!</h2>
-          <p className="text-sm text-emerald-600">Data kunjungan Anda beserta foto telah tersimpan di sistem.</p>
-          <Button variant="outline" onClick={() =>{ setSuccess(false); setLocation(null); setPhoto(null); setNotes(""); }}>
+          <h2 className={`text-xl font-bold ${visitResult?.is_valid_radius === false ? 'text-amber-800' : 'text-emerald-800'}`}>
+            {visitResult?.is_valid_radius === false ? 'Check-in Tercatat (Di Luar Radius)' : 'Check-in Berhasil!'}
+          </h2>
+          <p className={`text-sm ${visitResult?.is_valid_radius === false ? 'text-amber-700' : 'text-emerald-600'}`}>
+            {visitResult
+              ? `Jarak tercatat ${visitResult.distance_meters} meter dari lokasi DUDI (batas radius ${visitResult.allowed_radius} meter).`
+              : 'Data kunjungan Anda beserta foto telah tersimpan di sistem.'}
+          </p>
+          <Button variant="outline" onClick={() => { setSuccess(false); setVisitResult(null); setLocation(null); setPhoto(null); setNotes(""); }}>
             Check-in Lokasi Lain</Button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-[var(--ui-radius-card)] shadow-sm border-none space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-[var(--ui-radius-card)] shadow-sm border border-slate-200/80 space-y-6">
           
           {/* Company Selection Section */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
               1. Pilih Mitra Perusahaan (DUDI)
             </label>
-            <UISelect
-              ariaLabel="Mitra Perusahaan"
-              value={selectedCompanyId}
-              onChange={e => setSelectedCompanyId(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control)] text-sm font-semibold text-slate-800 focus:outline-none focus:border-[var(--ui-primary)]"
-            >
-              {companies.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.nama_perusahaan} ({c.kota || 'Bekasi'} - {c.jurusan || 'Umum'})
-                </option>
-              ))}
-            </UISelect>
+            {loadingCompanies ? (
+              <p className="text-xs text-slate-500 flex items-center gap-2 py-2"><Loader2 className="h-4 w-4 animate-spin" /> Memuat daftar perusahaan bimbingan...</p>
+            ) : companies.length === 0 ? (
+              <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-[var(--ui-radius-control)] p-3">
+                Belum ada perusahaan PKL aktif yang ditugaskan ke akun Anda. Hubungi Tim Hubin untuk penugasan pembimbing.
+              </p>
+            ) : (
+              <UISelect
+                ariaLabel="Mitra Perusahaan"
+                value={selectedCompanyId}
+                onChange={e => setSelectedCompanyId(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control)] text-sm font-semibold text-slate-800 focus:outline-none focus:border-[var(--ui-primary)]"
+              >
+                {companies.map(c => (
+                  <option key={c.id} value={c.id}>
+                    {`${c.nama_perusahaan || 'Mitra DUDI'}${c.jurusan ? ` - ${c.jurusan}` : ''}`}
+                  </option>
+                ))}
+              </UISelect>
+            )}
           </div>
 
           {/* GPS Section */}
           <div className="space-y-3">
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">2. Deteksi Lokasi (Wajib)</label>
-            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center p-4 bg-slate-50 rounded-[var(--ui-radius-small)] border-none">
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center p-4 bg-slate-50 rounded-[var(--ui-radius-small)] border border-slate-200/80">
               <Button type="button" variant="outline" onClick={getGPSLocation} disabled={loadingLoc} className="flex items-center gap-2 shrink-0">
                 {loadingLoc && <Loader2 className="h-4 w-4 animate-spin" />} {loadingLoc ? 'Mencari GPS…' : 'Ambil Koordinat GPS'}
               </Button>
@@ -200,9 +279,10 @@ export default function KunjunganPKL() {
                     <p className="font-mono text-xs mt-1 text-slate-500">Lat: {location.lat.toFixed(6)}, Lng: {location.lng.toFixed(6)}</p>
                     {Number.isFinite(companyLat) && Number.isFinite(companyLng) ? (() => {
                       const dist = Math.round(getDistance(location.lat, location.lng, companyLat, companyLng));
+                      const inRange = dist <= allowedRadius;
                       return (
-                        <p className="text-xs font-bold mt-1 text-slate-600">
-                          Perkiraan jarak ke perusahaan: {dist} meter. Validasi radius dilakukan oleh server.
+                        <p className={`text-xs font-bold mt-1 ${inRange ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          Perkiraan jarak ke perusahaan: {dist} m (batas radius: {allowedRadius} m · {inRange ? 'Dalam Radius' : 'Di Luar Radius'}).
                         </p>
                       );
                     })() : <p className="text-xs font-bold mt-1 text-rose-600">Koordinat perusahaan belum tersedia.</p>}
@@ -243,20 +323,73 @@ export default function KunjunganPKL() {
               rows="3" 
               value={notes} 
               onChange={e => setNotes(e.target.value)}
-              className="w-full px-4 py-3 bg-slate-50 border-none rounded-[var(--ui-radius-small)] text-sm font-medium focus:outline-none focus:border-[var(--ui-primary)] resize-none"
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-small)] text-sm font-medium focus:outline-none focus:border-[var(--ui-primary)] resize-none"
               placeholder="Catatan mengenai perkembangan siswa, kendala, dll..."
             />
           </div>
 
           <div className="pt-4 border-t border-slate-100 flex justify-end">
-            <Button type="submit" disabled={isSubmitting || !location || !photo} className="w-full sm:w-auto">
-              {isSubmitting ?'Menyimpan...' :'Submit Check-in'}
+            <Button type="submit" disabled={isSubmitting || !location || !photo || !selectedCompany} className="w-full sm:w-auto">
+              {isSubmitting ? 'Menyimpan...' : 'Submit Check-in'}
             </Button>
           </div>
         </form>
       )}
+
+      {/* Riwayat Kunjungan Pembimbing */}
+      <div className="bg-white p-5 sm:p-6 rounded-[var(--ui-radius-card)] shadow-sm border border-slate-200/80 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-black text-slate-800 flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[var(--ui-primary)]" /> Riwayat Kunjungan Saya
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">Catatan kunjungan terbaru yang tersimpan di server.</p>
+          </div>
+          <span className="px-2.5 py-1 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-700 text-xs font-bold">
+            {visitHistory.length} Kunjungan
+          </span>
+        </div>
+
+        {loadingHistory ? (
+          <div className="py-6 flex items-center justify-center text-xs text-slate-400 gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" /> Memuat riwayat kunjungan...
+          </div>
+        ) : visitHistory.length === 0 ? (
+          <p className="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-[var(--ui-radius-small)] border border-dashed border-slate-200">
+            Belum ada catatan kunjungan DUDI yang tersimpan.
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {visitHistory.slice(0, 15).map((item) => (
+              <div key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-800 truncate">{item.nama_perusahaan || `Lokasi #${item.location_id}`}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {item.created_at
+                      ? new Date(item.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB'
+                      : '-'}
+                    {item.distance_meters !== null && item.distance_meters !== undefined ? ` · Jarak ${Math.round(Number(item.distance_meters))} m` : ''}
+                  </p>
+                  {item.notes && <p className="text-xs text-slate-600 mt-1 italic">&ldquo;{item.notes}&rdquo;</p>}
+                </div>
+                <span className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--ui-radius-small)] text-[10.5px] font-bold border self-start sm:self-center ${
+                  item.is_valid_radius
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}>
+                  {item.is_valid_radius ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+                  <span>{item.is_valid_radius ? 'Dalam Radius' : 'Di Luar Radius'}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {toast && (
-        <div className={`fixed bottom-6 right-6 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm font-medium text-sm flex items-center gap-2 animate-in slide-in-from-bottom-5 text-white z-[100] ${toast.type ==='error' ?'bg-rose-600' :'bg-emerald-600'}`}>
+        <div className={`fixed bottom-6 right-6 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm font-medium text-sm flex items-center gap-2 animate-in slide-in-from-bottom-5 text-white z-[100] ${
+          toast.type === 'error' ? 'bg-rose-600' : toast.type === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'
+        }`}>
           {toast.message}
         </div>
       )}

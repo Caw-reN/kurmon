@@ -1,8 +1,15 @@
 import { Button } from '../../../components/ui.jsx';
-import { X, Calendar, Loader2, CheckCircle2, XCircle, ChevronRight, FileText } from '../../../components/ui/publicIconComponents.js';
-import { useState, useEffect } from'react';
-import { Avatar, Badge, EmptyState } from'../../../components/monitoring/ui/index.js';
+import { X, Calendar, Loader2, CheckCircle2, XCircle, ChevronRight, FileText, Search } from '../../../components/ui/publicIconComponents.js';
+import { useState, useEffect, useCallback } from 'react';
+import { Avatar, Badge, EmptyState } from '../../../components/monitoring/ui/index.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
+
+const STATUS_LABELS = {
+  pending: 'Menunggu Validasi',
+  approved: 'Disetujui',
+  revision: 'Perlu Revisi',
+  all: 'Semua',
+};
 
 
 /**
@@ -15,6 +22,29 @@ import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.j
 
 
 
+
+const getAuthToken = () => {
+  try {
+    const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+    return raw ? JSON.parse(raw)?.authToken || null : null;
+  } catch {
+    return null;
+  }
+};
+
+const formatDateId = (dateStr) => {
+  if (!dateStr) return '-';
+  const clean = String(dateStr).slice(0, 10);
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(clean) ? new Date(`${clean}T12:00:00Z`) : new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return String(dateStr);
+  return parsed.toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+};
 
 // ──────────────────────────────────────────
 // Modal Reject dengan field catatan
@@ -52,8 +82,8 @@ const RejectModal = ({ jurnal, siswa, onConfirm, onCancel }) => {
           value={catatan}
           onChange={(e) => setCatatan(e.target.value)}
           placeholder="Tulis alasan penolakan atau petunjuk revisi yang jelas untuk siswa..."
-          className="w-full border-none rounded-[var(--ui-radius-small)] px-3 py-2.5 text-sm resize-none
-            focus:outline-none focus:ring-2 focus:ring-danger focus:border-danger"
+          className="w-full border border-slate-200 rounded-[var(--ui-radius-small)] px-3 py-2.5 text-sm resize-none
+            focus:outline-none focus:ring-2 focus:ring-rose-500/25 focus:border-rose-500"
         />
 
         <div className="flex gap-3 mt-4">
@@ -78,30 +108,39 @@ const RejectModal = ({ jurnal, siswa, onConfirm, onCancel }) => {
 // ──────────────────────────────────────────
 // Jurnal Card
 // ──────────────────────────────────────────
-const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
+const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showToast }) => {
   const [expanded, setExpanded] = useState(false);
   const [localStatus, setLocalStatus] = useState(jurnal.status);
+  const [localCatatan, setLocalCatatan] = useState(jurnal.catatanGuru || '');
   const [loading, setLoading] = useState(null); //'approve' |'reject'
+
+  useEffect(() => {
+    setLocalStatus(jurnal.status);
+    setLocalCatatan(jurnal.catatanGuru || '');
+  }, [jurnal.status, jurnal.catatanGuru]);
 
   const handleApprove = async () => {
     setLoading('approve');
     try {
-      const authToken = JSON.parse(sessionStorage.getItem('school_schedule_session_v1'))?.authToken;
+      const authToken = getAuthToken();
       const res = await fetch(`/api/pkl/logbooks/${jurnal.id}`, {
-        method:'PUT',
-        headers: {'Content-Type':'application/json','Authorization': `Bearer ${authToken}`
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
         },
-        body: JSON.stringify({ status:'approved', catatanGuru:'' })
+        body: JSON.stringify({ status: 'approved', catatanGuru: '' })
       });
-      const data = await res.json();
-      if (data.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
         setLocalStatus('approved');
         onApprove?.(jurnal.id);
+        showToast('Jurnal berhasil disetujui.', 'success');
       } else {
-        showToast(data.error ||'Gagal menyetujui jurnal','error');
+        showToast(data.error || 'Gagal menyetujui jurnal', 'error');
       }
     } catch {
-      showToast('Gagal tersambung ke server','error');
+      showToast('Gagal tersambung ke server', 'error');
     } finally {
       setLoading(null);
     }
@@ -110,22 +149,26 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
   const handleReject = async (catatan) => {
     setLoading('reject');
     try {
-      const authToken = JSON.parse(sessionStorage.getItem('school_schedule_session_v1'))?.authToken;
+      const authToken = getAuthToken();
       const res = await fetch(`/api/pkl/logbooks/${jurnal.id}`, {
-        method:'PUT',
-        headers: {'Content-Type':'application/json','Authorization': `Bearer ${authToken}`
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
         },
-        body: JSON.stringify({ status:'revision', catatanGuru: catatan })
+        body: JSON.stringify({ status: 'revision', catatanGuru: catatan })
       });
-      const data = await res.json();
-      if (data.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
         setLocalStatus('revision');
-        onReject?.(jurnal.id, catatan);
+        setLocalCatatan(catatan);
+        onRejectSuccess?.(jurnal.id, catatan);
+        showToast('Jurnal dikembalikan untuk revisi.', 'success');
       } else {
-        showToast(data.error ||'Gagal mengirim penolakan/revisi','error');
+        showToast(data.error || 'Gagal mengirim penolakan/revisi', 'error');
       }
     } catch {
-      showToast('Gagal tersambung ke server','error');
+      showToast('Gagal tersambung ke server', 'error');
     } finally {
       setLoading(null);
     }
@@ -133,8 +176,8 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
 
   return (
     <div className={`bg-white border rounded-[var(--ui-radius-small)] overflow-hidden transition-all duration-200
-      ${localStatus ==='approved' ?'border-emerald-200 opacity-80' :
-        localStatus ==='revision' ?'border-rose-200 opacity-80' :'border-slate-200 hover:-card'}`}>
+      ${localStatus === 'approved' ? 'border-emerald-200 opacity-90' :
+        localStatus === 'revision' ? 'border-rose-200 opacity-90' : 'border-slate-200/80 hover:shadow-sm'}`}>
       {/* Card header */}
       <button
         className="w-full flex items-start gap-4 text-left p-4 bg-transparent border-none cursor-pointer hover:bg-slate-50 transition-colors"
@@ -149,9 +192,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           <p className="text-xs text-slate-400">{siswa?.kelas}</p>
           <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1.5">
             <Calendar className="h-[13px] w-[13px] shrink-0" />
-            <span>{new Date(jurnal.tanggal).toLocaleDateString('id-ID', {
-              weekday:'long', day:'numeric', month:'long',
-            })}</span>
+            <span>{formatDateId(jurnal.tanggal)}</span>
           </p>
           <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 pr-4">
             {jurnal.kegiatan}
@@ -164,7 +205,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
 
       {/* Expanded content */}
       {expanded && (
-        <div className="px-4 pb-4 space-y-3 border-t border-slate-200 pt-4 bg-bg">
+        <div className="px-4 pb-4 space-y-3 border-t border-slate-200 pt-4 bg-slate-50/70">
           {/* Kegiatan */}
           <div>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -198,10 +239,14 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
           </div>
 
           {/* Catatan guru (jika sudah ada) */}
-          {jurnal.catatanGuru && localStatus !=='revision' && (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-[var(--ui-radius-small)] p-3">
-              <p className="text-xs font-bold text-emerald-700 mb-1">Catatan Guru</p>
-              <p className="text-xs text-emerald-600">{jurnal.catatanGuru}</p>
+          {localCatatan && (
+            <div className={`border rounded-[var(--ui-radius-small)] p-3 ${
+              localStatus === 'revision'
+                ? 'bg-rose-50 border-rose-200 text-rose-700'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            }`}>
+              <p className="text-xs font-bold mb-1">Catatan Guru</p>
+              <p className="text-xs">{localCatatan}</p>
             </div>
           )}
 
@@ -256,31 +301,55 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, showToast }) => {
 // ──────────────────────────────────────────
 const ValidasiJurnal = () => {
   const [filterStatus, setFilterStatus] = useState('pending');
+  const [searchTerm, setSearchTerm] = useState('');
   const [rejectModal, setRejectModal] = useState(null);
   const [jurnalList, setJurnalList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState(null);
 
-  const showToast = (message, type ='success') => {
+  const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
   };
 
-  useEffect(() => {
-    fetch('/api/pkl/logbooks', {
-      headers: {'Authorization': `Bearer ${JSON.parse(sessionStorage.getItem('school_schedule_session_v1'))?.authToken}` }
+  const fetchLogbooks = useCallback(() => {
+    setLoading(true);
+    setLoadError('');
+    const authToken = getAuthToken();
+    fetch('/api/pkl/logbooks?limit=1000', {
+      headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
     })
-    .then(res => res.json())
-    .then(data => {
-      if(data.ok) setJurnalList(data.data);
-      setLoading(false);
-    })
-    .catch(() => setLoading(false));
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && Array.isArray(data.data)) {
+          setJurnalList(data.data);
+        } else {
+          setLoadError(data.error || 'Gagal memuat daftar jurnal PKL.');
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoadError('Tidak dapat terhubung ke server untuk memuat jurnal.');
+        setLoading(false);
+      });
   }, []);
 
-  const filtered = jurnalList.filter(j =>
-    filterStatus ==='all' ? true : j.status === filterStatus
-  );
+  useEffect(() => {
+    fetchLogbooks();
+  }, [fetchLogbooks]);
+
+  const q = searchTerm.trim().toLowerCase();
+  const filtered = jurnalList.filter(j => {
+    const matchStatus = filterStatus === 'all' ? true : j.status === filterStatus;
+    if (!matchStatus) return false;
+    if (!q) return true;
+    return String(j.student_name || '').toLowerCase().includes(q) ||
+      String(j.student_nis || '').toLowerCase().includes(q) ||
+      String(j.class_name || '').toLowerCase().includes(q) ||
+      String(j.company_name || '').toLowerCase().includes(q) ||
+      String(j.kegiatan || '').toLowerCase().includes(q);
+  });
 
   const pendingCount = jurnalList.filter(j => j.status ==='pending').length;
 
@@ -328,21 +397,35 @@ const ValidasiJurnal = () => {
         ))}
       </div>
 
+      {/* Search input */}
+      <div className="relative">
+        <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={searchTerm}
+          onChange={e => setSearchTerm(e.target.value)}
+          placeholder="Cari nama siswa, NIS, kelas, perusahaan, atau kegiatan..."
+          className="w-full h-10 pl-9 pr-3 text-xs font-medium bg-white border border-slate-200/80 rounded-[var(--ui-radius-control)] focus:outline-none focus:border-[var(--ui-primary)]"
+        />
+      </div>
+
       {/* Jurnal list */}
       <div className="space-y-3">
         {loading ? (
           <DataStateNotice state="loading" title="Memuat jurnal untuk validasi" />
+        ) : loadError ? (
+          <DataStateNotice state="error" title="Gagal memuat jurnal" description={loadError} onRetry={fetchLogbooks} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={FileText}
             title="Tidak ada jurnal"
-            description={`Belum ada jurnal dengan status"${filterStatus}" saat ini.`}
+            description={searchTerm ? 'Tidak ada jurnal yang sesuai dengan pencarian Anda.' : `Belum ada jurnal dengan status "${STATUS_LABELS[filterStatus] || filterStatus}" saat ini.`}
           />
         ) : (
           filtered.map((j) => {
             const siswaObj = {
-              nama: j.student_name || `Siswa ${j.student_nis ||""}`,
-              kelas: j.class_name ||"-"
+              nama: j.student_name || `Siswa ${j.student_nis || ""}`,
+              kelas: [j.class_name || "-", j.company_name].filter(Boolean).join(" · ")
             };
             return (
               <JurnalCard

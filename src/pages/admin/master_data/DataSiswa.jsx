@@ -16,8 +16,8 @@ import { calculateDistanceKm } from './DataPerusahaan.jsx';
 
 const getToken = () => {
   try {
-    const raw = sessionStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken;
+    const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
+    if (raw) return JSON.parse(raw)?.authToken || null;
   } catch (e) {}
   return null;
 };
@@ -33,7 +33,7 @@ const getMajorBadgeStyle = (jurusan = '') => {
   return 'bg-slate-50 text-slate-700 border-slate-200/60';
 };
 
-const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, onSave, activeTab = 'pkl_data_siswa', setActiveTab }) => {
+const DataSiswa = ({ students = [], teachers = [], readOnly = false, appSettings, setAppSettings, onSave, activeTab = 'pkl_data_siswa', setActiveTab }) => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('Semua'); // 'Semua' | 'Sudah PKL' | 'Belum PKL'
@@ -44,6 +44,7 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
   const [selectedSiswa, setSelectedSiswa] = useState(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [eligibleClass, setEligibleClass] = useState("XII");
+  const [durasiBulan, setDurasiBulan] = useState(4);
 
   const schoolProfile = useDataStore(state => state.schoolProfile) || {};
   const attendanceSettings = useAppStore(state => state.attendanceSettings) || {};
@@ -83,8 +84,9 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
       if (locData?.ok) setPerusahaanPKL(Array.isArray(locData.data) ? locData.data : []);
       if (pklData?.ok) setPklStudentsMapping(Array.isArray(pklData.data) ? pklData.data : []);
       
-      if (settingsData?.ok && settingsData.data?.eligibleClass) {
-        setEligibleClass(settingsData.data.eligibleClass);
+      if (settingsData?.ok && settingsData.data) {
+        if (settingsData.data.eligibleClass) setEligibleClass(settingsData.data.eligibleClass);
+        if (Number(settingsData.data.durasiBulan) > 0) setDurasiBulan(Number(settingsData.data.durasiBulan));
       } else {
         const localSnapshot = getDatabaseSnapshot() || {};
         const localSettings = localSnapshot.appSettings || {};
@@ -102,29 +104,38 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
   }, []);
 
   const handleTingkatChange = async (newTingkat) => {
+    if (readOnly) return;
+    const prevTingkat = eligibleClass;
     setEligibleClass(newTingkat);
     const token = getToken();
     try {
-      const localSnapshot = getDatabaseSnapshot() || {};
-      const newSettings = { ...(localSnapshot.appSettings || {}), eligibleClass: newTingkat };
-      const updatedSnapshot = { ...localSnapshot, appSettings: newSettings };
-      
-      setDatabaseSnapshot(updatedSnapshot);
-      if (setAppSettings) setAppSettings(newSettings);
-      if (onSave) await onSave(updatedSnapshot);
-
       const headers = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
-      await fetch("/api/settings/pkl", {
+      const res = await fetch("/api/settings/pkl", {
         method: "PUT",
         headers,
         body: JSON.stringify({ eligibleClass: newTingkat })
       });
+      const resJson = await res.json().catch(() => ({}));
+      if (!res.ok || resJson?.ok === false) {
+        setEligibleClass(prevTingkat);
+        showToast(resJson?.error || 'Anda tidak memiliki izin mengubah tingkat peserta PKL.', 'error');
+        return;
+      }
+
+      const localSnapshot = getDatabaseSnapshot() || {};
+      const newSettings = { ...(localSnapshot.appSettings || {}), eligibleClass: newTingkat };
+      const updatedSnapshot = { ...localSnapshot, appSettings: newSettings };
+
+      setDatabaseSnapshot(updatedSnapshot);
+      if (setAppSettings) setAppSettings(newSettings);
+      if (onSave) await onSave(updatedSnapshot);
 
       showToast(`Menampilkan siswa PKL Tingkat ${newTingkat}`);
     } catch (e) {
-      console.error(e);
+      setEligibleClass(prevTingkat);
+      showToast('Gagal menyimpan perubahan tingkat peserta PKL.', 'error');
     }
   };
 
@@ -167,10 +178,13 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
   // Parse student data with accurate database mapping
   const pklStudents = useMemo(() => {
     const targetPrefix = String(eligibleClass || 'XII').toUpperCase();
+    const activeNisSet = new Set(pklStudentsMapping.map(m => String(m.nis || '').trim()));
     
     const propFiltered = students.filter(s => {
-      const cls = (s.class_name || s.kelas || '').toUpperCase();
-      return cls.startsWith(targetPrefix);
+      const nisKey = String(s.nis || s.id || s.code || '').trim();
+      if (s.is_mutasi && !activeNisSet.has(nisKey)) return false;
+      const cls = String(s.class_name || s.kelas || '').trim().toUpperCase();
+      return cls.split(/\s+/)[0] === targetPrefix;
     });
 
     const source = propFiltered.length > 0 ? propFiltered : pklStudentsMapping;
@@ -200,11 +214,12 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
         jurusan: jCode,
         perusahaanId: locId || null,
         guruPembimbingCode: teacherCode || null,
+        locationUpdateCount: Number(mapping.location_update_count || 0),
         statusPKL: isAssigned ? 'Sudah PKL' : 'Belum PKL',
-        lamaPKL: isAssigned ? '6 Bulan' : '-'
+        lamaPKL: isAssigned ? `${durasiBulan} Bulan` : '-'
       };
     });
-  }, [students, eligibleClass, pklStudentsMapping]);
+  }, [students, eligibleClass, pklStudentsMapping, durasiBulan]);
 
   // Jurusan Options
   const jurusanOptions = useMemo(() => {
@@ -564,17 +579,18 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
 
     try {
       const payload = {
-        updates: validUpdates.map(r => ({
-          nis: r.nis,
-          location_id: r.locationId ? Number(r.locationId) : null,
-          teacher_code: r.teacherCode || null
-        }))
+        updates: validUpdates.map(r => {
+          const item = { nis: r.nis };
+          if (r.locationId) item.location_id = Number(r.locationId);
+          if (r.teacherCode) item.teacher_code = r.teacherCode;
+          return item;
+        })
       };
 
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${token}`,
+          ...(token ? { "Authorization": `Bearer ${token}` } : {}),
           "Content-Type": "application/json"
         },
         body: JSON.stringify(payload)
@@ -596,23 +612,51 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
     }
   };
 
-  // === EKSEKUSI SIMPAN PENUGASAN TUNGGAL (MODAL) ===
-  const handleSaveAssignment = async () => {
-    if (!selectedSiswa) return;
+  const handleResetLocationLimit = async (nis, nama) => {
+    if (readOnly || !nis) return;
     setIsSavingSettings(true);
     const token = getToken();
     try {
+      const res = await fetch(`/api/pkl/student/location/reset/${encodeURIComponent(nis)}`, {
+        method: "PUT",
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        showToast(`Batas ubah lokasi untuk ${nama || nis} berhasil direset (0/2).`);
+        setSelectedSiswa(prev => (prev ? { ...prev, locationUpdateCount: 0 } : prev));
+        fetchPKLData();
+      } else {
+        showToast(data?.error || "Gagal mereset batas ubah lokasi siswa.", "error");
+      }
+    } catch {
+      showToast("Gagal menghubungi server.", "error");
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  // === EKSEKUSI SIMPAN PENUGASAN TUNGGAL (MODAL) ===
+  const handleSaveAssignment = async () => {
+    if (readOnly || !selectedSiswa) return;
+    setIsSavingSettings(true);
+    const token = getToken();
+    try {
+      const company = perusahaanPKL.find(item => String(item.id) === String(selectedSiswa.perusahaanId));
       const payload = {
         updates: [{
           nis: selectedSiswa.nis,
           location_id: selectedSiswa.perusahaanId ? Number(selectedSiswa.perusahaanId) : null,
+          status: selectedSiswa.perusahaanId
+            ? (company?.verified && company.status === 'aktif' ? 'aktif' : 'menunggu_verifikasi')
+            : 'belum_ditempatkan',
           teacher_code: selectedSiswa.guruPembimbingCode || null
         }]
       };
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${token}`,
+          ...(token ? { "Authorization": `Bearer ${token}` } : {}),
           "Content-Type": "application/json"
         },
         body: JSON.stringify(payload)
@@ -649,31 +693,39 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
         onTabChange={setActiveTab}
         rightContent={
           <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDownloadTemplate}
-              className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)] bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100"
-              title="Unduh template excel multi-sheet untuk penugasan guru & perusahaan"
-            >
-              
-              <span>Template Excel</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const f = document.createElement('input'); 
-                f.type = 'file'; 
-                f.accept = '.xlsx,.xls'; 
-                f.onchange = handleFileSelectForImport; 
-                f.click();
-              }}
-              className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
-              title="Impor hasil pencocokan kode guru & nomor perusahaan dari Excel"
-            >
-              Impor Penugasan
-            </Button>
+            {!readOnly && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDownloadTemplate}
+                  className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)] bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100"
+                  title="Unduh template excel multi-sheet untuk penugasan guru & perusahaan"
+                >
+                  <span>Template Excel</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const f = document.createElement('input');
+                    f.type = 'file';
+                    f.accept = '.xlsx,.xls';
+                    f.onchange = handleFileSelectForImport;
+                    f.click();
+                  }}
+                  className="flex items-center gap-1.5 font-bold shadow-[var(--ui-shadow-control)]"
+                  title="Impor hasil pencocokan kode guru & nomor perusahaan dari Excel"
+                >
+                  Impor Penugasan
+                </Button>
+                {setActiveTab && (
+                  <Button variant="outline" size="sm" onClick={() => setActiveTab('pkl_import')}>
+                    Impor Data PKL
+                  </Button>
+                )}
+              </>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -815,8 +867,11 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
                 <button
                   key={lvl}
                   type="button"
+                  disabled={readOnly}
                   onClick={() => handleTingkatChange(lvl)}
-                  className={`flex-1 h-7.5 rounded-[var(--ui-radius-small)] text-xs font-black transition-all cursor-pointer border-none flex items-center justify-center gap-1 ${
+                  className={`flex-1 h-7.5 rounded-[var(--ui-radius-small)] text-xs font-black transition-all border-none flex items-center justify-center gap-1 ${
+                    readOnly ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+                  } ${
                     eligibleClass === lvl 
                       ? 'bg-[var(--ui-primary)] text-white shadow-xs' 
                       : 'text-slate-600 hover:text-slate-900 bg-transparent'
@@ -1089,13 +1144,19 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
                 </label>
                 <CustomSelect
                   value={selectedSiswa.perusahaanId || ""}
+                  disabled={readOnly}
                   onChange={(val) => setSelectedSiswa({ ...selectedSiswa, perusahaanId: val })}
                   options={[
                     { value: "", label: "-- Belum Ditempatkan --" },
-                    ...perusahaanPKL.map(p => ({ 
-                      value: p.id, 
-                      label: `${p.nama_perusahaan} (${p.jurusan || p.kota || 'Umum'})` 
-                    }))
+                    ...perusahaanPKL.map(p => {
+                      const kuota = Math.max(0, Number(p.kuota) || 0);
+                      const placed = Math.max(0, Number(p.placed_count) || 0);
+                      const statusTag = !p.verified ? ' [Pending]' : (kuota > 0 ? ` [${placed}/${kuota}]` : '');
+                      return {
+                        value: p.id,
+                        label: `${p.nama_perusahaan} (${p.jurusan || p.kota || 'Umum'})${statusTag}`
+                      };
+                    })
                   ]}
                   placeholder="Pilih Perusahaan PKL"
                   searchable={true}
@@ -1108,6 +1169,7 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
                 </label>
                 <CustomSelect
                   value={selectedSiswa.guruPembimbingCode || ""}
+                  disabled={readOnly}
                   onChange={(val) => setSelectedSiswa({ ...selectedSiswa, guruPembimbingCode: val })}
                   options={[
                     { value: "", label: "-- Belum Ditugaskan --" },
@@ -1121,24 +1183,45 @@ const DataSiswa = ({ students = [], teachers = [], appSettings, setAppSettings, 
                 />
               </div>
 
+              {!readOnly && selectedSiswa.locationUpdateCount > 0 && (
+                <div className="p-3 rounded-[var(--ui-radius-control)] bg-amber-50/80 border border-amber-200 flex items-center justify-between gap-3">
+                  <div className="text-[11px] text-amber-800">
+                    <p className="font-bold">Kuota ubah lokasi mandiri: {selectedSiswa.locationUpdateCount}/2 terpakai</p>
+                    <p className="text-amber-700/90">Reset jika siswa perlu mengajukan perubahan lokasi PKL lagi.</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isSavingSettings}
+                    onClick={() => handleResetLocationLimit(selectedSiswa.nis, selectedSiswa.nama)}
+                    className="shrink-0 text-amber-800 border-amber-300 bg-white hover:bg-amber-100"
+                  >
+                    Reset Kuota
+                  </Button>
+                </div>
+              )}
+
               <div className="pt-2 flex items-center justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setSelectedSiswa(null)}
                 >
-                  Batal
+                  {readOnly ? 'Tutup' : 'Batal'}
                 </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleSaveAssignment}
-                  disabled={isSavingSettings}
-                  className="flex items-center gap-1.5"
-                >
-                  {isSavingSettings ? <RefreshCw size={13} className="animate-spin" /> : <Check size={14} />}
-                  <span>{isSavingSettings ? 'Menyimpan...' : 'Simpan Penugasan'}</span>
-                </Button>
+                {!readOnly && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={handleSaveAssignment}
+                    disabled={isSavingSettings}
+                    className="flex items-center gap-1.5"
+                  >
+                    {isSavingSettings ? <RefreshCw size={13} className="animate-spin" /> : <Check size={14} />}
+                    <span>{isSavingSettings ? 'Menyimpan...' : 'Simpan Penugasan'}</span>
+                  </Button>
+                )}
               </div>
             </div>
           </div>

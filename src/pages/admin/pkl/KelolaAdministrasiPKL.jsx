@@ -1,28 +1,32 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   CheckCircle2, XCircle, FileText, RefreshCw, AlertCircle, 
   GitMerge, Building2, Trash2, Check, Settings, Calendar, ArrowRight,
-  BookOpen, PieChart
+  BookOpen, PieChart, Printer, Search
 } from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
-import { getDatabaseSnapshot, setDatabaseSnapshot } from '../../../utils/dataSource.js';
+import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
 import { Button, Modal } from '../../../components/ui.jsx';
+import { buildSuratPengantarHtml, openPrintDocument } from '../../../utils/pklDocuments.js';
 
 const getToken = () => {
   try {
-    const raw = sessionStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken;
+    const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
+    if (raw) return JSON.parse(raw)?.authToken || null;
   } catch (e) {}
   return null;
 };
 
-const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, setAppSettings, onSave, activeTab: topActiveTab = 'pkl_administrasi', setActiveTab: setTopActiveTab }) => {
+const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, activeTab: topActiveTab = 'pkl_administrasi', setActiveTab: setTopActiveTab }) => {
   const { user: storeUser } = useAuthStore();
   const currentUser = propsUser || storeUser;
   const [adminSubTab, setAdminSubTab] = useState("surat");
   const [suratList, setSuratList] = useState([]);
   const [mutasiList, setMutasiList] = useState([]);
+  const [pklSettings, setPklSettings] = useState({});
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -35,10 +39,19 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [accModal, setAccModal] = useState({ isOpen: false, suratId: null, formattedNumber: "" });
 
-  const formatTemplate = appSettings?.suratFormat || "{INDEX}/PKL-SMK/{MONTH}/{YEAR}";
-  const nextIndex = Number(appSettings?.suratNextIndex || 1);
-  const padding = Number(appSettings?.suratPadding || 3);
-  const monthStyle = appSettings?.suratMonthStyle || "romawi";
+  const effectiveAppSettings = appSettings || (getDatabaseSnapshot()?.appSettings) || {};
+  const formatTemplate = pklSettings?.suratFormat || effectiveAppSettings?.suratFormat || "{INDEX}/PKL-SMK/{MONTH}/{YEAR}";
+  const nextIndex = Number(pklSettings?.suratNextIndex || effectiveAppSettings?.suratNextIndex || 1);
+  const padding = Number(effectiveAppSettings?.suratPadding || 3);
+  const monthStyle = effectiveAppSettings?.suratMonthStyle || "romawi";
+  const [draftFormat, setDraftFormat] = useState(formatTemplate);
+  const [draftNextIndex, setDraftNextIndex] = useState(nextIndex);
+  const [savingFormat, setSavingFormat] = useState(false);
+
+  useEffect(() => {
+    setDraftFormat(formatTemplate);
+    setDraftNextIndex(nextIndex);
+  }, [formatTemplate, nextIndex]);
 
   const generateFormattedNumber = (format, index, padVal, mStyle) => {
     const now = new Date();
@@ -54,32 +67,62 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
       .replace(/{YEAR}/g, yearVal);
   };
 
-  const updateNumberingSetting = async (key, val) => {
+  const confirmDialog = async (msg) => {
+    if (typeof window === 'undefined') return true;
+    if (typeof window.confirmAsync === 'function') return Boolean(await window.confirmAsync(msg));
+    if (typeof window.confirm === 'function') return Boolean(await Promise.resolve(window.confirm(msg)));
+    return true;
+  };
+
+  const updateNumberingSettings = async (patch) => {
     try {
-      const localSnapshot = getDatabaseSnapshot() || {};
-      const newSettings = { ...(localSnapshot.appSettings || {}), [key]: val };
-      const updatedSnapshot = { ...localSnapshot, appSettings: newSettings };
-      
-      setDatabaseSnapshot(updatedSnapshot);
-      if (setAppSettings) setAppSettings(newSettings);
-      if (onSave) await onSave(updatedSnapshot);
+      const token = getToken();
+      const res = await fetch("/api/settings/pkl", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return false;
+      setPklSettings(data.data);
+      return true;
     } catch (e) {
       console.error(e);
+      return false;
     }
   };
 
-  const role = currentUser?.role;
-  const isHubinOrAdmin = ["admin", "hubin", "waka"].includes(role);
-  const canViewSurat = isHubinOrAdmin || role === "kepsek";
+  const handleSaveFormatSettings = async () => {
+    setSavingFormat(true);
+    const ok = await updateNumberingSettings({
+      suratFormat: draftFormat.trim() || "{INDEX}/PKL-SMK/{MONTH}/{YEAR}",
+      suratNextIndex: Math.max(1, parseInt(draftNextIndex, 10) || 1),
+    });
+    setSavingFormat(false);
+    if (ok) showToast('Format nomor surat berhasil disimpan.');
+    else showToast('Gagal menyimpan format nomor surat.', 'error');
+  };
+
+  const role = String(currentUser?.role || '').toLowerCase().trim();
+  const subrole = String(currentUser?.subrole || '').toLowerCase().trim();
+  const division = String(currentUser?.division || '').toLowerCase().trim();
+  const isHubinOrAdmin = role !== 'kepsek' && role !== 'kaprog' && role !== 'anggota_hubin' && subrole !== 'anggota_hubin' && (
+    ["admin", "superadmin", "super_admin", "hubin", "waka_hubin", "sekretaris_hubin"].includes(role) ||
+    (role === "waka" && division === "hubin") ||
+    ["waka_hubin", "sekretaris_hubin", "hubin"].includes(subrole) ||
+    Boolean(currentUser?.isAdmin || currentUser?.isSuperAdmin || currentUser?.isHubin)
+  );
+  const effectiveReadOnly = readOnly !== undefined ? Boolean(readOnly) : !isHubinOrAdmin;
+  const canViewSurat = isHubinOrAdmin || role === "kepsek" || role === "kaprog" || role === "anggota_hubin" || subrole === "anggota_hubin";
 
   const fetchSurat = async () => {
     const token = getToken();
     try {
       const res = await fetch("/api/pkl/surat-pengantar", {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      const data = await res.json();
-      if (data.ok) setSuratList(data.data || []);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) setSuratList(data.data || []);
     } catch (e) { console.error(e); }
   };
 
@@ -87,21 +130,26 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     const token = getToken();
     try {
       const res = await fetch("/api/pkl/mutasi", {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      const data = await res.json();
-      if (data.ok) setMutasiList(data.data || []);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) setMutasiList(data.data || []);
     } catch (e) { console.error(e); }
   };
 
   useEffect(() => {
-    if (adminSubTab === "surat") fetchSurat();
-    if (adminSubTab === "mutasi") fetchMutasi();
-  }, [adminSubTab]);
+    fetchSurat();
+    fetchMutasi();
+    const token = getToken();
+    fetch("/api/settings/pkl", { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then(r => r.json())
+      .then(res => { if (res?.ok && res.data) setPklSettings(res.data); })
+      .catch(() => {});
+  }, []);
 
   const accSurat = (id) => {
     const num = generateFormattedNumber(formatTemplate, nextIndex, padding, monthStyle);
-    setAccModal({ isOpen: true, suratId: id, formattedNumber: num });
+    setAccModal({ isOpen: true, suratId: id, formattedNumber: num, index: nextIndex });
   };
 
   const handleAccConfirm = async (e) => {
@@ -112,112 +160,178 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const res = await fetch(`/api/pkl/surat-pengantar/${accModal.suratId}/acc`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ nomor_surat: accModal.formattedNumber })
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ nomor_surat: accModal.formattedNumber, suratIndex: accModal.index })
       });
-      if (res.ok) {
-        await updateNumberingSetting('suratNextIndex', nextIndex + 1);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
+        setPklSettings(prev => ({ ...prev, suratNextIndex: data.suratNextIndex }));
         setAccModal({ isOpen: false, suratId: null, formattedNumber: "" });
         showToast('Surat Pengantar berhasil disetujui & nomor resmi diterbitkan!');
         fetchSurat();
       } else {
-        showToast('Gagal mem-ACC surat.', 'error');
+        if (data.suratNextIndex) {
+          setPklSettings(prev => ({ ...prev, suratNextIndex: data.suratNextIndex }));
+          setAccModal({ isOpen: false, suratId: null, formattedNumber: "" });
+          fetchSurat();
+        }
+        showToast(data?.error || 'Gagal mem-ACC surat.', 'error');
       }
     } catch (err) { showToast('Terjadi kesalahan.', 'error'); }
     setLoading(false);
   };
 
   const validasiStempel = async (id) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm("Konfirmasi stempel/cap basah untuk surat ini? Status akan diperbarui ke Selesai (Sah).")) return;
-    }
+    if (!(await confirmDialog("Konfirmasi stempel/cap basah untuk surat ini? Status akan diperbarui ke Selesai (Sah)."))) return;
     setLoading(true);
     const token = getToken();
     try {
       const res = await fetch(`/api/pkl/surat-pengantar/${id}/stempel`, {
         method: "PUT",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      if (res.ok) { 
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
         showToast('Status surat diperbarui ke Selesai (Sah).'); 
         fetchSurat(); 
       } else {
-        showToast('Gagal memperbarui status.', 'error');
+        showToast(data?.error || 'Gagal memperbarui status.', 'error');
       }
     } catch (err) { showToast('Terjadi kesalahan.', 'error'); }
     setLoading(false);
   };
 
-  const accMutasi = async (id, status) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm(`Yakin ingin ${status === 'acc' ? 'MENYETUJUI' : 'MENOLAK'} permohonan mutasi lokasi PKL ini?`)) return;
+  const rejectSurat = async (id) => {
+    if (!(await confirmDialog("Tolak pengajuan surat pengantar ini? Pengajuan tetap tersimpan di riwayat dengan status Ditolak."))) return;
+    setLoading(true);
+    const token = getToken();
+    try {
+      const res = await fetch(`/api/pkl/surat-pengantar/${id}/reject`, {
+        method: "PUT",
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
+        showToast('Pengajuan surat pengantar ditolak.');
+        fetchSurat();
+      } else {
+        showToast(data?.error || 'Gagal menolak surat pengantar.', 'error');
+      }
+    } catch {
+      showToast('Terjadi kesalahan.', 'error');
     }
+    setLoading(false);
+  };
+
+  const handlePrintSurat = async (surat) => {
+    try {
+      const snapshot = getDatabaseSnapshot() || {};
+      const mergedSettings = { ...(snapshot.appSettings || {}), ...(appSettings || {}) };
+      const html = buildSuratPengantarHtml({ surat, appSettings: mergedSettings, pklSettings });
+      await openPrintDocument(html);
+    } catch (err) {
+      showToast(err?.message || 'Gagal membuka pratinjau cetak surat.', 'error');
+    }
+  };
+
+  const accMutasi = async (id, status) => {
+    if (!(await confirmDialog(`Yakin ingin ${status === 'acc' ? 'MENYETUJUI' : 'MENOLAK'} permohonan mutasi lokasi PKL ini?`))) return;
     setLoading(true);
     const token = getToken();
     try {
       const res = await fetch(`/api/pkl/mutasi/${id}/acc`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ status })
       });
-      if (res.ok) { 
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
         showToast(`Mutasi berhasil ${status === 'acc' ? 'disetujui' : 'ditolak'}.`); 
         fetchMutasi(); 
       } else {
-        showToast('Gagal memproses mutasi.', 'error');
+        showToast(data?.error || 'Gagal memproses mutasi.', 'error');
       }
     } catch (err) { showToast('Terjadi kesalahan.', 'error'); }
     setLoading(false);
   };
 
   const deleteSurat = async (id) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm("Hapus data permohonan surat pengantar ini secara permanen?")) return;
-    }
+    if (!(await confirmDialog("Hapus data permohonan surat pengantar ini secara permanen?"))) return;
     setLoading(true);
     const token = getToken();
     try {
       const res = await fetch(`/api/pkl/surat-pengantar/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      if (res.ok) { 
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
         showToast('Surat berhasil dihapus.'); 
         fetchSurat(); 
       } else {
-        showToast('Gagal menghapus surat.', 'error');
+        showToast(data?.error || 'Gagal menghapus surat.', 'error');
       }
     } catch (err) { showToast('Terjadi kesalahan.', 'error'); }
     setLoading(false);
   };
 
   const deleteMutasi = async (id) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm("Hapus data permohonan mutasi ini secara permanen?")) return;
-    }
+    if (!(await confirmDialog("Hapus data permohonan mutasi ini secara permanen?"))) return;
     setLoading(true);
     const token = getToken();
     try {
       const res = await fetch(`/api/pkl/mutasi/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      if (res.ok) { 
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok !== false) {
         showToast('Data mutasi berhasil dihapus.'); 
         fetchMutasi(); 
       } else {
-        showToast('Gagal menghapus mutasi.', 'error');
+        showToast(data?.error || 'Gagal menghapus mutasi.', 'error');
       }
     } catch (err) { showToast('Terjadi kesalahan.', 'error'); }
     setLoading(false);
   };
 
-  // Computed stats
+  // Computed stats & filtered lists
   const suratPending = suratList.filter(s => s.status === 'pending').length;
   const suratAcc = suratList.filter(s => s.status === 'acc_hubin' || s.status === 'stempel_selesai').length;
   
   const mutasiPending = mutasiList.filter(m => m.final_status === 'pending').length;
   const mutasiAcc = mutasiList.filter(m => m.final_status === 'acc').length;
+
+  const filteredSuratList = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return suratList.filter(s => {
+      const st = String(s.status || 'pending').toLowerCase();
+      if (statusFilter === 'pending' && st !== 'pending') return false;
+      if (statusFilter === 'acc' && !['acc_hubin', 'stempel_selesai'].includes(st)) return false;
+      if (statusFilter === 'rejected' && !['ditolak', 'rejected'].includes(st)) return false;
+      if (!q) return true;
+      const studentsText = (s.students || []).map(stItem => `${stItem.nama || ''} ${stItem.nis || ''} ${stItem.kelas || ''}`).join(' ').toLowerCase();
+      return String(s.nama_perusahaan || s.pt_name_temp || '').toLowerCase().includes(q) ||
+        String(s.nomor_surat || '').toLowerCase().includes(q) ||
+        studentsText.includes(q);
+    });
+  }, [suratList, searchTerm, statusFilter]);
+
+  const filteredMutasiList = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return mutasiList.filter(m => {
+      const st = String(m.final_status || 'pending').toLowerCase();
+      if (statusFilter === 'pending' && st !== 'pending') return false;
+      if (statusFilter === 'acc' && st !== 'acc') return false;
+      if (statusFilter === 'rejected' && !['rejected', 'ditolak'].includes(st)) return false;
+      if (!q) return true;
+      return String(m.student_name || '').toLowerCase().includes(q) ||
+        String(m.nis || '').toLowerCase().includes(q) ||
+        String(m.class_name || '').toLowerCase().includes(q) ||
+        String(m.old_pt_name || '').toLowerCase().includes(q) ||
+        String(m.new_pt_name || m.new_pt_name_temp || '').toLowerCase().includes(q);
+    });
+  }, [mutasiList, searchTerm, statusFilter]);
 
   return (
     <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-300 pb-10">
@@ -226,12 +340,12 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
         icon={FileText}
         title="Administrasi PKL"
         description="Kelola permohonan surat pengantar resmi dan mutasi lokasi PKL siswa."
-        tabs={[
+        tabs={setTopActiveTab ? [
           { id: 'pkl_jurnal', label: 'Jurnal Siswa PKL', icon: BookOpen },
           { id: 'pkl_laporan', label: 'Laporan PKL', icon: PieChart },
           { id: 'pkl_administrasi', label: 'Administrasi PKL', icon: FileText },
           { id: 'pkl_absensi_setting', label: 'Pengaturan GPS PKL', icon: Settings },
-        ]}
+        ] : undefined}
         activeTab={topActiveTab || 'pkl_administrasi'}
         onTabChange={setTopActiveTab}
       />
@@ -266,7 +380,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
           </button>
         </div>
 
-        {adminSubTab === "surat" && !readOnly && (
+        {adminSubTab === "surat" && !effectiveReadOnly && (
           <button
             type="button"
             onClick={() => setIsSettingsOpen(!isSettingsOpen)}
@@ -345,6 +459,41 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
         </div>
       )}
 
+      {/* Search & Status Filter Bar */}
+      <div className="bg-white p-3 rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-[var(--ui-shadow-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="relative flex-1">
+          <Search size={14} className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder={adminSubTab === 'surat' ? 'Cari perusahaan, nomor surat, atau nama/NIS siswa...' : 'Cari nama siswa, NIS, kelas, atau perusahaan...'}
+            className="w-full h-9 pl-8 pr-3 text-xs font-medium bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control)] focus:bg-white focus:outline-none focus:border-[var(--ui-primary)]"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {[
+            { key: 'all', label: 'Semua' },
+            { key: 'pending', label: 'Menunggu' },
+            { key: 'acc', label: 'Disetujui' },
+            { key: 'rejected', label: 'Ditolak' },
+          ].map(pill => (
+            <button
+              key={pill.key}
+              type="button"
+              onClick={() => setStatusFilter(pill.key)}
+              className={`px-2.5 py-1.5 rounded-[var(--ui-radius-small)] text-xs font-bold border cursor-pointer transition-colors ${
+                statusFilter === pill.key
+                  ? 'bg-[var(--ui-primary)] text-white border-transparent'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* ── TAB 1: SURAT PENGANTAR ── */}
       {adminSubTab === "surat" && (
         <div className="space-y-4">
@@ -369,8 +518,8 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                   <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Format Template</label>
                   <input
                     type="text"
-                    value={formatTemplate}
-                    onChange={e => updateNumberingSetting('suratFormat', e.target.value)}
+                    value={draftFormat}
+                    onChange={e => setDraftFormat(e.target.value)}
                     className="w-full h-8 px-2.5 rounded border border-[var(--ui-border-soft)] font-mono text-xs"
                     placeholder="{INDEX}/PKL-SMK/{MONTH}/{YEAR}"
                   />
@@ -379,27 +528,34 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                   <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Nomor Urut Selanjutnya</label>
                   <input
                     type="number"
-                    value={nextIndex}
-                    onChange={e => updateNumberingSetting('suratNextIndex', parseInt(e.target.value) || 1)}
+                    min={1}
+                    value={draftNextIndex}
+                    onChange={e => setDraftNextIndex(parseInt(e.target.value, 10) || 1)}
                     className="w-full h-8 px-2.5 rounded border border-[var(--ui-border-soft)] font-bold text-xs"
                   />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Contoh Pratinjau</label>
                   <div className="h-8 px-2.5 rounded bg-slate-50 border border-slate-200 flex items-center font-mono font-bold text-indigo-700 text-xs">
-                    {generateFormattedNumber(formatTemplate, nextIndex, padding, monthStyle)}
+                    {generateFormattedNumber(draftFormat, draftNextIndex, padding, monthStyle)}
                   </div>
                 </div>
+              </div>
+              <div className="flex justify-end pt-1">
+                <Button type="button" size="sm" variant="primary" disabled={savingFormat} onClick={handleSaveFormatSettings}>
+                  {savingFormat ? 'Menyimpan...' : 'Simpan Format'}
+                </Button>
               </div>
             </div>
           )}
 
           {/* List Surat Cards */}
           <div className="space-y-3.5">
-            {suratList.map(surat => {
+            {filteredSuratList.map(surat => {
               const isStempel = surat.status === "stempel_selesai";
               const isAcc = surat.status === "acc_hubin";
-              const isPending = !isStempel && !isAcc;
+              const isRejected = surat.status === "ditolak" || surat.status === "rejected";
+              const isPending = !isStempel && !isAcc && !isRejected;
 
               return (
                 <div 
@@ -420,9 +576,11 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                             : isAcc 
                               ? 'bg-indigo-50 text-indigo-700 border-indigo-200' 
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                              : isRejected
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
                         }`}>
-                          {isStempel ? 'Selesai (Sah)' : isAcc ? 'Sudah di-ACC' : 'Menunggu ACC'}
+                          {isStempel ? 'Selesai (Sah)' : isAcc ? 'Sudah di-ACC' : isRejected ? 'Ditolak' : 'Menunggu ACC'}
                         </span>
                       </div>
 
@@ -452,47 +610,73 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                   </div>
 
                   {/* Actions */}
-                  {!readOnly && (
-                    <div className="flex items-center gap-2 shrink-0 justify-end pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
-                      {isPending && (
-                        <button
-                          type="button"
-                          onClick={() => accSurat(surat.id)}
-                          className="px-3 py-1.5 text-xs font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
-                        >
-                          
-                          <span>ACC & Beri Nomor</span>
-                        </button>
-                      )}
-                      {isAcc && (
-                        <button
-                          type="button"
-                          onClick={() => validasiStempel(surat.id)}
-                          className="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-                        >
-                          
-                          <span>Validasi Cap/Stempel</span>
-                        </button>
-                      )}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                    {(isAcc || isStempel) && (
                       <button
                         type="button"
+                        onClick={() => handlePrintSurat(surat)}
+                        className="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                        title="Cetak Surat Pengantar Resmi"
+                      >
+                        <Printer size={14} />
+                        <span>Cetak Surat</span>
+                      </button>
+                    )}
+                    {!effectiveReadOnly && isPending && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() => rejectSurat(surat.id)}
+                          className="px-2.5 py-1.5 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-[var(--ui-radius-control)] cursor-pointer disabled:opacity-50"
+                        >
+                          Tolak
+                        </button>
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() => accSurat(surat.id)}
+                          className="px-3 py-1.5 text-xs font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
+                        >
+                          <span>ACC &amp; Beri Nomor</span>
+                        </button>
+                      </>
+                    )}
+                    {!effectiveReadOnly && isAcc && (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => validasiStempel(surat.id)}
+                        className="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <span>Validasi Cap/Stempel</span>
+                      </button>
+                    )}
+                    {!effectiveReadOnly && (
+                      <button
+                        type="button"
+                        disabled={loading}
                         onClick={() => deleteSurat(surat.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded bg-slate-100 hover:bg-rose-50 border border-slate-200 cursor-pointer transition-colors"
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded bg-slate-100 hover:bg-rose-50 border border-slate-200 cursor-pointer transition-colors disabled:opacity-50"
                         title="Hapus Surat"
                       >
                         <Trash2 size={15} />
                       </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               );
             })}
 
-            {suratList.length === 0 && (
+            {filteredSuratList.length === 0 && (
               <div className="bg-white rounded-[var(--ui-radius-card)] p-12 text-center border border-slate-200/80">
                 <FileText size={36} className="mx-auto text-slate-300 mb-2" />
-                <h4 className="text-sm font-bold text-slate-700">Tidak ada permohonan surat pengantar</h4>
-                <p className="text-xs text-slate-400 mt-1">Siswa yang mengajukan surat pengantar DUDI akan muncul di sini.</p>
+                <h4 className="text-sm font-bold text-slate-700">
+                  {searchTerm || statusFilter !== 'all' ? 'Tidak ada surat yang cocok dengan filter' : 'Tidak ada permohonan surat pengantar'}
+                </h4>
+                <p className="text-xs text-slate-400 mt-1">
+                  {searchTerm || statusFilter !== 'all' ? 'Ubah kata kunci pencarian atau pilih status lain.' : 'Siswa yang mengajukan surat pengantar DUDI akan muncul di sini.'}
+                </p>
               </div>
             )}
           </div>
@@ -502,7 +686,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
       {/* ── TAB 2: MUTASI PKL ── */}
       {adminSubTab === "mutasi" && (
         <div className="space-y-3.5">
-          {mutasiList.map(mutasi => (
+          {filteredMutasiList.map(mutasi => (
             <div 
               key={mutasi.id} 
               className="bg-white rounded-[var(--ui-radius-card)] p-4 sm:p-5 border border-slate-200/80 shadow-[var(--ui-shadow-card)] flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -532,6 +716,30 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                 <div className="text-xs bg-amber-50/60 p-2.5 rounded border border-amber-100 text-slate-700 italic">
                   "{mutasi.alasan || 'Permohonan mutasi penempatan PKL'}"
                 </div>
+
+                {/* Multi-stage approval summary */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  {[
+                    { label: 'Walas', val: mutasi.acc_walas },
+                    { label: 'Pembimbing', val: mutasi.acc_pembimbing },
+                    { label: 'Kaprog', val: mutasi.acc_kaprog },
+                    { label: 'Hubin', val: mutasi.acc_hubin },
+                  ].map(stage => {
+                    const st = String(stage.val || 'pending').toLowerCase();
+                    const cls = st === 'acc'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : st === 'rejected'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-slate-50 text-slate-500 border-slate-200';
+                    const text = st === 'acc' ? 'ACC' : st === 'rejected' ? 'Tolak' : 'Pending';
+                    return (
+                      <span key={stage.label} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] border text-[10px] font-bold ${cls}`}>
+                        <span>{stage.label}:</span>
+                        <span>{text}</span>
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Status & Actions */}
@@ -546,30 +754,33 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                   {mutasi.final_status === 'acc' ? 'Disetujui Final' : mutasi.final_status === 'rejected' ? 'Ditolak' : 'Menunggu Approval'}
                 </span>
 
-                {!readOnly && mutasi.final_status === 'pending' && (
+                {!effectiveReadOnly && mutasi.final_status === 'pending' && (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
+                      disabled={loading}
                       onClick={() => accMutasi(mutasi.id, 'rejected')}
-                      className="px-2.5 py-1 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-[var(--ui-radius-control)] border border-rose-200 cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-[var(--ui-radius-control)] border border-rose-200 cursor-pointer disabled:opacity-50"
                     >
                       Tolak
                     </button>
                     <button
                       type="button"
+                      disabled={loading}
                       onClick={() => accMutasi(mutasi.id, 'acc')}
-                      className="px-3 py-1 text-xs font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-xs cursor-pointer"
+                      className="px-3 py-1 text-xs font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-xs cursor-pointer disabled:opacity-50"
                     >
                       ACC Mutlak (Hubin)
                     </button>
                   </div>
                 )}
 
-                {!readOnly && (
+                {!effectiveReadOnly && (
                   <button
                     type="button"
+                    disabled={loading}
                     onClick={() => deleteMutasi(mutasi.id)}
-                    className="text-slate-400 hover:text-rose-600 p-1 border-none bg-transparent cursor-pointer text-xs flex items-center gap-1"
+                    className="text-slate-400 hover:text-rose-600 p-1 border-none bg-transparent cursor-pointer text-xs flex items-center gap-1 disabled:opacity-50"
                   >
                     Hapus
                   </button>
@@ -578,11 +789,15 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
             </div>
           ))}
 
-          {mutasiList.length === 0 && (
+          {filteredMutasiList.length === 0 && (
             <div className="bg-white rounded-[var(--ui-radius-card)] p-12 text-center border border-slate-200/80">
               <GitMerge size={36} className="mx-auto text-slate-300 mb-2" />
-              <h4 className="text-sm font-bold text-slate-700">Tidak ada permohonan mutasi</h4>
-              <p className="text-xs text-slate-400 mt-1">Pengajuan pindah tempat PKL siswa akan tampil di sini.</p>
+              <h4 className="text-sm font-bold text-slate-700">
+                {searchTerm || statusFilter !== 'all' ? 'Tidak ada mutasi yang cocok dengan filter' : 'Tidak ada permohonan mutasi'}
+              </h4>
+              <p className="text-xs text-slate-400 mt-1">
+                {searchTerm || statusFilter !== 'all' ? 'Ubah kata kunci pencarian atau pilih status lain.' : 'Pengajuan pindah tempat PKL siswa akan tampil di sini.'}
+              </p>
             </div>
           )}
         </div>

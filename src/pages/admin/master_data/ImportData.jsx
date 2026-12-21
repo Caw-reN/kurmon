@@ -5,10 +5,11 @@ import { saveAs } from 'file-saver';
 
 let _excelJSCache = null;
 const getExcelJS = async () => { if (!_excelJSCache) _excelJSCache = (await import('exceljs')).default; return _excelJSCache; };
-import { Info, CheckCircle2, AlertCircle, Badge } from'../../../components/ui/publicIconComponents.js';
-import { PageHeader } from '../../../components/monitoring/ui/index.js';
+import { Info, CheckCircle2, AlertCircle } from '../../../components/ui/publicIconComponents.js';
+import { PageHeader, Badge } from '../../../components/monitoring/ui/index.js';
 ;
 import { Modal } from'../../../components/ui.jsx';
+import { formatExcelSerialDate, readSessionUser } from '../../../utils/adminHelpers.js';
 
 
 /**
@@ -29,10 +30,57 @@ import { Modal } from'../../../components/ui.jsx';
 const EXPECTED_COLUMNS = ['no','nis','namaSiswa','kelas','kodeGuru','namaPerusahaan','tanggalMulai','tanggalSelesai'];
 
 // Mapping header Excel ke key internal
-const HEADER_MAP = {'no':'no','nis':'nis','nama siswa':'namaSiswa','nama_siswa':'namaSiswa','kelas':'kelas','kode guru':'kodeGuru','kode_guru':'kodeGuru','nama guru':'namaGuru', // Tetap dukung nama guru sebagai fallback jika dibutuhkan'nama_guru':'namaGuru','nama perusahaan':'namaPerusahaan','nama_perusahaan':'namaPerusahaan','tanggal mulai':'tanggalMulai','tanggal_mulai':'tanggalMulai','tanggal selesai':'tanggalSelesai','tanggal_selesai':'tanggalSelesai',
+const HEADER_MAP = {
+  'no': 'no',
+  'nis': 'nis',
+  'nama siswa': 'namaSiswa',
+  'nama_siswa': 'namaSiswa',
+  'kelas': 'kelas',
+  'kode guru': 'kodeGuru',
+  'kode_guru': 'kodeGuru',
+  'nama guru': 'namaGuru', // Tetap dukung nama guru sebagai fallback jika dibutuhkan
+  'nama_guru': 'namaGuru',
+  'nama perusahaan': 'namaPerusahaan',
+  'nama_perusahaan': 'namaPerusahaan',
+  'tanggal mulai': 'tanggalMulai',
+  'tanggal_mulai': 'tanggalMulai',
+  'tanggal selesai': 'tanggalSelesai',
+  'tanggal_selesai': 'tanggalSelesai',
 };
 
-const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab }) => {
+const normalizeExcelCellValue = (val) => {
+  if (val === null || val === undefined) return '';
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    return val.toISOString().slice(0, 10);
+  }
+  if (typeof val === 'object') {
+    if (Array.isArray(val.richText)) return val.richText.map(rt => rt.text || '').join('');
+    if (val.result !== undefined) return normalizeExcelCellValue(val.result);
+    if (val.text !== undefined) return String(val.text);
+  }
+  return val;
+};
+
+function normalizeImportDate(value, nis) {
+  if (!String(value ?? '').trim()) return null;
+  let date = typeof value === 'number' && value > 0 && value < 2958466
+    ? formatExcelSerialDate(value)
+    : String(value).trim();
+  const localDate = date.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (localDate) {
+    const [, day, month, year] = localDate;
+    date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  }
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith('0000') ||
+      !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new Error(`Tanggal untuk NIS ${nis} tidak valid. Gunakan format YYYY-MM-DD atau DD/MM/YYYY.`);
+  }
+  return date;
+}
+
+const ImportData = ({ teachers = [], students = [], authToken: propToken = "", setActiveTab, readOnly = false }) => {
+  const authToken = propToken || readSessionUser()?.authToken;
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile]             = useState(null);
   const [previewData, setPreviewData] = useState([]);
@@ -85,7 +133,7 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
              // In ExcelJS, row.values is typically 1-indexed, so we slice(1) or iterate.
              const r = [];
              row.eachCell({ includeEmpty: true }, (cell) => {
-                 r.push(cell.value);
+                 r.push(normalizeExcelCellValue(cell.value));
              });
              rawRows.push(r);
           });
@@ -226,6 +274,7 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
   // Submit (simulasi API call)
   // ──────────────────────────────────────────
   const handleSubmit = async () => {
+    if (readOnly || isSubmitting) return;
     if (!authToken) {
       setError('Sesi kedaluwarsa. Silakan masuk kembali.');
       return;
@@ -233,6 +282,19 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
     setIsSubmitting(true);
     setError('');
     try {
+      const rows = previewData.filter(row => row.nis).map(row => {
+        const start = normalizeImportDate(row.tanggalMulai, row.nis);
+        const end = normalizeImportDate(row.tanggalSelesai, row.nis);
+        if (start && end && end < start) throw new Error(`Periode PKL untuk NIS ${row.nis} tidak valid.`);
+        const name = String(row.namaGuru || '').trim().toLowerCase();
+        let teacherCode = String(row.kodeGuru || '').trim();
+        if (!teacherCode && name && name !== 'belum ditugaskan') {
+          const matches = teachers.filter(teacher => teacher.code && String(teacher.name || '').trim().toLowerCase() === name);
+          if (matches.length !== 1) throw new Error(`Isi kode guru untuk NIS ${row.nis} karena nama guru tidak cocok atau tidak unik.`);
+          teacherCode = matches[0].code;
+        }
+        return { ...row, start, end, teacherCode };
+      });
       // 1. Fetch current companies/locations
       const locRes = await fetch("/api/pkl/locations", {
         headers: {"Authorization": `Bearer ${authToken}` }
@@ -243,12 +305,11 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
 
       // 2. Resolve companies and create missing ones
       const resolvedUpdates = [];
-      for (const row of previewData) {
-        if (!row.nis) continue;
+      for (const row of rows) {
         
         let matchedLocId = null;
         const ptName = String(row.namaPerusahaan ||'').trim();
-        if (ptName) {
+        if (ptName && ptName.toLowerCase() !== 'belum ditempatkan') {
           // Look up in existing locations
           const matched = currentLocations.find(l => 
             String(l.nama_perusahaan ||'').toLowerCase().trim() === ptName.toLowerCase()
@@ -266,7 +327,7 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
                   nama_perusahaan: ptName,
                   alamat:"-",
                   status:"aktif",
-                  jurusan: row.kelas ? (row.kelas.split('')[1] ||'Umum') :'Umum'
+                  jurusan: row.kelas ? (String(row.kelas).trim().split(/\s+/)[1] || 'Umum') : 'Umum'
                 })
               });
               if (createRes.ok) {
@@ -278,21 +339,18 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
                 }
               }
             } catch (err) {
-              console.warn("Gagal membuat lokasi PKL:", ptName, err);
+              throw new Error(`Gagal membuat lokasi PKL ${ptName}.`, { cause: err });
             }
+            if (!matchedLocId) throw new Error(`Gagal membuat lokasi PKL ${ptName}.`);
           }
         }
-
-        // Try matching guru code
-        const teacherCode = String(row.kodeGuru ||'').trim() || null;
 
         resolvedUpdates.push({
           nis: String(row.nis).trim(),
           location_id: matchedLocId,
-          teacher_code: teacherCode,
-          start_date: row.tanggalMulai || null,
-          end_date: row.tanggalSelesai || null,
-          status:'aktif'
+          teacher_code: row.teacherCode || null,
+          start_date: row.start,
+          end_date: row.end
         });
       }
 
@@ -471,9 +529,10 @@ const ImportData = ({ teachers = [], students = [], authToken ="", setActiveTab 
               <Button
                 icon={ChevronRight}
                 iconPosition="right"
+                disabled={isSubmitting || readOnly}
                 onClick={handleSubmit}
                >
-                {isSubmitting ?'Mengimport...' : `Import ${previewData.length} Data`}
+                {isSubmitting ? 'Mengimport...' : `Import ${previewData.length} Data`}
               </Button>
             </div>
           </div>

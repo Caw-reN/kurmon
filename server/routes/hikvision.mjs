@@ -3087,8 +3087,8 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         // Auto-generate Alpa or PKL status for past/expired active days
         Object.values(matrix).forEach(item => {
           const isEligibleClass = reportType === 'siswa' && 
-            eligiblePklClass && 
-            String(item.class_name || '').toUpperCase().startsWith(eligiblePklClass);
+            Boolean(eligiblePklClass) &&
+            String(item.class_name || '').trim().toUpperCase().split(/\s+/)[0] === eligiblePklClass;
 
           const nisKey = String(item.nis || '').trim().toLowerCase();
           const canonKey = String(item.canon_nis || '').trim().toLowerCase();

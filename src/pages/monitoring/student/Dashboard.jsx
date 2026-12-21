@@ -35,7 +35,7 @@ const StudentDashboard = () => {
 
     const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
 
-    Promise.all([
+    Promise.allSettled([
       fetch('/api/student/profile', {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       }).then(async r => {
@@ -58,21 +58,31 @@ const StudentDashboard = () => {
         return payload;
       })
     ])
-    .then(([profileRes, studentsRes, logbooksRes]) => {
-      setStudentProfile(profileRes.data || null);
-      if (studentsRes.ok && Array.isArray(studentsRes.data)) {
-        const myNis = String(profileRes?.data?.nis || user?.nis || user?.username || '').trim();
-        const myRecord = studentsRes.data.find(s => String(s.nis || '').trim() === myNis);
+    .then(([profileSettled, studentsSettled, logbooksSettled]) => {
+      const errors = [];
+      const profileData = profileSettled.status === 'fulfilled' ? profileSettled.value.data : null;
+      if (profileSettled.status === 'rejected') errors.push(profileSettled.reason?.message);
+      setStudentProfile(profileData || null);
+
+      if (studentsSettled.status === 'fulfilled' && Array.isArray(studentsSettled.value.data)) {
+        const myNis = String(profileData?.nis || user?.nis || user?.username || '').trim();
+        const myRecord = studentsSettled.value.data.find(s => String(s.nis || '').trim() === myNis);
         setPklData(myRecord || null);
+      } else {
+        setPklData(null);
+        if (studentsSettled.status === 'rejected') errors.push(studentsSettled.reason?.message);
       }
-      setLogbooks(logbooksRes.ok && Array.isArray(logbooksRes.data) ? logbooksRes.data : []);
-      setLoading(false);
-    })
-    .catch(error => {
-      setPklData(null);
-      setStudentProfile(null);
-      setLogbooks([]);
-      setLoadError(error.message || 'Data dashboard tidak dapat dimuat.');
+
+      if (logbooksSettled.status === 'fulfilled' && Array.isArray(logbooksSettled.value.data)) {
+        setLogbooks(logbooksSettled.value.data);
+      } else {
+        setLogbooks([]);
+        if (logbooksSettled.status === 'rejected') errors.push(logbooksSettled.reason?.message);
+      }
+
+      if (errors.length === 3) {
+        setLoadError(errors[0] || 'Data dashboard tidak dapat dimuat.');
+      }
       setLoading(false);
     });
   }, [user]);
@@ -146,6 +156,7 @@ const StudentDashboard = () => {
     total: logbooks.length,
     approved: logbooks.filter(item => item.status === 'approved').length,
     pending: logbooks.filter(item => item.status === 'pending').length,
+    revision: logbooks.filter(item => item.status === 'revision').length,
   }), [logbooks]);
   const attendanceSummary = useMemo(() => {
     const counts = { hadir: 0, terlambat: 0, izin: 0, absen: 0 };
@@ -229,6 +240,15 @@ const StudentDashboard = () => {
             <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
               {[['Total', journalStats.total], ['Disetujui', journalStats.approved], ['Menunggu', journalStats.pending]].map(([label, value]) => <div key={label} className="rounded-[var(--ui-radius-small)] bg-slate-50 px-1 py-2"><p className="text-sm font-bold text-slate-900">{value}</p><p className="text-[10px] text-slate-500">{label}</p></div>)}
             </div>
+            {journalStats.revision > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/student/logbook')}
+                className="mt-2 w-full rounded-[var(--ui-radius-small)] border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-left text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+              >
+                {journalStats.revision} jurnal perlu revisi — ketuk untuk perbaiki
+              </button>
+            )}
           </section>}
         </div>}
       </div>

@@ -15,7 +15,7 @@ const useAbsensiStore = create((set, get) => ({
   // ==========================================
   metode: {
     gps: true,       // Absensi berbasis GPS radius
-    selfie: true,    // Absensi dengan foto selfie
+    selfie: false,   // Absensi dengan foto selfie (selaras dengan default server)
     qrCode: false,   // Absensi dengan scan QR Code
     manual: false,   // Absensi manual (teks alasan)
   },
@@ -60,27 +60,41 @@ const useAbsensiStore = create((set, get) => ({
    */
   resetMetode: async () => {
     set({
-      metode: { gps: true, selfie: true, qrCode: false, manual: false },
+      metode: { gps: true, selfie: false, qrCode: false, manual: false },
       gpsConfig: { radiusMeters: 150 },
     });
     await get().saveAbsensiConfigToServer();
   },
 
   /**
-   * Hydrate state dari data server
+   * Hydrate state dari data server (aman terhadap field opsional/undefined)
    */
   hydrateFromServer: (settings) =>
-    set((state) => ({
-      metode: settings?.metode ? { ...state.metode, ...settings.metode } : state.metode,
-      gpsConfig: settings?.gpsConfig ? { ...state.gpsConfig, ...settings.gpsConfig } : state.gpsConfig,
-    })),
+    set((state) => {
+      const rawRadius = settings?.gpsConfig?.radiusMeters ?? settings?.radiusMeters;
+      const parsedRadius = Number(rawRadius);
+      const nextRadius = Number.isFinite(parsedRadius) && parsedRadius > 0
+        ? parsedRadius
+        : state.gpsConfig.radiusMeters;
+      return {
+        metode: settings?.metode && typeof settings.metode === 'object'
+          ? { ...state.metode, ...settings.metode }
+          : state.metode,
+        gpsConfig: {
+          ...state.gpsConfig,
+          ...(settings?.gpsConfig && typeof settings.gpsConfig === 'object' ? settings.gpsConfig : {}),
+          radiusMeters: nextRadius,
+        },
+      };
+    }),
 
   /**
    * Simpan konfigurasi absensi ke server
    */
   saveAbsensiConfigToServer: async () => {
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+      const token = raw ? JSON.parse(raw)?.authToken : null;
       if (!token) return;
       const state = get();
       const response = await fetch('/api/settings/pkl', {

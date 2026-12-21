@@ -879,7 +879,7 @@ export async function checkAndApplyAutoSpAndPoints(dbPool, siswaNis) {
     }
 
     // If student belongs to PKL class (e.g. Class XII), fingerprint attendance auto-sanksi does NOT apply!
-    if (className && className.startsWith(eligibleClass)) {
+    if (className && eligibleClass && className.trim().split(/\s+/)[0] === eligibleClass) {
       _autoSpLocks.delete(cleanNis);
       return;
     }

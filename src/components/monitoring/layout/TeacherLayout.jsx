@@ -1,10 +1,9 @@
-import { useEffect } from'react';
-import { useNavigate } from'react-router-dom';
+import { useEffect } from 'react';
+import { useNavigate, useLocation, Navigate, NavLink, Outlet } from 'react-router-dom';
 import { publicIcons } from '../ui/publicIcons.js';
 import { Home, MapPin, ClipboardCheck, Users, FileText, FileBarChart2, LogOut, GraduationCap } from '../../ui/publicIconComponents.js';
-import useAuthStore from'../../../store/monitoring/authStore';
-import useFiturStore from'../../../store/monitoring/fiturStore';
-import { NavLink, Outlet } from'react-router-dom';
+import useAuthStore from '../../../store/monitoring/authStore';
+import useFiturStore from '../../../store/monitoring/fiturStore';
 import ThemeToggleButton from '../../ui/ThemeToggleButton.jsx';
 
 
@@ -22,6 +21,7 @@ const TeacherLayout = () => {
   const { user, logout } = useAuthStore();
   const { isFiturAktif, fetchFiturFromServer } = useFiturStore();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     fetchFiturFromServer();
@@ -40,20 +40,36 @@ const TeacherLayout = () => {
     }
   };
 
+  const userRole = String(user?.role || '').toLowerCase().trim();
+  const userSubrole = String(user?.subrole || '').toLowerCase().trim();
+  const userDivision = String(user?.division || '').toLowerCase().trim();
+  const isPklAdminUser = userRole !== 'kepsek' && userRole !== 'kaprog' && userRole !== 'anggota_hubin' && userSubrole !== 'anggota_hubin' && (
+    ['admin', 'superadmin', 'super_admin', 'hubin', 'waka_hubin', 'sekretaris_hubin'].includes(userRole) ||
+    (userRole === 'waka' && userDivision === 'hubin') ||
+    ['waka_hubin', 'sekretaris_hubin', 'hubin'].includes(userSubrole) ||
+    Boolean(user?.isAdmin || user?.isSuperAdmin || user?.isHubin)
+  );
+
   const allNavItems = [
-    { to:'/pkl-teacher',             label:'Beranda',       icon: Home,           iconSrc: publicIcons.home,      end: true, fiturKey: null },
-    { to:'/pkl-teacher/kunjungan',    label:'Kunjungan',     icon: MapPin,         iconSrc: publicIcons.mapPin,   fiturKey: null },
-    { to:'/pkl-teacher/validasi',     label:'Validasi',      icon: ClipboardCheck, iconSrc: publicIcons.checklist, fiturKey:'validasi_jurnal' },
-    { to:'/pkl-teacher/siswa',        label:'Binaan',        icon: Users,          iconSrc: publicIcons.account,  fiturKey: null },
-    { to:'/pkl-teacher/administrasi', label:'Berkas',        icon: FileText,       iconSrc: publicIcons.document, fiturKey: null },
-    { to:'/pkl-teacher/laporan',      label:'Laporan',       icon: FileBarChart2,  iconSrc: publicIcons.report,   fiturKey:'laporan' },
+    { to:'/pkl-teacher',             label:'Beranda',       icon: Home,           iconSrc: publicIcons.home,      end: true, fiturKey: null, adminOnly: false },
+    { to:'/pkl-teacher/kunjungan',    label:'Kunjungan',     icon: MapPin,         iconSrc: publicIcons.mapPin,   fiturKey: null, adminOnly: false },
+    { to:'/pkl-teacher/validasi',     label:'Validasi',      icon: ClipboardCheck, iconSrc: publicIcons.checklist, fiturKey:'validasi_jurnal', adminOnly: false },
+    { to:'/pkl-teacher/siswa',        label:'Binaan',        icon: Users,          iconSrc: publicIcons.account,  fiturKey: null, adminOnly: false },
+    { to:'/pkl-teacher/administrasi', label:'Berkas',        icon: FileText,       iconSrc: publicIcons.document, fiturKey: null, adminOnly: true },
+    { to:'/pkl-teacher/laporan',      label:'Laporan',       icon: FileBarChart2,  iconSrc: publicIcons.report,   fiturKey:'laporan', adminOnly: true },
   ];
 
   const navItems = allNavItems.filter(
-    (n) => n.fiturKey === null || isFiturAktif(n.fiturKey)
+    (n) => (!n.adminOnly || isPklAdminUser) && (n.fiturKey === null || isFiturAktif(n.fiturKey))
   );
 
-  const initials = (user?.nama ||'Guru').substring(0, 2).toUpperCase();
+  const matchedNavItem = allNavItems.find(
+    (n) => !n.end && (location.pathname === n.to || location.pathname.startsWith(`${n.to}/`))
+  );
+  const isRouteBlocked = Boolean(matchedNavItem && !navItems.some(n => n.to === matchedNavItem.to));
+
+  const teacherName = user?.name || user?.nama || 'Guru Pembimbing';
+  const initials = teacherName.substring(0, 2).toUpperCase();
 
   return (
     <div className="flex h-screen bg-[var(--ui-bg-page,#eef2f7)] overflow-hidden w-full relative">
@@ -99,13 +115,18 @@ const TeacherLayout = () => {
                {initials}
              </div>
              <div className="min-w-0 flex-1">
-               <p className="text-[13px] font-bold text-slate-800 truncate">{user?.nama ||'Guru'}</p>
+               <p className="text-[13px] font-bold text-slate-800 truncate">{teacherName}</p>
                <p className="text-[11px] text-slate-500 truncate mt-0.5">Pembimbing PKL</p>
              </div>
           </div>
-          <button onClick={handleLogout} className="w-full flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] hover:bg-rose-100 transition-colors border border-rose-100 h-10 px-4 text-sm font-bold">
-            Keluar Akun
-          </button>
+          <div className="space-y-2">
+            <button type="button" onClick={() => navigate('/dashboard')} className="w-full flex items-center justify-center bg-white text-slate-700 rounded-[var(--ui-radius-small)] hover:bg-slate-100 transition-colors border border-slate-200 h-9 px-3 text-xs font-bold cursor-pointer">
+              Kembali ke Portal Utama
+            </button>
+            <button onClick={handleLogout} className="w-full flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] hover:bg-rose-100 transition-colors border border-rose-100 h-10 px-4 text-sm font-bold cursor-pointer">
+              Keluar Akun
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -117,10 +138,18 @@ const TeacherLayout = () => {
           <div>
             <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">PKL Monitor</p>
             <p className="text-sm font-bold text-[var(--ui-primary)] leading-tight">
-              {user?.nama ||'Guru Pembimbing'}
+              {teacherName}
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              className="h-9 px-2.5 flex items-center justify-center bg-slate-100 text-slate-700 rounded-[var(--ui-radius-small)] border border-slate-200 text-[11px] font-bold cursor-pointer"
+              title="Kembali ke Portal Utama"
+            >
+              Portal
+            </button>
             <ThemeToggleButton size={15} />
             <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] flex items-center justify-center">
               <span className="text-xs font-bold text-white">{initials}</span>
@@ -134,7 +163,7 @@ const TeacherLayout = () => {
         {/* Page Content */}
         <main className="flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
           <div className="max-w-3xl mx-auto w-full p-4 md:p-6 pb-24 md:pb-6">
-            <Outlet />
+            {isRouteBlocked ? <Navigate to="/pkl-teacher" replace /> : <Outlet />}
           </div>
         </main>
 

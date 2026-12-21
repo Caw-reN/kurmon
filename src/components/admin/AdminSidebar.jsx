@@ -1093,6 +1093,16 @@ export default function AdminSidebar({
       {/* ─── 4. BOTTOM BAR: BACKUP, PROMINENT LOGOUT & DETAILED VERSION ─── */}
       {!isCollapsed ? (
         <div className="p-3 border-t border-slate-200/80 bg-slate-50/40 shrink-0 flex flex-col gap-2 relative">
+          {['guru', 'teacher', 'pembimbing'].includes(String(currentUser?.role || activeUserRole || '').toLowerCase()) && (
+            <a
+              href="/pkl-teacher"
+              className="w-full h-9 flex items-center justify-center gap-2 px-3 text-xs font-bold text-emerald-700 hover:text-white bg-emerald-50/90 hover:bg-emerald-600 border border-emerald-200/80 hover:border-emerald-600 rounded-lg transition-all active:scale-95"
+              title="Buka Portal Pembimbing PKL (Validasi Jurnal & Kunjungan DUDI)"
+            >
+              <Briefcase size={14} />
+              <span className="truncate">Portal Pembimbing PKL</span>
+            </a>
+          )}
           {/* Quick Action: Backup & Logout in neat harmonious row */}
           <div className="flex items-center gap-2">
             {isSuperAdminRole(activeUserRole) && (

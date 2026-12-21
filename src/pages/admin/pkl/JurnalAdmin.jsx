@@ -6,13 +6,13 @@ import {
 } from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
-import { Button } from '../../../components/ui.jsx';
+import { Button, Modal } from '../../../components/ui.jsx';
 import { usePagination } from '../../../components/ui/PaginationControls.jsx';
 
 const getToken = () => {
   try {
-    const raw = sessionStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken;
+    const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
+    if (raw) return JSON.parse(raw)?.authToken || null;
   } catch (e) {}
   return null;
 };
@@ -29,6 +29,7 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
   const [localJurnal, setLocalJurnal] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState(null);
+  const [revisionModal, setRevisionModal] = useState({ open: false, jurnal: null, note: '' });
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'success') => {
@@ -40,7 +41,7 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
     setLoading(true);
     const token = getToken();
 
-    fetch('/api/pkl/logbooks', {
+    fetch('/api/pkl/logbooks?limit=1000', {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     })
       .then(res => res.json())
@@ -62,7 +63,8 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
         (j.student_name && j.student_name.toLowerCase().includes(q)) ||
         (j.kegiatan && j.kegiatan.toLowerCase().includes(q)) ||
         (j.student_nis && String(j.student_nis).includes(q)) ||
-        (j.class_name && j.class_name.toLowerCase().includes(q));
+        (j.class_name && j.class_name.toLowerCase().includes(q)) ||
+        (j.company_name && j.company_name.toLowerCase().includes(q));
       
       const matchStatus = filterStatus === 'Semua' || j.status === filterStatus;
       return matchSearch && matchStatus;
@@ -73,45 +75,70 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
 
   const handleApprove = async (id, e) => {
     if (e) e.stopPropagation();
-    const previous = localJurnal;
+    const targetItem = localJurnal.find(j => j.id === id);
+    const prevStatus = targetItem?.status || 'pending';
     setLocalJurnal(prev => prev.map(j => j.id === id ? { ...j, status: 'approved' } : j));
     const token = getToken();
     try {
-      const response = await fetch(`/api/pkl/logbooks/${id}/approve`, {
+      const response = await fetch(`/api/pkl/logbooks/${id}`, {
         method: 'PUT',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ status: 'approved', catatanGuru: targetItem?.catatanGuru || '' })
       });
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || 'Jurnal gagal disetujui.');
       showToast('Jurnal siswa berhasil disetujui!');
-    } catch (e) {
-      console.error(e);
-      setLocalJurnal(previous);
-      showToast(e.message || 'Jurnal gagal disetujui.', 'error');
+    } catch (err) {
+      console.error(err);
+      setLocalJurnal(prev => prev.map(j => j.id === id ? { ...j, status: prevStatus } : j));
+      showToast(err.message || 'Jurnal gagal disetujui.', 'error');
     }
   };
 
-  const handleReject = async (id, e) => {
+  const openRejectModal = (jurnal, e) => {
     if (e) e.stopPropagation();
-    const previous = localJurnal;
-    setLocalJurnal(prev => prev.map(j => j.id === id ? { ...j, status: 'revision' } : j));
+    setRevisionModal({ open: true, jurnal, note: jurnal.catatanGuru || '' });
+  };
+
+  const handleRejectConfirm = async (e) => {
+    if (e) e.preventDefault();
+    const target = revisionModal.jurnal;
+    if (!target) return;
+    const prevStatus = target.status;
+    const prevNote = target.catatanGuru || '';
+    const note = revisionModal.note.trim();
+
+    setLocalJurnal(prev => prev.map(j => j.id === target.id ? { ...j, status: 'revision', catatanGuru: note } : j));
+    setRevisionModal({ open: false, jurnal: null, note: '' });
+
     const token = getToken();
     try {
-      const response = await fetch(`/api/pkl/logbooks/${id}/revision`, {
+      const response = await fetch(`/api/pkl/logbooks/${target.id}`, {
         method: 'PUT',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ status: 'revision', catatanGuru: note })
       });
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || 'Status jurnal gagal diperbarui.');
       showToast('Status jurnal diubah menjadi Perlu Revisi.');
-    } catch (e) {
-      console.error(e);
-      setLocalJurnal(previous);
-      showToast(e.message || 'Status jurnal gagal diperbarui.', 'error');
+    } catch (err) {
+      console.error(err);
+      setLocalJurnal(prev => prev.map(j => j.id === target.id ? { ...j, status: prevStatus, catatanGuru: prevNote } : j));
+      showToast(err.message || 'Status jurnal gagal diperbarui.', 'error');
     }
   };
 
   const handleExport = async () => {
+    if (!filtered.length) {
+      showToast('Tidak ada jurnal untuk diekspor.', 'error');
+      return;
+    }
     const ExcelJS = (await import('exceljs')).default;
     const exportData = filtered.map(j => ({
       Tanggal: j.tanggal || (j.created_at ? new Date(j.created_at).toLocaleDateString('id-ID') : '-'),
@@ -291,9 +318,62 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
         </div>
       </div>
 
-      {/* Main Table View */}
+      {/* Main Table View (Desktop) + Card List (Mobile) */}
       <div className="bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-[var(--ui-shadow-card)] overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-[var(--ui-border-muted)]">
+          {currentJurnals.map(j => {
+            const st = STATUS_MAP[j.status] || { label: j.status, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+            return (
+              <div key={`m-${j.id}`} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar name={j.student_name || "Siswa"} size="sm" />
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-slate-800 text-xs truncate">{j.student_name || "Siswa"}</p>
+                      <p className="text-[10px] font-semibold text-slate-400">{j.student_nis} • {j.class_name} • {j.tanggal || '-'}</p>
+                    </div>
+                  </div>
+                  <span className={`shrink-0 px-2 py-0.5 rounded-[var(--ui-radius-pill)] text-[10px] font-black border ${st.cls}`}>{st.label}</span>
+                </div>
+                <p className="text-xs text-slate-700 leading-relaxed">{j.kegiatan}</p>
+                {j.company_name && <p className="text-xs text-slate-600">{j.company_name}</p>}
+                {(j.kendala || j.solusi) && (
+                  <details className="text-xs text-slate-600">
+                    <summary className="cursor-pointer font-semibold">Kendala dan solusi</summary>
+                    {j.kendala && <p className="mt-1">Kendala: {j.kendala}</p>}
+                    {j.solusi && <p className="mt-1">Solusi: {j.solusi}</p>}
+                  </details>
+                )}
+                {j.catatanGuru && (
+                  <p className="text-[11px] bg-indigo-50/70 text-indigo-800 border border-indigo-200/60 rounded-[var(--ui-radius-small)] px-2.5 py-1.5">
+                    Catatan: {j.catatanGuru}
+                  </p>
+                )}
+                {!readOnly && j.status !== 'approved' && (
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={(e) => openRejectModal(j, e)}
+                      className="px-3 py-1.5 text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-[var(--ui-radius-control)] border border-rose-200 cursor-pointer"
+                    >
+                      Revisi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleApprove(j.id, e)}
+                      className="px-3 py-1.5 text-[11px] font-bold text-white bg-[var(--ui-primary)] rounded-[var(--ui-radius-control)] cursor-pointer"
+                    >
+                      Setujui
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
               <tr className="bg-[var(--ui-surface-muted)] border-b border-[var(--ui-border-muted)] text-slate-500 text-[11px] font-black uppercase tracking-wider">
@@ -375,15 +455,15 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
                       {/* Actions */}
                       <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
-                          {j.status === 'pending' && !readOnly && (
+                          {j.status !== 'approved' && !readOnly && (
                             <>
                               <button
                                 type="button"
-                                onClick={(e) => handleReject(j.id, e)}
+                                onClick={(e) => openRejectModal(j, e)}
                                 className="px-2.5 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-[var(--ui-radius-control)] border border-rose-200 transition-all cursor-pointer shadow-xs"
-                                title="Minta Revisi Jurnal"
+                                title="Minta Revisi Jurnal dengan Catatan"
                               >
-                                Tolak
+                                {j.status === 'revision' ? 'Ubah Catatan' : 'Tolak'}
                               </button>
                               <button
                                 type="button"
@@ -391,7 +471,6 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
                                 className="px-2.5 py-1 text-[11px] font-bold text-white bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] rounded-[var(--ui-radius-control)] shadow-xs transition-all flex items-center gap-1 cursor-pointer active:scale-95"
                                 title="Setujui Jurnal"
                               >
-                                
                                 <span>Setujui</span>
                               </button>
                             </>
@@ -445,7 +524,8 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
           </table>
         </div>
 
-        {filtered.length === 0 && (
+        {loading && <p role="status" className="p-4 text-center text-sm text-slate-600">Memuat jurnal PKL…</p>}
+        {!loading && filtered.length === 0 && (
           <div className="p-12 text-center">
             <BookOpen size={36} className="mx-auto text-slate-300 mb-2" />
             <h4 className="text-sm font-bold text-slate-700">Tidak ada data jurnal siswa</h4>
@@ -455,6 +535,41 @@ const JurnalAdmin = ({ readOnly, activeTab = 'pkl_jurnal', setActiveTab }) => {
 
         <PaginationBar />
       </div>
+
+      {/* Modal Catatan Revisi Jurnal */}
+      {revisionModal.open && revisionModal.jurnal && (
+        <Modal
+          isOpen={revisionModal.open}
+          onClose={() => setRevisionModal({ open: false, jurnal: null, note: '' })}
+          title="Minta Revisi Jurnal Siswa"
+          maxWidth="max-w-md"
+        >
+          <form onSubmit={handleRejectConfirm} className="space-y-4">
+            <div className="p-3 rounded-[var(--ui-radius-small)] bg-rose-50 border border-rose-200 text-xs">
+              <p className="font-bold text-rose-800">{revisionModal.jurnal.student_name || 'Siswa'} ({revisionModal.jurnal.class_name || '-'})</p>
+              <p className="text-rose-600 mt-1 line-clamp-2">{revisionModal.jurnal.kegiatan}</p>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">Catatan Perbaikan untuk Siswa</label>
+              <textarea
+                rows={3}
+                value={revisionModal.note}
+                onChange={e => setRevisionModal(prev => ({ ...prev, note: e.target.value }))}
+                placeholder="Tuliskan bagian yang perlu dilengkapi atau diperbaiki siswa..."
+                className="w-full p-3 text-xs rounded-[var(--ui-radius-control)] border border-slate-200 focus:outline-none focus:border-[var(--ui-primary)]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setRevisionModal({ open: false, jurnal: null, note: '' })}>
+                Batal
+              </Button>
+              <Button type="submit" variant="danger" size="sm">
+                Kirim Revisi
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {/* Floating Toast Notification */}
       {toast && (

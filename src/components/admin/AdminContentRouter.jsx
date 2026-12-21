@@ -238,22 +238,23 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         if (sarprasTabs.includes(tabKey)) return false;
       }
 
-      const isHubinLeaderOrTeam = (
-        (roleKey === "waka" && division === "hubin") ||
-        roleKey === "hubin" ||
-        roleKey === "waka_hubin" ||
-        ["waka_hubin", "sekretaris_hubin", "anggota_hubin"].includes(subrole) ||
-        subrole.includes("hubin") ||
-        (roleKey === "guru" && division === "hubin") ||
-        division === "hubin"
-      );
-      if (isHubinLeaderOrTeam) {
-        if (tabKey.startsWith("pkl_")) return false;
-      }
-
       const level = getTabPermissionLevel(tabKey);
       if (level === "edit") return false;
       if (level === "view") return true;
+
+      const isHubinLeaderOrSekretaris = (
+        subrole !== "anggota_hubin" && (
+          (roleKey === "waka" && division === "hubin") ||
+          roleKey === "hubin" ||
+          roleKey === "waka_hubin" ||
+          ["waka_hubin", "sekretaris_hubin"].includes(subrole) ||
+          (roleKey === "guru" && division === "hubin" && subrole !== "anggota_hubin")
+        )
+      );
+      if (isHubinLeaderOrSekretaris) {
+        if (tabKey.startsWith("pkl_")) return false;
+      }
+
       if (level === "otomatis") return activeUserRole === "kepsek";
       return activeUserRole === "kepsek";
     };
@@ -325,7 +326,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
               kesiswaan: ["dashboard","akademik","pesan","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","kedisiplinan_piket","kedisiplinan_bpbk","kedisiplinan_hub","riwayat_prestasi","catatan_walikelas","walas_report","siswa_keluar","tatib_skor","keterangan_massal","kedisiplinan_absensi","hikvision_report_siswa","siswa","laporan_absensi","rekap_jurnal_kelas","kelas","jurusan","kartu_pelajar"],
               sarpras: ["dashboard","ruangan","denah","fasilitas","kelas","jurusan","data_pegawai","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","walas_report","catatan_walikelas","siswa","akademik","pesan","kedisiplinan_absensi"],
               humas: ["dashboard","pesan","tampilan","akademik","modul_ajar","walas_report","catatan_walikelas","generate","absensiguru","jurnal_harian"],
-              hubin: ["dashboard","pkl_dashboard","pkl_data_siswa","pkl_data_perusahaan","pkl_penugasan","pkl_administrasi","pkl_jurnal","pkl_laporan","pkl_absensi_setting","pesan","walas_report","catatan_walikelas","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","akademik","siswa","kelas","jurusan","kedisiplinan_absensi"]
+              hubin: ["dashboard","pkl_dashboard","pkl_data_siswa","pkl_data_perusahaan","pkl_penugasan","pkl_import","pkl_administrasi","pkl_jurnal","pkl_laporan","pkl_absensi_setting","pesan","walas_report","catatan_walikelas","generate","ketersediaan","beban","rpp_guru","silabusguru","modul_ajar","jurnal_harian","absensiguru","akademik","siswa","kelas","jurusan","kedisiplinan_absensi"]
             };
             const div = roleKey.replace("waka_","");
             return (wakaTabsByDivision[div] || wakaTabsByDivision.kurikulum).includes(activeTab);
@@ -508,7 +509,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
           const hubinAllowedTabs = [
             "dashboard", "generate", "ketersediaan", "beban", "rpp_guru", "silabusguru", "modul_ajar",
             "jurnal_harian", "absensiguru", "akademik", "pesan", "pkl_dashboard", "pkl_data_siswa",
-            "pkl_data_perusahaan", "pkl_penugasan", "pkl_administrasi", "pkl_jurnal", "pkl_laporan",
+            "pkl_data_perusahaan", "pkl_penugasan", "pkl_import", "pkl_administrasi", "pkl_jurnal", "pkl_laporan",
             "pkl_absensi_setting", "walas_report", "catatan_walikelas", "siswa", "kelas", "jurusan", "kedisiplinan_absensi"
           ];
           if (hubinAllowedTabs.includes(activeTab)) return true;
@@ -794,9 +795,10 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         </Suspense>;
       case"pkl_import":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
-          <MonitoringImportData teachers={teachers} students={students} authToken={currentUser?.authToken || ''} activeTab={activeTab} setActiveTab={setActiveTab} />
+          <MonitoringImportData teachers={teachers} students={students} readOnly={isTabReadOnly("pkl_import")} authToken={currentUser?.authToken || ''} activeTab={activeTab} setActiveTab={setActiveTab} />
         </Suspense>;
       case"dataperusahaan":
+      case"pkl_lokasi":
       case"pkl_data_perusahaan":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
           <MonitoringDataPerusahaan students={students} readOnly={isTabReadOnly("pkl_data_perusahaan")} majors={majors} activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -805,13 +807,9 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
           <MonitoringPenugasan students={students} teachers={teachers} readOnly={isTabReadOnly("pkl_penugasan")} activeTab={activeTab} setActiveTab={setActiveTab} />
         </Suspense>;
-      case"pkl_lokasi":
-        // Redirect pkl_lokasi → pkl_data_perusahaan (merged)
-        setActiveTab("pkl_data_perusahaan");
-        return null;
       case"pkl_administrasi":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
-          <KelolaAdministrasiPKL readOnly={isTabReadOnly("pkl_administrasi")} appSettings={appSettings} setAppSettings={setAppSettings} onSave={saveDatabaseNow} activeTab={activeTab} setActiveTab={setActiveTab} />
+          <KelolaAdministrasiPKL readOnly={isTabReadOnly("pkl_administrasi")} appSettings={appSettings} activeTab={activeTab} setActiveTab={setActiveTab} />
         </Suspense>;
       case"pkl_jurnal":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>

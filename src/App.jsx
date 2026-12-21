@@ -137,7 +137,7 @@ const getSession = () => {
 };
 
 // ── Protected route wrapper (for monitoring & admin routes)
-const ProtectedRoute = ({ allowedRoles, isLoginPage = false }) => {
+const ProtectedRoute = ({ allowedRoles, isLoginPage = false, strict = false }) => {
   const session = getSession();
 
   // If user is NOT logged in:
@@ -148,11 +148,19 @@ const ProtectedRoute = ({ allowedRoles, isLoginPage = false }) => {
     return <Navigate to="/" replace />;
   }
 
-  const role = (session.role || '').toLowerCase();
+  const role = (session.role || '').toLowerCase().trim();
+  const subrole = (session.subrole || '').toLowerCase().trim();
+  const division = (session.division || '').toLowerCase().trim();
 
   const isRolePermitted = () => {
     if (!allowedRoles) return true;
     if (allowedRoles.includes(role)) return true;
+    if (strict) {
+      return Boolean(session.isAdmin || session.isSuperAdmin) ||
+        (role === 'waka' && division === 'hubin') ||
+        ['waka_hubin', 'sekretaris_hubin', 'hubin'].includes(subrole) ||
+        (Boolean(session.isHubin) && role !== 'anggota_hubin' && subrole !== 'anggota_hubin');
+    }
     // Jika rute mengizinkan staf/guru/admin/karyawan/waka, maka semua subrole, waka_*, custom_*, piket, kesiswaan juga diizinkan
     const allowsStaff = allowedRoles.some(r => ['admin', 'guru', 'karyawan', 'tu', 'waka'].includes(r));
     if (allowsStaff && role !== 'siswa') return true;
@@ -460,7 +468,7 @@ export default function App() {
           {/* ── Monitoring Admin (Hubin / SuperAdmin) has been migrated into AdminApp.jsx ── */}
 
           {/* ── Monitoring Guru Pembimbing ── */}
-          <Route element={<ProtectedRoute allowedRoles={["guru", "admin"]} />}>
+          <Route element={<ProtectedRoute strict={true} allowedRoles={["guru", "teacher", "pembimbing", "admin", "superadmin", "super_admin", "hubin", "waka_hubin", "sekretaris_hubin"]} />}>
             <Route path="/pkl-teacher" element={<MonitoringTeacherLayout />}>
               <Route index element={<MonitoringTeacherDashboard />} />
               <Route path="kunjungan" element={<MonitoringKunjunganPKL />} />

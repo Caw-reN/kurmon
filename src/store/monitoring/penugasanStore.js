@@ -122,6 +122,15 @@ const usePenugasanStore = create(
         })),
 
       // ─────────────────────────────────
+      // ACTION — Hydrate assignments secara atomik dari DB (hapus data basi localStorage)
+      // ─────────────────────────────────
+      hydrateAssignments: (nextAssignments = {}) =>
+        set({
+          assignments: { ...(nextAssignments || {}) },
+          previewAssignments: null,
+        }),
+
+      // ─────────────────────────────────
       // ACTION — Manual assign
       // ─────────────────────────────────
       assignManual: (siswaId, guruCode) =>
@@ -144,33 +153,33 @@ const usePenugasanStore = create(
       // ACTION — Generate Auto-Assign Preview
       // Algoritma: Jurusan → Kapasitas Sisa → Jarak (Haversine) / Area → Alfabetis
       // ─────────────────────────────────
-      generateAutoAssign: (dataGuru, dataSiswa, perusahaanPKL, lokasiSiswa = {}, config = { prioritasWaliKelas: true, pemerataanArea: true }, mode = 'unassigned') => {
+      generateAutoAssign: (dataGuru, dataSiswa, perusahaanPKL, lokasiSiswa = {}, config = { prioritasWaliKelas: true, pemerataanArea: true }, mode = 'incremental') => {
         const { assignments, kapasitasGuru } = get();
         const kapasitasGlobal = 5;
+        const isIncremental = mode === 'incremental' || mode === 'unassigned';
 
         // Tentukan siswa target berdasarkan mode
-        const targetSiswa =
-          mode === 'incremental'
-            ? dataSiswa.filter((s) => !assignments[s.id])
-            : dataSiswa; // reset total
+        const targetSiswa = isIncremental
+          ? dataSiswa.filter((s) => !assignments[s.id])
+          : dataSiswa; // reset total
 
         if (targetSiswa.length === 0) return { success: false, reason: 'no_unassigned' };
 
         // Working copy assignments (start dari existing jika incremental)
-        const workingAssignments =
-          mode === 'incremental' ? { ...assignments } : {};
+        const workingAssignments = isIncremental ? { ...assignments } : {};
 
         // Working load counter
         const workingLoad = { ...get().getLoadPerGuru(dataGuru) };
-        if (mode === 'full') dataGuru.forEach((g) => (workingLoad[g.code] = 0));
+        if (!isIncremental) dataGuru.forEach((g) => (workingLoad[g.code || g.id] = 0));
 
         const result = []; // Array preview items
 
         for (const siswa of targetSiswa) {
           // 1. Ambil semua guru, filter yang punya kapasitas
-          const guruTersedia = dataGuru.filter(
-            (g) => workingLoad[g.code] < (kapasitasGuru[g.code] || kapasitasGlobal)
-          );
+          const guruTersedia = dataGuru.filter((g) => {
+            const gKey = g.code || g.id;
+            return (workingLoad[gKey] || 0) < (kapasitasGuru[gKey] || kapasitasGlobal);
+          });
           if (guruTersedia.length === 0) {
             result.push({ siswaId: siswa.id, guruCode: null, reason: 'no_capacity' });
             continue;
@@ -178,14 +187,15 @@ const usePenugasanStore = create(
 
           // 3. Kalkulasi Skor untuk setiap guru
           const guruDenganSkor = guruTersedia.map((g) => {
-            const sisaKap = (kapasitasGuru[g.code] || kapasitasGlobal) - workingLoad[g.code];
+            const gKey = g.code || g.id;
+            const sisaKap = (kapasitasGuru[gKey] || kapasitasGlobal) - (workingLoad[gKey] || 0);
 
             // Hitung jarak (untuk prioritas pemerataan area)
             const perusahaan = perusahaanPKL.find((p) => p.id === siswa.perusahaanId);
             const siswaLat = lokasiSiswa[siswa.id]?.lat ?? perusahaan?.lat ?? SEKOLAH_COORDS.lat;
             const siswaLng = lokasiSiswa[siswa.id]?.lng ?? perusahaan?.lng ?? SEKOLAH_COORDS.lng;
 
-            const centroid = getGuruCentroid(g.code, workingAssignments, lokasiSiswa) ?? SEKOLAH_COORDS;
+            const centroid = getGuruCentroid(gKey, workingAssignments, lokasiSiswa) ?? SEKOLAH_COORDS;
             const jarak = haversineDistance(siswaLat, siswaLng, centroid.lat, centroid.lng);
 
             // Hitung Total Skor
@@ -213,7 +223,7 @@ const usePenugasanStore = create(
               skor -= (jarak / 100); 
             }
 
-            return { guru: g, sisaKap, jarak, skor };
+            return { guru: g, gKey, sisaKap, jarak, skor };
           });
 
           // 4. Sort berdasarkan skor tertinggi
@@ -223,20 +233,24 @@ const usePenugasanStore = create(
             return (a.guru.nama || a.guru.name || '').localeCompare(b.guru.nama || b.guru.name || '');
           });
 
-          const chosen = guruDenganSkor[0].guru;
-          workingAssignments[siswa.id] = chosen.id;
-          workingLoad[chosen.id] = (workingLoad[chosen.id] || 0) + 1;
+          const chosenEntry = guruDenganSkor[0];
+          const chosen = chosenEntry.guru;
+          const chosenKey = chosenEntry.gKey;
+          workingAssignments[siswa.id] = chosenKey;
+          workingLoad[chosenKey] = (workingLoad[chosenKey] || 0) + 1;
 
           result.push({
             siswaId: siswa.id,
+            guruCode: chosenKey,
             guruId: chosen.id,
             reason: 'assigned',
             skorDetail: guruDenganSkor.map((g) => ({
+              guruCode: g.gKey,
               guruId: g.guru.id,
               guruNama: g.guru.nama || g.guru.name,
               sisaKap: g.sisaKap,
               jarak: Math.round(g.jarak),
-              terpilih: g.guru.id === chosen.id,
+              terpilih: g.gKey === chosenKey,
             })),
           });
         }
@@ -249,11 +263,14 @@ const usePenugasanStore = create(
       // ACTION — Terapkan preview (setelah HUBIN konfirmasi)
       // ─────────────────────────────────
       applyPreview: () =>
-        set((state) => ({
-          assignments: { ...state.previewAssignments },
-          previewAssignments: null,
-          autoAssignResult: null,
-        })),
+        set((state) => {
+          if (!state.previewAssignments) return state;
+          return {
+            assignments: { ...state.previewAssignments },
+            previewAssignments: null,
+            autoAssignResult: null,
+          };
+        }),
 
       // Batalkan preview
       cancelPreview: () =>
