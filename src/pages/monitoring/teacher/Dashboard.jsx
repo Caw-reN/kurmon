@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Loader2, User, GraduationCap, Clock, CheckCircle2, XCircle } from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore.js';
 import { Badge, StatCard, Avatar, PageHeader, SharedDashboardLogs } from'../../../components/monitoring/ui/index.js';
+import DashboardPrayerSchedule from '../../../components/common/DashboardPrayerSchedule.jsx';
 
 
 /**
@@ -89,6 +90,8 @@ const TeacherDashboard = () => {
           </div>
         </div>
       </PageHeader>
+
+      <DashboardPrayerSchedule user={user} />
 
         {jadwalPiket.length > 0 && (
           <div className="bg-amber-600 rounded-[var(--ui-radius-small)] p-4 md:p-6 text-white shadow-xs flex items-center justify-between border border-amber-500">

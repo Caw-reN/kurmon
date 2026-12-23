@@ -8,6 +8,7 @@ import HeaderNavbar from '../components/layout/HeaderNavbar.jsx';
 import PublicFooter from '../components/layout/PublicFooter.jsx';
 // FE-SEC-B FIX
 import { classifySchoolWeather } from '../utils/schoolWeather.js';
+import { DEFAULT_SCHOOL_LAT, DEFAULT_SCHOOL_LNG } from '../utils/schoolLocation.js';
 
 
 
@@ -661,8 +662,8 @@ export default function LandingPage() {
 
   // ── SISTEM CUACA DINAMIS PRESIFIKASI TITIK SEKOLAH & REAL-TIME SATELIT ──
   // Titik Lokasi Resmi: SMK Karya Guna 2 Bekasi (Jl. Karang Satria No. 503, Duren Jaya, Bekasi Timur)
-  const SCHOOL_DEFAULT_LAT = -6.2328;
-  const SCHOOL_DEFAULT_LNG = 107.0292;
+  const SCHOOL_DEFAULT_LAT = DEFAULT_SCHOOL_LAT;
+  const SCHOOL_DEFAULT_LNG = DEFAULT_SCHOOL_LNG;
   const targetSchoolLat = Number(appSettings?.schoolLat || appSettings?.schoolProfile?.lat || SCHOOL_DEFAULT_LAT);
   const targetSchoolLng = Number(appSettings?.schoolLng || appSettings?.schoolProfile?.lng || SCHOOL_DEFAULT_LNG);
   const validLat = (!isNaN(targetSchoolLat) && targetSchoolLat !== 0 && targetSchoolLat !== -6.2) ? targetSchoolLat : SCHOOL_DEFAULT_LAT;

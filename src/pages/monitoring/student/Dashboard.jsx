@@ -6,6 +6,7 @@ import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js'
 import { Loader2 } from '../../../components/ui/publicIconComponents.js';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 import { attendanceStatus } from './attendanceStatus.mjs';
+import DashboardPrayerSchedule from '../../../components/common/DashboardPrayerSchedule.jsx';
 
 const StudentDashboard = () => {
   const { user } = useAuthStore();
@@ -192,6 +193,8 @@ const StudentDashboard = () => {
           <img src={attendanceEnabled ? '/maskot/05-Ekspresi/' + attendancePresentation.mascot : '/maskot/05-Ekspresi/kara-antusias.svg'} alt="" className="order-last h-20 w-20 shrink-0 object-contain sm:order-first sm:h-16 sm:w-16" onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }} />
         </div>
       </section>
+
+      <DashboardPrayerSchedule user={user} />
 
       <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-4">
         {attendanceEnabled && <section aria-label="Kehadiran hari ini" className="ui-card min-w-0 bg-white p-3.5 lg:col-span-3">

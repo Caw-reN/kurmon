@@ -3,6 +3,7 @@ import { BookOpen, AlertCircle, Shield, Edit2, Lock, Trash2 } from '../ui/public
 import { parseCsvList, normalizeText, csvValueMatches, csvValuesIntersect, parseTeacherCodes, parsePositiveInt, getLoadKey } from '../../utils/adminHelpers.js';
 import { FEATURE_TOGGLE_OPTIONS, DEFAULT_TABLE_SORTS, TABLE_SORT_OPTIONS, normalizeTabId } from '../../utils/constants.js';
 import { PageHeader } from '../monitoring/ui/index.js';
+import DashboardPrayerSchedule from '../common/DashboardPrayerSchedule.jsx';
 
 const AbsensiSiswa = lazy(() => import('../../pages/kedisiplinan/AbsensiSiswa.jsx'));
 const ManajemenPiket = lazy(() => import('../../pages/kedisiplinan/ManajemenPiket.jsx'));
@@ -545,7 +546,12 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
     switch (currentTab) {
       case "dashboard":
       case "dashboard_utama":
-        return <DashboardPage currentUser={currentUser} isGenerated={isGenerated} classes={classes} teachers={teachers} staffs={staffs} subjects={subjects} rooms={rooms} schedule={schedule} teachingLoads={teachingLoads} loadDistribution={loadDistribution} subjectComposition={subjectComposition} openModal={openModal} setActiveTab={setActiveTab} saveDatabaseNow={saveDatabaseNow} setTeachers={setTeachers} adminUser={adminUser} setAdminUser={setAdminUser} syncAuthSnapshotNow={syncAuthSnapshotNow} handleLogout={context.handleLogout} onOpenProfile={context.onOpenProfile} checkIsAllowed={context.checkIsAllowed} />;
+        return (
+          <div className="space-y-4">
+            <DashboardPrayerSchedule user={currentUser} />
+            <DashboardPage currentUser={currentUser} isGenerated={isGenerated} classes={classes} teachers={teachers} staffs={staffs} subjects={subjects} rooms={rooms} schedule={schedule} teachingLoads={teachingLoads} loadDistribution={loadDistribution} subjectComposition={subjectComposition} openModal={openModal} setActiveTab={setActiveTab} saveDatabaseNow={saveDatabaseNow} setTeachers={setTeachers} adminUser={adminUser} setAdminUser={setAdminUser} syncAuthSnapshotNow={syncAuthSnapshotNow} handleLogout={context.handleLogout} onOpenProfile={context.onOpenProfile} checkIsAllowed={context.checkIsAllowed} />
+          </div>
+        );
       case "konfigurasi_sistem":
       case "pengaturan_sistem":
       case "dashboard_sistem":
@@ -787,7 +793,10 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}><HikvisionTeacherReport /></Suspense>;
       case"pkl_dashboard":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
-          <DashboardPKL activeTab={activeTab} setActiveTab={setActiveTab} />
+          <div className="space-y-4">
+            <DashboardPrayerSchedule user={currentUser} />
+            <DashboardPKL activeTab={activeTab} setActiveTab={setActiveTab} />
+          </div>
         </Suspense>;
       case"pkl_data_siswa":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>

@@ -1,3 +1,5 @@
+import { getSchoolPrayerTimes } from '../utils/schoolPrayerTimes.mjs';
+
 export async function handleSettingsRoutes(req, res, url, ctx) {
   const {
     dbPool,
@@ -9,6 +11,21 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
     isAdminRole,
     readMainPayload
   } = ctx;
+
+  if (req.method === 'GET' && url.pathname === '/api/settings/school-prayer-times') {
+    const day = url.searchParams.get('day') ?? 'today';
+    if (day !== 'today' && day !== 'tomorrow') {
+      send(req, res, 400, { ok: false, error: 'Pilih jadwal hari ini atau besok.' });
+      return true;
+    }
+    try {
+      const data = await getSchoolPrayerTimes(await readMainPayload(), new Date(), day);
+      send(req, res, 200, { ok: true, data });
+    } catch {
+      send(req, res, 503, { ok: false, error: 'Jadwal salat sekolah sementara tidak tersedia.' });
+    }
+    return true;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/settings/national-holidays") {
     const session = requireAuthenticated(req, res);
