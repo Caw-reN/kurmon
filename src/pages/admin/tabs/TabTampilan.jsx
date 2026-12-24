@@ -259,8 +259,9 @@ export default function TabTampilan(props) {
 
   const [navbarPreviewLang, setNavbarPreviewLang] = React.useState('ID');
 
-  const resetNavbarDefaults = () => {
-    if (!window.confirm("Kembalikan pengaturan menu navbar ke konfigurasi standar?")) return;
+  const resetNavbarDefaults = async () => {
+    const ok = await Promise.resolve((window.confirmAsync || window.confirm)("Kembalikan pengaturan menu navbar ke konfigurasi standar?"));
+    if (!ok) return;
     setAppSettings(prev => ({
       ...prev,
       navbarShowLayanan: true,
@@ -407,8 +408,9 @@ export default function TabTampilan(props) {
     showNotification("Pertanyaan FAQ telah dihapus.", "info");
   };
 
-  const handleResetFaqsToDefault = () => {
-    if (!window.confirm("Kembalikan daftar pertanyaan & jawaban FAQ ke standar bawaan?")) return;
+  const handleResetFaqsToDefault = async () => {
+    const ok = await Promise.resolve((window.confirmAsync || window.confirm)("Kembalikan daftar pertanyaan & jawaban FAQ ke standar bawaan?"));
+    if (!ok) return;
     setAppSettings(prev => ({
       ...prev,
       helpModalFaqs: [

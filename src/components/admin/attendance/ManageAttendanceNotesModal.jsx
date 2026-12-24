@@ -102,7 +102,7 @@ export default function ManageAttendanceNotesModal({
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus pilihan catatan ini?')) return;
+    if (!(await window.confirmAsync('Hapus pilihan catatan ini?'))) return;
     setSaving(true);
     try {
       const updated = notes.filter(n => n.id !== id);
@@ -117,7 +117,7 @@ export default function ManageAttendanceNotesModal({
   };
 
   const handleResetDefaults = async () => {
-    if (!window.confirm('Kembalikan semua pilihan catatan & kegiatan ke pengaturan standar sistem?')) return;
+    if (!(await window.confirmAsync('Kembalikan semua pilihan catatan & kegiatan ke pengaturan standar sistem?'))) return;
     setSaving(true);
     try {
       await saveAttendancePresets(token, { studentAttendanceNotes: DEFAULT_STUDENT_ATTENDANCE_NOTES });

@@ -5,11 +5,12 @@ import { saveAs } from 'file-saver';
 
 let _excelJSCache = null;
 const getExcelJS = async () => { if (!_excelJSCache) _excelJSCache = (await import('exceljs')).default; return _excelJSCache; };
-import { Info, CheckCircle2, AlertCircle } from '../../../components/ui/publicIconComponents.js';
+import { Info, CheckCircle2, AlertCircle, MapPin } from '../../../components/ui/publicIconComponents.js';
 import { PageHeader, Badge } from '../../../components/monitoring/ui/index.js';
 ;
 import { Modal } from'../../../components/ui.jsx';
 import { formatExcelSerialDate, readSessionUser } from '../../../utils/adminHelpers.js';
+import { classifyPklRegion } from '../../../utils/pklRegionBreakdown.js';
 
 
 /**
@@ -42,6 +43,10 @@ const HEADER_MAP = {
   'nama_guru': 'namaGuru',
   'nama perusahaan': 'namaPerusahaan',
   'nama_perusahaan': 'namaPerusahaan',
+  'kota': 'kota',
+  'wilayah': 'kota',
+  'alamat': 'alamat',
+  'alamat perusahaan': 'alamat',
   'tanggal mulai': 'tanggalMulai',
   'tanggal_mulai': 'tanggalMulai',
   'tanggal selesai': 'tanggalSelesai',
@@ -317,7 +322,19 @@ const ImportData = ({ teachers = [], students = [], sessionId: propToken = "", s
           if (matched) {
             matchedLocId = matched.id;
           } else {
-            // Create a new company location
+            // Create a new company location with auto-detected region
+            const detectedRegion = classifyPklRegion({
+              nama_perusahaan: ptName,
+              kota: row.kota || '',
+              alamat: row.alamat || '',
+            });
+            const resolvedKota = String(row.kota || '').trim() || (
+              detectedRegion.subRegion !== 'Wilayah Belum Diatur'
+                ? detectedRegion.subRegion
+                : detectedRegion.parentRegion !== 'Lainnya'
+                  ? detectedRegion.parentRegion
+                  : 'Bekasi'
+            );
             try {
               const createRes = await fetch("/api/pkl/locations", {
                 method:"POST",
@@ -325,7 +342,8 @@ const ImportData = ({ teachers = [], students = [], sessionId: propToken = "", s
                 },
                 body: JSON.stringify({
                   nama_perusahaan: ptName,
-                  alamat:"-",
+                  alamat: String(row.alamat || '').trim() || "-",
+                  kota: resolvedKota,
                   status:"aktif",
                   jurusan: row.kelas ? (String(row.kelas).trim().split(/\s+/)[1] || 'Umum') : 'Umum'
                 })
@@ -494,18 +512,37 @@ const ImportData = ({ teachers = [], students = [], sessionId: propToken = "", s
                       {colLabels[col] || col}
                     </th>
                   ))}
+                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">
+                    Deteksi Wilayah
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {previewData.slice(0, 10).map((row, i) => (
-                  <tr key={i} className="hover:bg-bg transition-colors">
-                    {columns.map((col) => (
-                      <td key={col} className="px-4 py-3 text-slate-700 whitespace-nowrap">
-                        {String(row[col] ??'-')}
+                {previewData.slice(0, 10).map((row, i) => {
+                  const ptName = String(row.namaPerusahaan || '').trim();
+                  const regionPreview = ptName && ptName.toLowerCase() !== 'belum ditempatkan'
+                    ? classifyPklRegion({ nama_perusahaan: ptName, kota: row.kota || '', alamat: row.alamat || '' })
+                    : null;
+                  return (
+                    <tr key={i} className="hover:bg-bg transition-colors">
+                      {columns.map((col) => (
+                        <td key={col} className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                          {String(row[col] ??'-')}
+                        </td>
+                      ))}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {regionPreview ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-bold">
+                            <MapPin size={11} className="text-emerald-600 shrink-0" />
+                            <span>{regionPreview.parentRegion} &bull; {regionPreview.subRegion}</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
                       </td>
-                    ))}
-                  </tr>
-                ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

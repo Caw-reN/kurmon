@@ -274,6 +274,7 @@ export const Monitor = createPublicIcon(O('monitor'), 'monitor', 'Monitor');
 export const MonitorPlay = createPublicIcon(O('play'), 'play', 'MonitorPlay');
 export const MonitorSmartphone = createPublicIcon(O('monitor'), 'monitor', 'MonitorSmartphone');
 export const Moon = createPublicIcon(O('moon'), 'moon', 'Moon');
+export const Mosque = createPublicIcon(O('mosque'), 'mosque', 'Mosque');
 export const MousePointerClick = createPublicIcon(O('pointer'), 'target', 'MousePointerClick');
 export const Network = createPublicIcon(O('wifi'), 'wifi', 'Network');
 export const Palette = createPublicIcon(O('palette'), 'palette', 'Palette');

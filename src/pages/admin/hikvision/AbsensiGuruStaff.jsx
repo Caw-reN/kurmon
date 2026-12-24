@@ -256,7 +256,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
 
   const handleDeleteCustomCategory = async (label) => {
     if (!isAdminOnly || !label || categorySaving) return;
-    if (!window.confirm(`Hapus kategori "${label}" dari daftar pilihan status?`)) return;
+    if (!(await window.confirmAsync(`Hapus kategori "${label}" dari daftar pilihan status?`))) return;
     setCategorySaving(true);
     try {
       const token = getSessionId();
@@ -363,7 +363,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
 
   const handleBulkDelete = async () => {
     if (!canBulkManage || selectedIds.length === 0) return;
-    if (!window.confirm(`Hapus ${selectedIds.length} data surat izin/sakit yang dipilih secara permanen?`)) return;
+    if (!(await window.confirmAsync(`Hapus ${selectedIds.length} data surat izin/sakit yang dipilih secara permanen?`))) return;
     setActionLoading(true);
     try {
       const token = getSessionId();
@@ -425,7 +425,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const handleReject = async (itemOrId) => {
     const ids = typeof itemOrId === 'object' ? getGroupRecordIds(itemOrId) : [itemOrId];
     const msg = ids.length > 1 ? `Yakin ingin menolak surat izin/sakit ini (${ids.length} hari)?` : 'Yakin ingin menolak surat izin/sakit ini?';
-    if (!window.confirm(msg)) return;
+    if (!(await window.confirmAsync(msg))) return;
     setActionLoading(true);
     try {
       const token = getSessionId();
@@ -456,7 +456,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
   const handleDelete = async (itemOrId) => {
     const ids = typeof itemOrId === 'object' ? getGroupRecordIds(itemOrId) : [itemOrId];
     const msg = ids.length > 1 ? `Hapus seluruh rentang izin/sakit ini (${ids.length} hari)?` : 'Hapus riwayat izin/sakit ini?';
-    if (!window.confirm(msg)) return;
+    if (!(await window.confirmAsync(msg))) return;
     setActionLoading(true);
     try {
       const token = getSessionId();

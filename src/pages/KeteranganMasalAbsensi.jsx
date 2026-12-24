@@ -260,7 +260,7 @@ export default function KeteranganMasalAbsensi({ sessionId: propToken, username:
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Yakin ingin menghapus keterangan massal ini? Status absensi siswa pada tanggal tersebut akan kembali normal.')) return;
+    if (!(await window.confirmAsync('Yakin ingin menghapus keterangan massal ini? Status absensi siswa pada tanggal tersebut akan kembali normal.'))) return;
     setDeletingId(id);
     try {
       const res = await fetch(`/api/monitoring/absensi/bulk-remark/${id}`, {

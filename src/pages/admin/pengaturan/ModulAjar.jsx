@@ -623,8 +623,8 @@ export default function ModulAjar(props) {
 
   // ── Delete Handlers ─────────────────────────────────────────
   const handleDeleteModul = async (id, code) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm('Hapus berkas Administrasi Guru ini?')) return;
+    if (typeof window !== 'undefined' && typeof window.confirmAsync === 'function') {
+      if (!(await window.confirmAsync('Hapus berkas Administrasi Guru ini?'))) return;
     }
     try {
       const res = await fetch('/api/modul-ajar-guru', {
@@ -645,8 +645,8 @@ export default function ModulAjar(props) {
   };
 
   const handleDeleteMateri = async (id, code) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm('Hapus Materi Pembelajaran ini?')) return;
+    if (typeof window !== 'undefined' && typeof window.confirmAsync === 'function') {
+      if (!(await window.confirmAsync('Hapus Materi Pembelajaran ini?'))) return;
     }
     try {
       const res = await fetch('/api/materi-ajar', {

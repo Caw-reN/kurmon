@@ -43,8 +43,9 @@ export default function TabSilabus(props) {
     alert('Mengunduh template penyusunan RPP...');
   });
 
-  const handleRemoveSyllabusSafe = props.handleRemoveSyllabusSafe || ((id) => {
-    if (window.confirm('Hapus modul ajar / pertemuan ini?')) {
+  const handleRemoveSyllabusSafe = props.handleRemoveSyllabusSafe || (async (id) => {
+    const ok = await Promise.resolve((window.confirmAsync || window.confirm)('Hapus modul ajar / pertemuan ini?'));
+    if (ok) {
       const updated = syllabuses.filter(s => s.id !== id);
       useAppStore.setState({ syllabuses: updated });
     }

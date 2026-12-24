@@ -205,10 +205,17 @@ const StudentLayout = () => {
       <div className="relative flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
         <main className="relative flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
         <header className={isHome
-          ? 'absolute right-4 top-4 z-10 flex items-center justify-end md:right-6 md:top-6'
+          ? 'flex items-center justify-between px-4 pt-3 pb-0 md:absolute md:right-6 md:top-6 md:z-10 md:justify-end md:px-0 md:pt-0'
           : 'hidden md:flex md:min-h-14 md:items-center md:justify-end md:border-b md:border-[var(--ui-border-soft)] md:bg-white md:px-6 md:py-2'}>
+          {isHome && (
+            <div className="md:hidden">
+              <DashboardPrayerSchedule user={user} compact />
+            </div>
+          )}
           <div className="flex min-w-0 items-center gap-2">
-            <DashboardPrayerSchedule user={user} compact={isHome} />
+            <div className={isHome ? 'hidden md:block' : ''}>
+              <DashboardPrayerSchedule user={user} compact={isHome} />
+            </div>
             <ThemeToggleButton size={16} />
             <details key={location.pathname} className="relative">
               <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-500 hover:text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">

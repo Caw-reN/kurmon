@@ -305,8 +305,10 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
   };
 
   const handleDeleteYear = async (id) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm('Hapus tahun ajaran ini?')) return;
+    const confirmFn = typeof window !== 'undefined' ? (window.confirmAsync || window.confirm) : null;
+    if (typeof confirmFn === 'function') {
+      const ok = await Promise.resolve(confirmFn('Hapus tahun ajaran ini?'));
+      if (!ok) return;
     }
     try {
       const currentYears = (academicYears || []).filter(y => y.id !== id);

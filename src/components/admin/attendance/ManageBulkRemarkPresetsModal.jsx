@@ -90,7 +90,7 @@ export default function ManageBulkRemarkPresetsModal({
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus template pilihan ini?')) return;
+    if (!(await window.confirmAsync('Hapus template pilihan ini?'))) return;
     setSaving(true);
     try {
       const updated = presets.filter(p => p.id !== id);
@@ -105,7 +105,7 @@ export default function ManageBulkRemarkPresetsModal({
   };
 
   const handleResetDefaults = async () => {
-    if (!window.confirm('Kembalikan semua pilihan template ke pengaturan standar sistem?')) return;
+    if (!(await window.confirmAsync('Kembalikan semua pilihan template ke pengaturan standar sistem?'))) return;
     setSaving(true);
     try {
       await saveAttendancePresets(token, { bulkRemarkPresets: DEFAULT_BULK_REMARK_PRESETS });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SchoolPrayerSchedule, { useTodayPrayerSchedule } from './SchoolPrayerSchedule.jsx';
 import { getPrayerPreferenceKey } from '../../utils/prayerPreferences.js';
-import { Clock } from '../ui/publicIconComponents.js';
+import { Mosque } from '../ui/publicIconComponents.js';
 
 export default function DashboardPrayerSchedule({
   user,
@@ -30,7 +30,7 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
   const popoverRef = useRef(null);
 
   const prayerState = useTodayPrayerSchedule(reminderKey);
-  const { schedule, nextPrayer } = prayerState;
+  const { schedule, nextPrayer, upcomingPrayer } = prayerState;
 
   const updatePopoverPosition = () => {
     if (!triggerRef.current) return;
@@ -83,9 +83,10 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
     };
   }, [open]);
 
-  const nextLabel = nextPrayer && schedule?.data?.times
-    ? `${nextPrayer[1]} ${schedule.data.times[nextPrayer[0]]}`
-    : 'Salat Hari Ini';
+  const displayPrayer = nextPrayer || upcomingPrayer;
+  const nextLabel = displayPrayer && schedule?.data?.times
+    ? `${displayPrayer[1]} ${schedule.data.times[displayPrayer[0]]}`
+    : 'Salat';
 
   const variantClasses = variant === 'primaryHeader'
     ? 'bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border border-slate-200/90 sm:border-white/25'
@@ -99,18 +100,16 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
         onClick={handleToggle}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`Jadwal salat hari ini${nextPrayer && schedule?.data?.times ? ` (${nextLabel})` : ''}`}
-        title={`Jadwal Salat Hari Ini${nextPrayer && schedule?.data?.times ? ` · Berikutnya ${nextLabel} WIB` : ''}`}
+        aria-label={`Jadwal salat hari ini${displayPrayer && schedule?.data?.times ? ` (${nextLabel})` : ''}`}
+        title={`Jadwal Salat Hari Ini${displayPrayer && schedule?.data?.times ? ` · Terdekat ${nextLabel} WIB` : ''}`}
         className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-xl shadow-2xs transition-all active:scale-95 ${
-          compact ? 'w-9' : 'gap-1.5 px-2.5 text-xs font-bold'
+          compact ? 'gap-1.5 px-2.5 text-[11px] font-bold' : 'gap-1.5 px-2.5 text-xs font-bold'
         } ${variantClasses} ${className}`}
       >
-        <Clock size={15} className="shrink-0" />
-        {!compact && (
-          <span className="hidden md:inline whitespace-nowrap tabular-nums">
-            {nextLabel}
-          </span>
-        )}
+        <Mosque size={16} className="shrink-0" />
+        <span className="whitespace-nowrap tabular-nums leading-none">
+          {nextLabel}
+        </span>
       </button>
 
       {open && typeof document !== 'undefined' && createPortal(

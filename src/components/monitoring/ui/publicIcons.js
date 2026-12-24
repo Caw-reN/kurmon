@@ -125,4 +125,5 @@ export const publicIcons = Object.freeze({
   uiChevronsUpDown: '/icons/173-ui-chevrons-up-down.svg',
   uiSliders: '/icons/174-ui-sliders.svg',
   uiLoader: '/icons/175-ui-loader.svg',
+  mosque: '/icons/outline/mosque.svg',
 });

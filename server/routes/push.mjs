@@ -1,4 +1,6 @@
 import webpush from 'web-push';
+import { getAcademicDayStatus, isSchoolWideAcademicHoliday } from '../../src/utils/academicCalendar.js';
+import { getHolidayInfoForDate } from '../../src/utils/adminHelpers.js';
 
 let vapidKeys = null;
 
@@ -87,10 +89,10 @@ export async function sendPushNotification(dbPool, userIdentifier, payload) {
   try {
     let res;
     if (userIdentifier === '*' || userIdentifier === 'all') {
-      res = await dbPool.query("SELECT * FROM push_subscriptions");
+      res = await dbPool.query("SELECT * FROM push_subscriptions LIMIT 5000");
     } else if (typeof userIdentifier === 'string' && userIdentifier.startsWith('role:')) {
       const targetRole = userIdentifier.slice(5).trim();
-      res = await dbPool.query("SELECT * FROM push_subscriptions WHERE user_role = $1", [targetRole]);
+      res = await dbPool.query("SELECT * FROM push_subscriptions WHERE user_role = $1 LIMIT 5000", [targetRole]);
     } else {
       const identifiers = (Array.isArray(userIdentifier) ? userIdentifier : [userIdentifier])
         .map(id => String(id ?? '').trim())
@@ -193,15 +195,27 @@ export async function checkAndSendTeacherScheduleReminders(dbPool) {
     const rawDayName = new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' }).format(now);
     const todayName = rawDayName.charAt(0).toUpperCase() + rawDayName.slice(1).toLowerCase();
     
-    // Hari Minggu tidak ada KBM reguler
-    if (todayName === 'Minggu') return;
+    // Hari Sabtu & Minggu tidak ada KBM reguler
+    if (todayName === 'Minggu' || todayName === 'Sabtu') return;
 
     const todayDateStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }); // YYYY-MM-DD
 
-    // 1. Ambil data jadwal dari main_store
+    // 1. Ambil data jadwal & kalender akademik dari main_store
     const { rows: storeRows } = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store' LIMIT 1");
     if (!storeRows || storeRows.length === 0) return;
     const storeData = typeof storeRows[0].data === 'string' ? JSON.parse(storeRows[0].data) : storeRows[0].data;
+
+    const academicCalendar = Array.isArray(storeData?.academicCalendar) ? storeData.academicCalendar : [];
+    const calendarCategories = Array.isArray(storeData?.calendarCategories) ? storeData.calendarCategories : [];
+
+    // Hentikan seluruh pengingat KBM jika hari ini libur sekolah secara menyeluruh
+    const schoolWideHoliday = academicCalendar.some((ev) => {
+      const start = String(ev?.dateStart || ev?.date || ev?.startDate || '').slice(0, 10);
+      const end = String(ev?.dateEnd || ev?.endDate || start).slice(0, 10);
+      if (!start || todayDateStr < start || todayDateStr > end) return false;
+      return isSchoolWideAcademicHoliday(ev, calendarCategories);
+    });
+    if (schoolWideHoliday) return;
 
     const timeSlots = storeData?.timeSlots || {};
     const scheduleRaw = storeData?.schedule || [];
@@ -240,9 +254,18 @@ export async function checkAndSendTeacherScheduleReminders(dbPool) {
       }
     }
 
-    // 4. Filter jadwal hari ini dan petakan ke slot timing
+    // 4. Filter jadwal hari ini, singkirkan kelas yang sedang libur/bebas jurnal di kalender akademik, dan petakan ke slot timing
     const todayMatches = scheduleList
-      .filter(s => String(s.day || '').trim().toLowerCase() === todayName.toLowerCase() && slotMap.has(String(s.slotId)))
+      .filter((s) => {
+        if (String(s.day || '').trim().toLowerCase() !== todayName.toLowerCase()) return false;
+        if (!slotMap.has(String(s.slotId))) return false;
+        const className = String(s.className || s.kelas || '').trim();
+        const holidayInfo = getHolidayInfoForDate(academicCalendar, calendarCategories, todayDateStr, className);
+        if (holidayInfo) return false;
+        const dayStatus = getAcademicDayStatus(todayDateStr, academicCalendar, calendarCategories, className);
+        if (dayStatus && (dayStatus.isHoliday || dayStatus.exemptJournal)) return false;
+        return true;
+      })
       .map(s => ({
         ...s,
         slot: slotMap.get(String(s.slotId))

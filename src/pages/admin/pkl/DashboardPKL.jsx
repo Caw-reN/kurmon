@@ -1,11 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getSchoolDate } from '../../../utils/schoolDate.js';
-import { Users, Clock, Building, FileBarChart2, MapIcon, CheckCircle2, AlertTriangle, GraduationCap, LayoutDashboard, Briefcase, UserCheck } from '../../../components/ui/publicIconComponents.js';
+import { Users, Clock, Building, FileBarChart2, MapIcon, CheckCircle2, AlertTriangle, GraduationCap, LayoutDashboard, Briefcase, UserCheck, FileSpreadsheet, Printer } from '../../../components/ui/publicIconComponents.js';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Button } from '../../../components/ui.jsx';
+import PklRegionBreakdownPanel from '../../../components/monitoring/ui/PklRegionBreakdownPanel.jsx';
+import { openPrintDocument } from '../../../utils/pklDocuments.js';
+import {
+  classifyPklRegion,
+  resolveLocationMapCoords,
+  buildPklRegionBreakdown,
+  hasExactLocationCoords,
+} from '../../../utils/pklRegionBreakdown.js';
 
 // Leaflet default icon fix
 delete L.Icon.Default.prototype._getIconUrl;
@@ -83,11 +91,14 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
   const [locations, setLocations] = useState([]);
   const [pklSettings, setPklSettings] = useState({});
   const [loading, setLoading] = useState(true);
+  const [exportingRegions, setExportingRegions] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   
   // UI Controls
-  const [selectedCityFilter, setSelectedCityFilter] = useState('all');
+  const [selectedRegion, setSelectedRegion] = useState('ALL');
+  const [selectedSubRegion, setSelectedSubRegion] = useState('ALL');
+  const [focusCoord, setFocusCoord] = useState(null);
   const [viewMode, setViewMode] = useState('map'); // 'map' | 'list'
   const [activeSideTab, setActiveSideTab] = useState('journals'); // 'journals' | 'majors'
 
@@ -121,25 +132,53 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
 
   useEffect(() => { fetchData(); }, []);
 
+  // Sertakan semua lokasi aktif/terverifikasi maupun lokasi yang memiliki siswa PKL
+  const visibleLocations = useMemo(() => {
+    return locations.filter((loc) => {
+      const placed = Number(loc?.placed_count || 0);
+      const isVerifiedActive = Boolean(loc?.verified) && String(loc?.status || '').toLowerCase() === 'aktif';
+      return isVerifiedActive || placed > 0;
+    });
+  }, [locations]);
+
+  const regionBreakdown = useMemo(() => buildPklRegionBreakdown(visibleLocations), [visibleLocations]);
+
   const listedLocations = useMemo(() => {
-    if (selectedCityFilter === 'all') return locations;
-    return locations.filter(loc => (loc.kota || loc.alamat || '').toLowerCase().includes(selectedCityFilter.toLowerCase()));
-  }, [locations, selectedCityFilter]);
+    return visibleLocations.filter((loc) => {
+      const info = classifyPklRegion(loc);
+      if (selectedRegion !== 'ALL' && info.parentRegion !== selectedRegion) return false;
+      if (selectedSubRegion !== 'ALL' && info.subRegion !== selectedSubRegion) return false;
+      return true;
+    });
+  }, [visibleLocations, selectedRegion, selectedSubRegion]);
+
+  // Semua lokasi PKL dipetakan (GPS presisi + fallback estimasi wilayah bila GPS belum diatur)
   const filteredLocations = useMemo(() =>
-    listedLocations.filter(loc => {
-      if (loc.lat === null || loc.lat === undefined || loc.lat === '' || loc.lng === null || loc.lng === undefined || loc.lng === '') return false;
-      const lat = Number(loc.lat);
-      const lng = Number(loc.lng);
-      return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+    listedLocations.map((loc, idx) => {
+      const coords = resolveLocationMapCoords(loc, idx);
+      const regionInfo = classifyPklRegion(loc);
+      return {
+        ...loc,
+        mapLat: coords.lat,
+        mapLng: coords.lng,
+        isEstimatedCoord: coords.isEstimated,
+        regionInfo,
+      };
     }), [listedLocations]);
 
-  // Dynamic map center based on filtered locations
+  const exactGpsCount = useMemo(
+    () => listedLocations.filter(hasExactLocationCoords).length,
+    [listedLocations]
+  );
+
+  // Dynamic map center based on selected region or filtered locations
   const mapCenter = useMemo(() => {
+    if (focusCoord && focusCoord[0] && focusCoord[1]) return focusCoord;
     if (filteredLocations.length === 0) return [-6.2618, 107.0005]; // Default to Bekasi / Tambun
-    const avgLat = filteredLocations.reduce((s, l) => s + Number(l.lat), 0) / filteredLocations.length;
-    const avgLng = filteredLocations.reduce((s, l) => s + Number(l.lng), 0) / filteredLocations.length;
+    const avgLat = filteredLocations.reduce((s, l) => s + Number(l.mapLat), 0) / filteredLocations.length;
+    const avgLng = filteredLocations.reduce((s, l) => s + Number(l.mapLng), 0) / filteredLocations.length;
     return Number.isFinite(avgLat) && Number.isFinite(avgLng) ? [avgLat, avgLng] : [-6.2618, 107.0005];
-  }, [filteredLocations]);
+  }, [filteredLocations, focusCoord]);
 
   // Actual pending logbooks count (never miscounts approved journals as pending!)
   const actualPendingCount = useMemo(() => {
@@ -167,6 +206,133 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
   const totalPlacedCount = useMemo(() => {
     return Object.values(majorDistribution).reduce((a, b) => a + Number(b), 0);
   }, [majorDistribution]);
+
+  const escapeHtml = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const handleExportRegionalExcel = async () => {
+    if (exportingRegions || regionBreakdown.length === 0) return;
+    setExportingRegions(true);
+    try {
+      const [{ default: ExcelJS }, { saveAs }] = await Promise.all([
+        import('exceljs'),
+        import('file-saver'),
+      ]);
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Kurmon Hubin PKL';
+      workbook.created = new Date();
+
+      const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+      const headerFont = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+
+      // Sheet 1: Ringkasan Sebaran Wilayah & Sub-Wilayah
+      const wsSummary = workbook.addWorksheet('Sebaran Wilayah');
+      wsSummary.columns = [
+        { header: 'Wilayah Induk', key: 'parent', width: 20 },
+        { header: 'Sub-Wilayah', key: 'sub', width: 26 },
+        { header: 'Jumlah Lokasi', key: 'locs', width: 15 },
+        { header: 'GPS Presisi', key: 'exact', width: 14 },
+        { header: 'Estimasi Wilayah', key: 'est', width: 18 },
+        { header: 'Siswa Ditempatkan', key: 'students', width: 18 },
+      ];
+      wsSummary.getRow(1).eachCell((cell) => {
+        cell.fill = headerFill;
+        cell.font = headerFont;
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+      regionBreakdown.forEach((group) => {
+        (group.subRegions || []).forEach((sub) => {
+          wsSummary.addRow({
+            parent: group.region,
+            sub: sub.subRegion,
+            locs: sub.locationCount,
+            exact: sub.exactGpsCount,
+            est: sub.estimatedGpsCount,
+            students: sub.studentCount,
+          });
+        });
+      });
+
+      // Sheet 2: Detail Lokasi PKL
+      const wsDetail = workbook.addWorksheet('Detail Lokasi PKL');
+      wsDetail.columns = [
+        { header: 'No', key: 'no', width: 6 },
+        { header: 'Nama Perusahaan', key: 'nama', width: 34 },
+        { header: 'Wilayah Induk', key: 'parent', width: 18 },
+        { header: 'Sub-Wilayah', key: 'sub', width: 22 },
+        { header: 'Alamat', key: 'alamat', width: 42 },
+        { header: 'Jurusan', key: 'jurusan', width: 18 },
+        { header: 'Siswa Terisi', key: 'terisi', width: 14 },
+        { header: 'Kuota', key: 'kuota', width: 10 },
+        { header: 'Status GPS', key: 'gps', width: 18 },
+      ];
+      wsDetail.getRow(1).eachCell((cell) => {
+        cell.fill = headerFill;
+        cell.font = headerFont;
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+      visibleLocations.forEach((loc, idx) => {
+        const info = classifyPklRegion(loc);
+        wsDetail.addRow({
+          no: idx + 1,
+          nama: loc.nama_perusahaan || loc.name || '-',
+          parent: info.parentRegion,
+          sub: info.subRegion,
+          alamat: loc.alamat || loc.kota || '-',
+          jurusan: loc.jurusan || 'Umum',
+          terisi: Number(loc.placed_count || 0),
+          kuota: Number(loc.kuota || 0),
+          gps: hasExactLocationCoords(loc) ? 'GPS Presisi' : 'Estimasi Wilayah',
+        });
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(
+        new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        `Sebaran-Wilayah-PKL-${getSchoolDate()}.xlsx`
+      );
+    } catch (err) {
+      console.error('[DashboardPKL] Export regional error:', err);
+    } finally {
+      setExportingRegions(false);
+    }
+  };
+
+  const handlePrintRegionalRecap = async () => {
+    const todayId = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    const rowsHtml = regionBreakdown.flatMap((group) =>
+      (group.subRegions || []).map((sub, idx) => `<tr>
+        <td>${idx === 0 ? `<strong>${escapeHtml(group.region)}</strong> (${group.locationCount} lokasi)` : ''}</td>
+        <td>${escapeHtml(sub.subRegion)}</td>
+        <td style="text-align:center">${sub.locationCount}</td>
+        <td style="text-align:center">${sub.exactGpsCount}</td>
+        <td style="text-align:center">${sub.estimatedGpsCount}</td>
+        <td style="text-align:center"><strong>${sub.studentCount}</strong></td>
+      </tr>`)
+    ).join('');
+    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8" /><title>Sebaran Wilayah Lokasi PKL</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 20px; color: #0f172a; font-size: 11px; }
+        h1 { margin: 0 0 4px; font-size: 16px; }
+        p { margin: 0 0 14px; color: #475569; font-size: 11px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        th { background: #f1f5f9; font-weight: 700; text-transform: uppercase; font-size: 10px; }
+        @media print { body { padding: 0; } }
+      </style>
+    </head><body>
+      <h1>Rekap Sebaran Wilayah Lokasi PKL</h1>
+      <p>Dicetak pada ${escapeHtml(todayId)} &bull; Total ${visibleLocations.length} lokasi di ${regionBreakdown.length} wilayah utama</p>
+      <table>
+        <thead><tr><th>Wilayah Induk</th><th>Sub-Wilayah</th><th>Lokasi</th><th>GPS Presisi</th><th>Estimasi</th><th>Siswa</th></tr></thead>
+        <tbody>${rowsHtml || '<tr><td colspan="6" style="text-align:center">Belum ada data lokasi PKL.</td></tr>'}</tbody>
+      </table>
+    </body></html>`;
+    await openPrintDocument(html);
+  };
 
   if (loading) {
     return (
@@ -214,11 +380,34 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
         activeTab={activeTab || 'pkl_dashboard'}
         onTabChange={setActiveTab}
         rightContent={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {lastUpdated && (
-              <span className="text-[11px] font-semibold text-slate-400 hidden sm:inline-block">
+              <span className="text-[11px] font-semibold text-slate-400 hidden lg:inline-block">
                 Diperbarui: <strong className="text-slate-600">{lastUpdated.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB</strong>
               </span>
+            )}
+            {regionBreakdown.length > 0 && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={exportingRegions}
+                  onClick={handleExportRegionalExcel}
+                  className="flex items-center gap-1.5 font-bold text-emerald-700 border-emerald-200/80 bg-emerald-50 hover:bg-emerald-100"
+                >
+                  <FileSpreadsheet size={13} />
+                  <span>{exportingRegions ? 'Mengekspor...' : 'Ekspor Sebaran'}</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handlePrintRegionalRecap}
+                  className="flex items-center gap-1.5 font-bold text-indigo-700 border-indigo-200/80 bg-indigo-50 hover:bg-indigo-100"
+                >
+                  <Printer size={13} />
+                  <span>Cetak Sebaran</span>
+                </Button>
+              </>
             )}
             <Button 
               variant="outline" 
@@ -284,7 +473,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
               {stats.totalKuota || 0} Kuota
             </span>
             <span className="font-bold text-slate-400 hidden sm:inline">
-              {filteredLocations.length} Titik GPS
+              {exactGpsCount} Titik GPS
             </span>
           </div>
         </div>
@@ -382,6 +571,31 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
         </div>
       </div>
 
+      {/* Regional Hierarchy Breakdown Panel (Daerah & Sub-Daerah) */}
+      <PklRegionBreakdownPanel
+        breakdown={regionBreakdown}
+        totalLocations={visibleLocations.length}
+        selectedRegion={selectedRegion}
+        selectedSubRegion={selectedSubRegion}
+        isPublic={false}
+        compact={true}
+        onSelectRegion={(region, center) => {
+          setSelectedRegion(region);
+          setSelectedSubRegion('ALL');
+          setFocusCoord(region === 'ALL' ? null : center);
+        }}
+        onSelectSubRegion={(region, subRegion, center) => {
+          setSelectedRegion(region);
+          setSelectedSubRegion(subRegion);
+          setFocusCoord(center || null);
+        }}
+        onReset={() => {
+          setSelectedRegion('ALL');
+          setSelectedSubRegion('ALL');
+          setFocusCoord(null);
+        }}
+      />
+
       {/* Main Grid: Interactive Map & Live Activity Feed */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
         
@@ -400,28 +614,14 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {/* City Filter Pills */}
-              <div className="flex items-center gap-1 p-0.5 bg-white rounded-lg border border-[var(--ui-border-soft)]">
-                {[
-                  { id: 'all', label: 'Semua' },
-                  { id: 'bekasi', label: 'Bekasi' },
-                  { id: 'cikarang', label: 'Cikarang' },
-                  { id: 'jakarta', label: 'Jakarta' }
-                ].map(city => (
-                  <button
-                    key={city.id}
-                    type="button"
-                    onClick={() => setSelectedCityFilter(city.id)}
-                    className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer border-none ${
-                      selectedCityFilter === city.id
-                        ? 'bg-[var(--ui-primary)] text-white'
-                        : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                    }`}
-                  >
-                    {city.label}
-                  </button>
-                ))}
-              </div>
+              {/* Active Region Label */}
+              <span className="text-[10.5px] font-bold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-[var(--ui-border-soft)]">
+                {selectedSubRegion !== 'ALL'
+                  ? `${selectedRegion} • ${selectedSubRegion}`
+                  : selectedRegion !== 'ALL'
+                    ? selectedRegion
+                    : `Semua Wilayah (${regionBreakdown.length})`}
+              </span>
 
               {/* View Toggle */}
               <div className="flex items-center gap-1 p-0.5 bg-white rounded-lg border border-[var(--ui-border-soft)]">
@@ -462,42 +662,51 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
                   className="w-full h-full" 
                   style={{ zIndex: 0 }}
                 >
-                  <ChangeMapView center={mapCenter} zoom={selectedCityFilter === 'all' ? 11 : 12} />
+                  <ChangeMapView center={mapCenter} zoom={selectedSubRegion !== 'ALL' ? 13 : selectedRegion !== 'ALL' ? 12 : 11} />
                   <TileLayer
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   />
                   {filteredLocations.map(loc => {
-                    const latNum = parseFloat(loc.lat);
-                    const lngNum = parseFloat(loc.lng);
+                    const latNum = loc.mapLat;
+                    const lngNum = loc.mapLng;
                     if (isNaN(latNum) || isNaN(lngNum)) return null;
 
                     return (
                       <Marker 
                         key={loc.id} 
                         position={[latNum, lngNum]}
-                        icon={createCustomIcon('#059669')}
+                        icon={createCustomIcon(loc.isEstimatedCoord ? '#D97706' : '#059669')}
                       >
                         <Popup>
-                          <div className="p-2 min-w-[210px] text-slate-800 font-sans">
-                            <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60 inline-block mb-1">
-                              {loc.bidang || "Mitra Industri PKL"}
-                            </span>
+                          <div className="p-2 min-w-[220px] text-slate-800 font-sans">
+                            <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                              <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60">
+                                {loc.bidang || "Mitra Industri PKL"}
+                              </span>
+                              <span className="text-[9px] font-black text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/70">
+                                {loc.regionInfo?.parentRegion} &bull; {loc.regionInfo?.subRegion}
+                              </span>
+                            </div>
                             <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm mb-1 leading-snug">
                               {loc.nama_perusahaan || loc.name}
                             </h4>
                             <p className="text-[11px] text-slate-500 leading-relaxed mb-2 font-medium">
                               {loc.alamat || loc.kota || "Kawasan Industri"}
                             </p>
-                            
-                            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
+                            {loc.isEstimatedCoord && (
+                              <p className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 mb-2">
+                                Estimasi wilayah (koordinat GPS belum diisi)
+                              </p>
+                            )}
+                            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[10px]">
                               {loc.jurusan && (
                                 <span className="font-black text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200/60">
                                   {loc.jurusan}
                                 </span>
                               )}
-                              <span className="font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                                Kuota: {loc.kuota ?? 0} Siswa
+                              <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
+                                Terisi: {Number(loc.placed_count || 0)} / {loc.kuota ?? 0} Siswa
                               </span>
                             </div>
                           </div>
@@ -542,9 +751,11 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
 
           {/* Bottom Map Bar Summary */}
           <div className="px-4 py-2.5 bg-[var(--ui-surface-muted)] border-t border-[var(--ui-border-muted)] flex items-center justify-between text-[11px] font-semibold text-slate-500 shrink-0">
-            <span><strong>{filteredLocations.length}</strong> dari <strong>{listedLocations.length}</strong> mitra memiliki titik GPS</span>
+            <span>
+              <strong>{filteredLocations.length}</strong> lokasi ditampilkan di peta (<strong>{exactGpsCount}</strong> GPS presisi{filteredLocations.length - exactGpsCount > 0 ? `, ${filteredLocations.length - exactGpsCount} estimasi wilayah` : ''})
+            </span>
             <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-[var(--ui-radius-pill)] border border-emerald-200/60 hidden sm:inline-block">
-              GPS Synchronized
+              Semua Tempat PKL Terpetakan
             </span>
           </div>
         </div>

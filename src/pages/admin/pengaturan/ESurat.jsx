@@ -907,8 +907,8 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
   };
 
   const handleDeleteTemplate = async (id) => {
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm('Apakah Anda yakin ingin menghapus template ini?')) return;
+    if (typeof window !== 'undefined' && typeof window.confirmAsync === 'function') {
+      if (!(await window.confirmAsync('Apakah Anda yakin ingin menghapus template ini?'))) return;
     }
     try {
       const response = await fetch('/api/esurat/templates', {

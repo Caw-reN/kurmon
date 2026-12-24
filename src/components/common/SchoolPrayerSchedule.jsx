@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSchoolDate } from '../../utils/schoolDate.js';
-import { Clock, Bell, RefreshCw, MapPin, X } from '../ui/publicIconComponents.js';
+import { Mosque, Bell, RefreshCw, MapPin, X } from '../ui/publicIconComponents.js';
 
 export const PRAYERS = [
   ['Fajr', 'Subuh', 'Fajr'],
@@ -17,7 +17,8 @@ const schoolClock = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
-export function useTodayPrayerSchedule(reminderKey) {
+export function useTodayPrayerSchedule(reminderKey, options = {}) {
+  const { enabled = true } = options || {};
   const [now, setNow] = useState(() => new Date());
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -30,6 +31,7 @@ export function useTodayPrayerSchedule(reminderKey) {
   const date = getSchoolDate(now);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const updateClock = () => setNow(new Date());
     const timer = window.setInterval(updateClock, 30_000);
     document.addEventListener('visibilitychange', updateClock);
@@ -37,9 +39,10 @@ export function useTodayPrayerSchedule(reminderKey) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', updateClock);
     };
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const controller = new AbortController();
     fetch('/api/settings/school-prayer-times?day=today', { signal: controller.signal, cache: 'no-store' })
       .then(async response => {
@@ -54,13 +57,15 @@ export function useTodayPrayerSchedule(reminderKey) {
         if (!controller.signal.aborted) setResult({ date, error: true });
       });
     return () => controller.abort();
-  }, [date, attempt]);
+  }, [date, attempt, enabled]);
 
   const schedule = result?.date === date ? result : null;
   const currentTime = schoolClock.format(now);
   const nextPrayer = schedule?.data?.times
     ? PRAYERS.find(([key]) => schedule.data.times[key] > currentTime)
     : undefined;
+  // Waktu salat terdekat yang akan datang (jika sudah lewat Isya, tampilkan Subuh sebagai waktu terdekat berikutnya)
+  const upcomingPrayer = nextPrayer || (schedule?.data?.times ? PRAYERS[0] : undefined);
 
   useEffect(() => {
     if (!reminderKey || !reminderEnabled || !nextPrayer || !('Notification' in window) || Notification.permission !== 'granted') return;
@@ -101,6 +106,7 @@ export function useTodayPrayerSchedule(reminderKey) {
     date,
     schedule,
     nextPrayer,
+    upcomingPrayer,
     reminderEnabled,
     reminderError,
     toggleReminder,
@@ -117,7 +123,7 @@ export default function SchoolPrayerSchedule({
   onClose,
   state: externalState,
 }) {
-  const internalState = useTodayPrayerSchedule(externalState ? null : reminderKey);
+  const internalState = useTodayPrayerSchedule(externalState ? null : reminderKey, { enabled: !externalState });
   const {
     date,
     schedule,
@@ -143,7 +149,7 @@ export default function SchoolPrayerSchedule({
       <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-white/10 pb-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--ui-primary)]" />
+            <Mosque className="h-4 w-4 shrink-0 text-[var(--ui-primary)]" />
             <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">
               {t('Jadwal Salat Hari Ini', "Today's Prayer Times")}
             </h2>

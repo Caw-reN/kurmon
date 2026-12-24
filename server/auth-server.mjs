@@ -5,6 +5,8 @@ import { groupStudentBiometricLogs, isSecurityStaff } from './utils/attendanceTi
 import { formatEsuratNumber, parseEsuratIssueDate } from './utils/esuratNumbering.mjs';
 import { isActivePklAttendanceDate, usesPklAttendanceOnDate } from './utils/studentAttendanceSource.mjs';
 import { calendarEventAppliesToClass, classifyAcademicEvent, isAcademicWeekend } from '../src/utils/academicCalendar.js';
+import { getSchoolDate } from '../src/utils/schoolDate.js';
+import { getHolidayInfoForDate } from '../src/utils/adminHelpers.js';
 import "./auto-backup.mjs";
 import { safeLog, safeWarn, safeError, maskSensitiveData } from "./utils/logger.mjs";
 import { handlePklRoutes } from "./routes/pkl.mjs";
@@ -4116,7 +4118,7 @@ const server = createServer(async (req, res) => {
       if (!session) return;
       try {
         const nis = session.id || session.username;
-        const result = await dbPool.query("SELECT * FROM attendances WHERE student_nis = $1 ORDER BY created_at DESC", [nis]);
+        const result = await dbPool.query("SELECT * FROM attendances WHERE student_nis = $1 ORDER BY created_at DESC LIMIT 500", [nis]);
         return send(req, res, 200, { ok: true, data: result.rows });
       } catch (err) {
         if (err.code === '42P01') return send(req, res, 200, { ok: true, data: [] });
@@ -4172,17 +4174,18 @@ const server = createServer(async (req, res) => {
       if (!dbPool) { send(req, res, 503, { ok: false, error: dbStatus.message }); return; }
       try {
         const { rows } = await dbPool.query(
-          `SELECT l.id, l.nama_perusahaan, l.bidang, l.alamat, l.kota, l.website, l.kuota, l.lat, l.lng, l.jurusan, l.verified, l.status,
-                  COALESCE(occ.placed_count, 0)::int AS placed_count
+          `SELECT l.id, l.nama_perusahaan, l.bidang, l.alamat, l.kota, l.website, l.kuota, l.lat, l.lng, l.jurusan, l.verified, l.status
            FROM pkl_locations l
            LEFT JOIN (
              SELECT location_id, COUNT(*)::int AS placed_count
              FROM pkl_students
-             WHERE location_id IS NOT NULL AND LOWER(COALESCE(status, '')) IN ('aktif', 'active')
+             WHERE location_id IS NOT NULL
+               AND LOWER(COALESCE(status, 'aktif')) NOT IN ('batal', 'ditolak', 'cancelled', 'nonaktif')
              GROUP BY location_id
            ) occ ON occ.location_id = l.id
-           WHERE l.verified = true AND LOWER(COALESCE(l.status, '')) = 'aktif'
-           ORDER BY l.id DESC`
+           WHERE (l.verified = true AND LOWER(COALESCE(l.status, '')) = 'aktif')
+              OR COALESCE(occ.placed_count, 0) > 0
+           ORDER BY COALESCE(occ.placed_count, 0) DESC, l.id DESC`
         );
         send(req, res, 200, { ok: true, data: rows });
       } catch (err) { sendDatabaseError(req, res, err); }
@@ -4605,7 +4608,7 @@ const server = createServer(async (req, res) => {
         
         res.writeHead(200, {
           "Content-Type": "text/plain; charset=utf-8",
-          "Content-Disposition": `attachment; filename="kurmon_db_backup_${new Date().toISOString().slice(0,10)}.sql"`
+          "Content-Disposition": `attachment; filename="kurmon_db_backup_${getSchoolDate()}.sql"`
         });
         res.end(dumpSql);
       } catch (err) {
@@ -4791,7 +4794,7 @@ const server = createServer(async (req, res) => {
         
         res.writeHead(200, {
           "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "Content-Disposition": `attachment; filename="kurmon_master_backup_${new Date().toISOString().slice(0,10)}.xlsx"`
+          "Content-Disposition": `attachment; filename="kurmon_master_backup_${getSchoolDate()}.xlsx"`
         });
         res.end(excelBuffer);
       } catch (err) {
@@ -5167,12 +5170,12 @@ const server = createServer(async (req, res) => {
             const filterNis = url.searchParams.get("nis");
             if (filterNis) {
               const resData = await dbPool.query(
-                "SELECT * FROM student_card_requests WHERE nis = $1 ORDER BY created_at DESC",
+                "SELECT * FROM student_card_requests WHERE nis = $1 ORDER BY created_at DESC LIMIT 200",
                 [String(filterNis).trim()]
               );
               rows = resData.rows;
             } else {
-              const resData = await dbPool.query("SELECT * FROM student_card_requests ORDER BY created_at DESC");
+              const resData = await dbPool.query("SELECT * FROM student_card_requests ORDER BY created_at DESC LIMIT 1000");
               rows = resData.rows;
             }
           }
@@ -5377,8 +5380,8 @@ const server = createServer(async (req, res) => {
       if (req.method === "GET") {
         try {
           const [activeRes, trashRes] = await Promise.all([
-            dbPool.query("SELECT * FROM siswa_keluar WHERE deleted_at IS NULL ORDER BY created_at DESC"),
-            dbPool.query("SELECT * FROM siswa_keluar WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
+            dbPool.query("SELECT * FROM siswa_keluar WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 2000"),
+            dbPool.query("SELECT * FROM siswa_keluar WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 1000")
           ]);
           send(req, res, 200, { ok: true, data: activeRes.rows, trash: trashRes.rows });
         } catch (err) { sendDatabaseError(req, res, err); }
@@ -5534,7 +5537,7 @@ const server = createServer(async (req, res) => {
             return send(req, res, 200, { ok: true, file_url: fileRows[0].file_url });
           }
 
-          const { rows } = await dbPool.query("SELECT * FROM modul_ajar_guru ORDER BY uploaded_at DESC");
+          const { rows } = await dbPool.query("SELECT * FROM modul_ajar_guru ORDER BY uploaded_at DESC LIMIT 2000");
           send(req, res, 200, { ok: true, data: rows });
         } catch (err) { sendDatabaseError(req, res, err); }
         return;
@@ -5957,6 +5960,8 @@ const server = createServer(async (req, res) => {
         const mainRes = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store'");
         const mainData = mainRes.rowCount > 0 ? JSON.parse(mainRes.rows[0].data) : {};
         const attendanceRecords = Array.isArray(mainData.attendanceRecords) ? mainData.attendanceRecords : [];
+        const waAcademicCalendar = Array.isArray(mainData.academicCalendar) ? mainData.academicCalendar : [];
+        const waCalendarCategories = Array.isArray(mainData.calendarCategories) ? mainData.calendarCategories : [];
 
         if (target === "guru") {
           const conf = await getHikvisionConfig();
@@ -5998,8 +6003,10 @@ const server = createServer(async (req, res) => {
           let message = "";
 
           if (type === "daily") {
-            const targetDate = date || new Date().toISOString().split('T')[0];
+            const targetDate = date || getSchoolDate();
             const records = attendanceRecords.filter(r => r.date === targetDate);
+            const dailyHolidayInfo = getHolidayInfoForDate(waAcademicCalendar, waCalendarCategories, targetDate, 'guru');
+            const isNonWorkingDay = Boolean(dailyHolidayInfo) || isAcademicWeekend(targetDate);
 
             const absentList = [];
             let hadirCount = 0;
@@ -6009,7 +6016,9 @@ const server = createServer(async (req, res) => {
               const code = t.code;
               const recs = records.filter(r => r.teacherCode === code);
               if (recs.length === 0) {
-                absentList.push({ name: t.name, status: "Alpa", note: "Tidak ada keterangan" });
+                if (!isNonWorkingDay) {
+                  absentList.push({ name: t.name, status: "Alpa", note: "Tidak ada keterangan" });
+                }
               } else {
                 const hasLate = recs.some(r => r.status === "Terlambat");
                 const hasIzin = recs.some(r => r.status === "Izin");
@@ -6029,13 +6038,17 @@ const server = createServer(async (req, res) => {
             });
 
             message = `📝 REKAP HARIAN KEHADIRAN GURU\n`;
-            message += `Tanggal: ${targetDate}\n\n`;
+            message += `Tanggal: ${targetDate}\n`;
+            if (isNonWorkingDay) {
+              message += `Keterangan Hari: ${dailyHolidayInfo?.title || 'Akhir Pekan / Libur'}\n`;
+            }
+            message += `\n`;
             message += `✅ Hadir Tepat Waktu: ${hadirCount - telatCount} orang\n`;
             message += `⏰ Terlambat: ${telatCount} orang\n`;
             message += `❌ Tidak Hadir: ${absentList.length} orang\n\n`;
             message += `Daftar Keterangan:\n`;
             if (absentList.length === 0) {
-              message += `- Semua guru hadir/tercatat.\n`;
+              message += isNonWorkingDay ? `- Hari libur / akhir pekan, tidak ada alpa guru.\n` : `- Semua guru hadir/tercatat.\n`;
             } else {
               absentList.forEach((a, i) => {
                 message += `${i + 1}. ${a.name} (${a.status}) ${a.note ? ` - ${a.note}` : ''}\n`;
@@ -6043,9 +6056,11 @@ const server = createServer(async (req, res) => {
             }
             message += `\nNotifikasi otomatis Kurmon.`;
           } else {
-            const targetMonth = parseInt(month || new Date().getMonth() + 1);
-            const targetYear = parseInt(year || new Date().getFullYear());
+            const [jktYearStr, jktMonthStr] = getSchoolDate().split('-');
+            const targetMonth = parseInt(month || jktMonthStr, 10);
+            const targetYear = parseInt(year || jktYearStr, 10);
             const daysInMonth = new Date(targetYear, targetMonth, 0).getDate();
+            const todayWib = getSchoolDate();
 
             message = `📅 REKAP BULANAN KEHADIRAN GURU\n`;
             message += `Bulan: ${targetMonth}/${targetYear}\n\n`;
@@ -6055,6 +6070,7 @@ const server = createServer(async (req, res) => {
               let hadir = 0, sakit = 0, izin = 0, alpa = 0, telat = 0;
               for (let d = 1; d <= daysInMonth; d++) {
                 const dateStr = `${targetYear}-${String(targetMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                if (dateStr > todayWib) continue;
                 const recs = attendanceRecords.filter(r => r.teacherCode === code && r.date === dateStr);
                 if (recs.length > 0) {
                   if (recs.some(r => r.status === "Izin")) izin++;
@@ -6063,8 +6079,8 @@ const server = createServer(async (req, res) => {
                   else if (recs.some(r => r.status === "Terlambat")) { hadir++; telat++; }
                   else hadir++;
                 } else {
-                  const dayOfWeek = new Date(targetYear, targetMonth - 1, d).getDay();
-                  if (dayOfWeek !== 0 && dayOfWeek !== 6) alpa++;
+                  const isHol = Boolean(getHolidayInfoForDate(waAcademicCalendar, waCalendarCategories, dateStr, 'guru'));
+                  if (!isAcademicWeekend(dateStr) && !isHol) alpa++;
                 }
               }
               message += `${idx + 1}. ${t.name}:\n   Hadir: ${hadir} | Telat: ${telat} | Izin: ${izin} | Sakit: ${sakit} | Alpa: ${alpa}\n`;
@@ -6090,7 +6106,7 @@ const server = createServer(async (req, res) => {
         } else {
           // SISWA
           if (type === "daily") {
-            const targetDate = date || new Date().toISOString().split('T')[0];
+            const targetDate = date || getSchoolDate();
             const walasRes = await dbPool.query("SELECT payload FROM mst_teachers WHERE payload->>'role' = 'walas' OR payload->>'isWalas' = 'true'");
             const walasList = walasRes.rows.map(r => r.payload);
 
@@ -6472,7 +6488,7 @@ const server = createServer(async (req, res) => {
           } catch (err) {}
         }
 
-        const dateStr = new Date().toISOString().slice(0, 10);
+        const dateStr = getSchoolDate();
 
         if (type === 'json') {
           const jsonStr = JSON.stringify({

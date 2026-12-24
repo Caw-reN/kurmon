@@ -149,18 +149,16 @@ export async function handlePklRoutes(req, res, url, ctx) {
         }
         stats.byMajor = majorMap;
 
-        // Rincian penempatan per DUDI
+        // Rincian penempatan per DUDI (sertakan semua DUDI aktif/terverifikasi maupun yang memiliki siswa PKL)
         const locStudentRes = await dbPool.query(`
-          SELECT l.id, l.nama_perusahaan, l.kota, l.jurusan, l.kuota, l.lat, l.lng, COUNT(ps.nis) as placed_count
+          SELECT l.id, l.nama_perusahaan, l.alamat, l.kota, l.jurusan, l.kuota, l.lat, l.lng, COUNT(ps.nis)::int as placed_count
           FROM pkl_locations l
           LEFT JOIN pkl_students ps ON l.id = ps.location_id
-            AND LOWER(COALESCE(ps.status, '')) IN ('aktif', 'active')
-            AND (COALESCE(ps.start_date, $1::date) IS NULL OR COALESCE(ps.start_date, $1::date) <= $3::date)
-            AND (COALESCE(ps.end_date, $2::date) IS NULL OR COALESCE(ps.end_date, $2::date) >= $3::date)
-          WHERE l.verified = true AND l.status = 'aktif'
-          GROUP BY l.id, l.nama_perusahaan, l.kota, l.jurusan, l.kuota, l.lat, l.lng
+            AND LOWER(COALESCE(ps.status, 'aktif')) NOT IN ('batal', 'ditolak', 'cancelled', 'nonaktif')
+          GROUP BY l.id, l.nama_perusahaan, l.alamat, l.kota, l.jurusan, l.kuota, l.lat, l.lng
+          HAVING (l.verified = true AND LOWER(COALESCE(l.status, '')) = 'aktif') OR COUNT(ps.nis) > 0
           ORDER BY placed_count DESC, l.nama_perusahaan ASC
-        `, [globalStartDate, globalEndDate, todayJkt]);
+        `);
         stats.byLocation = locStudentRes.rows;
 
         return send(req, res, 200, { ok: true, data: stats });
@@ -702,7 +700,7 @@ export async function handlePklRoutes(req, res, url, ctx) {
         return send(req, res, 403, { ok: false, error: "Akses daftar pengajuan global ditolak." });
       }
       try {
-        const result = await dbPool.query("SELECT * FROM pkl_submissions ORDER BY created_at DESC");
+        const result = await dbPool.query("SELECT * FROM pkl_submissions ORDER BY created_at DESC LIMIT 1000");
         return send(req, res, 200, { ok: true, data: result.rows });
       } catch (err) {
         if (err.code === '42P01') return send(req, res, 200, { ok: true, data: [] });

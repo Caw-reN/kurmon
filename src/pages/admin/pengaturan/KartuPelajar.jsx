@@ -2343,7 +2343,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                                 <button
                                   type="button"
                                   onClick={async () => {
-                                    if (window.confirm('Hapus log riwayat pengajuan ini?')) {
+                                    if (await window.confirmAsync('Hapus log riwayat pengajuan ini?')) {
                                       const response = await fetch('/api/student-card-requests', {
                                         method: 'POST',
                                         headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },

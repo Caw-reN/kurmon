@@ -787,7 +787,7 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
             if (!canViewPrestasi) {
               return send(req, res, 403, { ok: false, error: "Akses ditolak: Anda tidak memiliki wewenang untuk melihat data riwayat prestasi." });
             }
-            const res2 = await dbPool.query("SELECT * FROM kesiswaan_prestasi ORDER BY tanggal_prestasi DESC, id DESC");
+            const res2 = await dbPool.query("SELECT * FROM kesiswaan_prestasi ORDER BY tanggal_prestasi DESC, id DESC LIMIT 1000");
             prestasiRows = res2.rows;
           }
           send(req, res, 200, { ok: true, data: prestasiRows });

@@ -2,14 +2,18 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
+import { useAppStore } from '../../../store/useAppStore.js';
 import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
 import { Loader2 } from '../../../components/ui/publicIconComponents.js';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 import { attendanceStatus } from './attendanceStatus.mjs';
+import { resolveDashboardCalendarNote } from '../../../utils/dashboardCalendarStatus.js';
 
 const StudentDashboard = () => {
   const { user } = useAuthStore();
   const { isFiturAktif } = useFiturStore();
+  const academicCalendar = useAppStore(state => state.academicCalendar) || [];
+  const calendarCategories = useAppStore(state => state.calendarCategories) || [];
   const attendanceEnabled = isFiturAktif('absensi');
   const navigate = useNavigate();
 
@@ -144,10 +148,20 @@ const StudentDashboard = () => {
   const isPklAttendanceToday = isPklActive &&
     (!pklData?.start_date || todayKey >= String(pklData.start_date).slice(0, 10)) &&
     (!pklData?.end_date || todayKey <= String(pklData.end_date).slice(0, 10));
+  const todayCalendarNote = useMemo(
+    () => resolveDashboardCalendarNote({
+      dateStr: todayKey,
+      academicCalendar,
+      calendarCategories,
+      targetClassOrRole: studentClass !== '-' ? studentClass : '',
+    }),
+    [todayKey, academicCalendar, calendarCategories, studentClass]
+  );
   const attendancePresentation = getStudentDashboardAttendance(attendanceRecord, {
     loading: attendanceLoading,
     error: attendanceError,
     isPklActive: isPklAttendanceToday,
+    calendarNote: todayCalendarNote,
   });
   const formatPklDate = value => value
     ? new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -180,8 +194,8 @@ const StudentDashboard = () => {
         <div className="pointer-events-none absolute bottom-0 right-16 h-20 w-20 translate-y-1/2 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3 sm:gap-4">
           <div className="min-w-0 flex-1 sm:order-2">
-            <h1 className="truncate text-base font-bold leading-tight sm:hidden">Hai, {firstName}!</h1>
-            <h2 className="hidden truncate text-lg font-bold leading-tight sm:block">Selamat Datang, {rawName}!</h2>
+            <h1 className="text-base font-bold leading-snug break-words sm:hidden">Hai, {rawName}!</h1>
+            <h2 className="hidden text-lg font-bold leading-snug break-words sm:block">Selamat Datang, {rawName}!</h2>
             <p className="mt-1 line-clamp-2 text-xs text-white/90 sm:hidden">{attendanceEnabled ? (attendanceLoading ? 'Memuat…' : attendancePresentation.headline) : 'Semangat belajar hari ini'}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {(!attendanceEnabled || !attendanceLoading) && <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>}

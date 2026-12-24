@@ -23,10 +23,21 @@ if (!fs.existsSync(BACKUP_DIR)) {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
 }
 
-function getFileChecksum(filePath) {
+const checksumCache = new Map();
+
+function getFileChecksum(filePath, stat) {
   try {
+    const cacheKey = stat ? `${filePath}:${stat.mtimeMs}:${stat.size}` : null;
+    if (cacheKey && checksumCache.has(cacheKey)) {
+      return checksumCache.get(cacheKey);
+    }
     const data = fs.readFileSync(filePath);
-    return crypto.createHash('sha256').update(data).digest('hex');
+    const hash = crypto.createHash('sha256').update(data).digest('hex');
+    if (cacheKey) {
+      if (checksumCache.size > 100) checksumCache.clear();
+      checksumCache.set(cacheKey, hash);
+    }
+    return hash;
   } catch { return null; }
 }
 
@@ -48,12 +59,13 @@ export async function handleBackupRoutes(req, res, url, ctx) {
     if (!isAdmin(session)) { send(req, res, 403, { ok: false, error: 'Hanya admin' }); return true; }
 
     try {
+      const isLite = url.searchParams.get('lite') === '1';
       const files = fs.readdirSync(BACKUP_DIR)
         .filter(f => f.endsWith('.json') || f.endsWith('.json.gz') || f.endsWith('.gz') || f.endsWith('.sql'))
         .map(f => {
           const fp = path.join(BACKUP_DIR, f);
           const stat = fs.statSync(fp);
-          const checksum = getFileChecksum(fp);
+          const checksum = isLite ? null : getFileChecksum(fp, stat);
           return {
             filename: f,
             size: formatBytes(stat.size),

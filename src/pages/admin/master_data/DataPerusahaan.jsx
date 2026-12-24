@@ -12,6 +12,13 @@ import { usePagination } from '../../../components/ui/PaginationControls.jsx';
 import { useDataStore } from '../../../store/useDataStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { setDatabaseSnapshot, getDatabaseSnapshot } from '../../../utils/dataSource.js';
+import PklRegionBreakdownPanel from '../../../components/monitoring/ui/PklRegionBreakdownPanel.jsx';
+import {
+  classifyPklRegion,
+  resolveLocationMapCoords,
+  buildPklRegionBreakdown,
+  hasExactLocationCoords,
+} from '../../../utils/pklRegionBreakdown.js';
 
 const buildGoogleMapsUrl = (lat, lng) => {
   const pLat = parseFloat(lat);
@@ -189,7 +196,11 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterJurusan, setFilterJurusan] = useState('Semua');
-  const [filterVerified, setFilterVerified] = useState('Semua'); // 'Semua' | 'verified' | 'pending'
+  const [filterVerified, setFilterVerified] = useState('Semua');
+  const [filterGps, setFilterGps] = useState('all'); // 'all' | 'missing_gps' | 'has_gps'
+  const [selectedRegion, setSelectedRegion] = useState('ALL');
+  const [selectedSubRegion, setSelectedSubRegion] = useState('ALL');
+  const [focusCoord, setFocusCoord] = useState(null); // 'Semua' | 'verified' | 'pending'
   const [sortBy, setSortBy] = useState('nama_asc'); // 'nama_asc' | 'nama_desc' | 'kuota_desc' | 'jarak_asc' | 'status_pending'
   const [view, setView] = useState('list'); // 'list' | 'map'
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -373,6 +384,27 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     }
   };
 
+  const regionBreakdown = useMemo(() => {
+    const safeLocations = Array.isArray(locations) ? locations : [];
+    const enriched = safeLocations.map((loc) => ({
+      ...loc,
+      placed_count:
+        Number(loc.placed_count) ||
+        pklStudentsMapping.filter((s) => String(s.location_id) === String(loc.id)).length,
+    }));
+    return buildPklRegionBreakdown(enriched);
+  }, [locations, pklStudentsMapping]);
+
+  const missingGpsCount = useMemo(() => {
+    const safeLocations = Array.isArray(locations) ? locations : [];
+    return safeLocations.filter((l) => !hasExactLocationCoords(l)).length;
+  }, [locations]);
+
+  const formRegionPreview = useMemo(
+    () => classifyPklRegion(formData),
+    [formData.kota, formData.alamat, formData.nama_perusahaan]
+  );
+
   // Filtered & Sorted Company List
   const filtered = useMemo(() => {
     const safeLocations = Array.isArray(locations) ? locations : [];
@@ -382,13 +414,27 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
       const kota = String(p.kota || '').toLowerCase();
       const bidang = String(p.bidang || '').toLowerCase();
       const q = String(search || '').toLowerCase();
+      const regionInfo = classifyPklRegion(p);
 
-      const matchSearch = nama.includes(q) || alamat.includes(q) || kota.includes(q) || bidang.includes(q);
+      const matchSearch =
+        nama.includes(q) ||
+        alamat.includes(q) ||
+        kota.includes(q) ||
+        bidang.includes(q) ||
+        regionInfo.parentRegion.toLowerCase().includes(q) ||
+        regionInfo.subRegion.toLowerCase().includes(q);
       const matchJurusan = filterJurusan === 'Semua' || (p.jurusan || '').includes(filterJurusan);
       const matchVerified = filterVerified === 'Semua' || 
         (filterVerified === 'verified' && (p.verified || p.status === 'aktif')) || 
         (filterVerified === 'pending' && !p.verified && p.status !== 'aktif');
-      return matchSearch && matchJurusan && matchVerified;
+      const hasGps = hasExactLocationCoords(p);
+      const matchGps =
+        filterGps === 'all' ||
+        (filterGps === 'has_gps' && hasGps) ||
+        (filterGps === 'missing_gps' && !hasGps);
+      const matchRegion = selectedRegion === 'ALL' || regionInfo.parentRegion === selectedRegion;
+      const matchSubRegion = selectedSubRegion === 'ALL' || regionInfo.subRegion === selectedSubRegion;
+      return matchSearch && matchJurusan && matchVerified && matchGps && matchRegion && matchSubRegion;
     });
 
     res.sort((a, b) => {
@@ -412,26 +458,37 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     });
 
     return res;
-  }, [locations, search, filterJurusan, filterVerified, sortBy, schoolLat, schoolLng]);
+  }, [locations, search, filterJurusan, filterVerified, filterGps, selectedRegion, selectedSubRegion, sortBy, schoolLat, schoolLng]);
 
   const { paginatedData: currentLocations, PaginationBar } = usePagination(filtered, 12);
 
-  // Map coordinates calculation
+  // Map coordinates calculation (GPS presisi + fallback estimasi wilayah)
   const locationsWithCoords = useMemo(() => {
-    return filtered.filter(l => {
-      if (l.lat === null || l.lat === undefined || l.lat === '' || l.lng === null || l.lng === undefined || l.lng === '') return false;
-      const lat = Number(l.lat);
-      const lng = Number(l.lng);
-      return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+    return filtered.map((l, idx) => {
+      const coords = resolveLocationMapCoords(l, idx);
+      const regionInfo = classifyPklRegion(l);
+      return {
+        ...l,
+        mapLat: coords.lat,
+        mapLng: coords.lng,
+        isEstimatedCoord: coords.isEstimated,
+        regionInfo,
+      };
     });
   }, [filtered]);
 
+  const exactGpsCount = useMemo(
+    () => filtered.filter(hasExactLocationCoords).length,
+    [filtered]
+  );
+
   const mapCenter = useMemo(() => {
+    if (focusCoord && focusCoord[0] && focusCoord[1]) return focusCoord;
     if (locationsWithCoords.length === 0) return [-6.2618, 107.0005];
-    const avgLat = locationsWithCoords.reduce((s, l) => s + parseFloat(l.lat), 0) / locationsWithCoords.length;
-    const avgLng = locationsWithCoords.reduce((s, l) => s + parseFloat(l.lng), 0) / locationsWithCoords.length;
+    const avgLat = locationsWithCoords.reduce((s, l) => s + Number(l.mapLat), 0) / locationsWithCoords.length;
+    const avgLng = locationsWithCoords.reduce((s, l) => s + Number(l.mapLng), 0) / locationsWithCoords.length;
     return [avgLat, avgLng];
-  }, [locationsWithCoords]);
+  }, [locationsWithCoords, focusCoord]);
 
   const verifiedCount = locations.filter(l => l.verified || l.status === 'aktif').length;
   const pendingCount = locations.filter(l => !l.verified && l.status !== 'aktif').length;
@@ -700,6 +757,23 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
               ))}
             </div>
 
+            {/* Quick GPS Filter Pill (Kelengkapan Koordinat GPS) */}
+            <button
+              type="button"
+              onClick={() => setFilterGps((prev) => (prev === 'missing_gps' ? 'all' : 'missing_gps'))}
+              className={`px-3 py-1.5 rounded-[var(--ui-radius-control)] text-xs font-black border cursor-pointer transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                filterGps === 'missing_gps'
+                  ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                  : missingGpsCount > 0
+                    ? 'bg-amber-50 text-amber-700 border-amber-200/80 hover:bg-amber-100'
+                    : 'bg-slate-50 text-slate-500 border-slate-200/80 hover:bg-slate-100'
+              }`}
+              title="Saring perusahaan yang belum memiliki koordinat GPS presisi"
+            >
+              <MapPin size={13} />
+              <span>Belum Ada GPS ({missingGpsCount})</span>
+            </button>
+
             {/* View Mode Switcher (Daftar / Peta) */}
             <div className="flex items-center gap-1 bg-[var(--ui-surface-muted)] p-1 rounded-[var(--ui-radius-control)] border border-[var(--ui-border-muted)] shrink-0">
               <button
@@ -761,13 +835,40 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
         </div>
       </div>
 
+      {/* Regional Hierarchy Breakdown Panel */}
+      <PklRegionBreakdownPanel
+        breakdown={regionBreakdown}
+        totalLocations={Array.isArray(locations) ? locations.length : 0}
+        selectedRegion={selectedRegion}
+        selectedSubRegion={selectedSubRegion}
+        isPublic={false}
+        compact={true}
+        onSelectRegion={(region, center) => {
+          setSelectedRegion(region);
+          setSelectedSubRegion('ALL');
+          setFocusCoord(region === 'ALL' ? null : center);
+        }}
+        onSelectSubRegion={(region, subRegion, center) => {
+          setSelectedRegion(region);
+          setSelectedSubRegion(subRegion);
+          setFocusCoord(center || null);
+        }}
+        onReset={() => {
+          setSelectedRegion('ALL');
+          setSelectedSubRegion('ALL');
+          setFocusCoord(null);
+        }}
+      />
+
       {/* Main Body: Cards Grid View or Interactive Map View */}
       {view === 'map' ? (
         <div className="bg-white rounded-[var(--ui-radius-card)] border border-slate-200/80 shadow-[var(--ui-shadow-card)] overflow-hidden flex flex-col h-[520px]">
-          <div className="p-3 bg-[var(--ui-surface-muted)] border-b border-[var(--ui-border-muted)] flex items-center justify-between text-xs font-bold text-slate-700">
-            <span>Peta Interaktif Sebaran DUDI ({locationsWithCoords.length} Lokasi Berkoordinat)</span>
+          <div className="p-3 bg-[var(--ui-surface-muted)] border-b border-[var(--ui-border-muted)] flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">
+            <span>
+              Peta Interaktif Sebaran DUDI ({locationsWithCoords.length} Lokasi · {exactGpsCount} GPS Presisi{locationsWithCoords.length - exactGpsCount > 0 ? `, ${locationsWithCoords.length - exactGpsCount} Estimasi` : ''})
+            </span>
             <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 font-black">
-              GPS Synchronized
+              Semua Lokasi Terpetakan
             </span>
           </div>
           <div className="flex-1 w-full relative z-0">
@@ -778,7 +879,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
               className="w-full h-full" 
               style={{ zIndex: 0 }}
             >
-              <ChangeMapView center={mapCenter} zoom={11} />
+              <ChangeMapView center={mapCenter} zoom={selectedSubRegion !== 'ALL' ? 13 : selectedRegion !== 'ALL' ? 12 : 11} />
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -788,13 +889,21 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                 return (
                   <Marker 
                     key={loc.id} 
-                    position={[parseFloat(loc.lat), parseFloat(loc.lng)]}
-                    icon={createCustomIcon('#059669')}
+                    position={[loc.mapLat, loc.mapLng]}
+                    icon={createCustomIcon(loc.isEstimatedCoord ? '#D97706' : '#059669')}
                   >
                     <Popup>
-                      <div className="p-2 min-w-[210px] text-slate-800 font-sans">
+                      <div className="p-2 min-w-[220px] text-slate-800 font-sans">
+                        <span className="inline-block text-[9.5px] font-black text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/80 mb-1">
+                          {loc.regionInfo?.parentRegion} &bull; {loc.regionInfo?.subRegion}
+                        </span>
                         <h4 className="font-extrabold text-sm text-slate-900 mb-1">{loc.nama_perusahaan}</h4>
                         <p className="text-xs text-slate-500 mb-2 leading-relaxed">{loc.alamat || loc.kota}</p>
+                        {loc.isEstimatedCoord && (
+                          <p className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 mb-2">
+                            Estimasi wilayah — edit perusahaan untuk mengatur koordinat GPS presisi
+                          </p>
+                        )}
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
                           <span className="font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200/60">
                             {loc.jurusan || 'Umum'}
@@ -803,9 +912,9 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                             {Number(loc.kuota) > 0 ? `${terisi} / ${loc.kuota} siswa` : `${terisi} siswa · kuota belum ditetapkan`}
                           </span>
                         </div>
-                        {buildGoogleMapsUrl(loc.lat, loc.lng) && (
+                        {buildGoogleMapsUrl(loc.mapLat, loc.mapLng) && (
                           <a
-                            href={buildGoogleMapsUrl(loc.lat, loc.lng)}
+                            href={buildGoogleMapsUrl(loc.mapLat, loc.mapLng)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline"
@@ -1045,6 +1154,28 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                 placeholder="Jl. Raya Kawasan Industri MM2100 Blok KK..."
                 className="w-full p-2.5 text-xs font-medium rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] bg-white text-slate-800 focus:outline-none focus:border-[var(--ui-primary)] focus:shadow-[var(--ui-focus-ring)]"
               />
+              {/* Auto-Region Detection Preview */}
+              <div className="mt-2 px-2.5 py-1.5 rounded-[var(--ui-radius-small)] bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center gap-1.5 text-slate-600 font-semibold">
+                  <Compass size={13} className="text-emerald-600 shrink-0" />
+                  <span>
+                    Deteksi Wilayah Peta:{' '}
+                    <strong className="text-slate-800">
+                      {formRegionPreview.parentRegion} &bull; {formRegionPreview.subRegion}
+                    </strong>
+                  </span>
+                </div>
+                {formRegionPreview.subRegion !== 'Wilayah Belum Diatur' &&
+                  String(formData.kota || '').trim().toLowerCase() !== formRegionPreview.subRegion.toLowerCase() && (
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, kota: formRegionPreview.subRegion }))}
+                      className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-2 py-0.5 rounded-md cursor-pointer transition-colors"
+                    >
+                      Isi Kota: {formRegionPreview.subRegion}
+                    </button>
+                  )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -2713,12 +2713,13 @@ async function _handleSmartAssistant(chatId, queryText) {
   }
 
   // ── 15. Password / Akun / Login ──
-  if (q.includes('password') || q.includes('kata sandi') || q.includes('login') || q.includes('masuk akun') || q.includes('lupa password') || q.includes('akun admin') || q.includes('admin123')) {
+  if (q.includes('password') || q.includes('kata sandi') || q.includes('login') || q.includes('masuk akun') || q.includes('lupa password') || q.includes('akun admin')) {
     await _sendMessage(chatId,
       `🔐 <b>PANDUAN LOGIN & AKUN KURMON</b>\n\n` +
-      `• <b>Akun Admin Default:</b>\n` +
-      `  - Username: <code>admin</code> atau <code>masadmin</code>\n` +
-      `  - Password Default: <code>admin123</code>\n\n` +
+      `• <b>Akun & Kredensial Resmi:</b>\n` +
+      `  Gunakan username dan password resmi yang diberikan oleh Administrator Sekolah. Demi keamanan, bot tidak menampilkan kredensial akun.\n\n` +
+      `• <b>Lupa Password?</b>\n` +
+      `  Hubungi Administrator Sekolah atau Operator Kurikulum untuk melakukan reset password akun Anda.\n\n` +
       `• <b>Cara Mengganti Password:</b>\n` +
       `  1. Login ke web Kurmon > buka menu <b>Pengaturan > Keamanan Akun</b>.\n` +
       `  2. Masukkan password lama dan tentukan password baru yang kuat.\n\n` +

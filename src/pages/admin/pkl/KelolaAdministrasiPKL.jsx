@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { 
   CheckCircle2, XCircle, FileText, RefreshCw, AlertCircle, 
   GitMerge, Building2, Trash2, Check, Settings, Calendar, ArrowRight,
-  BookOpen, PieChart, Printer, Search
+  BookOpen, PieChart, Printer, Search, FileSpreadsheet
 } from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
@@ -29,6 +29,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState(['surat', 'mutasi'].includes(review) ? 'pending' : 'all');
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'success') => {
@@ -334,6 +335,191 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     });
   }, [mutasiList, searchTerm, statusFilter]);
 
+  const formatStatusSuratLabel = (status) => {
+    const s = String(status || 'pending').toLowerCase();
+    if (s === 'stempel_selesai') return 'Selesai (Sah)';
+    if (s === 'acc_hubin') return 'ACC Hubin (Menunggu Cap)';
+    if (s === 'ditolak' || s === 'rejected') return 'Ditolak';
+    return 'Menunggu ACC';
+  };
+
+  const formatStatusMutasiLabel = (status) => {
+    const s = String(status || 'pending').toLowerCase();
+    if (s === 'acc' || s === 'approved') return 'Disetujui';
+    if (s === 'rejected' || s === 'ditolak') return 'Ditolak';
+    return 'Menunggu';
+  };
+
+  const formatDateSimple = (val) => {
+    if (!val) return '-';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return String(val).slice(0, 10);
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const escapeHtmlText = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const handleExportExcel = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const [{ default: ExcelJS }, { saveAs }] = await Promise.all([
+        import('exceljs'),
+        import('file-saver'),
+      ]);
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Kurmon Administrasi PKL';
+      workbook.created = new Date();
+
+      const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+      const headerFont = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+
+      // Sheet 1: Surat Pengantar
+      const wsSurat = workbook.addWorksheet('Surat Pengantar');
+      wsSurat.columns = [
+        { header: 'No', key: 'no', width: 6 },
+        { header: 'Nomor Surat', key: 'nomor', width: 26 },
+        { header: 'Perusahaan Tujuan', key: 'perusahaan', width: 32 },
+        { header: 'Daftar Siswa', key: 'siswa', width: 42 },
+        { header: 'Jumlah Siswa', key: 'jml', width: 14 },
+        { header: 'Periode PKL', key: 'periode', width: 24 },
+        { header: 'Status', key: 'status', width: 24 },
+        { header: 'Tgl Pengajuan', key: 'tgl', width: 16 },
+      ];
+      wsSurat.getRow(1).eachCell((cell) => {
+        cell.fill = headerFill;
+        cell.font = headerFont;
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+      filteredSuratList.forEach((s, idx) => {
+        const list = Array.isArray(s.students) ? s.students : [];
+        const siswaText = list.map(st => `${st.nama || '-'} (${st.kelas || st.nis || '-'})`).join('; ') || '-';
+        const periode = s.tanggal_mulai || s.tanggal_selesai
+          ? `${String(s.tanggal_mulai || '').slice(0, 10)} s.d. ${String(s.tanggal_selesai || '').slice(0, 10)}`
+          : '-';
+        wsSurat.addRow({
+          no: idx + 1,
+          nomor: s.nomor_surat || 'Belum Terbit',
+          perusahaan: s.nama_perusahaan || s.pt_name_temp || '-',
+          siswa: siswaText,
+          jml: list.length,
+          periode,
+          status: formatStatusSuratLabel(s.status),
+          tgl: formatDateSimple(s.created_at),
+        });
+      });
+
+      // Sheet 2: Mutasi PKL
+      const wsMutasi = workbook.addWorksheet('Mutasi PKL');
+      wsMutasi.columns = [
+        { header: 'No', key: 'no', width: 6 },
+        { header: 'Nama Siswa', key: 'nama', width: 28 },
+        { header: 'NIS', key: 'nis', width: 16 },
+        { header: 'Kelas', key: 'kelas', width: 14 },
+        { header: 'Perusahaan Lama', key: 'lama', width: 28 },
+        { header: 'Perusahaan Baru', key: 'baru', width: 28 },
+        { header: 'Alasan Mutasi', key: 'alasan', width: 34 },
+        { header: 'Walas', key: 'walas', width: 14 },
+        { header: 'Kaprog', key: 'kaprog', width: 14 },
+        { header: 'Pembimbing', key: 'pembimbing', width: 14 },
+        { header: 'Status Akhir', key: 'status', width: 16 },
+        { header: 'Tgl Pengajuan', key: 'tgl', width: 16 },
+      ];
+      wsMutasi.getRow(1).eachCell((cell) => {
+        cell.fill = headerFill;
+        cell.font = headerFont;
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+      filteredMutasiList.forEach((m, idx) => {
+        wsMutasi.addRow({
+          no: idx + 1,
+          nama: m.student_name || '-',
+          nis: m.nis || '-',
+          kelas: m.class_name || '-',
+          lama: m.old_pt_name || '-',
+          baru: m.new_pt_name || m.new_pt_name_temp || '-',
+          alasan: m.alasan || m.reason || '-',
+          walas: formatStatusMutasiLabel(m.walas_status),
+          kaprog: formatStatusMutasiLabel(m.kaprog_status),
+          pembimbing: formatStatusMutasiLabel(m.pembimbing_status),
+          status: formatStatusMutasiLabel(m.final_status),
+          tgl: formatDateSimple(m.created_at),
+        });
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      saveAs(
+        new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        `Rekap-Administrasi-PKL-${todayStr}.xlsx`
+      );
+      showToast(`Rekap Excel (${filteredSuratList.length} surat, ${filteredMutasiList.length} mutasi) berhasil diunduh.`);
+    } catch (err) {
+      console.error('[KelolaAdministrasiPKL] Export Excel error:', err);
+      showToast('Gagal mengekspor rekap Excel.', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handlePrintRecap = async () => {
+    try {
+      const schoolName = effectiveAppSettings?.schoolName || 'SMK Karya Guna 2 Bekasi';
+      const printedAt = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+      const isSuratTab = adminSubTab === 'surat';
+      const rowsHtml = isSuratTab
+        ? filteredSuratList.map((s, idx) => {
+            const list = Array.isArray(s.students) ? s.students : [];
+            const siswaText = list.map(st => `${st.nama || '-'} (${st.kelas || '-'})`).join(', ') || '-';
+            return `<tr>
+              <td style="text-align:center">${idx + 1}</td>
+              <td>${escapeHtmlText(s.nomor_surat || 'Belum Terbit')}</td>
+              <td>${escapeHtmlText(s.nama_perusahaan || s.pt_name_temp || '-')}</td>
+              <td>${escapeHtmlText(siswaText)}</td>
+              <td style="text-align:center">${list.length}</td>
+              <td>${escapeHtmlText(formatStatusSuratLabel(s.status))}</td>
+              <td>${escapeHtmlText(formatDateSimple(s.created_at))}</td>
+            </tr>`;
+          }).join('')
+        : filteredMutasiList.map((m, idx) => `<tr>
+            <td style="text-align:center">${idx + 1}</td>
+            <td>${escapeHtmlText(m.student_name || '-')}<br/><small>${escapeHtmlText(m.nis || '')} &bull; ${escapeHtmlText(m.class_name || '')}</small></td>
+            <td>${escapeHtmlText(m.old_pt_name || '-')}</td>
+            <td>${escapeHtmlText(m.new_pt_name || m.new_pt_name_temp || '-')}</td>
+            <td>${escapeHtmlText(m.alasan || m.reason || '-')}</td>
+            <td>${escapeHtmlText(formatStatusMutasiLabel(m.final_status))}</td>
+            <td>${escapeHtmlText(formatDateSimple(m.created_at))}</td>
+          </tr>`).join('');
+
+      const tableHead = isSuratTab
+        ? '<tr><th>No</th><th>Nomor Surat</th><th>Perusahaan Tujuan</th><th>Daftar Siswa</th><th>Jml</th><th>Status</th><th>Tanggal</th></tr>'
+        : '<tr><th>No</th><th>Siswa</th><th>Lokasi Lama</th><th>Lokasi Baru</th><th>Alasan</th><th>Status</th><th>Tanggal</th></tr>';
+
+      const html = `<!doctype html><html lang="id"><head><meta charset="utf-8" /><title>Rekap ${isSuratTab ? 'Surat Pengantar' : 'Mutasi'} PKL</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; color: #0f172a; font-size: 11px; }
+          h1 { margin: 0 0 4px; font-size: 16px; }
+          p { margin: 0 0 14px; color: #475569; font-size: 11px; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+          th { background: #f1f5f9; font-weight: 700; text-transform: uppercase; font-size: 10px; }
+          @media print { body { padding: 0; } }
+        </style>
+      </head><body>
+        <h1>Rekap ${isSuratTab ? 'Surat Pengantar PKL' : 'Permohonan Mutasi PKL'}</h1>
+        <p>${escapeHtmlText(schoolName)} &bull; Dicetak pada ${escapeHtmlText(printedAt)} &bull; Total: ${isSuratTab ? filteredSuratList.length : filteredMutasiList.length} data</p>
+        <table><thead>${tableHead}</thead><tbody>${rowsHtml || '<tr><td colspan="7" style="text-align:center">Tidak ada data untuk dicetak.</td></tr>'}</tbody></table>
+      </body></html>`;
+      await openPrintDocument(html);
+    } catch (err) {
+      showToast(err?.message || 'Gagal membuka pratinjau cetak rekap.', 'error');
+    }
+  };
+
   return (
     <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-300 pb-10">
       {/* Clean Page Header */}
@@ -381,16 +567,37 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
           </button>
         </div>
 
-        {adminSubTab === "surat" && !effectiveReadOnly && (
+        <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
           <button
             type="button"
-            onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-            className="px-3 py-1.5 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 bg-[var(--ui-surface-muted)] hover:bg-slate-100 border border-[var(--ui-border-soft)] flex items-center justify-center gap-1.5 cursor-pointer transition-all self-end sm:self-auto w-full sm:w-auto"
+            disabled={exporting}
+            onClick={handleExportExcel}
+            className="px-3 py-1.5 rounded-[var(--ui-radius-control)] text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+            title="Ekspor rekap Surat Pengantar & Mutasi PKL ke Excel"
           >
-            
-            <span>Format Nomor Surat</span>
+            <FileSpreadsheet size={14} />
+            <span>{exporting ? 'Mengekspor...' : 'Ekspor Excel'}</span>
           </button>
-        )}
+          <button
+            type="button"
+            onClick={handlePrintRecap}
+            className="px-3 py-1.5 rounded-[var(--ui-radius-control)] text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+            title="Cetak atau simpan PDF rekap tab aktif"
+          >
+            <Printer size={14} />
+            <span>Cetak Rekap</span>
+          </button>
+          {adminSubTab === "surat" && !effectiveReadOnly && (
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+              className="px-3 py-1.5 rounded-[var(--ui-radius-control)] text-xs font-bold text-slate-700 bg-[var(--ui-surface-muted)] hover:bg-slate-100 border border-[var(--ui-border-soft)] flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+            >
+              <Settings size={14} />
+              <span>Format Nomor Surat</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Quick KPI Stat Cards */}

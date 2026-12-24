@@ -170,10 +170,10 @@ export default function AdminStrukturOrganisasi({ appSettings, setAppSettings, o
     });
   };
 
-  const handleRemove = (index) => {
+  const handleRemove = async (index) => {
     const item = struktur[index];
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (!window.confirm(`Hapus "${item.name || 'Pengurus'}" dari struktur organisasi?`)) return;
+    if (typeof window !== 'undefined' && typeof window.confirmAsync === 'function') {
+      if (!(await window.confirmAsync(`Hapus "${item.name || 'Pengurus'}" dari struktur organisasi?`))) return;
     }
     setStruktur(prev => prev.filter((_, i) => i !== index));
     notify("Pengurus dihapus dari draf. Simpan struktur untuk menerapkan.");

@@ -5,6 +5,26 @@ const activeCaptchas = new Map();
 const loginAttempts = new Map();     // keyed by username
 const loginAttemptsByIp = new Map(); // keyed by IP — prevents enumeration attacks
 const passwordChangeFailures = new Map(); // keyed by session token for admin re-verification
+const forgotPasswordAttemptsByIp = new Map(); // keyed by IP — rate-limits forgot-password endpoints
+
+const FORGOT_PASSWORD_WINDOW_MS = 15 * 60 * 1000;
+const FORGOT_PASSWORD_MAX_ATTEMPTS = 12;
+
+const checkForgotPasswordRateLimit = (req) => {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const entry = forgotPasswordAttemptsByIp.get(ip);
+  if (!entry || now - entry.windowStart > FORGOT_PASSWORD_WINDOW_MS) {
+    forgotPasswordAttemptsByIp.set(ip, { count: 1, windowStart: now });
+    return { allowed: true };
+  }
+  entry.count += 1;
+  if (entry.count > FORGOT_PASSWORD_MAX_ATTEMPTS) {
+    const retryAfterSec = Math.max(1, Math.ceil((FORGOT_PASSWORD_WINDOW_MS - (now - entry.windowStart)) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+  return { allowed: true };
+};
 
 // S3 FIX: Hanya percaya X-Forwarded-For jika TRUST_PROXY=true (di balik Nginx/Caddy)
 // Jika tidak, gunakan IP TCP langsung yang tidak bisa di-spoof.
@@ -34,6 +54,9 @@ setInterval(() => {
   }
   for (const [key, val] of passwordChangeFailures.entries()) {
     if (now - val.updatedAt > 15 * 60 * 1000) passwordChangeFailures.delete(key);
+  }
+  for (const [key, val] of forgotPasswordAttemptsByIp.entries()) {
+    if (now - val.windowStart > FORGOT_PASSWORD_WINDOW_MS) forgotPasswordAttemptsByIp.delete(key);
   }
 }, 3600000).unref(); // 1 jam; tidak menahan proses saat server ditutup
 
@@ -965,6 +988,11 @@ export async function handleAuthRoutes(req, res, url, ctx) {
   }
 
   if (req.method === "POST" && url.pathname === "/api/auth/forgot-password-validate") {
+    const rl = checkForgotPasswordRateLimit(req);
+    if (!rl.allowed) {
+      send(req, res, 429, { ok: false, error: "rate_limited", message: `Terlalu banyak percobaan. Silakan coba lagi dalam ${Math.ceil(rl.retryAfterSec / 60)} menit.` });
+      return true;
+    }
     try {
       if (!dbPool) throw createDatabaseUnavailableError();
       const body = await readJsonBody(req);
@@ -1030,6 +1058,11 @@ export async function handleAuthRoutes(req, res, url, ctx) {
   }
 
   if (req.method === "POST" && url.pathname === "/api/auth/forgot-password-request") {
+    const rl = checkForgotPasswordRateLimit(req);
+    if (!rl.allowed) {
+      send(req, res, 429, { ok: false, error: "rate_limited", message: `Terlalu banyak percobaan reset password. Silakan coba lagi dalam ${Math.ceil(rl.retryAfterSec / 60)} menit.` });
+      return true;
+    }
     try {
       if (!dbPool) throw createDatabaseUnavailableError();
       const body = await readJsonBody(req);

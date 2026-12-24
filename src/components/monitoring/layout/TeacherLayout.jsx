@@ -83,7 +83,7 @@ const TeacherLayout = () => {
             <p className="text-[11px] text-[#777777] font-medium mt-0.5">Panel Guru</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <DashboardPrayerSchedule user={user} compact className="w-8 h-8" />
+            <DashboardPrayerSchedule user={user} compact className="h-8 px-2 text-[10.5px]" />
             <ThemeToggleButton size={15} className="w-8 h-8" />
           </div>
         </div>
@@ -135,30 +135,32 @@ const TeacherLayout = () => {
       <div className="flex flex-col flex-1 h-screen overflow-hidden relative">
         
         {/* Mobile Header (Hidden on Desktop) */}
-        <header className="md:hidden bg-white border-b border-slate-200 px-4 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-3 flex items-center justify-between flex-shrink-0 z-10">
-          <div>
+        <header className="md:hidden bg-white border-b border-slate-200 px-4 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-3 flex flex-col gap-2 flex-shrink-0 z-10">
+          <div className="flex items-center justify-between gap-2">
+            <DashboardPrayerSchedule user={user} compact />
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="h-9 px-2.5 flex items-center justify-center bg-slate-100 text-slate-700 rounded-[var(--ui-radius-small)] border border-slate-200 text-[11px] font-bold cursor-pointer"
+                title="Kembali ke Portal Utama"
+              >
+                Portal
+              </button>
+              <ThemeToggleButton size={15} />
+              <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] flex items-center justify-center">
+                <span className="text-xs font-bold text-white">{initials}</span>
+              </div>
+              <button onClick={handleLogout} aria-label="Keluar akun" className="w-9 h-9 flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] border border-rose-100">
+                <LogOut size={16} />
+              </button>
+            </div>
+          </div>
+          <div className="min-w-0">
             <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">PKL Monitor</p>
-            <p className="text-sm font-bold text-[var(--ui-primary)] leading-tight">
+            <p className="text-sm font-bold text-[var(--ui-primary)] leading-snug break-words">
               {teacherName}
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              className="h-9 px-2.5 flex items-center justify-center bg-slate-100 text-slate-700 rounded-[var(--ui-radius-small)] border border-slate-200 text-[11px] font-bold cursor-pointer"
-              title="Kembali ke Portal Utama"
-            >
-              Portal
-            </button>
-            <DashboardPrayerSchedule user={user} compact />
-            <ThemeToggleButton size={15} />
-            <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] flex items-center justify-center">
-              <span className="text-xs font-bold text-white">{initials}</span>
-            </div>
-            <button onClick={handleLogout} aria-label="Keluar akun" className="w-9 h-9 flex items-center justify-center bg-rose-50 text-rose-600 rounded-[var(--ui-radius-small)] border border-rose-100">
-              <LogOut size={16} />
-            </button>
           </div>
         </header>
 

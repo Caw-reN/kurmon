@@ -18,6 +18,13 @@ import {
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import PublicPageHeader from '../../../components/layout/PublicPageHeader.jsx';
+import PklRegionBreakdownPanel from '../../../components/monitoring/ui/PklRegionBreakdownPanel.jsx';
+import {
+  classifyPklRegion,
+  resolveLocationMapCoords,
+  buildPklRegionBreakdown,
+  hasExactLocationCoords,
+} from '../../../utils/pklRegionBreakdown.js';
 
 // Fix Leaflet default marker icons for Webpack/Vite
 delete L.Icon.Default.prototype._getIconUrl;
@@ -160,6 +167,8 @@ export default function PklLocationsPublicPage() {
   const [search, setSearch] = useState('');
   const [selectedJurusan, setSelectedJurusan] = useState('ALL');
   const [selectedKota, setSelectedKota] = useState('ALL');
+  const [selectedRegion, setSelectedRegion] = useState('ALL');
+  const [selectedSubRegion, setSelectedSubRegion] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -251,6 +260,9 @@ export default function PklLocationsPublicPage() {
     return Array.from(jurusans).sort();
   }, [locations]);
 
+  // Breakdown hirarki wilayah induk -> sub-wilayah (khusus sebaran lokasi, tanpa data siswa)
+  const regionBreakdown = useMemo(() => buildPklRegionBreakdown(locations), [locations]);
+
   // Filtered list
   const filtered = useMemo(() => {
     return locations.filter((loc) => {
@@ -260,9 +272,18 @@ export default function PklLocationsPublicPage() {
       const jurusan = (loc.jurusan || '').toLowerCase();
       const alamat = (loc.alamat || '').toLowerCase();
       const kota = extractKota(loc).toLowerCase();
+      const regionInfo = classifyPklRegion(loc);
 
       // Text search match
-      const matchesSearch = !q || nama.includes(q) || bidang.includes(q) || jurusan.includes(q) || alamat.includes(q) || kota.includes(q);
+      const matchesSearch =
+        !q ||
+        nama.includes(q) ||
+        bidang.includes(q) ||
+        jurusan.includes(q) ||
+        alamat.includes(q) ||
+        kota.includes(q) ||
+        regionInfo.parentRegion.toLowerCase().includes(q) ||
+        regionInfo.subRegion.toLowerCase().includes(q);
 
       // Jurusan match
       const matchesJurusan = selectedJurusan === 'ALL' || jurusan.includes(selectedJurusan.toLowerCase()) || bidang.includes(selectedJurusan.toLowerCase());
@@ -270,51 +291,61 @@ export default function PklLocationsPublicPage() {
       // Kota match
       const matchesKota = selectedKota === 'ALL' || kota === selectedKota.toLowerCase();
 
+      // Regional hierarchy match
+      const matchesRegion = selectedRegion === 'ALL' || regionInfo.parentRegion === selectedRegion;
+      const matchesSubRegion = selectedSubRegion === 'ALL' || regionInfo.subRegion === selectedSubRegion;
+
       // Status match (Terverifikasi vs Menunggu)
       const isVerified = loc.verified || loc.status === 'aktif';
       const matchesStatus = filterStatus === 'ALL' || 
         (filterStatus === 'verified' && isVerified) || 
         (filterStatus === 'pending' && !isVerified);
 
-      return matchesSearch && matchesJurusan && matchesKota && matchesStatus;
+      return matchesSearch && matchesJurusan && matchesKota && matchesRegion && matchesSubRegion && matchesStatus;
     });
-  }, [locations, search, selectedJurusan, selectedKota, filterStatus]);
+  }, [locations, search, selectedJurusan, selectedKota, selectedRegion, selectedSubRegion, filterStatus]);
 
-  // Filtered with valid coordinates
+  // Semua lokasi terfilter dipetakan (GPS presisi + fallback estimasi wilayah bila GPS belum diisi)
   const filteredWithCoords = useMemo(() => {
-    return filtered.filter(loc => {
-      const lat = parseFloat(loc.lat);
-      const lng = parseFloat(loc.lng);
-      return !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
+    return filtered.map((loc, idx) => {
+      const coords = resolveLocationMapCoords(loc, idx);
+      const regionInfo = classifyPklRegion(loc);
+      return {
+        ...loc,
+        mapLat: coords.lat,
+        mapLng: coords.lng,
+        isEstimatedCoord: coords.isEstimated,
+        regionInfo,
+      };
     });
   }, [filtered]);
 
-  // KPI Statistics (Sinkron dengan tampilan Admin)
+  // KPI Statistics (Fokus sebaran lokasi publik tanpa data pribadi siswa)
   const stats = useMemo(() => {
     const totalDudi = locations.length;
     const verifiedDudi = locations.filter(l => l.verified || l.status === 'aktif').length;
     const pendingDudi = totalDudi - verifiedDudi;
     const totalKuota = locations.reduce((sum, l) => sum + getLocKuota(l), 0);
-    const kotaCount = uniqueKotas.length > 0 ? uniqueKotas.length : (locations.length > 0 ? 1 : 0);
-    const terpetakanCount = locations.filter(l => {
-      const lat = parseFloat(l.lat);
-      const lng = parseFloat(l.lng);
-      return !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
-    }).length;
-    return { totalDudi, verifiedDudi, pendingDudi, totalKuota, kotaCount, terpetakanCount };
-  }, [locations, uniqueKotas]);
+    const kotaCount = regionBreakdown.length > 0 ? regionBreakdown.length : (uniqueKotas.length || (locations.length > 0 ? 1 : 0));
+    const subRegionCount = regionBreakdown.reduce((sum, g) => sum + (g.subRegions?.length || 0), 0);
+    const terpetakanCount = locations.filter(hasExactLocationCoords).length;
+    return { totalDudi, verifiedDudi, pendingDudi, totalKuota, kotaCount, subRegionCount, terpetakanCount };
+  }, [locations, uniqueKotas, regionBreakdown]);
 
   // Handle focus to location
   const handleFocusLocation = (loc) => {
-    const lat = parseFloat(loc.lat);
-    const lng = parseFloat(loc.lng);
-    if (!isNaN(lat) && !isNaN(lng)) {
-      setMapCenter([lat, lng]);
-      setMapZoom(16);
-      setSelectedLocation(loc);
-      if (viewMode === 'grid') {
-        setViewMode('map');
-      }
+    const coords = resolveLocationMapCoords(loc, 0);
+    setMapCenter([coords.lat, coords.lng]);
+    setMapZoom(coords.isEstimated ? 13 : 16);
+    setSelectedLocation({
+      ...loc,
+      mapLat: coords.lat,
+      mapLng: coords.lng,
+      isEstimatedCoord: coords.isEstimated,
+      regionInfo: classifyPklRegion(loc),
+    });
+    if (viewMode === 'grid') {
+      setViewMode('map');
     }
   };
 
@@ -323,6 +354,8 @@ export default function PklLocationsPublicPage() {
     setSearch('');
     setSelectedJurusan('ALL');
     setSelectedKota('ALL');
+    setSelectedRegion('ALL');
+    setSelectedSubRegion('ALL');
     setFilterStatus('ALL');
     setSelectedLocation(null);
   };
@@ -333,15 +366,54 @@ export default function PklLocationsPublicPage() {
       {/* ── HERO HEADER CARD (SEJAJAR PERSIS DENGAN NAVBAR) ── */}
       <PublicPageHeader
         icon={Briefcase}
-        title="Peta & Data Tempat PKL"
-        description="Direktori mitra industri untuk Praktik Kerja Lapangan siswa."
+        title="Peta & Sebaran Tempat PKL"
+        description="Sebaran wilayah lokasi mitra industri Praktik Kerja Lapangan (akses publik khusus data lokasi)."
         stats={[
-          { label: 'Mitra DUDI', value: stats.totalDudi, icon: Building2 },
-          { label: 'Wilayah', value: stats.kotaCount, icon: MapPin },
-          { label: 'Kapasitas', value: stats.totalKuota, icon: Users },
+          { label: 'Lokasi Mitra', value: stats.totalDudi, icon: Building2 },
+          { label: 'Wilayah Utama', value: stats.kotaCount, icon: MapPin },
+          { label: 'Sub-Wilayah', value: stats.subRegionCount, icon: Globe },
           { label: 'Titik GPS', value: stats.terpetakanCount, icon: Navigation },
         ]}
       />
+
+      {/* ── SEBARAN WILAYAH HIRARKI (DAERAH & SUB-DAERAH, PUBLIK HANYA LOKASI) ── */}
+      {!loading && !loadError && regionBreakdown.length > 0 && (
+        <PklRegionBreakdownPanel
+          breakdown={regionBreakdown}
+          totalLocations={locations.length}
+          selectedRegion={selectedRegion}
+          selectedSubRegion={selectedSubRegion}
+          isPublic={true}
+          onSelectRegion={(region, center) => {
+            setSelectedRegion(region);
+            setSelectedSubRegion('ALL');
+            setSelectedKota('ALL');
+            setSelectedLocation(null);
+            if (center) {
+              setMapCenter(center);
+              setMapZoom(region === 'ALL' ? 11 : 12);
+            }
+          }}
+          onSelectSubRegion={(region, subRegion, center) => {
+            setSelectedRegion(region);
+            setSelectedSubRegion(subRegion);
+            setSelectedKota('ALL');
+            setSelectedLocation(null);
+            if (center) {
+              setMapCenter(center);
+              setMapZoom(subRegion === 'ALL' ? 12 : 13);
+            }
+          }}
+          onReset={() => {
+            setSelectedRegion('ALL');
+            setSelectedSubRegion('ALL');
+            setSelectedKota('ALL');
+            setSelectedLocation(null);
+            setMapCenter([-6.2458, 107.0005]);
+            setMapZoom(11);
+          }}
+        />
+      )}
       <div className="ui-card flex flex-col gap-3 p-3.5 sm:p-4">
         
         {/* Row 1: Search Bar, Status Tabs & View Mode Toggle */}
@@ -468,7 +540,13 @@ export default function PklLocationsPublicPage() {
             <div className="ml-auto flex items-center gap-2 w-full sm:w-auto min-w-[210px]">
               <CustomSelect
                 value={selectedKota}
-                onChange={(val) => setSelectedKota(val)}
+                onChange={(val) => {
+                  setSelectedKota(val);
+                  if (val !== 'ALL') {
+                    setSelectedRegion('ALL');
+                    setSelectedSubRegion('ALL');
+                  }
+                }}
                 options={[
                   { value: 'ALL', label: `Semua Wilayah (${uniqueKotas.length} Kota)` },
                   ...uniqueKotas.map((kota) => ({ value: kota.toLowerCase(), label: kota }))
@@ -481,7 +559,7 @@ export default function PklLocationsPublicPage() {
           )}
 
           {/* Reset Filters button if any active */}
-          {(search || selectedJurusan !== 'ALL' || selectedKota !== 'ALL' || filterStatus !== 'ALL') && (
+          {(search || selectedJurusan !== 'ALL' || selectedKota !== 'ALL' || selectedRegion !== 'ALL' || selectedSubRegion !== 'ALL' || filterStatus !== 'ALL') && (
             <button
               type="button"
               onClick={handleResetFilters}
@@ -549,7 +627,7 @@ export default function PklLocationsPublicPage() {
               }`}>
                 
                 {/* Floating Map Status Overlay Header */}
-                <div className="absolute top-3 left-3 z-[1000] bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-md border border-slate-200/80 flex items-center gap-2 pointer-events-auto">
+                <div className="absolute top-3 right-3 z-[1000] bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-md border border-slate-200/80 flex items-center gap-2 pointer-events-auto">
                   <div className="w-2.5 h-2.5 rounded-full bg-[#3DAA37] animate-pulse" />
                   <span className="text-xs font-black text-slate-800">
                     {filteredWithCoords.length} Lokasi Terpetakan
@@ -570,12 +648,12 @@ export default function PklLocationsPublicPage() {
 
                   <MapFlyController targetCoord={mapCenter} zoomLevel={mapZoom} viewMode={viewMode} />
 
-                  {/* Marker Pins for all filtered companies with GPS */}
+                  {/* Marker Pins for all filtered companies (exact GPS + regional estimate fallback) */}
                   {filteredWithCoords.map((loc) => {
-                    const lat = parseFloat(loc.lat);
-                    const lng = parseFloat(loc.lng);
+                    const lat = loc.mapLat;
+                    const lng = loc.mapLng;
                     const isSelected = selectedLocation?.id === loc.id;
-                    const color = getJurusanColor(loc.jurusan || loc.bidang);
+                    const color = loc.isEstimatedCoord ? '#D97706' : getJurusanColor(loc.jurusan || loc.bidang);
 
                     return (
                       <Marker
@@ -590,20 +668,16 @@ export default function PklLocationsPublicPage() {
                         }}
                       >
                         <Popup>
-                          <div className="p-1 max-w-[240px] font-sans text-left">
+                          <div className="p-1 max-w-[250px] font-sans text-left">
                             <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                               <span 
                                 className="inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase text-white"
-                                style={{ backgroundColor: color }}
+                                style={{ backgroundColor: getJurusanColor(loc.jurusan || loc.bidang) }}
                               >
                                 {loc.bidang || loc.jurusan || 'Mitra PKL'}
                               </span>
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${
-                                loc.verified || loc.status === 'aktif'
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200/80'
-                              }`}>
-                                {loc.verified || loc.status === 'aktif' ? 'Terverifikasi' : 'Menunggu'}
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-slate-100 text-slate-700 border border-slate-200/80">
+                                {loc.regionInfo?.parentRegion} &bull; {loc.regionInfo?.subRegion}
                               </span>
                             </div>
                             
@@ -615,9 +689,11 @@ export default function PklLocationsPublicPage() {
                               {loc.alamat || extractKota(loc)}
                             </p>
 
-                            <p className="text-[10.5px] font-bold text-slate-600 mb-2">
-                              Penempatan: <span className="font-black text-emerald-700">{Number(loc.placed_count) || 0}/{getLocKuota(loc)} siswa</span>
-                            </p>
+                            {loc.isEstimatedCoord && (
+                              <p className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 rounded-md px-2 py-1 mb-2">
+                                Estimasi titik wilayah (koordinat presisi belum diatur)
+                              </p>
+                            )}
 
                             <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
                               <a
@@ -657,8 +733,8 @@ export default function PklLocationsPublicPage() {
                           }`}>
                             {selectedLocation.verified || selectedLocation.status === 'aktif' ? 'Terverifikasi' : 'Menunggu'}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-400">
-                            • {extractKota(selectedLocation)} • {Number(selectedLocation.placed_count) || 0}/{getLocKuota(selectedLocation)} terisi
+                          <span className="text-[10px] font-bold text-slate-500">
+                            &bull; {(selectedLocation.regionInfo || classifyPklRegion(selectedLocation)).parentRegion} &bull; {(selectedLocation.regionInfo || classifyPklRegion(selectedLocation)).subRegion}
                           </span>
                         </div>
                         
@@ -682,7 +758,7 @@ export default function PklLocationsPublicPage() {
 
                     <div className="flex items-center gap-2">
                       <a
-                        href={`https://www.google.com/maps/dir/?api=1&destination=${selectedLocation.lat},${selectedLocation.lng}`}
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${selectedLocation.mapLat ?? selectedLocation.lat},${selectedLocation.mapLng ?? selectedLocation.lng}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex-1 h-9 rounded-xl text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs no-underline active:scale-95 transition-all hover:opacity-95"
@@ -742,12 +818,13 @@ export default function PklLocationsPublicPage() {
 // ── SUBCOMPONENT: INDIVIDUAL PKL CARD ITEM (RICH AESTHETICS & RESPONSIVE) ──
 function PklCardItem({ loc, isSelected, onSelect }) {
   const color = getJurusanColor(loc.jurusan || loc.bidang);
-  const lat = parseFloat(loc.lat);
-  const lng = parseFloat(loc.lng);
-  const hasGps = !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0;
+  const coords = resolveLocationMapCoords(loc, 0);
+  const lat = coords.lat;
+  const lng = coords.lng;
+  const hasGps = !coords.isEstimated;
   const isVerified = loc.verified || loc.status === 'aktif';
-  const kuota = getLocKuota(loc);
   const displayKota = extractKota(loc);
+  const regionInfo = classifyPklRegion(loc);
 
   return (
     <div 
@@ -787,10 +864,10 @@ function PklCardItem({ loc, isSelected, onSelect }) {
               {isVerified ? 'Terverifikasi' : 'Menunggu'}
             </span>
 
-            {/* Kuota Penempatan */}
-            <span className="flex items-center gap-1 text-[11px] font-black text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full shrink-0">
-              <Users size={11} className="text-slate-400" />
-              <span>{Number(loc.placed_count) || 0}/{kuota} terisi</span>
+            {/* Wilayah Sub-Daerah (Publik: hanya info wilayah tanpa data siswa) */}
+            <span className="flex items-center gap-1 text-[10.5px] font-black text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full shrink-0 max-w-[140px] truncate">
+              <MapPin size={10} className="text-slate-400 shrink-0" />
+              <span className="truncate">{regionInfo.subRegion}</span>
             </span>
           </div>
         </div>
@@ -828,38 +905,29 @@ function PklCardItem({ loc, isSelected, onSelect }) {
 
       {/* Action Buttons Row */}
       <div className="pt-3 border-t border-slate-100 flex items-center gap-2 mt-2">
-        {hasGps ? (
-          <button
-            type="button"
-            onClick={onSelect}
-            className="flex-1 h-9 rounded-[var(--ui-radius-control,10px)] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer border-none transition-all active:scale-95 shadow-xs"
-          >
-            
-            <span>Lihat di Peta</span>
-          </button>
-        ) : (
-          <div className="flex-1 h-9 rounded-[var(--ui-radius-control,10px)] bg-slate-100 text-slate-400 font-bold text-xs uppercase tracking-wider flex items-center justify-center">
-            Lokasi Belum Terpetakan
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={onSelect}
+          className="flex-1 h-9 rounded-[var(--ui-radius-control,10px)] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer border-none transition-all active:scale-95 shadow-xs"
+        >
+          <span>{hasGps ? 'Lihat di Peta' : 'Lihat Estimasi Peta'}</span>
+        </button>
 
-        {hasGps && (
-          <a
-            href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="h-9 px-3 rounded-[var(--ui-radius-control,10px)] font-extrabold text-xs flex items-center justify-center gap-1 no-underline active:scale-95 transition-all shadow-2xs border"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--ui-primary, #3DAA37) 10%, var(--ui-card-bg, #ffffff))',
-              borderColor: 'color-mix(in srgb, var(--ui-primary, #059669) 20%, transparent)',
-              color: 'var(--ui-primary, #059669)'
-            }}
-            title="Buka rute di Google Maps"
-          >
-            <Navigation size={13} strokeWidth={2.4} />
-            <span className="hidden sm:inline">Rute</span>
-          </a>
-        )}
+        <a
+          href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="h-9 px-3 rounded-[var(--ui-radius-control,10px)] font-extrabold text-xs flex items-center justify-center gap-1 no-underline active:scale-95 transition-all shadow-2xs border"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--ui-primary, #3DAA37) 10%, var(--ui-card-bg, #ffffff))',
+            borderColor: 'color-mix(in srgb, var(--ui-primary, #059669) 20%, transparent)',
+            color: 'var(--ui-primary, #059669)'
+          }}
+          title="Buka rute di Google Maps"
+        >
+          <Navigation size={13} strokeWidth={2.4} />
+          <span className="hidden sm:inline">Rute</span>
+        </a>
 
 
         {loc.website && (

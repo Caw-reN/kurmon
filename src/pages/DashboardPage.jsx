@@ -33,10 +33,16 @@ import { useDataStore } from "../store/useDataStore.js";
 import { SharedDashboardLogs } from "../components/monitoring/ui/index.js";
 import InteractiveMascot from "../components/InteractiveMascot.jsx";
 import { getAcademicDayStatus } from '../utils/academicCalendar.js';
+import {
+  resolveDashboardCalendarNote,
+  getRecentPastSchoolDates,
+  computeTeacherMissedJournals,
+} from '../utils/dashboardCalendarStatus.js';
 
 const DashboardCharts = lazy(() => import("./DashboardCharts.jsx"));
 const KepsekExecutiveDashboard = lazy(() => import("../components/admin/KepsekExecutiveDashboard.jsx"));
 const LiveUserActivityLog = lazy(() => import("../components/admin/LiveUserActivityLog.jsx"));
+const SuperadminSystemHealthStrip = lazy(() => import("../components/admin/SuperadminSystemHealthStrip.jsx"));
 const ACTIVITY_PAGE_SIZE = 6;
 
 const DashboardChartsFallback = () => (
@@ -205,6 +211,8 @@ function TeachingScheduleCard({
   setSelectedTodayClassIdx,
   setActiveTab,
   isDesktop = false,
+  calendarNote = null,
+  missedJournals = [],
 }) {
   const now = new Date();
   const curHhMm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -239,7 +247,69 @@ function TeachingScheduleCard({
   return (
     <div className="flex flex-col gap-2 text-left">
       {/* Main Integrated Card (All-in-One Box) */}
-      {!selectedClass ? (
+      {calendarNote?.isHoliday ? (
+        <div className="ui-card rounded-[var(--ui-radius-card)] p-4 sm:p-5 bg-white border border-slate-200/80 text-center flex flex-col items-center justify-center gap-2.5">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-sky-200/80 bg-sky-50 text-sky-600 flex items-center justify-center">
+            <Calendar size={18} strokeWidth={2.2} />
+          </div>
+          <div className="w-full">
+            <span className="inline-block px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-700 border border-sky-200/70 text-[10px] font-extrabold mb-1">
+              {calendarNote.badgeLabel}
+            </span>
+            <h4 className="font-bold text-xs sm:text-sm text-slate-800">{calendarNote.title}</h4>
+            <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+              {missedJournals.length > 0
+                ? `Hari ini libur, tapi ada ${missedJournals.length} jurnal KBM terlewat yang belum kamu isi.`
+                : calendarNote.note}
+            </p>
+          </div>
+          {missedJournals.length > 0 && (
+            <div className="w-full rounded-[var(--ui-radius-control)] bg-amber-50/80 border border-amber-200/80 p-2.5 text-left space-y-1.5">
+              <p className="text-[10.5px] font-extrabold text-amber-800 flex items-center gap-1.5">
+                <AlertTriangle size={12} className="shrink-0" />
+                <span>Jurnal Terlewat ({missedJournals.length} Sesi)</span>
+              </p>
+              <div className="space-y-1">
+                {missedJournals.slice(0, 2).map((m, idx) => (
+                  <p key={`${m.date}-${m.className}-${idx}`} className="text-[10.5px] text-amber-900 font-medium truncate">
+                    {new Date(`${m.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })} · {m.className} · {m.subject}
+                  </p>
+                ))}
+                {missedJournals.length > 2 && (
+                  <p className="text-[10px] text-amber-700 font-semibold">+{missedJournals.length - 2} jurnal terlewat lainnya</p>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+            {missedJournals.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('jurnal_harian')}
+                className="px-3.5 py-1.5 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all border-none"
+              >
+                Isi Jurnal Terlewat ({missedJournals.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('akademik')}
+              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/70 font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all"
+            >
+              Kalender Akademik
+            </button>
+            {missedJournals.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('jurnal_harian')}
+                className="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all"
+              >
+                Buka Jurnal KBM
+              </button>
+            )}
+          </div>
+        </div>
+      ) : !selectedClass ? (
         <div className="ui-card rounded-[var(--ui-radius-card)] p-4 sm:p-5 bg-white border border-slate-200/80 text-center flex flex-col items-center justify-center gap-2.5">
           <div
             className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center"
@@ -858,6 +928,67 @@ export default function DashboardPage({
 
   const selectedClass = todayClasses[selectedTodayClassIdx] || todayClasses[activeClassIdx] || todayClasses[0];
 
+  const todayWibStr = getSchoolDate();
+  const todayCalendarNote = useMemo(
+    () => resolveDashboardCalendarNote({
+      dateStr: todayWibStr,
+      academicCalendar,
+      calendarCategories,
+      targetClassOrRole: '',
+    }),
+    [todayWibStr, academicCalendar, calendarCategories]
+  );
+
+  const [recentTeacherJournals, setRecentTeacherJournals] = useState([]);
+  const pastCheckDates = useMemo(() => getRecentPastSchoolDates(todayWibStr, 14), [todayWibStr]);
+
+  useEffect(() => {
+    if (!teacherCode || pastCheckDates.length === 0) {
+      setRecentTeacherJournals([]);
+      return undefined;
+    }
+    let sessionId = currentUser?.sessionId || null;
+    if (!sessionId) {
+      try {
+        const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+        sessionId = raw ? JSON.parse(raw)?.sessionId || null : null;
+      } catch {
+        sessionId = null;
+      }
+    }
+    if (!sessionId) return undefined;
+
+    const controller = new AbortController();
+    const start = pastCheckDates[pastCheckDates.length - 1];
+    const end = pastCheckDates[0];
+    fetch(`/api/jurnal/harian?start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}&limit=500`, {
+      headers: { 'X-Session-Id': `${sessionId}` },
+      signal: controller.signal,
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(payload => {
+        if (!controller.signal.aborted && payload?.ok && Array.isArray(payload.data)) {
+          setRecentTeacherJournals(payload.data);
+        }
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [teacherCode, currentUser?.sessionId, pastCheckDates]);
+
+  const missedJournals = useMemo(
+    () => computeTeacherMissedJournals({
+      teacherCode,
+      teacherAliases: [currentUser?.code, currentUser?.id, currentUser?.username],
+      schedule,
+      journals: recentTeacherJournals,
+      academicCalendar,
+      calendarCategories,
+      dates: pastCheckDates,
+    }),
+    [teacherCode, currentUser?.code, currentUser?.id, currentUser?.username, schedule, recentTeacherJournals, academicCalendar, calendarCategories, pastCheckDates]
+  );
+
   const myAttendanceInfo = useMemo(() => {
     const todayWib = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
     const myCode = String(teacherCode || currentUser?.username || currentUser?.id || '').trim().toLowerCase();
@@ -901,13 +1032,34 @@ export default function DashboardPage({
       };
     }
 
+    if (todayCalendarNote?.isHoliday) {
+      return {
+        isAttended: false,
+        isHoliday: true,
+        status: todayCalendarNote.badgeLabel || 'Libur',
+        time: 'Libur',
+        source: todayCalendarNote.title
+      };
+    }
+
+    if (todayCalendarNote?.exemptAttendance) {
+      return {
+        isAttended: false,
+        isHoliday: false,
+        isExempt: true,
+        status: todayCalendarNote.badgeLabel || 'Agenda',
+        time: 'Agenda',
+        source: todayCalendarNote.title
+      };
+    }
+
     return {
       isAttended: false,
       status: 'Belum Presensi',
       time: '--:--',
       source: 'Belum Scan'
     };
-  }, [teacherCode, currentUser, dashLogs, attendanceRecords]);
+  }, [teacherCode, currentUser, dashLogs, attendanceRecords, todayCalendarNote]);
 
   // Hooks harus selalu dipanggil di level atas komponen (bukan di dalam conditional)
   const students = useDataStore((state) => state.students) || [];
@@ -1072,9 +1224,31 @@ export default function DashboardPage({
   if (isTeacher) {
     return (
       <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-4 animate-in fade-in duration-300 pb-6 sm:pb-8">
-        {/* ======= MOBILE APP HERO GREETING HEADER (REFERENCE STYLE) ======= */}
-        <div className="sm:hidden flex items-center justify-between gap-3 pt-1.5 pb-1 relative z-20">
-          <div className="relative flex-1 min-w-0">
+        {/* ======= MOBILE APP HERO GREETING HEADER (FULL READABLE NAME + UTILITY BAR) ======= */}
+        <div className="sm:hidden flex flex-col gap-2.5 pt-1 pb-1 relative z-20">
+          {/* Row 1: Nearest Prayer Pill (Left) + Theme & Notif Icons (Right) */}
+          <div className="flex items-center justify-between gap-2">
+            <DashboardPrayerSchedule user={currentUser} compact />
+            <div className="shrink-0 flex items-center gap-2">
+              <ThemeToggleButton size={16} />
+              <button
+                type="button"
+                onClick={() => setShowMobileNotif(true)}
+                className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#18181C] border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
+                title="Notifikasi"
+              >
+                <Bell size={16} strokeWidth={2.1} />
+                {todayClasses && todayClasses.length > 0 && !todayCalendarNote?.isHoliday && (
+                  <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white absolute -top-1 -right-1">
+                    {todayClasses.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Row 2: Full Width Avatar + Unclipped Full Name */}
+          <div className="relative w-full min-w-0">
             <button
               type="button"
               onClick={() => setShowMobileProfileModal(prev => !prev)}
@@ -1091,10 +1265,10 @@ export default function DashboardPage({
                 <span className="w-2.5 h-2.5 rounded-full border-2 border-white absolute -bottom-0.5 -right-0.5 bg-emerald-500" />
               </div>
               <div className="flex flex-col min-w-0 flex-1">
-                <h1 className="text-sm font-black text-slate-800 tracking-tight leading-snug truncate group-hover:text-[var(--ui-primary)] transition-colors">
+                <h1 className="text-[14px] font-black text-slate-800 dark:text-white tracking-tight leading-snug break-words group-hover:text-[var(--ui-primary)] transition-colors">
                   Hai, {currentUser?.name || currentUser?.username || 'Bapak/Ibu Guru'}
                 </h1>
-                <span className="text-[11px] text-slate-400 font-semibold truncate">
+                <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-semibold leading-tight break-words">
                   {userRolesDisplay}
                 </span>
               </div>
@@ -1190,24 +1364,6 @@ export default function DashboardPage({
               </div>
             )}
           </div>
-
-          <div className="shrink-0 flex items-center gap-2">
-            <DashboardPrayerSchedule user={currentUser} compact />
-            <ThemeToggleButton size={16} />
-            <button
-              type="button"
-              onClick={() => setShowMobileNotif(true)}
-              className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
-              title="Notifikasi"
-            >
-              <Bell size={16} strokeWidth={2.1} />
-              {todayClasses && todayClasses.length > 0 && (
-                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white absolute -top-1 -right-1">
-                  {todayClasses.length}
-                </span>
-              )}
-            </button>
-          </div>
         </div>
 
         {/* ======= MOBILE REFERENCE DASHBOARD LAYOUT (< sm) ======= */}
@@ -1244,9 +1400,18 @@ export default function DashboardPage({
                 const hr = new Date().getHours();
                 let mascotSrc = '/maskot/05-Ekspresi/kara-penasaran.svg';
                 let headline = 'Jangan Lupa Absen!';
+                let subNote = '';
                 if (dashboardMessages && dashboardMessages.length > 0) {
                   mascotSrc = '/maskot/05-Ekspresi/kara-antusias.svg';
                   headline = dashboardMessages[0].title;
+                } else if (todayCalendarNote?.isHoliday && !myAttendanceInfo?.isAttended) {
+                  mascotSrc = missedJournals.length > 0
+                    ? '/maskot/05-Ekspresi/kara-penasaran.svg'
+                    : '/maskot/05-Ekspresi/kara-senyum.svg';
+                  headline = todayCalendarNote.title;
+                  subNote = missedJournals.length > 0
+                    ? `Hari ini libur, tapi ada ${missedJournals.length} jurnal terlewat yang belum kamu isi.`
+                    : todayCalendarNote.note;
                 } else if (myAttendanceInfo?.isAttended) {
                   if (st.includes('terlambat') || st.includes('telat')) {
                     mascotSrc = '/maskot/05-Ekspresi/kara-kaget.svg';
@@ -1270,6 +1435,10 @@ export default function DashboardPage({
                     mascotSrc = '/maskot/05-Ekspresi/kara-gembira.svg';
                     headline = 'Tetap Semangat!';
                   }
+                } else if (todayCalendarNote) {
+                  mascotSrc = '/maskot/05-Ekspresi/kara-antusias.svg';
+                  headline = todayCalendarNote.title;
+                  subNote = todayCalendarNote.note;
                 } else {
                   if (hr >= 0 && hr < 5) {
                     mascotSrc = '/maskot/05-Ekspresi/kara-mengantuk.svg';
@@ -1291,21 +1460,34 @@ export default function DashboardPage({
                 return (
                   <>
                     <div className="min-w-0 flex-1 flex flex-col gap-2">
-                      {dashboardMessages && dashboardMessages.length > 0 && (
+                      {dashboardMessages && dashboardMessages.length > 0 ? (
                         <span className="inline-flex self-start items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur-xs">
                           Informasi Sekolah
                         </span>
-                      )}
+                      ) : todayCalendarNote ? (
+                        <span className="inline-flex self-start items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur-xs">
+                          {todayCalendarNote.badgeLabel}
+                        </span>
+                      ) : null}
                       <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight truncate">
                         {headline}
                       </h2>
+                      {subNote && (
+                        <p className="text-[11px] font-medium text-white/90 line-clamp-2 leading-snug">
+                          {subNote}
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] text-[10.5px] font-bold bg-white/20 text-white backdrop-blur-xs border border-white/20">
                           <Clock3 size={11} className="shrink-0" />
                           <span>
                             {myAttendanceInfo.isAttended
                               ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
-                              : 'Belum Absen'}
+                              : myAttendanceInfo.isHoliday
+                                ? todayCalendarNote.title
+                                : myAttendanceInfo.isExempt
+                                  ? todayCalendarNote.badgeLabel
+                                  : 'Belum Absen'}
                           </span>
                         </span>
                         <span className="px-2 py-1 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[10px] font-bold backdrop-blur-xs">
@@ -1331,6 +1513,8 @@ export default function DashboardPage({
             selectedTodayClassIdx={selectedTodayClassIdx}
             setSelectedTodayClassIdx={setSelectedTodayClassIdx}
             setActiveTab={setActiveTab}
+            calendarNote={todayCalendarNote}
+            missedJournals={missedJournals}
           />
 
           {/* 3. KARTU INFORMASI / PENGUMUMAN */}
@@ -1450,6 +1634,9 @@ export default function DashboardPage({
             } else if (hr >= 5 && hr < 7 || (hr >= 12 && hr < 13)) {
               mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
             }
+            if (todayCalendarNote?.isHoliday && !myAttendanceInfo.isAttended) {
+              mascotSrc = '/maskot/05-Ekspresi/kara-senyum.svg';
+            }
             return (
               <div className="relative z-10 flex items-center gap-4 min-w-0 flex-1">
                 <div className="w-16 h-16 -my-2 shrink-0 flex items-center justify-center select-none">
@@ -1464,12 +1651,23 @@ export default function DashboardPage({
                   <h1 className="text-lg font-black text-white tracking-tight truncate">
                     Selamat Datang, {currentUser?.name || teacherData.name || currentUser?.username}!
                   </h1>
+                  {todayCalendarNote && (
+                    <p className="text-xs font-semibold text-white/90 truncate mt-0.5">
+                      {todayCalendarNote.isHoliday && missedJournals.length > 0
+                        ? `Hari ini libur (${todayCalendarNote.title}), tapi ada ${missedJournals.length} jurnal terlewat yang belum kamu isi.`
+                        : `${todayCalendarNote.title} — ${todayCalendarNote.note}`}
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/20 text-white border border-white/25 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] backdrop-blur-xs">
-                      <Clock3 size={12} strokeWidth={2.4} />
+                      {myAttendanceInfo.isHoliday ? <Calendar size={12} strokeWidth={2.4} /> : <Clock3 size={12} strokeWidth={2.4} />}
                       {myAttendanceInfo.isAttended
                         ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
-                        : 'Belum Absen'}
+                        : myAttendanceInfo.isHoliday
+                          ? todayCalendarNote.title
+                          : myAttendanceInfo.isExempt
+                            ? todayCalendarNote.badgeLabel
+                            : 'Belum Absen'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/15 text-white border border-white/20 px-2.5 py-0.5 rounded-[var(--ui-radius-small)]">
                       <LayoutGrid size={12} strokeWidth={2.4} /> Guru / Pengajar
@@ -1566,12 +1764,16 @@ export default function DashboardPage({
                     ? myAttendanceInfo.status === 'Terlambat'
                       ? "text-amber-700 bg-amber-50 border-amber-200/80"
                       : "text-emerald-700 bg-emerald-50 border-emerald-200/80"
-                    : "text-slate-600 bg-slate-50 border-slate-200/80"
+                    : myAttendanceInfo.isHoliday
+                      ? "text-sky-700 bg-sky-50 border-sky-200/80"
+                      : "text-slate-600 bg-slate-50 border-slate-200/80"
                 }`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${
                     myAttendanceInfo.isAttended
                       ? myAttendanceInfo.status === 'Terlambat' ? "bg-amber-500" : "bg-emerald-500"
-                      : "bg-slate-400"
+                      : myAttendanceInfo.isHoliday
+                        ? "bg-sky-500"
+                        : "bg-slate-400"
                   }`} />
                   {myAttendanceInfo.status}
                 </span>
@@ -1584,23 +1786,58 @@ export default function DashboardPage({
                     <Clock size={10} className="text-slate-400" /> Masuk Hari Ini
                   </span>
                   <span className="text-[12px] font-extrabold text-slate-800 mt-0.5">{myAttendanceInfo.time}</span>
-                  <span className="text-[8px] text-slate-400 truncate">{myAttendanceInfo.source}</span>
+                  <span className="text-[8px] text-slate-400 truncate" title={myAttendanceInfo.source}>{myAttendanceInfo.source}</span>
                 </div>
                 <div className="bg-slate-50/80 border border-slate-200/60 rounded-lg p-2 flex flex-col justify-center">
                   <span className="text-[8.5px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                     <BookOpen size={10} className="text-slate-400" /> Jadwal Mengajar
                   </span>
                   <span className="text-[12px] font-extrabold text-slate-800 mt-0.5">
-                    {todayClasses.length > 0 ? `${todayTotalJp} JP (${todayClasses.length} Sesi)` : 'Tidak Ada KBM'}
+                    {todayCalendarNote?.isHoliday
+                      ? 'Libur KBM'
+                      : todayClasses.length > 0
+                        ? `${todayTotalJp} JP (${todayClasses.length} Sesi)`
+                        : 'Tidak Ada KBM'}
                   </span>
-                  <span className="text-[8px] text-slate-400">
-                    {todayClasses.length > 0 ? 'Hari ini' : 'Bebas KBM'}
+                  <span className="text-[8px] text-slate-400 truncate" title={todayCalendarNote?.title || ''}>
+                    {todayCalendarNote?.isHoliday
+                      ? todayCalendarNote.title
+                      : todayClasses.length > 0 ? 'Hari ini' : 'Bebas KBM'}
                   </span>
                 </div>
               </div>
 
               {/* Agenda / Kelas Terdekat */}
-              {todayClasses.length > 0 && selectedClass ? (
+              {todayCalendarNote?.isHoliday ? (
+                <div className={`rounded-lg p-2.5 flex flex-col gap-2 border ${
+                  missedJournals.length > 0
+                    ? 'bg-amber-50/70 border-amber-200/80 text-amber-950'
+                    : 'bg-sky-50/70 border-sky-200/70 text-sky-900'
+                }`}>
+                  <div className="flex items-start gap-2">
+                    {missedJournals.length > 0
+                      ? <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                      : <Calendar size={14} className="text-sky-600 shrink-0 mt-0.5" />}
+                    <div className="min-w-0">
+                      <p className="text-[10.5px] font-bold leading-snug">{todayCalendarNote.title}</p>
+                      <p className={`text-[9px] leading-snug mt-0.5 ${missedJournals.length > 0 ? 'text-amber-800' : 'text-sky-700/90'}`}>
+                        {missedJournals.length > 0
+                          ? `Hari ini libur, tapi ada ${missedJournals.length} jurnal KBM terlewat yang belum diisi.`
+                          : todayCalendarNote.note}
+                      </p>
+                    </div>
+                  </div>
+                  {missedJournals.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('jurnal_harian')}
+                      className="w-full py-1.5 px-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] rounded-md transition-colors cursor-pointer"
+                    >
+                      Isi Jurnal Terlewat ({missedJournals.length})
+                    </button>
+                  )}
+                </div>
+              ) : todayClasses.length > 0 && selectedClass ? (
                 <div className="bg-slate-50/80 border border-slate-200/70 rounded-lg p-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-6 h-6 rounded-md bg-emerald-100/80 border border-emerald-200/60 flex items-center justify-center shrink-0">
@@ -1784,13 +2021,48 @@ export default function DashboardPage({
                     Jadwal Mengajar Hari Ini
                   </h3>
                 </div>
-                <span className="shrink-0 text-[9.5px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-1.5 py-0.2 rounded-md">
-                  {todayClasses.length > 0 ? `${todayClasses.length} Sesi` : 'Libur'}
+                <span className={`shrink-0 text-[9.5px] font-bold px-1.5 py-0.2 rounded-md border ${
+                  todayCalendarNote?.isHoliday
+                    ? 'text-sky-700 bg-sky-50 border-sky-200/70'
+                    : 'text-indigo-700 bg-indigo-50 border-indigo-200/70'
+                }`}>
+                  {todayCalendarNote?.isHoliday
+                    ? todayCalendarNote.badgeLabel
+                    : todayClasses.length > 0 ? `${todayClasses.length} Sesi` : 'Libur'}
                 </span>
               </div>
 
-              <div className="p-2.5 flex flex-col gap-2 max-h-[175px] overflow-y-auto custom-scrollbar">
-                {todayClasses.length === 0 ? (
+              <div className="p-2.5 flex flex-col gap-2 max-h-[210px] overflow-y-auto custom-scrollbar">
+                {todayCalendarNote?.isHoliday ? (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-col items-center justify-center py-3 px-3 text-center bg-sky-50/60 rounded-lg border border-dashed border-sky-200/80">
+                      <Calendar size={18} className="text-sky-600 mb-1" />
+                      <span className="text-[11px] font-bold text-slate-800">{todayCalendarNote.title}</span>
+                      <span className="text-[9.5px] text-slate-500 mt-0.5 leading-snug">
+                        {missedJournals.length > 0
+                          ? `Hari ini libur, tapi ada ${missedJournals.length} jurnal terlewat yang belum kamu isi.`
+                          : todayCalendarNote.note}
+                      </span>
+                    </div>
+                    {missedJournals.length > 0 && (
+                      <div className="rounded-lg bg-amber-50/80 border border-amber-200/80 p-2 space-y-1">
+                        {missedJournals.slice(0, 2).map((m, idx) => (
+                          <button
+                            key={`${m.date}-${m.className}-${idx}`}
+                            type="button"
+                            onClick={() => setActiveTab('jurnal_harian')}
+                            className="w-full text-left px-2 py-1 rounded bg-white/80 hover:bg-white border border-amber-200/60 text-[10px] font-semibold text-amber-950 truncate cursor-pointer flex items-center justify-between gap-1"
+                          >
+                            <span className="truncate">
+                              {new Date(`${m.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })} · {m.className} · {m.subject}
+                            </span>
+                            <ChevronRight size={11} className="shrink-0 text-amber-600" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : todayClasses.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-4 px-2 text-center bg-slate-50/50 rounded-lg border border-dashed border-slate-200/80">
                     <CheckCircle2 size={18} className="text-emerald-500 mb-1" />
                     <span className="text-[11px] font-bold text-slate-700">Tidak Ada Jam Mengajar</span>
@@ -2231,8 +2503,28 @@ export default function DashboardPage({
   return (
     <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-3.5 sm:gap-3.5 animate-in fade-in duration-300 pb-6 sm:pb-8">
 
-      {/* ======= MOBILE REFINED GREETING BAR (REFERENCE STYLE) ======= */}
-      <div className="sm:hidden flex items-center justify-between gap-3 pt-1.5 pb-1">
+      {/* ======= MOBILE REFINED GREETING BAR (FULL READABLE NAME + UTILITY BAR) ======= */}
+      <div className="sm:hidden flex flex-col gap-2.5 pt-1 pb-1">
+        <div className="flex items-center justify-between gap-2">
+          <DashboardPrayerSchedule user={currentUser} compact />
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggleButton size={16} />
+            <button
+              type="button"
+              onClick={() => setShowMobileNotif(true)}
+              className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#18181C] border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
+              title="Notifikasi"
+            >
+              <Bell size={16} strokeWidth={2.1} />
+              {todayClasses && todayClasses.length > 0 && !todayCalendarNote?.isHoliday && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-[#09090B] absolute -top-1 -right-1">
+                  {todayClasses.length}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
         <div className="flex items-center gap-3 min-w-0">
           <div
             className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-extrabold text-xs flex items-center justify-center shrink-0"
@@ -2240,32 +2532,14 @@ export default function DashboardPage({
           >
             {(currentUser?.name || currentUser?.username || 'AD').slice(0, 2).toUpperCase()}
           </div>
-          <div className="flex flex-col min-w-0">
-            <h1 className="text-sm font-black text-slate-800 dark:text-white tracking-tight leading-snug truncate">
+          <div className="flex flex-col min-w-0 flex-1">
+            <h1 className="text-[14px] font-black text-slate-800 dark:text-white tracking-tight leading-snug break-words">
               Hai, {currentUser?.name || currentUser?.username || 'Pengguna'}
             </h1>
-            <span className="text-[11px] text-slate-400 dark:text-zinc-400 font-semibold truncate leading-tight">
+            <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-semibold leading-tight break-words">
               {dashboardMode.label || activeRole}
             </span>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <DashboardPrayerSchedule user={currentUser} compact />
-          <ThemeToggleButton size={16} />
-          <button
-            type="button"
-            onClick={() => setShowMobileNotif(true)}
-            className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#18181C] border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
-            title="Notifikasi"
-          >
-            <Bell size={16} strokeWidth={2.1} />
-            {todayClasses && todayClasses.length > 0 && (
-              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-[#09090B] absolute -top-1 -right-1">
-                {todayClasses.length}
-              </span>
-            )}
-          </button>
         </div>
       </div>
 
@@ -2300,15 +2574,25 @@ export default function DashboardPage({
           <div className="relative z-10 flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white mb-1.5 backdrop-blur-xs">
-                {dashboardMessages && dashboardMessages.length > 0 ? 'Informasi Sekolah' : (activeRole || 'Sistem Sekolah')}
+                {dashboardMessages && dashboardMessages.length > 0
+                  ? 'Informasi Sekolah'
+                  : todayCalendarNote
+                    ? todayCalendarNote.badgeLabel
+                    : (activeRole || 'Sistem Sekolah')}
               </span>
               <h2 className="text-base font-black tracking-tight leading-snug truncate">
-                {dashboardMessages && dashboardMessages.length > 0 ? dashboardMessages[0].title : (dashboardMode.label || "Kurikulum & KBM Sekolah")}
+                {dashboardMessages && dashboardMessages.length > 0
+                  ? dashboardMessages[0].title
+                  : todayCalendarNote
+                    ? todayCalendarNote.title
+                    : (dashboardMode.label || "Kurikulum & KBM Sekolah")}
               </h2>
               <p className="text-[11px] font-medium text-white/90 truncate mt-0.5">
                 {dashboardMessages && dashboardMessages.length > 0
                   ? (dashboardMessages[0].content || dashboardMessages[0].body)
-                  : (dashboardMode.subtitle || `Total ${classes.length} Kelas • ${teachers.length} Guru Terdaftar`)}
+                  : todayCalendarNote
+                    ? todayCalendarNote.note
+                    : (dashboardMode.subtitle || `Total ${classes.length} Kelas • ${teachers.length} Guru Terdaftar`)}
               </p>
               <span className="inline-block mt-2 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[10px] font-bold backdrop-blur-xs">
                 {todayShort}
@@ -2395,6 +2679,8 @@ export default function DashboardPage({
             selectedTodayClassIdx={selectedTodayClassIdx}
             setSelectedTodayClassIdx={setSelectedTodayClassIdx}
             setActiveTab={setActiveTab}
+            calendarNote={todayCalendarNote}
+            missedJournals={missedJournals}
           />
         )}
 
@@ -2644,6 +2930,13 @@ export default function DashboardPage({
         </details>
       )}
 
+      {/* Superadmin Live System Health & Backup Strip */}
+      {isSuperAdmin && (
+        <Suspense fallback={null}>
+          <SuperadminSystemHealthStrip onNavigate={setActiveTab} />
+        </Suspense>
+      )}
+
       {/* ======= 1. STATISTIK UTAMA (4 STAT CARDS) ======= */}
       <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {topCards.map((card, idx) => {
@@ -2722,6 +3015,8 @@ export default function DashboardPage({
             setSelectedTodayClassIdx={setSelectedTodayClassIdx}
             setActiveTab={setActiveTab}
             isDesktop={true}
+            calendarNote={todayCalendarNote}
+            missedJournals={missedJournals}
           />
         </div>
       )}
@@ -3266,6 +3561,8 @@ function DashboardMessageCarousel({ dashboardMessages }) {
 function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [], staffs: _staffs = [], currentUser, isSuperAdmin, isKepsek, isWaka, isTU, activeDivision, setActiveTab }) {
   const storeStaffs = useDataStore(state => state.staffs);
   const storeStudents = useDataStore(state => state.students);
+  const academicCalendarStore = useAppStore(state => state.academicCalendar) || [];
+  const calendarCategoriesStore = useAppStore(state => state.calendarCategories) || [];
   const staffs = (_staffs && _staffs.length > 0) ? _staffs : (storeStaffs && storeStaffs.length > 0 ? storeStaffs : []);
   const [todayStr, setTodayStr] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }));
 
@@ -3277,21 +3574,17 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
     return () => clearInterval(timer);
   }, []);
 
-  const isWeekendOrHoliday = useMemo(() => {
-    const d = new Date();
-    const day = d.getDay();
-    if (day === 0 || day === 6) return true; // Sabtu & Minggu
-    const jktDateStr = todayStr;
-    const cal = useAppStore.getState().academicCalendar || [];
-    return cal.some(evt => {
-      const s = evt.dateStart || evt.date;
-      const e = evt.dateEnd || s;
-      if (jktDateStr >= s && jktDateStr <= e) {
-        return evt.isHoliday === true || evt.isHoliday === 'true' || String(evt.title || '').toLowerCase().includes('libur');
-      }
-      return false;
-    });
-  }, [todayStr]);
+  const attendanceCalendarNote = useMemo(
+    () => resolveDashboardCalendarNote({
+      dateStr: todayStr,
+      academicCalendar: academicCalendarStore,
+      calendarCategories: calendarCategoriesStore,
+      targetClassOrRole: '',
+    }),
+    [todayStr, academicCalendarStore, calendarCategoriesStore]
+  );
+
+  const isWeekendOrHoliday = Boolean(attendanceCalendarNote?.isHoliday);
 
   // ── Role-guard ──
   const isKaryawan = currentUser?.role === 'karyawan' || currentUser?.role === 'staf';
@@ -3681,9 +3974,23 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1.5 px-0.5">
-        <CheckCircle2 size={15} className="text-primary shrink-0" strokeWidth={2.4} />
-        <h2 className="text-xs sm:text-sm font-bold text-slate-800 tracking-tight">Kehadiran Hari Ini</h2>
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <CheckCircle2 size={15} className="text-primary shrink-0" strokeWidth={2.4} />
+          <h2 className="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">Kehadiran Hari Ini</h2>
+        </div>
+        {attendanceCalendarNote && (
+          <span
+            className={`shrink-0 px-2 py-0.5 rounded-[var(--ui-radius-small)] text-[10px] font-bold border truncate max-w-[60%] ${
+              attendanceCalendarNote.isHoliday
+                ? 'bg-sky-50 text-sky-700 border-sky-200/80'
+                : 'bg-amber-50 text-amber-700 border-amber-200/80'
+            }`}
+            title={attendanceCalendarNote.note}
+          >
+            {attendanceCalendarNote.title}
+          </span>
+        )}
       </div>
       <div className={`grid gap-2 sm:gap-2.5 ${canSeeTeacherAttendance && canSeeStudentAttendance ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1'}`}>
 

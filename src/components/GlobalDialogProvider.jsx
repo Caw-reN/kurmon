@@ -70,7 +70,7 @@ export default function GlobalDialogProvider({ children }) {
                   onError={(e) => { e.currentTarget.src = fallbackSrc; }}
                 />
               </div>
-              <p className="text-slate-700 font-semibold text-sm whitespace-pre-wrap">{alertConfig.message}</p>
+              <p className="text-slate-700 dark:text-slate-200 font-semibold text-sm whitespace-pre-wrap">{alertConfig.message}</p>
             </div>
             <div className="flex justify-center mt-5">
               <Button onClick={closeAlert} variant="primary" className="px-8 w-full sm:w-auto">
@@ -93,7 +93,7 @@ export default function GlobalDialogProvider({ children }) {
                 onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/gana-avatar.svg"; }}
               />
             </div>
-            <p className="text-slate-700 font-semibold text-sm whitespace-pre-wrap">{confirmConfig.message}</p>
+            <p className="text-slate-700 dark:text-slate-200 font-semibold text-sm whitespace-pre-wrap">{confirmConfig.message}</p>
           </div>
           <div className="flex justify-center gap-2.5 mt-5 w-full">
             <Button variant="secondary" onClick={handleCancelAction} className="flex-1">
