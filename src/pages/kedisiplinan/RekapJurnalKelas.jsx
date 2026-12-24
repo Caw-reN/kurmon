@@ -7,7 +7,7 @@ import {
   GraduationCap, BookMarked
 } from '../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../store/monitoring/authStore.js';
-import { useAuthToken } from '../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../hooks/useBrowserSession.js';
 import { useDataStore } from '../../store/useDataStore.js';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
 import { Modal, Button } from '../../components/ui.jsx';
@@ -21,7 +21,7 @@ import { saveAs } from 'file-saver';
 const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 export default function RekapJurnalKelas({ classes = [], teachers = [], schedule = [], academicCalendar = [], calendarCategories = [], onBack }) {
-  const { authToken, user: tokenUser } = useAuthToken();
+  const { sessionId, user: tokenUser } = useBrowserSession();
   const authStoreUser = useAuthStore(state => state.user);
   const user = tokenUser || authStoreUser;
   const role = (user?.role || '').toLowerCase();
@@ -53,10 +53,10 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
 
   // Fetch ringkasan keaktifan kelas
   const fetchClassesSummary = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch('/api/jurnal/classes-summary', {
-        headers: { 'Authorization': `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok && Array.isArray(data.data)) {
@@ -65,7 +65,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
     } catch (e) {
       console.warn('Gagal memuat ringkasan kelas:', e);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchClassesSummary();
@@ -185,7 +185,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
 
   // Fetch Jurnal Kelas dari Server
   const fetchJurnalKelas = useCallback(async () => {
-    if (!authToken || !selectedKelas) return;
+    if (!sessionId || !selectedKelas) return;
     setIsLoading(true);
 
     try {
@@ -221,7 +221,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
       }
 
       const res = await fetch(`/api/jurnal/harian?${params.toString()}`, {
-        headers: { 'Authorization': `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
 
@@ -236,7 +236,7 @@ export default function RekapJurnalKelas({ classes = [], teachers = [], schedule
     } finally {
       setIsLoading(false);
     }
-  }, [authToken, selectedKelas, sortOrder, periodeMode, semesterChoice, tahunAjaran, customStartDate, customEndDate, selectedTeacher]);
+  }, [sessionId, selectedKelas, sortOrder, periodeMode, semesterChoice, tahunAjaran, customStartDate, customEndDate, selectedTeacher]);
 
   useEffect(() => {
     fetchJurnalKelas();

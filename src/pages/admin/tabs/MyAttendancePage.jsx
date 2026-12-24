@@ -54,7 +54,7 @@ function fmt5(t) { return (t && /^\d{1,2}:\d{2}/.test(String(t).trim())) ? Strin
 
 export default function MyAttendancePage({ setActiveTab }) {
   const user        = useAuthStore(state => state.user);
-  const authToken   = user?.authToken;
+  const sessionId   = user?.sessionId;
   const teacherCode = user?.teacherCode || user?.code || user?.username;
   const teacherName = user?.name || user?.username || '';
   const teacherNIP  = user?.nip || '';
@@ -94,14 +94,14 @@ export default function MyAttendancePage({ setActiveTab }) {
   }, [showForm]);
 
   const fetchData = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setLoading(true);
     setLoadError('');
     setSelectedDay(null);
     try {
       const res = await fetch('/api/hikvision/report/matrix', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...filter, type: personType }),
       });
       const json = await res.json();
@@ -118,7 +118,7 @@ export default function MyAttendancePage({ setActiveTab }) {
       setLoadError(e?.message || 'Gagal menyinkronkan data absensi.');
     }
     setLoading(false);
-  }, [authToken, filter, teacherCode, personType]);
+  }, [sessionId, filter, teacherCode, personType]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -334,7 +334,7 @@ export default function MyAttendancePage({ setActiveTab }) {
       const dateStr = `${filter.year}-${String(filter.month).padStart(2,'0')}-${String(formDay).padStart(2,'0')}`;
       const res = await fetch('/api/hikvision/manual-attendance', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           teacherCode, 
           date: dateStr, 

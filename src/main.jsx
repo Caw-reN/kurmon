@@ -7,6 +7,7 @@ import { initThemeController } from './utils/themeController.mjs';
 import App from './App.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import { hydrateBrowserSession, parseBrowserSession, SESSION_STORAGE_KEY } from './utils/browserSession.js';
 
 initThemeController();
 
@@ -75,8 +76,22 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 
-createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <ErrorBoundary><App /></ErrorBoundary>
-  </React.StrictMode>,
-);
+hydrateBrowserSession().finally(() => {
+  window.dispatchEvent(new Event('session-updated'));
+  window.addEventListener('storage', event => {
+    if (event.key !== SESSION_STORAGE_KEY) return;
+    try {
+      const incoming = parseBrowserSession(event.newValue);
+      const previous = parseBrowserSession(sessionStorage.getItem(SESSION_STORAGE_KEY));
+      if ((incoming?.sessionId ?? null) === (previous?.sessionId ?? null)) return;
+      if (incoming?.sessionId) sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(incoming));
+      else sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      window.location.reload();
+    } catch { /* Storage may be unavailable. */ }
+  });
+  createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <ErrorBoundary><App /></ErrorBoundary>
+    </React.StrictMode>,
+  );
+});

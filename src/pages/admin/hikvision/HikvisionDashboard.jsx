@@ -46,19 +46,19 @@ function formatDowntime(offlineSince) {
   };
 }
 
-const getAuthToken = () => {
+const getSessionId = () => {
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed?.authToken) return parsed.authToken;
+      if (parsed?.sessionId) return parsed.sessionId;
     }
   } catch (e) {}
   return localStorage.getItem('token') || '';
 };
 
 const authHeaders = (token) => ({
-  "Authorization": `Bearer ${token || getAuthToken()}`
+  'X-Session-Id': `${token || getSessionId()}`
 });
 
 const DEVICE_TYPE_CONFIG = {
@@ -123,7 +123,7 @@ export default function HikvisionDashboard({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
 
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   useEffect(() => {
     if (activeTab === 'hikvision_devices') {
@@ -141,7 +141,7 @@ export default function HikvisionDashboard({
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/hikvision/dashboard", { headers: authHeaders(authToken) });
+      const res = await fetch("/api/hikvision/dashboard", { headers: authHeaders(sessionId) });
       const text = await res.text();
       let data;
       try { data = JSON.parse(text); } catch { data = { ok: false }; }
@@ -153,11 +153,11 @@ export default function HikvisionDashboard({
       console.error(err);
     }
     setLoading(false);
-  }, [authToken]);
+  }, [sessionId]);
 
   const fetchConfig = useCallback(async () => {
     try {
-      const res = await fetch("/api/hikvision/config", { headers: authHeaders(authToken) });
+      const res = await fetch("/api/hikvision/config", { headers: authHeaders(sessionId) });
       const text = await res.text();
       let data;
       try { data = JSON.parse(text); } catch { data = { ok: false }; }
@@ -167,7 +167,7 @@ export default function HikvisionDashboard({
     } catch (err) {
       console.error(err);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchData();
@@ -178,7 +178,7 @@ export default function HikvisionDashboard({
     setSyncing(true);
     setSyncMessage(null);
     try {
-      const res = await fetch("/api/hikvision/sync-all", { method: "POST", headers: authHeaders(authToken) });
+      const res = await fetch("/api/hikvision/sync-all", { method: "POST", headers: authHeaders(sessionId) });
       const text = await res.text();
       let data;
       try {
@@ -305,7 +305,7 @@ export default function HikvisionDashboard({
     try {
       const res = await fetch("/api/hikvision/config", {
         method: "POST",
-        headers: { ...authHeaders(authToken), 'Content-Type': 'application/json' },
+        headers: { ...authHeaders(sessionId), 'Content-Type': 'application/json' },
         body: JSON.stringify(config)
       });
       const text = await res.text();

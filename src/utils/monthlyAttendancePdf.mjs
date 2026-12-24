@@ -874,11 +874,11 @@ function formatIsoShort(iso) {
   return `${d} ${SHORT_MONTHS[m - 1] || m} ${y}`;
 }
 
-export async function fetchAttendanceMatrix({ year, month, type, authToken, className = 'all', force = false, signal }) {
+export async function fetchAttendanceMatrix({ year, month, type, sessionId, className = 'all', force = false, signal }) {
   const response = await fetch('/api/hikvision/report/matrix', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${authToken}`,
+      'X-Session-Id': `${sessionId}`,
       'Content-Type': 'application/json',
       ...(force ? { 'Cache-Control': 'no-cache' } : {}),
     },
@@ -897,7 +897,7 @@ export async function fetchAttendanceMatrix({ year, month, type, authToken, clas
 
 export async function downloadMonthlyAttendancePdf({
   type,
-  authToken,
+  sessionId,
   className = 'all',
   search = '',
   periodMode = 'month_range',
@@ -937,7 +937,7 @@ export async function downloadMonthlyAttendancePdf({
 
   const fetchedMonths = [];
   for (const { year, month } of monthsToFetch) {
-    fetchedMonths.push(await fetchAttendanceMatrix({ year, month, type, authToken, className, force: true }));
+    fetchedMonths.push(await fetchAttendanceMatrix({ year, month, type, sessionId, className, force: true }));
   }
 
   const reports = [];

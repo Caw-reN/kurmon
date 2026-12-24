@@ -174,11 +174,11 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
   const isVisibleForStudent = isFiturAktif('show_dashboard_logs_siswa') ?? true;
 
   const fetchLogs = useCallback(() => {
-    const token = user?.authToken
-      || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
-      || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    const token = user?.sessionId
+      || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
+      || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
 
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const headers = token ? { 'X-Session-Id': `${token}` } : {};
 
     fetch('/api/dashboard/logs', { headers })
       .then(r => r.json())
@@ -197,7 +197,7 @@ export const SharedDashboardLogs = ({ onLogsFetched }) => {
       })
       .catch(() => { })
       .finally(() => setLogsLoading(false));
-  }, [user?.authToken, onLogsFetched]);
+  }, [user?.sessionId, onLogsFetched]);
 
   useEffect(() => {
     // Timeout batas maksimal 4 detik agar user tidak tertahan di loading screen

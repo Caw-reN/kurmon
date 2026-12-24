@@ -1,17 +1,26 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Building2, Search, CheckCircle2, Clock, MapPin, Users, Trash2, X, ArrowUpDown, Compass, AlertCircle, Phone, Check, RefreshCw, LayoutDashboard, Briefcase, UserCheck } from '../../../components/ui/publicIconComponents.js';
+import { Building2, Search, CheckCircle2, Clock, MapPin, Users, Trash2, X, ArrowUpDown, Compass, AlertCircle, Phone, Check, RefreshCw, LayoutDashboard, Briefcase, UserCheck, Navigation, ExternalLink } from '../../../components/ui/publicIconComponents.js';
 import { saveAs } from 'file-saver';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { PageHeader } from "../../../components/monitoring/ui/index.js";
 import { Button, Modal } from '../../../components/ui.jsx';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import ImportModal from "../../../components/monitoring/ui/ImportModal.jsx";
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { usePagination } from '../../../components/ui/PaginationControls.jsx';
 import { useDataStore } from '../../../store/useDataStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { setDatabaseSnapshot, getDatabaseSnapshot } from '../../../utils/dataSource.js';
+
+const buildGoogleMapsUrl = (lat, lng) => {
+  const pLat = parseFloat(lat);
+  const pLng = parseFloat(lng);
+  if (!Number.isFinite(pLat) || !Number.isFinite(pLng)) return null;
+  if (pLat === 0 && pLng === 0) return null;
+  if (pLat < -90 || pLat > 90 || pLng < -180 || pLng > 180) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${pLat},${pLng}`)}`;
+};
 
 export const calculateDistanceKm = (lat1, lon1, lat2, lon2) => {
   const pLat1 = parseFloat(lat1);
@@ -76,7 +85,7 @@ const createCustomIcon = (color = '#059669') => {
 const getToken = () => {
   try {
     const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken || null;
+    if (raw) return JSON.parse(raw)?.sessionId || null;
   } catch (e) {}
   return null;
 };
@@ -102,6 +111,71 @@ function ChangeMapView({ center, zoom }) {
     }
   }, [center, zoom, map]);
   return null;
+}
+
+function ModalPinPickerMap({ lat, lng, fallbackLat, fallbackLng, onPick }) {
+  const parsedLat = Number(String(lat ?? '').trim().replace(',', '.'));
+  const parsedLng = Number(String(lng ?? '').trim().replace(',', '.'));
+  const hasValidPin =
+    String(lat ?? '').trim() !== '' &&
+    String(lng ?? '').trim() !== '' &&
+    Number.isFinite(parsedLat) &&
+    Number.isFinite(parsedLng) &&
+    parsedLat >= -90 && parsedLat <= 90 &&
+    parsedLng >= -180 && parsedLng <= 180 &&
+    (parsedLat !== 0 || parsedLng !== 0);
+
+  const centerLat = hasValidPin ? parsedLat : (Number.isFinite(fallbackLat) ? fallbackLat : -6.2383);
+  const centerLng = hasValidPin ? parsedLng : (Number.isFinite(fallbackLng) ? fallbackLng : 106.9756);
+
+  function PickerEvents() {
+    const map = useMapEvents({
+      click(e) {
+        onPick(e.latlng.lat, e.latlng.lng);
+      },
+    });
+    useEffect(() => {
+      const t = setTimeout(() => {
+        map.invalidateSize();
+      }, 120);
+      return () => clearTimeout(t);
+    }, [map]);
+    useEffect(() => {
+      if (hasValidPin) {
+        map.setView([parsedLat, parsedLng], Math.max(map.getZoom(), 15), { animate: true });
+      }
+    }, [hasValidPin, parsedLat, parsedLng, map]);
+    return null;
+  }
+
+  return (
+    <MapContainer
+      center={[centerLat, centerLng]}
+      zoom={hasValidPin ? 15 : 12}
+      scrollWheelZoom={true}
+      className="w-full h-full"
+      style={{ zIndex: 0 }}
+    >
+      <PickerEvents />
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      {hasValidPin && (
+        <Marker
+          position={[parsedLat, parsedLng]}
+          draggable={true}
+          icon={createCustomIcon('#059669')}
+          eventHandlers={{
+            dragend(e) {
+              const pos = e.target.getLatLng();
+              onPick(pos.lat, pos.lng);
+            },
+          }}
+        />
+      )}
+    </MapContainer>
+  );
 }
 
 const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTab = 'pkl_data_perusahaan', setActiveTab }) => {
@@ -149,9 +223,9 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     const token = getToken();
 
     Promise.all([
-      fetch('/api/pkl/locations', { headers: token ? { 'Authorization': `Bearer ${token}` } : {} })
+      fetch('/api/pkl/locations', { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(res => res.json()).catch(() => ({ ok: false, data: [] })),
-      fetch('/api/monitoring/pkl-students', { headers: token ? { 'Authorization': `Bearer ${token}` } : {} })
+      fetch('/api/monitoring/pkl-students', { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(res => res.json()).catch(() => ({ ok: false, data: [] }))
     ]).then(([locData, pklData]) => {
       if (locData?.ok) setLocations(Array.isArray(locData.data) ? locData.data : []);
@@ -216,7 +290,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
         method: method,
         headers: { 
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({ ...formData, lat: normLat, lng: normLng })
       });
@@ -264,7 +338,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     try {
       const res = await fetch(`/api/pkl/locations/${id}`, {
         method: 'DELETE',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok !== false) {
@@ -284,7 +358,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
     try {
       const res = await fetch(`/api/pkl/locations/${id}/verify`, {
         method: 'PUT',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok !== false) {
@@ -442,7 +516,7 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+            ...(token ? { 'X-Session-Id': `${token}` } : {})
           },
           body: JSON.stringify(payload)
         });
@@ -729,6 +803,17 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                             {Number(loc.kuota) > 0 ? `${terisi} / ${loc.kuota} siswa` : `${terisi} siswa · kuota belum ditetapkan`}
                           </span>
                         </div>
+                        {buildGoogleMapsUrl(loc.lat, loc.lng) && (
+                          <a
+                            href={buildGoogleMapsUrl(loc.lat, loc.lng)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline"
+                          >
+                            <ExternalLink size={11} />
+                            <span>Buka di Google Maps</span>
+                          </a>
+                        )}
                       </div>
                     </Popup>
                   </Marker>
@@ -830,36 +915,58 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                       </div>
                     </div>
 
-                    {!readOnly && (
-                      <div className="flex items-center justify-end gap-1.5 pt-1">
-                        {!isVerified && (
-                          <button
-                            type="button"
-                            onClick={() => handleVerify(p.id, p.nama_perusahaan)}
-                            className="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-[var(--ui-radius-small)] border border-emerald-200 transition-all cursor-pointer flex items-center gap-1"
-                            title="Verifikasi Perusahaan"
-                          >
-                            Verifikasi
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleEdit(p)}
-                          className="px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-small)] border border-slate-200 transition-all cursor-pointer flex items-center gap-1"
-                          title="Edit Data Perusahaan"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(p.id, p.nama_perusahaan)}
-                          className="px-2 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-[var(--ui-radius-small)] border border-rose-200 transition-all cursor-pointer flex items-center gap-1"
-                          title="Hapus Perusahaan"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    )}
+                    {(() => {
+                      const mapsUrl = buildGoogleMapsUrl(p.lat, p.lng);
+                      if (!mapsUrl && readOnly) return null;
+                      return (
+                        <div className="flex items-center justify-between gap-1.5 pt-1">
+                          <div>
+                            {mapsUrl && (
+                              <a
+                                href={mapsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 text-[11px] font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-[var(--ui-radius-small)] border border-sky-200 transition-all inline-flex items-center gap-1"
+                                title="Buka rute di Google Maps"
+                              >
+                                <ExternalLink size={11} />
+                                <span>Google Maps</span>
+                              </a>
+                            )}
+                          </div>
+                          {!readOnly && (
+                            <div className="flex items-center justify-end gap-1.5">
+                              {!isVerified && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleVerify(p.id, p.nama_perusahaan)}
+                                  className="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-[var(--ui-radius-small)] border border-emerald-200 transition-all cursor-pointer flex items-center gap-1"
+                                  title="Verifikasi Perusahaan"
+                                >
+                                  Verifikasi
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleEdit(p)}
+                                className="px-2.5 py-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-small)] border border-slate-200 transition-all cursor-pointer flex items-center gap-1"
+                                title="Edit Data Perusahaan"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(p.id, p.nama_perusahaan)}
+                                className="px-2 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-[var(--ui-radius-small)] border border-rose-200 transition-all cursor-pointer flex items-center gap-1"
+                                title="Hapus Perusahaan"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );
@@ -996,6 +1103,68 @@ const DataPerusahaan = ({ students = [], readOnly = false, majors = [], activeTa
                   onChange={e => setFormData({ ...formData, lng: e.target.value })}
                   placeholder="107.0005"
                   className="w-full h-8 px-2.5 text-xs font-mono rounded-[var(--ui-radius-control)] border border-[var(--ui-border-muted)] bg-slate-50 text-slate-700"
+                />
+              </div>
+            </div>
+
+            {/* Interactive Map Pin Picker */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                  <MapPin size={12} className="text-[var(--ui-primary)]" />
+                  Klik peta atau geser pin untuk menentukan koordinat
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!('geolocation' in navigator)) {
+                        showToast('Browser tidak mendukung GPS.', 'error');
+                        return;
+                      }
+                      navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                          setFormData(prev => ({
+                            ...prev,
+                            lat: pos.coords.latitude.toFixed(6),
+                            lng: pos.coords.longitude.toFixed(6),
+                          }));
+                        },
+                        () => showToast('Gagal mengambil GPS perangkat.', 'error'),
+                        { enableHighAccuracy: true, timeout: 8000 }
+                      );
+                    }}
+                    className="px-2 py-1 text-[10.5px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-small)] border border-slate-200 cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <Navigation size={11} />
+                    <span>GPS Saya</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({
+                      ...prev,
+                      lat: Number(schoolLat).toFixed(6),
+                      lng: Number(schoolLng).toFixed(6),
+                    }))}
+                    className="px-2 py-1 text-[10.5px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-small)] border border-slate-200 cursor-pointer"
+                  >
+                    Titik Sekolah
+                  </button>
+                </div>
+              </div>
+              <div className="h-44 w-full rounded-[var(--ui-radius-control)] overflow-hidden border border-slate-200/80 relative z-0">
+                <ModalPinPickerMap
+                  lat={formData.lat}
+                  lng={formData.lng}
+                  fallbackLat={schoolLat}
+                  fallbackLng={schoolLng}
+                  onPick={(pickedLat, pickedLng) => {
+                    setFormData(prev => ({
+                      ...prev,
+                      lat: Number(pickedLat).toFixed(6),
+                      lng: Number(pickedLng).toFixed(6),
+                    }));
+                  }}
                 />
               </div>
             </div>

@@ -8,7 +8,7 @@ import { getDatabaseSnapshot, setDatabaseSnapshot } from '../../utils/dataSource
 const readStoredToken = () => {
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
@@ -176,8 +176,8 @@ const useFiturStore = create(
         set({ syncStatus: 'loading' });
         try {
           const authUser = useAuthStore.getState().user;
-          const token = authUser?.authToken || readStoredToken();
-          const headers = token ? { Authorization: `Bearer ${token}` } : {};
+          const token = authUser?.sessionId || readStoredToken();
+          const headers = token ? { 'X-Session-Id': `${token}` } : {};
           const res = await fetch("/api/settings/feature", { headers });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
@@ -201,11 +201,11 @@ const useFiturStore = create(
       
       saveFiturToServer: async (patch) => {
           const authUser = useAuthStore.getState().user;
-          const token = authUser?.authToken || readStoredToken();
+          const token = authUser?.sessionId || readStoredToken();
           if (!token) throw new Error('Sesi admin tidak tersedia. Masuk kembali sebelum menyimpan.');
           const res = await fetch("/api/settings/feature", {
             method: "PUT",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            headers: { "Content-Type": "application/json", 'X-Session-Id': `${token}` },
             body: JSON.stringify(patch)
           });
           const data = await res.json();

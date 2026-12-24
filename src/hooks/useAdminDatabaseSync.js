@@ -138,7 +138,7 @@ export function useAdminDatabaseSync({
   /** Simpan sekarang (sinkron, tidak debounced). */
   const saveDatabaseNow = useCallback(async (overrides = {}, actionLabel = 'menyimpan data') => {
     const fullPayload = buildDatabasePayload(overrides);
-    if (!currentUser?.authToken) {
+    if (!currentUser?.sessionId) {
       setDatabaseSnapshot(fullPayload);
       return fullPayload;
     }
@@ -156,7 +156,7 @@ export function useAdminDatabaseSync({
       subroleStr.startsWith('custom_');
 
     if (isAllowedToSaveData) {
-      await saveToServerNow(fullPayload, currentUser.authToken);
+      await saveToServerNow(fullPayload, currentUser.sessionId);
     }
     setDatabaseSnapshot(fullPayload);
     return fullPayload;
@@ -164,7 +164,7 @@ export function useAdminDatabaseSync({
 
   /** Guard: pastikan database siap sebelum aksi tulis. */
   const ensureDatabaseReadyForWrite = useCallback((actionLabel = 'mengubah data') => {
-    if (currentUser?.authToken && (!databaseHydrated || databaseHydrationFailedRef.current)) {
+    if (currentUser?.sessionId && (!databaseHydrated || databaseHydrationFailedRef.current)) {
       setNotification(`Tunggu database selesai sinkron sebelum ${actionLabel}. Ini mencegah data tertimpa/reset.`);
       setTimeout(() => setNotification(''), 3500);
       return false;
@@ -172,15 +172,15 @@ export function useAdminDatabaseSync({
     return true;
   }, [currentUser, databaseHydrated, setNotification]);
 
-  // ─── Hydrate dari server saat authToken berubah ───────────────────────────
+  // ─── Hydrate dari server saat sessionId berubah ───────────────────────────
   useEffect(() => {
-    const authToken = currentUser?.authToken || '';
-    if (!authToken) {
+    const sessionId = currentUser?.sessionId || '';
+    if (!sessionId) {
       hydratedDatabaseTokenRef.current = '';
       setDatabaseHydrated(false);
       return undefined;
     }
-    if (hydratedDatabaseTokenRef.current === authToken) return undefined;
+    if (hydratedDatabaseTokenRef.current === sessionId) return undefined;
 
     let cancelled = false;
     setDatabaseHydrated(false);
@@ -188,7 +188,7 @@ export function useAdminDatabaseSync({
     const hydrateFullDatabase = async (retries = 4) => {
       databaseHydrationFailedRef.current = false;
       try {
-        const payload = await loadFromServer(authToken);
+        const payload = await loadFromServer(sessionId);
         if (cancelled) return;
         if (payload) {
           const fullPayload = { ...payload, currentUser: null };
@@ -198,7 +198,7 @@ export function useAdminDatabaseSync({
           lastPersistedPayloadRef.current = serializedPayload;
           lastSavedServerPayloadRef.current = serializedPayload;
         }
-        hydratedDatabaseTokenRef.current = authToken;
+        hydratedDatabaseTokenRef.current = sessionId;
         setDatabaseHydrated(true);
       } catch (error) {
         console.warn('Gagal memuat snapshot database lengkap', error);
@@ -225,7 +225,7 @@ export function useAdminDatabaseSync({
         } else {
           console.warn('Database gagal dimuat, lanjutkan dengan snapshot lokal:', error?.message);
           databaseHydrationFailedRef.current = true;
-          hydratedDatabaseTokenRef.current = authToken;
+          hydratedDatabaseTokenRef.current = sessionId;
           setDatabaseHydrated(true);
           // Jangan tampilkan toast mengganggu jika pengguna sedang navigasi normal
         }
@@ -234,7 +234,7 @@ export function useAdminDatabaseSync({
 
     void hydrateFullDatabase();
     return () => { cancelled = true; };
-  }, [applyDatabasePayload, currentUser?.authToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [applyDatabasePayload, currentUser?.sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Auto-save: debounced 1000ms agar CPU/browser bebas lag saat mengetik & navigasi ───
   useEffect(() => {
@@ -267,15 +267,15 @@ export function useAdminDatabaseSync({
         // Jika bukan peran pengelola data master, cukup simpan snapshot lokal dan jangan tembak ke /api/data/save
         if (!isAllowedToSaveData) return;
 
-        if (currentUser?.authToken && (!databaseHydrated || databaseHydrationFailedRef.current)) return;
+        if (currentUser?.sessionId && (!databaseHydrated || databaseHydrationFailedRef.current)) return;
 
         if (
-          currentUser?.authToken &&
+          currentUser?.sessionId &&
           serializedPayload !== lastSavedServerPayloadRef.current &&
           serializedPayload !== pendingServerPayloadRef.current
         ) {
           pendingServerPayloadRef.current = serializedPayload;
-          saveToServer(fullPayload, currentUser.authToken, {
+          saveToServer(fullPayload, currentUser.sessionId, {
             onSuccess: () => {
               if (pendingServerPayloadRef.current === serializedPayload) {
                 lastSavedServerPayloadRef.current = serializedPayload;

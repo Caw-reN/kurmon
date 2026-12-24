@@ -50,10 +50,10 @@ const RiwayatAbsensi = () => {
     setLoading(true);
     setLoadError('');
     try {
-      let authToken = user?.authToken;
-      if (!authToken) {
+      let sessionId = user?.sessionId;
+      if (!sessionId) {
         const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-        authToken = raw ? JSON.parse(raw)?.authToken : null;
+        sessionId = raw ? JSON.parse(raw)?.sessionId : null;
       }
 
       const params = new URLSearchParams({
@@ -61,7 +61,7 @@ const RiwayatAbsensi = () => {
         year: String(selectedYear),
       });
       const res = await fetch(`/api/monitoring/absensi/siswa?${params}`, {
-        headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+        headers: sessionId ? { 'X-Session-Id': `${sessionId}` } : {}
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Riwayat absensi gagal dimuat.');

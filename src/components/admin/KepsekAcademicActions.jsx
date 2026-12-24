@@ -5,7 +5,7 @@ import { requestKbm } from '../../utils/principalKbmJournals.js';
 const field = 'w-full rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 const action = 'rounded-[var(--ui-radius-control)] bg-teal-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50';
 
-export function KepsekQuickJournal({ row, authToken, onClose, onSaved }) {
+export function KepsekQuickJournal({ row, sessionId, onClose, onSaved }) {
   const [materi, setMateri] = useState('');
   const [kegiatan, setKegiatan] = useState('');
   const [pending, setPending] = useState(false);
@@ -17,7 +17,7 @@ export function KepsekQuickJournal({ row, authToken, onClose, onSaved }) {
     setPending(true);
     setError('');
     try {
-      await requestKbm('isi-cepat', authToken, {
+      await requestKbm('isi-cepat', sessionId, {
         body: { tanggal: row.date, kode: row.code, kelas: row.className, mapel: row.subject, materi, kegiatan },
       });
       onSaved();
@@ -46,7 +46,7 @@ export function KepsekQuickJournal({ row, authToken, onClose, onSaved }) {
   );
 }
 
-export function KepsekFollowUp({ initial, authToken, today, onClose }) {
+export function KepsekFollowUp({ initial, sessionId, today, onClose }) {
   const [form, setForm] = useState({ title: initial.title, owner: initial.owner, due: today });
   const [tasks, setTasks] = useState(null);
   const [error, setError] = useState('');
@@ -55,18 +55,18 @@ export function KepsekFollowUp({ initial, authToken, today, onClose }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    requestKbm('tindak-lanjut', authToken, { signal: controller.signal })
+    requestKbm('tindak-lanjut', sessionId, { signal: controller.signal })
       .then(rows => { if (!controller.signal.aborted) setTasks(rows); })
       .catch(cause => { if (!controller.signal.aborted) setError(cause.message); });
     return () => controller.abort();
-  }, [authToken, reload]);
+  }, [sessionId, reload]);
 
   async function save(task) {
     if (pending) return;
     setPending(true);
     setError('');
     try {
-      const saved = await requestKbm('tindak-lanjut', authToken, { body: task });
+      const saved = await requestKbm('tindak-lanjut', sessionId, { body: task });
       setTasks(previous => [saved, ...(previous || []).filter(item => item.id !== saved.id)]);
       if (!task.id) setForm({ title: '', owner: '', due: today });
     } catch (cause) {

@@ -11,7 +11,7 @@ const statuses = [
 const controlClass = 'rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900';
 const pageSize = 20;
 
-export default function KepsekJournalPeriod({ authToken, today, teachers, schedule, timeSlots, academicCalendar, calendarCategories, onQuickFill, onFollowUp, journalRevision }) {
+export default function KepsekJournalPeriod({ sessionId, today, teachers, schedule, timeSlots, academicCalendar, calendarCategories, onQuickFill, onFollowUp, journalRevision }) {
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(today);
   const [request, setRequest] = useState(null);
@@ -23,17 +23,17 @@ export default function KepsekJournalPeriod({ authToken, today, teachers, schedu
   const [exportState, setExportState] = useState('');
 
   useEffect(() => {
-    if (!request || !authToken) return;
+    if (!request || !sessionId) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ start: request.start, end: request.end });
     Promise.all([
-      fetchKbmJournals({ start: request.start, end: request.end, authToken, signal: controller.signal }),
-      requestKbm(`versi-jadwal?${params}`, authToken, { signal: controller.signal }),
+      fetchKbmJournals({ start: request.start, end: request.end, sessionId, signal: controller.signal }),
+      requestKbm(`versi-jadwal?${params}`, sessionId, { signal: controller.signal }),
     ])
       .then(([journals, versions]) => { if (!controller.signal.aborted) setResult({ request, journals, versions }); })
       .catch(() => { if (!controller.signal.aborted) setResult({ request, error: true }); });
     return () => controller.abort();
-  }, [request, authToken, journalRevision]);
+  }, [request, sessionId, journalRevision]);
 
   const activeResult = result?.request === request ? result : null;
   const rows = useMemo(() => {
@@ -117,7 +117,7 @@ export default function KepsekJournalPeriod({ authToken, today, teachers, schedu
         <label className="grid gap-1">Tanggal akhir
           <input required type="date" value={end} max={today} onChange={event => setEnd(event.target.value)} className={controlClass} />
         </label>
-        <button type="submit" disabled={!authToken} className="rounded-[var(--ui-radius-control)] bg-amber-600 px-3 py-1.5 font-bold text-white disabled:opacity-60">Tampilkan Rekap</button>
+        <button type="submit" disabled={!sessionId} className="rounded-[var(--ui-radius-control)] bg-amber-600 px-3 py-1.5 font-bold text-white disabled:opacity-60">Tampilkan Rekap</button>
       </form>
       {validation && <p className="mt-2 text-rose-700" role="alert">{validation}</p>}
       {request && !activeResult && <p className="mt-3" role="status">Memuat jurnal periode…</p>}

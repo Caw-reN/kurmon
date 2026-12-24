@@ -37,7 +37,7 @@ export default function TatibSkorKredit({
   }, []);
 
   const user = currentUser || sessionUser || authUser || rawSession || {};
-  const authToken = user?.authToken || authUser?.authToken || sessionUser?.authToken || rawSession?.authToken || '';
+  const sessionId = user?.sessionId || authUser?.sessionId || sessionUser?.sessionId || rawSession?.sessionId || '';
   const userRole = String(user?.role || authUser?.role || sessionUser?.role || rawSession?.role || 'guru').toLowerCase().trim();
   const division = String(user?.division || '').toLowerCase().trim();
   const subrole = String(user?.subrole || '').toLowerCase().trim();
@@ -72,7 +72,7 @@ export default function TatibSkorKredit({
 
   const fetchStartDate = async () => {
     try {
-      const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      const headers = sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
       const res = await fetch('/api/kedisiplinan/attendance-start-date', { headers });
       const data = await res.json();
       if (data.ok && data.startDate) setStartDate(data.startDate);
@@ -81,7 +81,7 @@ export default function TatibSkorKredit({
 
   useEffect(() => {
     fetchStartDate();
-  }, [authToken]);
+  }, [sessionId]);
 
   const handleUpdateStartDate = async (val) => {
     setStartDate(val);
@@ -90,7 +90,7 @@ export default function TatibSkorKredit({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
+          'X-Session-Id': `${sessionId}`
         },
         body: JSON.stringify({ startDate: val })
       });
@@ -157,7 +157,7 @@ export default function TatibSkorKredit({
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authToken}`
+            'X-Session-Id': `${sessionId}`
           },
           body: JSON.stringify({
             fileData,
@@ -187,7 +187,7 @@ export default function TatibSkorKredit({
     try {
       const res = await fetch('/api/kedisiplinan/delete-rules', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       if (res.ok) {
         showToast('Dokumen PDF Peraturan dihapus.');
@@ -208,7 +208,7 @@ export default function TatibSkorKredit({
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      const headers = sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
       const res = await fetch('/api/kedisiplinan/master', { headers });
       const data = await res.json();
       if (data.ok) {
@@ -224,7 +224,7 @@ export default function TatibSkorKredit({
 
   useEffect(() => {
     fetchData();
-  }, [authToken]);
+  }, [sessionId]);
 
   const isItemPelanggaran = (jenis) => String(jenis || '').toLowerCase() === 'pelanggaran';
   const isItemPrestasi = (jenis) => {
@@ -281,7 +281,7 @@ export default function TatibSkorKredit({
       await Promise.all(selectedIds.map(id => 
         fetch('/api/kedisiplinan/master', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+          headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
           body: JSON.stringify({ action: 'delete', id })
         })
       ));
@@ -311,7 +311,7 @@ export default function TatibSkorKredit({
 
       const res = await fetch('/api/kedisiplinan/master', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -333,7 +333,7 @@ export default function TatibSkorKredit({
     try {
       const res = await fetch('/api/kedisiplinan/master', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'delete', id })
       });
       const data = await res.json();

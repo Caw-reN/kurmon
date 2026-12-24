@@ -393,7 +393,7 @@ function ExportSemesterModal({
   appSettings = {},
   schoolProfile = {}
 }) {
-  const authToken = user?.authToken;
+  const sessionId = user?.sessionId;
   const role = user?.role || '';
   const isKurikulum = ['admin', 'superadmin'].includes(role) || (role === 'waka' && (user?.division || '').toLowerCase() === 'kurikulum');
   
@@ -461,7 +461,7 @@ function ExportSemesterModal({
       }
 
       const res = await fetch(`/api/jurnal/harian?${params}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const json = await res.json();
 
@@ -542,7 +542,7 @@ function ExportSemesterModal({
       }
 
       const res = await fetch(`/api/jurnal/harian?${params}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const json = await res.json();
       let records = json.data || [];
@@ -763,7 +763,7 @@ function JurnalModal({
   previousJurnals = []
 }) {
   const user = useAuthStore(state => state.user);
-  const authToken = user?.authToken;
+  const sessionId = user?.sessionId;
 
   const [form, setForm] = useState({
     id: jurnal?.id || null,
@@ -914,9 +914,9 @@ function JurnalModal({
 
     setIsLoadingAttendance(true);
     try {
-      if (authToken) {
+      if (sessionId) {
         const res = await fetch(`/api/kedisiplinan/absensi-kelas?kelas=${encodeURIComponent(className)}&tanggal=${form.tanggal}`, {
-          headers: { "Authorization": `Bearer ${authToken}` }
+          headers: { 'X-Session-Id': `${sessionId}` }
         });
         const json = await res.json();
         if (json.ok && Array.isArray(json.data) && json.data.length > 0) {
@@ -952,7 +952,7 @@ function JurnalModal({
       setForm(f => ({ ...f, jumlah_hadir: hCount, rincian_absensi: mapped }));
     }
     setIsLoadingAttendance(false);
-  }, [className, form.tanggal, authToken, localClassStudents, studentAttendance, jurnalHasRincian]);
+  }, [className, form.tanggal, sessionId, localClassStudents, studentAttendance, jurnalHasRincian]);
 
   useEffect(() => {
     fetchLiveAttendance();
@@ -1599,7 +1599,7 @@ function JurnalModal({
 
 export default function JurnalHarianGuru({ classes = [], teachers = [], schedule = [], academicCalendar = [], calendarCategories = [], onBack, initialView = 'harian' }) {
   const user = useAuthStore(state => state.user);
-  const authToken = user?.authToken;
+  const sessionId = user?.sessionId;
   const role = user?.role ||'';
   const isWalas = Boolean(user?.isWalas || user?.walasClass || role === 'walas' || role === 'walikelas');
   const isKurikulum = ['admin','superadmin'].includes(role) || (role ==='waka' && (user?.division ||"").toLowerCase() ==='kurikulum');
@@ -1660,10 +1660,10 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
   const [studentAttendance, setStudentAttendance] = useState([]);
   
   const fetchStudentAttendance = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch("/api/kedisiplinan/absensi", {
-        headers: {"Authorization": `Bearer ${authToken}` }
+        headers: {'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -1672,7 +1672,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
     } catch (e) {
       console.error("Failed to fetch student attendance:", e);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchStudentAttendance();
@@ -1859,23 +1859,23 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
   }, [sortedJurnalList, safeCurrentPage, itemsPerPage]);
 
   const fetchJurnal = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const params = new URLSearchParams();
       if (filterDate) params.set('tanggal', filterDate);
       if (isKurikulum && filterTeacher) params.set('teacher_code', filterTeacher);
       const res = await fetch(`/api/jurnal/harian?${params}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setJurnalList(data.data || []);
     } catch (e) { console.error(e); }
     setIsLoading(false);
-  }, [authToken, filterDate, isKurikulum, filterTeacher]);
+  }, [sessionId, filterDate, isKurikulum, filterTeacher]);
 
   const fetchRecentJurnals = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsCheckingMissed(true);
     try {
       const now = new Date();
@@ -1891,7 +1891,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
       if (isKurikulum && filterTeacher) params.set('teacher_code', filterTeacher);
 
       const res = await fetch(`/api/jurnal/harian?${params}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -1902,24 +1902,24 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
     } finally {
       setIsCheckingMissed(false);
     }
-  }, [authToken, isKurikulum, filterTeacher]);
+  }, [sessionId, isKurikulum, filterTeacher]);
 
   useEffect(() => {
     fetchRecentJurnals();
   }, [fetchRecentJurnals]);
 
   const fetchRekap = useCallback(async () => {
-    if (!authToken || !isKurikulum) return;
+    if (!sessionId || !isKurikulum) return;
     setIsRekapLoading(true);
     try {
       const res = await fetch(`/api/jurnal/rekap?bulan=${filterMonth}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setRekapList(data.data || []);
     } catch (e) { console.error(e); }
     setIsRekapLoading(false);
-  }, [authToken, isKurikulum, filterMonth]);
+  }, [sessionId, isKurikulum, filterMonth]);
 
   const monthLabel = useMemo(() => {
     try {
@@ -2063,7 +2063,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
     setRekapDetailJournals([]);
     try {
       const res = await fetch(`/api/jurnal/harian?bulan=${filterMonth}&teacher_code=${encodeURIComponent(teacher.teacher_code)}&limit=all`, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -2136,7 +2136,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
     try {
       const res = await fetch('/api/jurnal/harian', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(form)
       });
       const data = await res.json();
@@ -2160,7 +2160,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
             try {
               const bkRes = await fetch('/api/kesiswaan/catatan-walikelas', {
                 method: 'POST',
-                headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify(catatanForm)
               });
               const bkData = await bkRes.json();
@@ -2197,7 +2197,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
     try {
       const response = await fetch('/api/jurnal/harian', {
         method:'POST',
-        headers: { Authorization: `Bearer ${authToken}`,'Content-Type':'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`,'Content-Type':'application/json' },
         body: JSON.stringify({ action:'delete', id })
       });
       const result = await response.json();
@@ -3102,7 +3102,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
               {/* Missed Cards List */}
               {canBulkFillOwnJournal && showBulkLateJournal && (
                 <BulkLateJournal
-                  authToken={authToken}
+                  sessionId={sessionId}
                   teacherCode={teacherCode}
                   days={missedRangeDays}
                   onClose={() => setShowBulkLateJournal(false)}

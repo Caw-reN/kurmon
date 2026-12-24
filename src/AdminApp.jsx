@@ -5,6 +5,7 @@ import { useState, useRef, useMemo, useCallback, useEffect, lazy, Suspense } fro
 import { useAppStore } from './store/useAppStore.js';
 import { useDataStore } from './store/useDataStore.js';
 import { loginViaServer, syncAuthSnapshot as syncAuthSnapshotToServer } from './utils/authApi.js';
+import { clearBrowserSession, revokeBrowserSession } from './utils/browserSession.js';
 import { loadInitialState, normalizeLayoutBlockLabels } from './utils/state.js';
 import { clearLegacyLocalStorage } from './utils/dataSource.js';
 import { hashPassword, normalizeAdminUser, normalizeTeachers } from './utils/auth.js';
@@ -350,10 +351,10 @@ export default function App() {
       if (storageSession) {
         try {
           const session = JSON.parse(storageSession);
-          const authToken = session?.authToken;
-          if (authToken) {
+          const sessionId = session?.sessionId;
+          if (sessionId) {
             fetch('/api/kedisiplinan/jadwal', {
-              headers: { 'Authorization': `Bearer ${authToken}` }
+              headers: { 'X-Session-Id': `${sessionId}` }
             })
             .then(r => r.json())
             .then(res => {
@@ -419,13 +420,17 @@ export default function App() {
       setIsBackingUp(false);
     }
   };
-  const setActiveTab = useCallback(tab => {
+  const setActiveTab = useCallback((tab, { pklReview } = {}) => {
     const canonical = normalizeTabId(tab);
     _setActiveTab(canonical);
     setTablePage(1);
     sessionStorage.setItem("admin_active_tab", canonical);
     // Use history.replaceState to avoid browser scroll-to-top on hash change
-    history.replaceState(null, '', '#' + canonical);
+    const nextUrl = new URL(window.location.href);
+    nextUrl.hash = canonical;
+    if (pklReview) nextUrl.searchParams.set('pklReview', pklReview);
+    else nextUrl.searchParams.delete('pklReview');
+    history.replaceState(history.state, '', nextUrl);
     logTabAccess(canonical);
   }, []);
 
@@ -825,7 +830,7 @@ export default function App() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${currentUser.authToken}`
+            'X-Session-Id': `${currentUser.sessionId}`
           },
           body: JSON.stringify({
             teacherCode: currentUser.code,
@@ -2408,12 +2413,12 @@ export default function App() {
         username: trimmedUsername,
         password
       });
-      if (serverLogin?.ok && serverLogin.user) {
+      if (serverLogin?.ok && serverLogin.user?.sessionId) {
         if (serverLogin.user.role === "admin" && Array.isArray(teachers) && teachers.length > 0) {
           syncAuthSnapshotToServer({
             adminUser,
             teachers,
-            authToken: serverLogin.user.authToken
+            sessionId: serverLogin.user.sessionId
           }).catch(error => {
             console.warn("Sinkronisasi guru lokal ke server auth gagal", error);
           });
@@ -2453,15 +2458,10 @@ export default function App() {
   };
   const handleLogout = async () => {
     try {
-      const token = currentUser?.authToken;
-      if (token) {
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-      }
+      await revokeBrowserSession(currentUser?.sessionId);
     } catch (e) {
-      console.warn('Server logout failed (sesi tetap dihapus di client)', e);
+      showNotification('Sesi belum berhasil ditutup. Silakan coba lagi.', 'error');
+      return;
     }
     try {
       sessionStorage.removeItem("skip_default_pw_modal");
@@ -2470,7 +2470,7 @@ export default function App() {
     } catch (err) {
       console.debug?.("Storage cleanup error:", err);
     }
-    writeSessionUser(null);
+    clearBrowserSession(currentUser?.sessionId);
     setCurrentUser(null);
     setUsername("");
     setPassword("");
@@ -2485,7 +2485,7 @@ export default function App() {
   const loginHeroSubtitle = appSettings.heroSubtitle || "Platform terpusat untuk jadwal pelajaran, absensi, hingga publikasi Materi Ajar.";
   const syncAuthSnapshotSafe = async (nextAdminUser = adminUser, nextTeachers = teachers) => {
     if (!Array.isArray(nextTeachers) || nextTeachers.length === 0) return;
-    if (!currentUser?.authToken || !databaseHydrated) {
+    if (!currentUser?.sessionId || !databaseHydrated) {
       console.warn("Sinkronisasi auth ditahan sampai database lengkap siap.");
       return;
     }
@@ -2495,20 +2495,20 @@ export default function App() {
       await syncAuthSnapshotToServer({
         adminUser: nextAdminUser,
         teachers: nextTeachers,
-        authToken: currentUser?.authToken
+        sessionId: currentUser?.sessionId
       });
     } catch (error) {
       console.warn("Sinkronisasi auth ke server gagal", error);
       const errMsg = String(error?.serverMessage || error?.message || '').toLowerCase();
       if (error?.status === 401 || (error?.status === 403 && (errMsg.includes("sesi") || errMsg.includes("login diperlukan")))) {
-        writeSessionUser(null);
+        clearBrowserSession(currentUser?.sessionId);
         setCurrentUser(null);
         setLoginError("Sesi login kedaluwarsa. Silakan login ulang untuk sinkronisasi guru.");
       }
     }
   };
   const syncAuthSnapshotNow = async (nextAdminUser = adminUser, nextTeachers = teachers, nextStaffs = staffs, actionLabel = "menyinkronkan akun") => {
-    if (!currentUser?.authToken) return false;
+    if (!currentUser?.sessionId) return false;
     if (!databaseHydrated) return false;
     const roleStr = String(currentUser?.role || '').toLowerCase().trim();
     if (!['admin', 'superadmin', 'tu', 'tata_usaha'].includes(roleStr)) return false;
@@ -2517,7 +2517,7 @@ export default function App() {
         adminUser: nextAdminUser,
         teachers: Array.isArray(nextTeachers) ? nextTeachers : [],
         staffs: Array.isArray(nextStaffs) ? nextStaffs : [],
-        authToken: currentUser.authToken
+        sessionId: currentUser.sessionId
       });
       return true;
     } catch (err) {

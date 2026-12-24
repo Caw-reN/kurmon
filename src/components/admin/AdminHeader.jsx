@@ -13,6 +13,7 @@ import { isSuperAdminRole } from '../../utils/constants.js';
 import { requestPushPermissionAndSubscribe, checkPushSubscription, testPushNotification, testScheduleReminderNotification } from '../../utils/pushUtils.js';
 import { MENU_REGISTRY } from '../../utils/menuRegistry.js';
 import ThemeToggleButton from '../ui/ThemeToggleButton.jsx';
+import DashboardPrayerSchedule from '../common/DashboardPrayerSchedule.jsx';
 
 
 const GuidePortalButton = ({ onClick }) => {
@@ -101,6 +102,7 @@ const getTabLabel = (tabId) => {
     pkl_jurnal:"Jurnal Siswa PKL",
     pkl_laporan:"Laporan PKL",
     pkl_absensi_setting:"Absensi GPS PKL",
+    pkl_bimbingan:"Bimbingan PKL",
     hikvision:"Manajemen Mesin Absensi",
     hikvision_students:"Data Pengguna Mesin",
     hikvision_devices:"Pengaturan Alat Mesin",
@@ -210,6 +212,7 @@ const getParentGroupLabel = (tabId, user = null) => {
     pkl_jurnal:"Hubungan Industri",
     pkl_laporan:"Hubungan Industri",
     pkl_absensi_setting:"Hubungan Industri",
+    pkl_bimbingan:"Hubungan Industri",
 
     // Mesin Absensi group
     hikvision:"Mesin Absensi",
@@ -556,6 +559,12 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
             <span className="hidden sm:inline">Panduan</span>
           </Button>
         )}
+
+        {/* Jadwal Salat Hari Ini (Popover Ringkas di Header) */}
+        <DashboardPrayerSchedule
+          user={currentUser}
+          variant={isPrimaryHeader ? 'primaryHeader' : 'default'}
+        />
 
         {/* Theme Toggle Button (Dark / Light Mode with Paint Balloon Pop) */}
         <ThemeToggleButton

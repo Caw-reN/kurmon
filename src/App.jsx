@@ -13,6 +13,7 @@ import GlobalBroadcastAlert from './components/notifications/GlobalBroadcastAler
 import GlobalAlertModal from './components/notifications/GlobalAlertModal.jsx';
 import { saveOfflineSnapshot, loadOfflineSnapshot } from './utils/offlineStorage.js';
 import { useSessionExpiry } from './hooks/useSessionExpiry.js';
+import { clearBrowserSession, readSessionUser as getSession, revokeBrowserSession } from './utils/browserSession.js';
 
 // Pre-hydrate snapshot immediately from cache so branding (school name, primary color) is ready synchronously on frame 0
 if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
@@ -115,26 +116,6 @@ const MonitoringSiswaBinaan = lazy(() => import("./pages/monitoring/teacher/Sisw
 const KelolaAdministrasiPKL = lazy(() => import("./pages/admin/pkl/KelolaAdministrasiPKL.jsx"));
 
 // ── Session helpers
-const SESSION_KEY = "school_schedule_session_v1";
-
-// Synchronize session from localStorage to sessionStorage on load (ensuring single account per browser device across tabs)
-try {
-  const localSess = localStorage.getItem(SESSION_KEY);
-  const sessionSess = sessionStorage.getItem(SESSION_KEY);
-  if (localSess && !sessionSess) {
-    sessionStorage.setItem(SESSION_KEY, localSess);
-  }
-} catch (e) {
-  console.warn("Session sync from localStorage failed", e);
-}
-
-const getSession = () => {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    const s = raw ? JSON.parse(raw) : null;
-    return s?.authToken && s?.role ? s : null;
-  } catch { /* intentionally ignored — session parse failure means no session */ return null; }
-};
 
 // ── Protected route wrapper (for monitoring & admin routes)
 const ProtectedRoute = ({ allowedRoles, isLoginPage = false, strict = false }) => {
@@ -237,13 +218,15 @@ export default function App() {
   const appSettingsFromStore = useDataStore((state) => state.appSettings);
 
   // F-10 FIX: Auto-logout saat sesi tidak aktif selama 8 jam
-  const handleSessionExpired = useCallback(() => {
+  const handleSessionExpired = useCallback(async () => {
+    const sessionId = getSession()?.sessionId;
+    if (!sessionId) return;
     try {
-      sessionStorage.removeItem('school_schedule_session_v1');
-      localStorage.removeItem('school_schedule_session_v1');
+      await revokeBrowserSession(sessionId);
     } catch (err) {
-      console.warn("Could not clear session storage on expiration:", err);
+      console.warn("Could not revoke expired browser session:", err);
     }
+    clearBrowserSession(sessionId);
     // Hard reload ke halaman utama agar semua state bersih
     window.location.replace('/');
   }, []);

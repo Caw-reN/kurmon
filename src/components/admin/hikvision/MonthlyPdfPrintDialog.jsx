@@ -84,7 +84,7 @@ function loadSavedPrefs(defaultPaper = 'F4') {
 export default function MonthlyPdfPrintDialog({
   type,
   filter,
-  authToken,
+  sessionId,
   search = '',
   className = 'all',
   sortBy = '',
@@ -195,7 +195,7 @@ export default function MonthlyPdfPrintDialog({
     const store = useDataStore.getState();
     return {
       type,
-      authToken,
+      sessionId,
       className,
       search,
       periodMode,

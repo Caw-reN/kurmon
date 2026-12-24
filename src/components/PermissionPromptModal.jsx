@@ -26,7 +26,7 @@ export default function PermissionPromptModal() {
       const sess = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
       if (!sess) return false;
       const parsed = JSON.parse(sess);
-      return !!(parsed && (parsed.authToken || parsed.user || parsed.username || parsed.code));
+      return !!(parsed && (parsed.sessionId || parsed.user || parsed.username || parsed.code));
     } catch {
       return false;
     }

@@ -11,7 +11,7 @@ import { CustomSelect } from '../../../components/CustomSelect.jsx';
 const getToken = () => {
   try {
     const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken || null;
+    if (raw) return JSON.parse(raw)?.sessionId || null;
   } catch (e) {}
   return null;
 };
@@ -109,7 +109,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
 
   useEffect(() => {
     const token = getToken();
-    fetch("/api/settings/pkl", { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    fetch("/api/settings/pkl", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
       .then(res => res.json())
       .then(data => {
         if (data.ok && data.data) {
@@ -156,7 +156,7 @@ const AbsensiSettings = ({ readOnly, activeTab = 'pkl_absensi_setting', setActiv
     try {
       const res = await fetch("/api/settings/pkl", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { "Content-Type": "application/json", ...(token ? { 'X-Session-Id': `${token}` } : {}) },
         body: JSON.stringify({
           radiusMeters: parsedRadius,
           metode: draftMetode,

@@ -45,27 +45,27 @@ const requestJson = async (path, options = {}, retries = 2) => {
 };
 
 export const pingAuthServer = async () => requestJson("/ping", {}, 0);
-const authHeaders = (authToken) => authToken ? { Authorization: `Bearer ${authToken}` } : {};
+const authHeaders = (sessionId) => sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
 
 export const loginViaServer = async ({ username, password }) => requestJson("/login", {
   method: "POST",
   body: JSON.stringify({ username, password }),
 }, 2);
 
-export const changePasswordViaServer = async ({ oldPassword, newPassword, authToken }) => {
+export const changePasswordViaServer = async ({ oldPassword, newPassword, sessionId }) => {
   const result = await requestJson('/change-password', {
     method: 'POST',
-    headers: authHeaders(authToken),
+    headers: authHeaders(sessionId),
     body: JSON.stringify({ oldPassword, newPassword }),
   }, 0);
   if (!result.ok) throw new Error(result.message || result.error || 'Gagal mengubah kata sandi.');
   return result;
 };
 
-export const resetUserPasswordViaServer = async ({ userId, category, newPassword, authToken }) => {
+export const resetUserPasswordViaServer = async ({ userId, category, newPassword, sessionId }) => {
   const result = await requestJson('/reset-user-password', {
     method: 'POST',
-    headers: authHeaders(authToken),
+    headers: authHeaders(sessionId),
     body: JSON.stringify({ userId, category, newPassword, resetToDefault: false, temporary: true }),
   }, 0);
   if (!result.ok) throw new Error(result.error || result.message || 'Gagal mereset kata sandi.');
@@ -80,8 +80,8 @@ export const createTemporaryPassword = () => {
   return Array.from(values, value => alphabet[value % alphabet.length]).join('');
 };
 
-export const syncAuthSnapshot = async ({ adminUser, teachers, staffs, authToken }) => requestJson("/sync", {
+export const syncAuthSnapshot = async ({ adminUser, teachers, staffs, sessionId }) => requestJson("/sync", {
   method: "POST",
-  headers: authHeaders(authToken),
+  headers: authHeaders(sessionId),
   body: JSON.stringify({ adminUser, teachers, staffs }),
 }, 1);

@@ -10,7 +10,7 @@ const sessionKey = row => JSON.stringify([row.tanggal, row.kelas, row.mapel]);
 const labels = { saved: 'Berhasil disimpan', duplicate: 'Sudah terisi', invalid: 'Perlu diperbaiki', error: 'Gagal disimpan' };
 const isComplete = row => row.result?.status === 'saved' || row.result?.status === 'duplicate';
 
-export default function BulkLateJournal({ authToken, teacherCode, days, onClose, onSaved }) {
+export default function BulkLateJournal({ sessionId, teacherCode, days, onClose, onSaved }) {
   const key = `kurmon-jurnal-templat:${teacherCode}`;
   const [template, setTemplate] = useState(() => {
     try {
@@ -36,7 +36,7 @@ export default function BulkLateJournal({ authToken, teacherCode, days, onClose,
     const midnight = Date.parse(`${today}T00:00:00Z`);
     const past = offset => new Date(midnight - offset * 86400000).toISOString().slice(0, 10);
     const params = new URLSearchParams({ start: past(days), end: past(1) });
-    requestKbm(`isi-massal?${params}`, authToken, { signal: controller.signal })
+    requestKbm(`isi-massal?${params}`, sessionId, { signal: controller.signal })
       .then(result => {
         if (controller.signal.aborted) return;
         setData(result);
@@ -44,7 +44,7 @@ export default function BulkLateJournal({ authToken, teacherCode, days, onClose,
       })
       .catch(cause => { if (!controller.signal.aborted) setError(cause.message); });
     return () => controller.abort();
-  }, [authToken, days, today, revision]);
+  }, [sessionId, days, today, revision]);
 
   const choices = (data?.candidates || []).filter(row => row.mapel === subject);
   const retryable = (review || []).filter(row => !isComplete(row));
@@ -56,7 +56,7 @@ export default function BulkLateJournal({ authToken, teacherCode, days, onClose,
     setError('');
     setFeedback('');
     try {
-      const results = await requestKbm('isi-massal', authToken, {
+      const results = await requestKbm('isi-massal', sessionId, {
         body: { entries: retryable.map(({ tanggal, kelas, mapel, materi, kegiatan }) => ({ tanggal, kelas, mapel, materi, kegiatan })) },
       });
       const byKey = new Map(retryable.map((row, index) => [sessionKey(row), results[index]]));

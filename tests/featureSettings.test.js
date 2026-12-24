@@ -13,7 +13,7 @@ test('server feature state includes integration toggles and saves a single-key p
   const previousUser = useAuthStore.getState().user;
   const previousFitur = useFiturStore.getState().fitur;
   const previousSettings = useAppStore.getState().featureSettings;
-  useAuthStore.setState({ user: { authToken: 'test-admin-token', role: 'admin' } });
+  useAuthStore.setState({ user: { sessionId: 'test-admin-token', role: 'admin' } });
   t.after(() => {
     useAuthStore.setState({ user: previousUser });
     useFiturStore.setState({ fitur: previousFitur });

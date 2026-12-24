@@ -72,7 +72,7 @@ export const useDataStore = create((set) => ({
         if (raw) sessionStorage.setItem("school_schedule_session_v1", raw);
       }
       const session = raw ? JSON.parse(raw) : null;
-      return session?.authToken && session?.role ? session : null;
+      return session?.sessionId && session?.role ? session : null;
     } catch {
       return null;
     }
@@ -180,7 +180,7 @@ if (typeof window !== 'undefined') {
         if (raw) sessionStorage.setItem("school_schedule_session_v1", raw);
       }
       const session = raw ? JSON.parse(raw) : null;
-      useDataStore.setState({ currentUser: session?.authToken && session?.role ? session : null });
+      useDataStore.setState({ currentUser: session?.sessionId && session?.role ? session : null });
     } catch (err) {
       console.warn('Failed to parse session during session-updated event:', err);
     }

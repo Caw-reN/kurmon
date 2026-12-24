@@ -71,7 +71,7 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
   const kopLogoInputRef = useRef();
   const kopGambarInputRef = useRef();
 
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const showToast = (message, type = 'success') => {
     if (showNotification) showNotification(message, type);
@@ -132,10 +132,10 @@ export default function ProfilSekolah({ appSettings = {}, setAppSettings = () =>
         await onSave({ appSettings: updatedSettings }, "menyimpan profil sekolah");
       }
 
-      if (authToken) {
+      if (sessionId) {
         await fetch('/api/school-profile', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+          headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
           body: JSON.stringify(updatedProfile)
         });
       }

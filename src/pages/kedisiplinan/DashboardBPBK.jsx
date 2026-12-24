@@ -9,7 +9,7 @@ import { Button, Modal, TablePagination } from '../../components/ui.jsx';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
 import { StatCard } from '../../components/monitoring/ui/index.js';
 import useAuthStore from "../../store/monitoring/authStore.js";
-import { useAuthToken } from "../../hooks/useAuthToken.js";
+import { useBrowserSession } from "../../hooks/useBrowserSession.js";
 import { useAppStore } from "../../store/useAppStore.js";
 import { useDataStore } from "../../store/useDataStore.js";
 import { saveAs } from 'file-saver';
@@ -21,7 +21,7 @@ const getStudentClass = (s) => s?.class_name || s?.kelas || s?.className || '';
 const getJakartaDate = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
 
 export default function DashboardBPBK({ students = [], classes = [], teachers = [], tab = 'ringkasan', onTabChange }) {
-  const { authToken, user: tokenUser } = useAuthToken();
+  const { sessionId, user: tokenUser } = useBrowserSession();
   const authStoreUser = useAuthStore(state => state.user);
   const user = tokenUser || authStoreUser;
   const dataStoreAppSettings = useDataStore(state => state.appSettings) || {};
@@ -184,15 +184,15 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
   // Fetch all BK data
   const fetchData = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const [resRiwayat, resSessions, resVisits, resLetters, resProfile] = await Promise.all([
-        fetch("/api/kedisiplinan/riwayat?limit=5000", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch("/api/kedisiplinan/bk/sessions", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch("/api/kedisiplinan/bk/home-visits", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch("/api/kedisiplinan/bk/letters", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch("/api/school-profile", { headers: { "Authorization": `Bearer ${authToken}` } }).catch(() => null)
+        fetch("/api/kedisiplinan/riwayat?limit=5000", { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch("/api/kedisiplinan/bk/sessions", { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch("/api/kedisiplinan/bk/home-visits", { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch("/api/kedisiplinan/bk/letters", { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch("/api/school-profile", { headers: { 'X-Session-Id': `${sessionId}` } }).catch(() => null)
       ]);
 
       const dataRiwayat = await resRiwayat.json();
@@ -221,7 +221,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
   useEffect(() => {
     fetchData();
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -538,7 +538,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
+        headers: { "Content-Type": "application/json", 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -563,7 +563,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
     try {
       const res = await fetch(`/api/kedisiplinan/bk/sessions/${id}`, {
         method: "DELETE",
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -596,7 +596,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
+        headers: { "Content-Type": "application/json", 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -621,7 +621,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
     try {
       const res = await fetch(`/api/kedisiplinan/bk/home-visits/${id}`, {
         method: "DELETE",
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -657,7 +657,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
+        headers: { "Content-Type": "application/json", 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -690,7 +690,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
     try {
       const res = await fetch(`/api/kedisiplinan/bk/letters/${id}`, {
         method: "DELETE",
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {

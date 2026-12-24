@@ -25,7 +25,7 @@ const createServerError = (fallbackMessage, res, result = {}) => {
  * Saves the full application state payload to PostgreSQL via the /api/data/save API endpoint.
  * This is debounced by 1 second to avoid database write overload during rapid state modifications.
  */
-export const saveToServer = (payload, authToken = "", options = {}) => {
+export const saveToServer = (payload, sessionId = "", options = {}) => {
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(async () => {
     try {
@@ -34,7 +34,7 @@ export const saveToServer = (payload, authToken = "", options = {}) => {
         credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {}),
         },
         body: JSON.stringify({ payload }),
       });
@@ -54,7 +54,7 @@ export const saveToServer = (payload, authToken = "", options = {}) => {
   }, 1000);
 };
 
-export const saveToServerNow = async (payload, authToken = "") => {
+export const saveToServerNow = async (payload, sessionId = "") => {
   if (saveTimeout) {
     clearTimeout(saveTimeout);
     saveTimeout = null;
@@ -64,7 +64,7 @@ export const saveToServerNow = async (payload, authToken = "") => {
     credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {}),
     },
     body: JSON.stringify({ payload }),
   });
@@ -75,12 +75,12 @@ export const saveToServerNow = async (payload, authToken = "") => {
   return result;
 };
 
-export const loadFromServer = async (authToken = "") => {
-  const endpoint = authToken ? "/api/data/load" : "/api/data/public";
+export const loadFromServer = async (sessionId = "") => {
+  const endpoint = sessionId ? "/api/data/load" : "/api/data/public";
   const res = await fetch(endpoint, {
     credentials: "same-origin",
     headers: {
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {}),
     },
   });
   const result = await readResponsePayload(res);

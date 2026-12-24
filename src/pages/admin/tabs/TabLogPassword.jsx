@@ -32,13 +32,13 @@ export default function TabLogPassword(props) {
   const isAdmin = activeRole === 'admin' || activeRole === 'superadmin' || activeRole === 'super_admin' || (typeof isSuperAdminRole === 'function' && isSuperAdminRole(activeRole));
 
   // Resolve auth token robustly from props, authStore, or browser storage
-  const getAuthToken = () => {
-    if (currentUser?.authToken) return currentUser.authToken;
-    const storeToken = useAuthStore.getState().user?.authToken;
+  const getSessionId = () => {
+    if (currentUser?.sessionId) return currentUser.sessionId;
+    const storeToken = useAuthStore.getState().user?.sessionId;
     if (storeToken) return storeToken;
     try {
       const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-      if (raw) return JSON.parse(raw)?.authToken;
+      if (raw) return JSON.parse(raw)?.sessionId;
     } catch {}
     return null;
   };
@@ -160,7 +160,7 @@ export default function TabLogPassword(props) {
   // Fetch data from server with automatic local fallback
   const fetchLogs = useCallback(async (targetPage = 1) => {
     setLoading(true);
-    const token = getAuthToken();
+    const token = getSessionId();
     let serverSuccess = false;
 
     try {
@@ -174,7 +174,7 @@ export default function TabLogPassword(props) {
 
       const res = await fetch(`/api/auth/password-status-logs?${params.toString()}`, {
         headers: {
-          'Authorization': token ? `Bearer ${token}` : ''
+          'X-Session-Id': token ? `${token}` : ''
         }
       });
       const result = await res.json();
@@ -263,7 +263,7 @@ export default function TabLogPassword(props) {
       const userId = resetModalUser.code || resetModalUser.id;
       const cat = resetModalUser.category.toLowerCase();
       const nextHash = await hashPassword(password);
-      await resetUserPasswordViaServer({ userId, category: cat, newPassword: password, authToken: getAuthToken() });
+      await resetUserPasswordViaServer({ userId, category: cat, newPassword: password, sessionId: getSessionId() });
       const nowIso = new Date().toISOString();
       const matches = record => [record.code, record.staff_code, record.nis, record.nisn, record.id].some(value => value != null && String(value).trim() === String(userId));
       const updated = record => matches(record) ? { ...record, password: nextHash, hasChangedPassword: false, passwordChangedAt: nowIso } : record;

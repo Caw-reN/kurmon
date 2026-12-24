@@ -139,7 +139,7 @@ export default function ManajemenAPIKey(props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
 
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
   const [jurusans, setJurusans] = useState([]);
 
   const showToast = (message, type = 'success') => {
@@ -148,14 +148,14 @@ export default function ManajemenAPIKey(props) {
   };
 
   const fetchKeys = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
-      const res = await fetch('/api/api-keys', { headers: { Authorization: `Bearer ${authToken}` } });
+      const res = await fetch('/api/api-keys', { headers: { 'X-Session-Id': `${sessionId}` } });
       const data = await res.json();
       if (data.ok) setKeys(data.data || []);
       
-      const jurRes = await fetch('/api/master/jurusan', { headers: { Authorization: `Bearer ${authToken}` } });
+      const jurRes = await fetch('/api/master/jurusan', { headers: { 'X-Session-Id': `${sessionId}` } });
       const jurData = await jurRes.json();
       if (jurData.ok) setJurusans(jurData.data || []);
     } catch (e) { 
@@ -165,7 +165,7 @@ export default function ManajemenAPIKey(props) {
     }
   };
 
-  useEffect(() => { fetchKeys(); }, [authToken]);
+  useEffect(() => { fetchKeys(); }, [sessionId]);
 
   const openAdd = (preset = null) => {
     setEditingKey(null);
@@ -206,7 +206,7 @@ export default function ManajemenAPIKey(props) {
     try {
       const res = await fetch('/api/api-keys', {
         method: 'POST', 
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       const data = await res.json();
@@ -227,7 +227,7 @@ export default function ManajemenAPIKey(props) {
     try {
       await fetch('/api/api-keys', {
         method: 'POST', 
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'delete', id: deleteTarget.id }),
       });
       showToast('API Key berhasil dihapus dari sistem!'); 
@@ -252,7 +252,7 @@ export default function ManajemenAPIKey(props) {
     try {
       const res = await fetch('/api/whatsapp/send', {
         method: 'POST', 
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone: '628123456789', message: 'Tes koneksi WhatsApp dari Sistem Sekolah berhasil!', trigger_type: 'test' }),
       });
       const data = await res.json();

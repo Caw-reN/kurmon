@@ -1,7 +1,7 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import { drawKopSurat, getPrimaryColorRgb } from '../../utils/pdfHelpers.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useAuthToken } from '../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../hooks/useBrowserSession.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
 import { saveAs } from 'file-saver';
@@ -28,7 +28,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
   const [catatanList, setCatatanList] = useState([]);
   const [konselingList, setKonselingList] = useState([]);
   const [toast, setToast] = useState(null);
-  const { authToken } = useAuthToken();
+  const { sessionId } = useBrowserSession();
   const [isLoading, setIsLoading] = useState(false);
   const [periodStartDate, setPeriodStartDate] = useState('');
   const [filterKelas, setFilterKelas] = useState("all");
@@ -81,15 +81,15 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
   }, [periodStartDate]);
 
   const fetchData = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const [resRiwayat, resAbsensi, resCatatan, resKonseling, resPeriod] = await Promise.all([
-        fetch("/api/kedisiplinan/riwayat", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch('/api/kedisiplinan/absensi?limit=99999&includeHikvision=true', { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch("/api/kesiswaan/catatan-walikelas", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch("/api/kedisiplinan/bk/sessions", { headers: { "Authorization": `Bearer ${authToken}` } }),
-        fetch('/api/kedisiplinan/attendance-start-date', { headers: { "Authorization": `Bearer ${authToken}` } })
+        fetch("/api/kedisiplinan/riwayat", { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/kedisiplinan/absensi?limit=99999&includeHikvision=true', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch("/api/kesiswaan/catatan-walikelas", { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch("/api/kedisiplinan/bk/sessions", { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/kedisiplinan/attendance-start-date', { headers: { 'X-Session-Id': `${sessionId}` } })
       ]);
       const dataRiwayat = await resRiwayat.json();
       const dataAbsensi = await resAbsensi.json();
@@ -106,7 +106,7 @@ export default function RekapKedisiplinan({ classes = [], students = [] }) {
       showToast('Gagal memuat data rekap', 'error');
     }
     setIsLoading(false);
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchData();

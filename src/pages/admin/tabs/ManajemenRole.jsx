@@ -536,7 +536,7 @@ export default function ManajemenRole(props) {
 
   const saveHiddenStructureUnits = async (nextKeys, actionLabel) => {
     setStructureError('');
-    if (!isSuperAdminRole?.(currentUser?.role) || !currentUser?.authToken || typeof saveDatabaseNow !== 'function' || typeof setAppSettings !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite(actionLabel))) {
+    if (!isSuperAdminRole?.(currentUser?.role) || !currentUser?.sessionId || typeof saveDatabaseNow !== 'function' || typeof setAppSettings !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite(actionLabel))) {
       setStructureError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }
@@ -629,7 +629,7 @@ export default function ManajemenRole(props) {
       return;
     }
 
-    if (!currentUser?.authToken || typeof saveDatabaseNow !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('menetapkan jabatan'))) {
+    if (!currentUser?.sessionId || typeof saveDatabaseNow !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('menetapkan jabatan'))) {
       setAssignmentError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }
@@ -704,7 +704,7 @@ export default function ManajemenRole(props) {
       showNotification('Jabatan Wali Kelas berasal dari penetapan wali pada Data Kelas. Ubah wali kelas di sana untuk melepas jabatan ini.', 'warning');
       return;
     }
-    if (!currentUser?.authToken || typeof saveDatabaseNow !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('melepas jabatan'))) {
+    if (!currentUser?.sessionId || typeof saveDatabaseNow !== 'function' || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('melepas jabatan'))) {
       setAssignmentError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }

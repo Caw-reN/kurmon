@@ -1,26 +1,66 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
-import React, { useState, useMemo, useEffect } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import React, { lazy, Suspense, useState, useMemo, useEffect } from 'react';
 import {
   Users, CheckCircle2, BookOpen, FileText, Building2, ChevronRight, ChevronLeft, Search,
   AlertTriangle, Clock, GraduationCap, XCircle, X,
-  ArrowLeft
+  ArrowLeft, PieChart as PieChartIcon
 } from '../ui/publicIconComponents.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
 import { SharedDashboardLogs } from '../monitoring/ui/index.js';
-import LiveUserActivityLog from './LiveUserActivityLog.jsx';
-import UserLoginSessionTracker from './UserLoginSessionTracker.jsx';
 import JurusanKelasAttendanceSummary from './JurusanKelasAttendanceSummary.jsx';
 import KepsekAttendanceSummary from './KepsekAttendanceSummary.jsx';
-import AttendanceTrendChartCard from './AttendanceTrendChartCard.jsx';
-import { useAuthToken } from '../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../hooks/useBrowserSession.js';
 import { buildTeachingDocumentMonitoring, PERANGKAT_AJAR_LIST, WAJIB_COUNT } from '../../utils/teachingDocumentMonitoring.js';
 import { getHolidayInfoForDate } from '../../utils/adminHelpers.js';
 import { buildPrincipalStudentAttendance } from '../../utils/principalStudentAttendance.js';
 import { buildKbmTeacherSchedule, fetchKbmJournals, getKbmSlots, requestKbm, selectKbmScheduleVersion } from '../../utils/principalKbmJournals.js';
 import { KepsekFollowUp, KepsekQuickJournal } from './KepsekAcademicActions.jsx';
 import KepsekJournalPeriod from './KepsekJournalPeriod.jsx';
+
+const LiveUserActivityLog = lazy(() => import('./LiveUserActivityLog.jsx'));
+const UserLoginSessionTracker = lazy(() => import('./UserLoginSessionTracker.jsx'));
+const AttendanceTrendChartCard = lazy(() => import('./AttendanceTrendChartCard.jsx'));
+
+const MiniDonutRing = ({ data = [] }) => {
+  const radius = 30;
+  const circumference = 2 * Math.PI * radius;
+  const slices = (Array.isArray(data) ? data : []).filter(item => Number(item?.value) > 0);
+  const total = slices.reduce((sum, item) => sum + Number(item.value), 0);
+  if (total <= 0) {
+    return (
+      <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
+        <circle cx="40" cy="40" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="10" />
+      </svg>
+    );
+  }
+  const gap = slices.length > 1 ? 2 : 0;
+  let offset = 0;
+  return (
+    <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
+      {slices.map((entry, idx) => {
+        const segment = (Number(entry.value) / total) * circumference;
+        const dash = Math.max(1, segment - gap);
+        const currentOffset = offset;
+        offset += segment;
+        return (
+          <circle
+            key={`donut-${idx}`}
+            cx="40"
+            cy="40"
+            r={radius}
+            fill="none"
+            stroke={entry.color || '#10b981'}
+            strokeWidth="10"
+            strokeDasharray={`${dash} ${circumference - dash}`}
+            strokeDashoffset={-currentOffset}
+            strokeLinecap="butt"
+          />
+        );
+      })}
+    </svg>
+  );
+};
 
 // ─── Mini Helpers ────────────────────────────────────────────────────────────
 const pct = (v, t) => (t > 0 ? Math.min(100, Math.round((v / t) * 100)) : 0);
@@ -386,7 +426,7 @@ export default function KepsekExecutiveDashboard({
   const kbmDay = kbmDateLabel.split(',')[0];
   const kbmHoliday = getHolidayInfoForDate(academicCalendar, calendarCategories, kbmDate);
   const timeSlots = useDataStore(state => state.timeSlots);
-  const { token: authToken } = useAuthToken();
+  const { token: sessionId } = useBrowserSession();
   const [documentResult, setDocumentResult] = useState(null);
   const [journalResponse, setJournalResult] = useState(null);
   const [journalRevision, setJournalRevision] = useState(0);
@@ -396,9 +436,9 @@ export default function KepsekExecutiveDashboard({
   const openFollowUp = (title = '', owner = '') => setFollowUp({ title: title.slice(0, 240), owner: owner.slice(0, 120) });
 
   useEffect(() => {
-    if (!authToken) return;
+    if (!sessionId) return;
     const controller = new AbortController();
-    const headers = { Authorization: `Bearer ${authToken}` };
+    const headers = { 'X-Session-Id': `${sessionId}` };
     async function load(url) {
       try {
         const response = await fetch(url, { headers, signal: controller.signal });
@@ -417,14 +457,14 @@ export default function KepsekExecutiveDashboard({
       });
     const params = new URLSearchParams({ start: kbmDate, end: kbmDate });
     Promise.all([
-      fetchKbmJournals({ start: kbmDate, end: kbmDate, authToken, signal: controller.signal }),
-      requestKbm(`versi-jadwal?${params}`, authToken, { signal: controller.signal }),
+      fetchKbmJournals({ start: kbmDate, end: kbmDate, sessionId, signal: controller.signal }),
+      requestKbm(`versi-jadwal?${params}`, sessionId, { signal: controller.signal }),
     ]).then(([data, versions]) => {
       if (!controller.signal.aborted) setJournalResult({ data, versions, date: kbmDate });
     })
       .catch(() => { if (!controller.signal.aborted) setJournalResult({ error: true, date: kbmDate }); });
     return () => controller.abort();
-  }, [authToken, kbmDate, activeDashboardTab, journalRevision]);
+  }, [sessionId, kbmDate, activeDashboardTab, journalRevision]);
 
   const documentsReady = Boolean(documentResult?.data);
   const journalResult = journalResponse?.date === kbmDate ? journalResponse : null;
@@ -433,8 +473,8 @@ export default function KepsekExecutiveDashboard({
   const effectiveSchedule = historicalVersion?.schedule ?? schedule;
   const dailySlots = (historicalVersion?.timeSlots ?? timeSlots)?.[kbmDay];
   const journalsReady = Boolean(journalResult?.data);
-  const journalMessage = journalResult?.error || !authToken ? 'Data jurnal gagal dimuat.' : 'Memuat data jurnal...';
-  const documentMessage = documentResult?.error || !authToken ? 'Data perangkat ajar gagal dimuat.' : 'Memuat data perangkat ajar...';
+  const journalMessage = journalResult?.error || !sessionId ? 'Data jurnal gagal dimuat.' : 'Memuat data jurnal...';
+  const documentMessage = documentResult?.error || !sessionId ? 'Data perangkat ajar gagal dimuat.' : 'Memuat data perangkat ajar...';
   const syllabusStatsPerTeacher = useMemo(() => {
     if (!documentResult?.data) return [];
     return buildTeachingDocumentMonitoring(teachers, documentResult.data, documentResult.materials, classes, teachingLoads)
@@ -789,13 +829,13 @@ export default function KepsekExecutiveDashboard({
         <button type="button" onClick={() => openFollowUp()} className="rounded-xl border border-slate-300 px-3 py-1.5 font-semibold dark:border-zinc-600">Tindak Lanjut Akademik</button>
       </div>
       {quickMessage && <p role="status" className="text-sm text-emerald-700">{quickMessage}</p>}
-      {quickJournal && <KepsekQuickJournal row={quickJournal} authToken={authToken} onClose={() => setQuickJournal(null)}
+      {quickJournal && <KepsekQuickJournal row={quickJournal} sessionId={sessionId} onClose={() => setQuickJournal(null)}
         onSaved={() => { setQuickJournal(null); setJournalRevision(revision => revision + 1); setQuickMessage('Jurnal susulan tersimpan.'); }} />}
-      {followUp && <KepsekFollowUp initial={followUp} authToken={authToken} today={todayStr} onClose={() => setFollowUp(null)} />}
+      {followUp && <KepsekFollowUp initial={followUp} sessionId={sessionId} today={todayStr} onClose={() => setFollowUp(null)} />}
 
       {activeDashboardTab === 'ringkasan' && (
         <>
-          <KepsekAttendanceSummary authToken={authToken} />
+          <KepsekAttendanceSummary sessionId={sessionId} />
           {/* ═══════════════ 7 KPI PILLARS DI PALING ATAS ═══════════════ */}
           <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-2.5">
         {[
@@ -816,11 +856,13 @@ export default function KepsekExecutiveDashboard({
         
         {/* Box 1 (5 Kolom): Grafik Tren Live & Jam Kehadiran */}
         <div className="lg:col-span-5 flex flex-col h-full">
-          <AttendanceTrendChartCard 
-            dashLogs={dashLogs} 
-            siswaStats={siswaStats} 
-            guruStats={guruStats} 
-          />
+          <Suspense fallback={<div className="h-64 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white animate-pulse" />}>
+            <AttendanceTrendChartCard
+              dashLogs={dashLogs}
+              siswaStats={siswaStats}
+              guruStats={guruStats}
+            />
+          </Suspense>
         </div>
 
         {/* Box 2 (4 Kolom): Persentase Donut + Presensi Live */}
@@ -831,7 +873,7 @@ export default function KepsekExecutiveDashboard({
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-1">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 shadow-2xs flex items-center justify-center text-emerald-600 shrink-0">
-                  <PieChart size={15} />
+                  <PieChartIcon size={15} />
                 </div>
                 <div>
                   <h4 className="text-xs sm:text-[13px] font-black text-slate-800 leading-tight">Persentase & Presensi Live</h4>
@@ -846,23 +888,7 @@ export default function KepsekExecutiveDashboard({
             {/* Middle: Mini Donut Chart + Legend Badges */}
             <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100">
               <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={combinedAttendanceStats.chartData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={24}
-                      outerRadius={36}
-                      paddingAngle={2}
-                      dataKey="value"
-                    >
-                      {combinedAttendanceStats.chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
+                <MiniDonutRing data={combinedAttendanceStats.chartData} />
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <span className="text-xs font-black text-slate-800 leading-none">
                     {combinedAttendanceStats.overallPct}%
@@ -1045,12 +1071,16 @@ export default function KepsekExecutiveDashboard({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch content-deferred">
         {/* Box 1: Live Log Aktivitas Pengguna */}
         <div className="flex flex-col h-full">
-          <LiveUserActivityLog onNavigateTab={gotoTab} />
+          <Suspense fallback={<div className="h-64 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white animate-pulse" />}>
+            <LiveUserActivityLog onNavigateTab={gotoTab} />
+          </Suspense>
         </div>
 
         {/* Box 2: Log Siapa Saja yang Login, Frekuensi & Durasi Aktif */}
         <div className="flex flex-col h-full">
-          <UserLoginSessionTracker onNavigateTab={gotoTab} />
+          <Suspense fallback={<div className="h-64 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white animate-pulse" />}>
+            <UserLoginSessionTracker onNavigateTab={gotoTab} />
+          </Suspense>
         </div>
       </div>
 
@@ -1120,7 +1150,7 @@ export default function KepsekExecutiveDashboard({
             {historicalVersion ? `Versi jadwal berlaku sejak ${historicalVersion.effectiveDate}.` : 'Belum ada versi jadwal untuk tanggal ini. Rekap memakai jadwal reguler saat ini.'}
           </p>}
           <KepsekJournalPeriod
-            authToken={authToken}
+            sessionId={sessionId}
             today={todayStr}
             teachers={teachers}
             schedule={schedule}

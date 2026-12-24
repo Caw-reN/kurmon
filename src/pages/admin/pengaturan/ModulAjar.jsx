@@ -10,7 +10,7 @@ import {
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { useDataStore } from '../../../store/useDataStore.js';
-import { useAuthToken } from '../../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../../hooks/useBrowserSession.js';
 import { base64ToBlobUrl, downloadFile, optimizePdfFile } from '../../../utils/fileHelper.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Button, Modal } from '../../../components/ui.jsx';
@@ -115,7 +115,7 @@ export default function ModulAjar(props) {
   const modulFileInputRef = useRef(null);
   const materiFileInputRef = useRef(null);
 
-  const hookAuth = useAuthToken();
+  const hookAuth = useBrowserSession();
   const storeAuthUser = useAuthStore(state => state.user);
   const storeDataUser = useDataStore(state => state.currentUser);
 
@@ -131,7 +131,7 @@ export default function ModulAjar(props) {
     }
   }, [props.currentUser, storeAuthUser, storeDataUser]);
 
-  const authToken = props.authToken || props.currentUser?.authToken || hookAuth?.token || effectiveUser?.authToken || '';
+  const sessionId = props.sessionId || props.currentUser?.sessionId || hookAuth?.token || effectiveUser?.sessionId || '';
   const user = effectiveUser;
   const userRole = String(props.currentUser?.role || hookAuth?.role || effectiveUser?.role || 'guru').toLowerCase();
   const subrole = String(props.currentUser?.subrole || effectiveUser?.subrole || '').toLowerCase();
@@ -233,13 +233,13 @@ export default function ModulAjar(props) {
 
   // ── Fetching Data ────────────────────────────────────────────
   const fetchModulData = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const [docRes, matRes, tRes] = await Promise.all([
-        fetch('/api/modul-ajar-guru', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/materi-ajar', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/teachers', { headers: { Authorization: `Bearer ${authToken}` } })
+        fetch('/api/modul-ajar-guru', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/materi-ajar', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/teachers', { headers: { 'X-Session-Id': `${sessionId}` } })
       ]);
 
       const docData = await docRes.json();
@@ -260,7 +260,7 @@ export default function ModulAjar(props) {
 
   useEffect(() => {
     fetchModulData();
-  }, [authToken]);
+  }, [sessionId]);
 
   // Set default subject for forms safely
   useEffect(() => {
@@ -537,7 +537,7 @@ export default function ModulAjar(props) {
     try {
       const res = await fetch('/api/modul-ajar-guru', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({
           action: 'upload', teacher_code: teacherCode || 'admin',
           teacher_name: teacherName || 'Administrator',
@@ -584,7 +584,7 @@ export default function ModulAjar(props) {
     try {
       const res = await fetch('/api/materi-ajar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({
           action: 'upload', teacher_code: teacherCode || 'admin',
           teacher_name: teacherName || 'Administrator',
@@ -629,7 +629,7 @@ export default function ModulAjar(props) {
     try {
       const res = await fetch('/api/modul-ajar-guru', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'delete', id, teacher_code: code })
       });
       const data = await res.json();
@@ -651,7 +651,7 @@ export default function ModulAjar(props) {
     try {
       const res = await fetch('/api/materi-ajar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'delete', id, teacher_code: code })
       });
       const data = await res.json();
@@ -693,7 +693,7 @@ export default function ModulAjar(props) {
       const payload = type === 'modul' ? { action: 'rename', id, nama_dokumen: newName } : { action: 'rename', id, judul: newName };
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -729,7 +729,7 @@ export default function ModulAjar(props) {
         : `/api/modul-ajar-guru/file/${docId}`;
       try {
         const res = await fetch(endpoint, {
-          headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+          headers: sessionId ? { 'X-Session-Id': `${sessionId}` } : {}
         });
         const json = await res.json();
         const base64Content = json?.data?.file_url || json?.file_url;
@@ -1656,7 +1656,7 @@ Kelola dokumen Administrasi guru dan publikasikan materi siswa langsung dalam sa
             myDocuments={myDocs}
             fetchData={fetchModulData}
             activeYear={activeYear}
-            authToken={authToken}
+            sessionId={sessionId}
             handleDelete={handleDeleteModul}
           />
         </Suspense>

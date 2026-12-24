@@ -1,68 +1,134 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import SchoolPrayerSchedule from './SchoolPrayerSchedule.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import SchoolPrayerSchedule, { useTodayPrayerSchedule } from './SchoolPrayerSchedule.jsx';
+import { getPrayerPreferenceKey } from '../../utils/prayerPreferences.js';
+import { Clock } from '../ui/publicIconComponents.js';
 
-export default function DashboardPrayerSchedule({ user }) {
-  const account = String(user?.username || user?.nis || user?.code || user?.id || '').trim().toLowerCase();
-  if (!account) return null;
-  const group = user.role === 'siswa' ? 'student' : 'staff';
-  const preferenceKey = `school-prayer-schedule:${group}:${account}`;
-  return <PrayerPreference key={preferenceKey} preferenceKey={preferenceKey} />;
+export default function DashboardPrayerSchedule({
+  user,
+  variant = 'default',
+  compact = false,
+  className = '',
+}) {
+  const preferenceKey = getPrayerPreferenceKey(user);
+  if (!preferenceKey) return null;
+  return (
+    <PrayerHeaderControl
+      key={preferenceKey}
+      reminderKey={`${preferenceKey}:reminder`}
+      variant={variant}
+      compact={compact}
+      className={className}
+    />
+  );
 }
 
-function PrayerPreference({ preferenceKey }) {
-  const [preference, setPreference] = useState(() => {
-    try { return localStorage.getItem(preferenceKey); } catch { return null; }
-  });
-  const [promptOpen, setPromptOpen] = useState(preference === null);
-  const dialog = useRef(null);
-  const titleId = useId();
-  const descriptionId = useId();
+function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
+  const [open, setOpen] = useState(false);
+  const [popoverStyle, setPopoverStyle] = useState({});
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
+
+  const prayerState = useTodayPrayerSchedule(reminderKey);
+  const { schedule, nextPrayer } = prayerState;
+
+  const updatePopoverPosition = () => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const width = Math.min(288, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    const estimatedHeight = 310;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow >= estimatedHeight || spaceBelow >= rect.top
+      ? rect.bottom + 8
+      : Math.max(12, rect.top - estimatedHeight - 8);
+    setPopoverStyle({ top, left, width });
+  };
+
+  const handleToggle = () => {
+    if (!open) {
+      updatePopoverPosition();
+    }
+    setOpen(prev => !prev);
+  };
 
   useEffect(() => {
-    const element = dialog.current;
-    if (!element || !promptOpen) return;
-    element.showModal();
-    return () => element.close();
-  }, [promptOpen]);
+    if (!open) return undefined;
+    const handlePointerDown = (event) => {
+      if (
+        triggerRef.current?.contains(event.target) ||
+        popoverRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const handleViewportChange = () => updatePopoverPosition();
 
-  const choose = value => {
-    try { localStorage.setItem(preferenceKey, value); } catch { /* Use the in-memory preference. */ }
-    setPreference(value);
-    setPromptOpen(false);
-  };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('scroll', handleViewportChange, true);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleViewportChange);
+      window.removeEventListener('scroll', handleViewportChange, true);
+    };
+  }, [open]);
+
+  const nextLabel = nextPrayer && schedule?.data?.times
+    ? `${nextPrayer[1]} ${schedule.data.times[nextPrayer[0]]}`
+    : 'Salat Hari Ini';
+
+  const variantClasses = variant === 'primaryHeader'
+    ? 'bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border border-slate-200/90 sm:border-white/25'
+    : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 dark:bg-[#18181C] dark:border-white/10 dark:text-slate-200 dark:hover:bg-[#222228]';
 
   return (
     <>
-      {preference === 'show' ? (
-        <SchoolPrayerSchedule onHide={() => choose('hide')} />
-      ) : (
-        <button type="button" onClick={() => setPromptOpen(true)} className="self-start rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] bg-[var(--ui-surface)] px-3 py-2 text-sm font-semibold text-[var(--ui-text)]">
-          Tampilkan Jadwal Salat
-        </button>
-      )}
-      <dialog
-        ref={dialog}
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
-        onCancel={event => {
-          event.preventDefault();
-          choose('hide');
-        }}
-        className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-[var(--ui-radius-card)] border border-[var(--ui-border-soft)] bg-[var(--ui-surface)] p-5 text-[var(--ui-text)] shadow-xl backdrop:bg-slate-900/55"
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={handleToggle}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label={`Jadwal salat hari ini${nextPrayer && schedule?.data?.times ? ` (${nextLabel})` : ''}`}
+        title={`Jadwal Salat Hari Ini${nextPrayer && schedule?.data?.times ? ` · Berikutnya ${nextLabel} WIB` : ''}`}
+        className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-xl shadow-2xs transition-all active:scale-95 ${
+          compact ? 'w-9' : 'gap-1.5 px-2.5 text-xs font-bold'
+        } ${variantClasses} ${className}`}
       >
-        <h2 id={titleId} className="text-lg font-bold">Tampilkan jadwal salat sekolah?</h2>
-        <p id={descriptionId} className="mt-2 text-sm text-[var(--ui-text-muted)]">
-          Jika diizinkan, dashboard akan menampilkan jadwal salat berdasarkan lokasi sekolah. Pilihan ini bisa diubah di dashboard.
-        </p>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => choose('hide')} className="rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] px-4 py-2 text-sm font-semibold">
-            Jangan Tampilkan
-          </button>
-          <button type="button" onClick={() => choose('show')} className="rounded-[var(--ui-radius-control)] bg-[var(--ui-primary)] px-4 py-2 text-sm font-semibold text-white">
-            Izinkan
-          </button>
-        </div>
-      </dialog>
+        <Clock size={15} className="shrink-0" />
+        {!compact && (
+          <span className="hidden md:inline whitespace-nowrap tabular-nums">
+            {nextLabel}
+          </span>
+        )}
+      </button>
+
+      {open && typeof document !== 'undefined' && createPortal(
+        <div
+          ref={popoverRef}
+          role="dialog"
+          aria-label="Jadwal Salat Hari Ini"
+          style={popoverStyle}
+          className="fixed z-[9999] rounded-[var(--ui-radius-card)] border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#121216] p-3.5 text-slate-800 dark:text-slate-100 shadow-xl animate-in fade-in slide-in-from-top-2 duration-150"
+        >
+          <SchoolPrayerSchedule
+            reminderKey={reminderKey}
+            state={prayerState}
+            onClose={() => setOpen(false)}
+          />
+        </div>,
+        document.body
+      )}
     </>
   );
 }

@@ -9,11 +9,11 @@ import { Button, Modal } from '../../../components/ui.jsx';
 import { calculatePklGradeSummary } from '../../../utils/pklDocuments.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 
-const getAuthToken = (user) => {
-  if (user?.authToken) return user.authToken;
+const getSessionId = (user) => {
+  if (user?.sessionId) return user.sessionId;
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
@@ -156,8 +156,8 @@ const SiswaBinaan = () => {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
-    const token = getAuthToken(user);
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const token = getSessionId(user);
+    const headers = token ? { 'X-Session-Id': `${token}` } : {};
     try {
       const [stuRes, gradesRes, mutasiRes] = await Promise.all([
         fetch('/api/monitoring/pkl-students', { headers }),
@@ -223,13 +223,13 @@ const SiswaBinaan = () => {
     e.preventDefault();
     if (!gradeModal.student) return;
     setGradeModal(prev => ({ ...prev, saving: true }));
-    const token = getAuthToken(user);
+    const token = getSessionId(user);
     try {
       const res = await fetch(`/api/pkl/grades/${encodeURIComponent(gradeModal.student.nis)}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token ? { 'X-Session-Id': `${token}` } : {}),
         },
         body: JSON.stringify({
           sikap: gradeModal.sikap,
@@ -262,13 +262,13 @@ const SiswaBinaan = () => {
       : (typeof window !== 'undefined' && typeof window.confirm === 'function' ? await Promise.resolve(window.confirm(msg)) : true);
     if (!ok) return;
     setSubmittingMutasiId(id);
-    const token = getAuthToken(user);
+    const token = getSessionId(user);
     try {
       const res = await fetch(`/api/pkl/mutasi/${id}/acc`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token ? { 'X-Session-Id': `${token}` } : {}),
         },
         body: JSON.stringify({ status }),
       });

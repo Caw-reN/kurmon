@@ -16,7 +16,7 @@ import { buildSertifikatPklHtml, calculatePklGradeSummary, openPrintDocument } f
 const getToken = () => {
   try {
     const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken || null;
+    if (raw) return JSON.parse(raw)?.sessionId || null;
   } catch (e) {}
   return null;
 };
@@ -76,7 +76,7 @@ const LaporanAdmin = ({ students = [], teachers = [], readOnly, activeTab = 'pkl
 
   const fetchData = () => {
     const token = getToken();
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const headers = token ? { 'X-Session-Id': `${token}` } : {};
     Promise.all([
       fetch("/api/pkl/logbooks?limit=1000", { headers })
         .then(res => res.json()).catch(() => ({ ok: false, data: [] })),
@@ -273,7 +273,7 @@ const LaporanAdmin = ({ students = [], teachers = [], readOnly, activeTab = 'pkl
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({
           sikap: Number(gradeModal.sikap),

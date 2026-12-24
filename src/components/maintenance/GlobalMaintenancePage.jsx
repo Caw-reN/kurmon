@@ -3,6 +3,7 @@ import { X } from '../ui/publicIconComponents.js';
 import './globalMaintenance.css';
 import { getSchoolName } from '../../utils/schoolIdentity.js';
 import KaraSignalGame from './KaraSignalGame.jsx';
+import { writeSessionUser } from '../../utils/browserSession.js';
 
 export default function GlobalMaintenancePage({ maintenance, appSettings, onAdminLoginSuccess, preview = false }) {
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -60,20 +61,9 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
         }),
       });
       const data = await res.json();
-      const token = data.token || data.user?.authToken || data.authToken;
-      if (data.ok && token) {
-        const userObj = data.user || {};
-        const sessionPayload = {
-          authToken: token,
-          role: userObj.role || data.role || 'admin',
-          username: userObj.username || data.username || adminUsername,
-          name: userObj.name || data.name || 'Administrator',
-          userId: userObj.id || data.userId || 'admin',
-          extraData: data.extraData || {},
-        };
-        const SESSION_KEY = 'school_schedule_session_v1';
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionPayload));
-        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionPayload));
+      if (data.ok && data.user?.sessionId) {
+        const sessionPayload = data.user;
+        writeSessionUser(sessionPayload);
         if (typeof onAdminLoginSuccess === 'function') {
           onAdminLoginSuccess(sessionPayload);
         } else {

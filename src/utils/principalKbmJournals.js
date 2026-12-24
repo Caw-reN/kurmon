@@ -19,10 +19,10 @@ export function selectKbmScheduleVersion(versions, date) {
     (!selected || version.effectiveDate > selected.effectiveDate) ? version : selected, null);
 }
 
-export async function requestKbm(path, authToken, { signal, body } = {}) {
+export async function requestKbm(path, sessionId, { signal, body } = {}) {
   const response = await fetch(`/api/jurnal/${path}`, {
     method: body ? 'POST' : 'GET',
-    headers: { Authorization: `Bearer ${authToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { 'X-Session-Id': `${sessionId}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     signal,
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -31,14 +31,14 @@ export async function requestKbm(path, authToken, { signal, body } = {}) {
   return payload.data;
 }
 
-export async function fetchKbmJournals({ start, end, authToken, signal }) {
+export async function fetchKbmJournals({ start, end, sessionId, signal }) {
   const params = new URLSearchParams(start === end ? { tanggal: start } : { start_date: start, end_date: end });
   params.set('limit', '500');
   const rows = [];
   for (let offset = 0; offset <= 50000; offset += 500) {
     params.set('offset', String(offset));
     const response = await fetch(`/api/jurnal/harian?${params}`, {
-      headers: { Authorization: `Bearer ${authToken}` },
+      headers: { 'X-Session-Id': `${sessionId}` },
       signal,
     });
     const payload = await response.json();

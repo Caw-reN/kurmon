@@ -14,8 +14,8 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
 
   if (req.method === 'GET' && url.pathname === '/api/settings/school-prayer-times') {
     const day = url.searchParams.get('day') ?? 'today';
-    if (day !== 'today' && day !== 'tomorrow') {
-      send(req, res, 400, { ok: false, error: 'Pilih jadwal hari ini atau besok.' });
+    if (!['today', 'tomorrow', 'week'].includes(day)) {
+      send(req, res, 400, { ok: false, error: 'Pilihan periode jadwal salat tidak valid.' });
       return true;
     }
     try {

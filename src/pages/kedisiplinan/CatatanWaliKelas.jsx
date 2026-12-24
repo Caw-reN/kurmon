@@ -290,7 +290,7 @@ export default function CatatanWaliKelas({
 }) {
   const storeUser = useAuthStore(state => state.user);
   const user = currentUser || storeUser || {};
-  const authToken = user?.authToken || storeUser?.authToken;
+  const sessionId = user?.sessionId || storeUser?.sessionId;
   const role = String(user?.role || '').toLowerCase().trim();
   const subrole = String(user?.subrole || '').toLowerCase().trim();
   const division = String(user?.division || '').toLowerCase().trim();
@@ -384,14 +384,14 @@ export default function CatatanWaliKelas({
   };
 
   const fetchCatatan = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const params = new URLSearchParams();
       params.set('limit', '1000');
       if (!isKesiswaan && walasClass) params.set('kelas', walasClass);
       const res = await fetch(`/api/kesiswaan/catatan-walikelas?${params}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -399,51 +399,51 @@ export default function CatatanWaliKelas({
       }
     } catch (e) { console.error(e); }
     setIsLoading(false);
-  }, [authToken, isKesiswaan, walasClass]);
+  }, [sessionId, isKesiswaan, walasClass]);
 
   const fetchRiwayatPoin = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch('/api/kedisiplinan/riwayat?limit=5000', {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setRiwayatPoin(data.data || []);
     } catch (e) { console.error(e); }
-  }, [authToken]);
+  }, [sessionId]);
 
   const fetchAbsensi = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch('/api/kedisiplinan/absensi?limit=999999&includeHikvision=true', {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setAbsensiList(data.data || []);
     } catch (e) { console.error(e); }
-  }, [authToken]);
+  }, [sessionId]);
 
   const fetchKonseling = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch('/api/kedisiplinan/konseling', {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setKonselingList(data.data || []);
     } catch (e) { console.error(e); }
-  }, [authToken]);
+  }, [sessionId]);
 
   const fetchBkLetters = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch('/api/kedisiplinan/bk/letters', {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setBkLetters(data.data || []);
     } catch (e) { console.warn('Gagal memuat data surat BK/SP:', e); }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => { 
     fetchCatatan(); 
@@ -465,7 +465,7 @@ export default function CatatanWaliKelas({
     try {
       const res = await fetch('/api/kesiswaan/catatan-walikelas', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(form)
       });
       const data = await res.json();
@@ -487,7 +487,7 @@ export default function CatatanWaliKelas({
     try {
       await fetch('/api/kesiswaan/catatan-walikelas', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'delete', id })
       });
       showToast('Catatan dihapus');

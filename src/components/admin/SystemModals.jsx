@@ -107,7 +107,7 @@ export default function SystemModals({
     try {
       const response = await fetch("/api/auth/change-password", {
         method:"POST",
-        headers: {"Content-Type":"application/json","Authorization": `Bearer ${currentUser?.authToken}`
+        headers: {"Content-Type":"application/json",'X-Session-Id': `${currentUser?.sessionId}`
         },
         body: JSON.stringify({ newPassword: nonAdminPassword })
       });

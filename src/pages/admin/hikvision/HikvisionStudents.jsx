@@ -37,7 +37,7 @@ const Toast = ({ message, type, onClose }) => {
 };
 
 // ── TAB SISWA ──────────────────────────────────────────────────────────────────
-function TabSiswa({ classes, authToken, showToast }) {
+function TabSiswa({ classes, sessionId, showToast }) {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -63,7 +63,7 @@ function TabSiswa({ classes, authToken, showToast }) {
     setLoading(true);
     try {
       const res = await fetch("/api/hikvision/students?type=siswa", {
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -86,7 +86,7 @@ function TabSiswa({ classes, authToken, showToast }) {
     try {
       const res = await fetch('/api/hikvision/sync-all', {
         method: 'POST',
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" }
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" }
       });
       const data = await res.json();
       if (data.ok) {
@@ -106,7 +106,7 @@ function TabSiswa({ classes, authToken, showToast }) {
     try {
       const res = await fetch('/api/hikvision/sync-classes-from-master', {
         method: 'POST',
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" }
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" }
       });
       const data = await res.json();
       if (data.ok) {
@@ -126,7 +126,7 @@ function TabSiswa({ classes, authToken, showToast }) {
     try {
       const res = await fetch(`/api/hikvision/students/${nis}`, {
         method: 'PUT',
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" },
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" },
         body: JSON.stringify({ class_name: newClassName })
       });
       const data = await res.json();
@@ -150,7 +150,7 @@ function TabSiswa({ classes, authToken, showToast }) {
     try {
       const res = await fetch('/api/hikvision/students/bulk', {
         method: 'PUT',
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" },
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" },
         body: JSON.stringify({ updates })
       });
       const data = await res.json();
@@ -242,7 +242,7 @@ function TabSiswa({ classes, authToken, showToast }) {
     try {
       const res = await fetch('/api/hikvision/students/bulk', {
         method: 'PUT',
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" },
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" },
         body: JSON.stringify({ updates: importReview.updates })
       });
       const json = await res.json();
@@ -837,7 +837,7 @@ function TabSiswa({ classes, authToken, showToast }) {
 }
 
 // ── TAB GURU & KARYAWAN ────────────────────────────────────────────────────────
-function TabStaff({ authToken, showToast, type = 'guru' }) {
+function TabStaff({ sessionId, showToast, type = 'guru' }) {
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -876,7 +876,7 @@ function TabStaff({ authToken, showToast, type = 'guru' }) {
     setLoading(true);
     try {
       const res = await fetch(`/api/hikvision/students?type=${type}`, {
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -895,7 +895,7 @@ function TabStaff({ authToken, showToast, type = 'guru' }) {
     try {
       const res = await fetch('/api/hikvision/sync-all', {
         method: 'POST',
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" }
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" }
       });
       const data = await res.json();
       if (data.ok) {
@@ -1221,7 +1221,7 @@ const TABS = [
 export default function HikvisionStudents({ classes = [], embedded = false }) {
   const [activeTab, setActiveTab] = useState('siswa');
   const [toast, setToast] = useState({ message: "", type: "info" });
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -1278,13 +1278,13 @@ export default function HikvisionStudents({ classes = [], embedded = false }) {
       {/* Tab Content Panels */}
       <div className="flex-1 min-h-0">
         {activeTab === 'siswa' && (
-          <TabSiswa classes={classes} authToken={authToken} showToast={showToast} />
+          <TabSiswa classes={classes} sessionId={sessionId} showToast={showToast} />
         )}
         {activeTab === 'guru' && (
-          <TabStaff authToken={authToken} showToast={showToast} type="guru" />
+          <TabStaff sessionId={sessionId} showToast={showToast} type="guru" />
         )}
         {activeTab === 'karyawan' && (
-          <TabStaff authToken={authToken} showToast={showToast} type="karyawan" />
+          <TabStaff sessionId={sessionId} showToast={showToast} type="karyawan" />
         )}
       </div>
 

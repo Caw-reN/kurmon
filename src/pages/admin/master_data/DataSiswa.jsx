@@ -17,7 +17,7 @@ import { calculateDistanceKm } from './DataPerusahaan.jsx';
 const getToken = () => {
   try {
     const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken || null;
+    if (raw) return JSON.parse(raw)?.sessionId || null;
   } catch (e) {}
   return null;
 };
@@ -74,11 +74,11 @@ const DataSiswa = ({ students = [], teachers = [], readOnly = false, appSettings
     setLoading(true);
 
     Promise.all([
-      fetch("/api/pkl/locations", { headers: token ? { "Authorization": `Bearer ${token}` } : {} })
+      fetch("/api/pkl/locations", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(r => r.json()).catch(() => ({ ok: false, data: [] })),
-      fetch("/api/monitoring/pkl-students", { headers: token ? { "Authorization": `Bearer ${token}` } : {} })
+      fetch("/api/monitoring/pkl-students", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(r => r.json()).catch(() => ({ ok: false, data: [] })),
-      fetch("/api/settings/pkl", { headers: token ? { "Authorization": `Bearer ${token}` } : {} })
+      fetch("/api/settings/pkl", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(r => r.json()).catch(() => ({ ok: false }))
     ]).then(([locData, pklData, settingsData]) => {
       if (locData?.ok) setPerusahaanPKL(Array.isArray(locData.data) ? locData.data : []);
@@ -110,7 +110,7 @@ const DataSiswa = ({ students = [], teachers = [], readOnly = false, appSettings
     const token = getToken();
     try {
       const headers = { "Content-Type": "application/json" };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (token) headers['X-Session-Id'] = `${token}`;
 
       const res = await fetch("/api/settings/pkl", {
         method: "PUT",
@@ -590,7 +590,7 @@ const DataSiswa = ({ students = [], teachers = [], readOnly = false, appSettings
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
         headers: {
-          ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+          ...(token ? { 'X-Session-Id': `${token}` } : {}),
           "Content-Type": "application/json"
         },
         body: JSON.stringify(payload)
@@ -619,7 +619,7 @@ const DataSiswa = ({ students = [], teachers = [], readOnly = false, appSettings
     try {
       const res = await fetch(`/api/pkl/student/location/reset/${encodeURIComponent(nis)}`, {
         method: "PUT",
-        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok) {
@@ -656,7 +656,7 @@ const DataSiswa = ({ students = [], teachers = [], readOnly = false, appSettings
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
         headers: {
-          ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+          ...(token ? { 'X-Session-Id': `${token}` } : {}),
           "Content-Type": "application/json"
         },
         body: JSON.stringify(payload)

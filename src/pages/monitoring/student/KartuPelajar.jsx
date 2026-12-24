@@ -88,11 +88,11 @@ const KartuPelajarSiswa = () => {
 
   // Reload student profile from master data
   const reloadStudentProfile = () => {
-    const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
     if (!token) return;
     setLoadingProfile(true);
     fetch('/api/student/profile', {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { 'X-Session-Id': `${token}` }
     })
       .then(r => r.json())
       .then(res => {
@@ -106,11 +106,11 @@ const KartuPelajarSiswa = () => {
 
   // Fetch School Profile & Admin Card Configuration
   useEffect(() => {
-    const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
     
     // Fetch School Profile
     fetch('/api/school-profile', {
-      headers: token ? { Authorization: `Bearer ${token}` } : {}
+      headers: token ? { 'X-Session-Id': `${token}` } : {}
     })
       .then(r => r.json())
       .then(res => {
@@ -126,7 +126,7 @@ const KartuPelajarSiswa = () => {
 
     // Fetch Card Template Config from Admin
     fetch('/api/student-cards', {
-      headers: token ? { Authorization: `Bearer ${token}` } : {}
+      headers: token ? { 'X-Session-Id': `${token}` } : {}
     })
       .then(r => r.json())
       .then(res => {
@@ -153,9 +153,9 @@ const KartuPelajarSiswa = () => {
   const fetchCardRequests = async () => {
     setLoadingRequests(true);
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
       const res = await fetch('/api/student-card-requests', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json();
       if (data.ok && Array.isArray(data.data)) {
@@ -271,12 +271,12 @@ const KartuPelajarSiswa = () => {
     }
 
     try {
-      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      const token = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
       const res = await fetch('/api/student-card-requests', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({
           action: 'create',

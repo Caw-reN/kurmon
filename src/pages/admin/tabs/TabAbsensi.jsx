@@ -770,7 +770,7 @@ export default function TabAbsensi(props) {
       {attendanceSubTab === "bulk_remark" && (
         <div className="flex flex-col gap-6 w-full animate-in fade-in duration-300">
           <Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">Memuat Keterangan Massal Absensi...</div>}>
-            <KeteranganMasalAbsensi authToken={currentUser?.authToken} />
+            <KeteranganMasalAbsensi sessionId={currentUser?.sessionId} />
           </Suspense>
         </div>
       )}

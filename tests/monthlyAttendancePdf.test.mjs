@@ -55,7 +55,7 @@ test('several months are fetched in sequence and saved as one PDF', async () => 
     return { ok: true, json: async () => ({ ok: true, data: [{ name: 'Guru A', nis: '1', total_hadir: 1, days: { 1: { status: 'Hadir', in: '06:45' } } }] }) };
   };
   try {
-    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-11', endMonth: '2027-01', settings: { kopSuratBaris3: 'Sekolah' }, includePeriodRecap: false, includeSummary: false, save: false });
+    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', sessionId: 'test', startMonth: '2026-11', endMonth: '2027-01', settings: { kopSuratBaris3: 'Sekolah' }, includePeriodRecap: false, includeSummary: false, save: false });
     assert.deepEqual(requests, ['2026-11', '2026-12', '2027-1']);
     assert.equal(doc.internal.getNumberOfPages(), 1);
     assert.ok(doc.output('arraybuffer').byteLength > 1000);
@@ -71,7 +71,7 @@ test('large monthly matrix continues on another F4 page without changing paper s
     days: Object.fromEntries(Array.from({ length: 22 }, (_, day) => [day + 1, { status: 'Hadir', in: '06:45', out: '14:00' }])),
   })) }) });
   try {
-    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', authToken: 'test', startMonth: '2026-12', endMonth: '2026-12', includePeriodRecap: false, includeSummary: false, save: false });
+    const doc = await downloadMonthlyAttendancePdf({ type: 'guru', sessionId: 'test', startMonth: '2026-12', endMonth: '2026-12', includePeriodRecap: false, includeSummary: false, save: false });
     assert.equal(doc.internal.getNumberOfPages(), 2);
     for (let page = 1; page <= doc.internal.getNumberOfPages(); page++) {
       doc.setPage(page);
@@ -149,7 +149,7 @@ test('dateRangePdfTable merges cross-month data and supports compact code mode',
 
     const doc = await downloadMonthlyAttendancePdf({
       type: 'karyawan',
-      authToken: 'test',
+      sessionId: 'test',
       periodMode: 'date_range',
       startDate: '2026-11-30',
       endDate: '2026-12-02',
@@ -252,7 +252,7 @@ test('executive summary with charts and 3 tables stays compact within max 2 page
   try {
     const withoutSummary = await downloadMonthlyAttendancePdf({
       type: 'guru',
-      authToken: 'test',
+      sessionId: 'test',
       startMonth: '2026-12',
       endMonth: '2026-12',
       paperSize: 'A4',
@@ -261,7 +261,7 @@ test('executive summary with charts and 3 tables stays compact within max 2 page
     });
     const withSummary = await downloadMonthlyAttendancePdf({
       type: 'guru',
-      authToken: 'test',
+      sessionId: 'test',
       startMonth: '2026-12',
       endMonth: '2026-12',
       paperSize: 'A4',
@@ -397,7 +397,7 @@ test('downloadMonthlyAttendancePdf supports recapOnly mode for compact multi-mon
   try {
     const recapOnlyResult = await downloadMonthlyAttendancePdf({
       type: 'guru',
-      authToken: 'test',
+      sessionId: 'test',
       startMonth: '2026-10',
       endMonth: '2026-12',
       recapOnly: true,

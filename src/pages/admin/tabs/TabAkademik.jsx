@@ -376,9 +376,9 @@ export default function TabAkademik(props) {
     if (!canEdit || isSyncingNational || typeof setAcademicCalendar !== 'function') return;
     setIsSyncingNational(true);
     try {
-      const token = authUser?.authToken || props.currentUser?.authToken || '';
+      const token = authUser?.sessionId || props.currentUser?.sessionId || '';
       const response = await fetch(`/api/settings/national-holidays?year=${currentYear}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok || !Array.isArray(payload.data)) {

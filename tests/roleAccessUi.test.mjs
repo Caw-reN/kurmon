@@ -23,7 +23,7 @@ test('jabatan kustom dapat dibuat, diubah namanya, dan dihapus lewat tombol UI',
     const props = {
       hideHeader: true,
       embedded: true,
-      currentUser: { role: 'admin', authToken: 'test' },
+      currentUser: { role: 'admin', sessionId: 'test' },
       isSuperAdminRole: () => true,
       rolePermissions: { guru: {} },
       ensureDatabaseReadyForWrite: () => true,
@@ -109,7 +109,7 @@ test('tombol Lepas menampilkan alasan kegagalan dan mengembalikan staf ke jabata
     const props = {
       hideHeader: true,
       embeddedView: 'assignment',
-      currentUser: { role: 'admin', authToken: 'test' },
+      currentUser: { role: 'admin', sessionId: 'test' },
       isSuperAdminRole: () => true,
       rolePermissions: { admin: {} },
       ensureDatabaseReadyForWrite: () => false,
@@ -167,7 +167,7 @@ test('unit bawaan kosong dapat disembunyikan dan ditampilkan kembali tanpa mengh
     const props = {
       hideHeader: true,
       embeddedView: 'structure',
-      currentUser: { role: 'admin', authToken: 'test' },
+      currentUser: { role: 'admin', sessionId: 'test' },
       isSuperAdminRole: () => true,
       rolePermissions: { admin: {} },
       ensureDatabaseReadyForWrite: () => true,

@@ -52,12 +52,12 @@ const formatCheckedAt = date => new Intl.DateTimeFormat('id-ID', {
 
 export default function RingkasanKonfigurasi({ teachers = [], staffs = [], students = [], adminUser = {}, rolePermissions = {}, currentUser, setActiveTab, syncAuthSnapshotNow }) {
   const fitur = useFiturStore(state => state.fitur);
-  const authToken = currentUser?.authToken;
+  const sessionId = currentUser?.sessionId;
   const [status, setStatus] = useState({ database: null, schedule: null, drive: null, checkedAt: null, loading: false });
 
   const refreshStatus = useCallback(async (signal) => {
     setStatus(previous => ({ ...previous, loading: true }));
-    const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+    const headers = sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
     const paths = ['/api/auth/ping', '/api/backup/schedule', '/api/backup-gdrive/status'];
     const results = await Promise.allSettled(paths.map(async (path, index) => {
       const response = await fetch(path, { signal, headers: index === 0 ? {} : headers });
@@ -74,7 +74,7 @@ export default function RingkasanKonfigurasi({ teachers = [], staffs = [], stude
       checkedAt: new Date(),
       loading: false
     });
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     const controller = new AbortController();

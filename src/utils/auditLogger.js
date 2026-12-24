@@ -57,14 +57,14 @@ export const recordAuditLog = async ({ action, detail, targetType = 'APP', targe
 
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
     const session = raw ? JSON.parse(raw) : null;
-    const token = session?.authToken || localStorage.getItem('token') || sessionStorage.getItem('token') || '';
+    const token = session?.sessionId || localStorage.getItem('token') || sessionStorage.getItem('token') || '';
     if (!token) return;
 
     await fetch('/api/audit-logs', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        'X-Session-Id': `${token}`
       },
       body: JSON.stringify({
         action: act,

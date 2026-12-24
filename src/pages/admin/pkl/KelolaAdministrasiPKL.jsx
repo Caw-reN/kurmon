@@ -13,7 +13,7 @@ import { buildSuratPengantarHtml, openPrintDocument } from '../../../utils/pklDo
 const getToken = () => {
   try {
     const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken || null;
+    if (raw) return JSON.parse(raw)?.sessionId || null;
   } catch (e) {}
   return null;
 };
@@ -21,12 +21,13 @@ const getToken = () => {
 const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, activeTab: topActiveTab = 'pkl_administrasi', setActiveTab: setTopActiveTab }) => {
   const { user: storeUser } = useAuthStore();
   const currentUser = propsUser || storeUser;
-  const [adminSubTab, setAdminSubTab] = useState("surat");
+  const review = new URLSearchParams(window.location.search).get('pklReview');
+  const [adminSubTab, setAdminSubTab] = useState(review === 'mutasi' ? 'mutasi' : 'surat');
   const [suratList, setSuratList] = useState([]);
   const [mutasiList, setMutasiList] = useState([]);
   const [pklSettings, setPklSettings] = useState({});
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(['surat', 'mutasi'].includes(review) ? 'pending' : 'all');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -79,7 +80,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
       const token = getToken();
       const res = await fetch("/api/settings/pkl", {
         method: "PUT",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { "Content-Type": "application/json", ...(token ? { 'X-Session-Id': `${token}` } : {}) },
         body: JSON.stringify(patch),
       });
       const data = await res.json();
@@ -119,7 +120,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     const token = getToken();
     try {
       const res = await fetch("/api/pkl/surat-pengantar", {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) setSuratList(data.data || []);
@@ -130,7 +131,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     const token = getToken();
     try {
       const res = await fetch("/api/pkl/mutasi", {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) setMutasiList(data.data || []);
@@ -141,7 +142,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     fetchSurat();
     fetchMutasi();
     const token = getToken();
-    fetch("/api/settings/pkl", { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    fetch("/api/settings/pkl", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
       .then(r => r.json())
       .then(res => { if (res?.ok && res.data) setPklSettings(res.data); })
       .catch(() => {});
@@ -160,7 +161,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const res = await fetch(`/api/pkl/surat-pengantar/${accModal.suratId}/acc`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { "Content-Type": "application/json", ...(token ? { 'X-Session-Id': `${token}` } : {}) },
         body: JSON.stringify({ nomor_surat: accModal.formattedNumber, suratIndex: accModal.index })
       });
       const data = await res.json().catch(() => ({}));
@@ -188,7 +189,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const res = await fetch(`/api/pkl/surat-pengantar/${id}/stempel`, {
         method: "PUT",
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok !== false) {
@@ -208,7 +209,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const res = await fetch(`/api/pkl/surat-pengantar/${id}/reject`, {
         method: "PUT",
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok !== false) {
@@ -241,7 +242,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const res = await fetch(`/api/pkl/mutasi/${id}/acc`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { "Content-Type": "application/json", ...(token ? { 'X-Session-Id': `${token}` } : {}) },
         body: JSON.stringify({ status })
       });
       const data = await res.json().catch(() => ({}));
@@ -262,7 +263,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const res = await fetch(`/api/pkl/surat-pengantar/${id}`, {
         method: "DELETE",
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok !== false) {
@@ -282,7 +283,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const res = await fetch(`/api/pkl/mutasi/${id}`, {
         method: "DELETE",
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok !== false) {

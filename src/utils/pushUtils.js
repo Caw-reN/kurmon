@@ -13,14 +13,14 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
-function getStoredAuthToken() {
+function getStoredSessionId() {
   try {
     let raw = sessionStorage.getItem('school_schedule_session_v1');
     if (!raw) {
       raw = localStorage.getItem('school_schedule_session_v1');
       if (raw) sessionStorage.setItem('school_schedule_session_v1', raw);
     }
-    return raw ? JSON.parse(raw)?.authToken : null;
+    return raw ? JSON.parse(raw)?.sessionId : null;
   } catch {
     return null;
   }
@@ -44,8 +44,8 @@ export async function requestPushPermissionAndSubscribe() {
   await navigator.serviceWorker.ready;
 
   // 3. Get VAPID public key from backend
-  const token = getStoredAuthToken();
-  if (!token) throw new Error('Anda belum login. Silakan login terlebih dahulu.');
+  const sessionId = getStoredSessionId();
+  if (!sessionId) throw new Error('Anda belum login. Silakan login terlebih dahulu.');
 
   const resKey = await fetch('/api/push/public-key');
   const dataKey = await resKey.json();
@@ -69,7 +69,7 @@ export async function requestPushPermissionAndSubscribe() {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
+      'X-Session-Id': `${sessionId}`
     },
     body: JSON.stringify({ subscription })
   });
@@ -101,12 +101,12 @@ export async function checkPushSubscription() {
 }
 
 export async function getPushStatus() {
-  const token = getStoredAuthToken();
-  if (!token) return { ok: false, error: 'Not authenticated' };
+  const sessionId = getStoredSessionId();
+  if (!sessionId) return { ok: false, error: 'Not authenticated' };
 
   try {
     const res = await fetch('/api/push/status', {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { 'X-Session-Id': `${sessionId}` }
     });
     return await res.json();
   } catch (e) {
@@ -115,26 +115,26 @@ export async function getPushStatus() {
 }
 
 export async function testPushNotification() {
-  const token = getStoredAuthToken();
-  if (!token) throw new Error('Anda belum login.');
+  const sessionId = getStoredSessionId();
+  if (!sessionId) throw new Error('Anda belum login.');
 
   const res = await fetch('/api/push/test', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${token}`
+      'X-Session-Id': `${sessionId}`
     }
   });
   return await res.json();
 }
 
 export async function testScheduleReminderNotification() {
-  const token = getStoredAuthToken();
-  if (!token) throw new Error('Anda belum login.');
+  const sessionId = getStoredSessionId();
+  if (!sessionId) throw new Error('Anda belum login.');
 
   const res = await fetch('/api/push/test-schedule-reminder', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${token}`
+      'X-Session-Id': `${sessionId}`
     }
   });
   return await res.json();

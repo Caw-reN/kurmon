@@ -10,10 +10,10 @@ import useFiturStore from '../../../store/monitoring/fiturStore';
  * Form dan riwayat jurnal memakai ikon SVG publik tanpa emoji.
  */
 
-const getAuthToken = () => {
+const getSessionId = () => {
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
@@ -94,9 +94,9 @@ const Logbook = () => {
     setLoadingHistory(true);
     setHistoryError('');
     try {
-      const authToken = getAuthToken();
+      const sessionId = getSessionId();
       const res = await fetch('/api/pkl/logbooks/student', {
-        headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+        headers: sessionId ? { 'X-Session-Id': `${sessionId}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok && Array.isArray(data.data)) {
@@ -180,7 +180,7 @@ const Logbook = () => {
     setSubmitError('');
     setIsSubmitting(true);
     try {
-      const authToken = getAuthToken();
+      const sessionId = getSessionId();
       const isEdit = Boolean(editingEntry?.id);
       const url = isEdit ? `/api/pkl/logbooks/student/${editingEntry.id}` : '/api/pkl/logbooks/student';
       const method = isEdit ? 'PUT' : 'POST';
@@ -188,7 +188,7 @@ const Logbook = () => {
         method,
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+          ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {})
         },
         body: JSON.stringify(form)
       });
@@ -213,10 +213,10 @@ const Logbook = () => {
       : (typeof window !== 'undefined' && window.confirm ? await window.confirm(`Hapus jurnal tanggal ${formatDateId(item.tanggal)}?`) : true);
     if (!confirmed) return;
     try {
-      const authToken = getAuthToken();
+      const sessionId = getSessionId();
       const res = await fetch(`/api/pkl/logbooks/${item.id}`, {
         method: 'DELETE',
-        headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+        headers: sessionId ? { 'X-Session-Id': `${sessionId}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {

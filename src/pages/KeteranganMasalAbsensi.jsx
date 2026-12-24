@@ -24,17 +24,17 @@ const getSession = () => {
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1');
     const s = raw ? JSON.parse(raw) : null;
-    if (s?.authToken) return s;
+    if (s?.sessionId) return s;
   } catch {}
   try {
     const raw = localStorage.getItem('school_schedule_session_v1');
     const s = raw ? JSON.parse(raw) : null;
-    if (s?.authToken) return s;
+    if (s?.sessionId) return s;
   } catch {}
   try {
     const raw = localStorage.getItem('auth_store');
     const s = raw ? JSON.parse(raw) : null;
-    if (s?.state?.user?.authToken) return s.state.user;
+    if (s?.state?.user?.sessionId) return s.state.user;
   } catch {}
   return null;
 };
@@ -95,10 +95,10 @@ const PRESETS = [
   }
 ];
 
-export default function KeteranganMasalAbsensi({ authToken: propToken, username: propUsername, classes = [], user: propUser, isNested = false }) {
+export default function KeteranganMasalAbsensi({ sessionId: propToken, username: propUsername, classes = [], user: propUser, isNested = false }) {
   const session = getSession();
   const currentUser = propUser || session;
-  const token = propToken || session?.authToken;
+  const token = propToken || session?.sessionId;
   const username = propUsername || session?.username || session?.name || 'Admin';
 
   const isSuperAdmin = useMemo(() => {
@@ -151,7 +151,7 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
     setLoading(true);
     try {
       const res = await fetch('/api/monitoring/absensi/bulk-remark', {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { 'X-Session-Id': `${token}` },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -233,7 +233,7 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          'X-Session-Id': `${token}`,
         },
         body: JSON.stringify({
           date: form.date,
@@ -265,7 +265,7 @@ export default function KeteranganMasalAbsensi({ authToken: propToken, username:
     try {
       const res = await fetch(`/api/monitoring/absensi/bulk-remark/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { 'X-Session-Id': `${token}` },
       });
       if (!res.ok) throw new Error('Gagal menghapus');
       showToast('Keterangan massal berhasil dihapus.');

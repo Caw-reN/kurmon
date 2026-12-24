@@ -1,7 +1,7 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
-import { useAuthToken } from '../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../hooks/useBrowserSession.js';
 import { saveAs } from 'file-saver';
 import {
   Trophy, Award, TrendingUp, Search,
@@ -58,15 +58,15 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
     keterangan: ""
   });
 
-  const { authToken } = useAuthToken();
+  const { sessionId } = useBrowserSession();
 
   const fetchPrestasi = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     const controller = new AbortController();
     try {
       const res = await fetch("/api/kesiswaan/prestasi", {
-        headers: { "Authorization": `Bearer ${authToken}` },
+        headers: { 'X-Session-Id': `${sessionId}` },
         signal: controller.signal
       });
       const data = await res.json();
@@ -81,7 +81,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
       setIsLoading(false);
     }
     return () => controller.abort();
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchPrestasi();
@@ -104,7 +104,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
       const res = await fetch("/api/kesiswaan/prestasi", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${authToken}`,
+          'X-Session-Id': `${sessionId}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify(payload)
@@ -144,7 +144,7 @@ export default function RiwayatPrestasi({ students = [], classes = [], getTabPer
       const res = await fetch("/api/kesiswaan/prestasi", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${authToken}`,
+          'X-Session-Id': `${sessionId}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({ action: "delete", id: deleteTarget.id })

@@ -102,7 +102,7 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentUser?.authToken || ''}`
+          'X-Session-Id': `${currentUser?.sessionId || ''}`
         },
         body: JSON.stringify({ oldPassword: isAdminAccount ? oldPassword : undefined, newPassword: pw })
       });

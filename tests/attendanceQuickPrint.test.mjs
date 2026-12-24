@@ -48,7 +48,7 @@ test('three month print fetches only selected months and uses portrait letterhea
     return { ok: true, json: async () => ({ ok: true, data: [{ nis: '123', name: '<Siswa A>', class_name: 'X TKJ 1', days: { 1: { status: 'Hadir', in: '07:00' } } }] }) };
   };
   try {
-    await printAttendanceQuickSummary({ type: 'siswa', authToken: 'test', startDate: '2026-11-01', endDate: '2027-01-31' });
+    await printAttendanceQuickSummary({ type: 'siswa', sessionId: 'test', startDate: '2026-11-01', endDate: '2027-01-31' });
     assert.deepEqual(requests, ['2026-11', '2026-12', '2027-1']);
     assert.match(html, /A4 portrait/);
     assert.match(html, /&lt;Siswa A&gt;/);
@@ -67,7 +67,7 @@ test('detail print shows daily hours and escaped notes on landscape paper', asyn
   globalThis.window = { open: () => ({ document, focus() {}, print() {}, close() {} }) };
   globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, data: [{ nis: '123', name: 'A', days: { 1: { status: 'Hadir', in: '06:45', out: '14:10', note: '<catatan>' } } }] }) });
   try {
-    await printAttendanceQuickSummary({ type: 'siswa', authToken: 'test', startDate: '2026-12-01', endDate: '2026-12-01', format: 'detail', paperSize: 'F4' });
+    await printAttendanceQuickSummary({ type: 'siswa', sessionId: 'test', startDate: '2026-12-01', endDate: '2026-12-01', format: 'detail', paperSize: 'F4' });
     assert.match(html, /330mm 215mm/);
     assert.match(html, /06:45/);
     assert.match(html, /14:10/);

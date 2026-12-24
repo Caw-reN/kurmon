@@ -54,9 +54,9 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
 
     try {
       // Robust token extraction across all possible session storages
-      const token = currentUser?.authToken
-        || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
-        || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
+      const token = currentUser?.sessionId
+        || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
+        || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
         || localStorage.getItem('token')
         || sessionStorage.getItem('token')
         || '';
@@ -76,7 +76,7 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify(payload)
       });

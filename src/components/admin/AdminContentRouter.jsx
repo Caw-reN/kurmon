@@ -3,7 +3,6 @@ import { BookOpen, AlertCircle, Shield, Edit2, Lock, Trash2 } from '../ui/public
 import { parseCsvList, normalizeText, csvValueMatches, csvValuesIntersect, parseTeacherCodes, parsePositiveInt, getLoadKey } from '../../utils/adminHelpers.js';
 import { FEATURE_TOGGLE_OPTIONS, DEFAULT_TABLE_SORTS, TABLE_SORT_OPTIONS, normalizeTabId } from '../../utils/constants.js';
 import { PageHeader } from '../monitoring/ui/index.js';
-import DashboardPrayerSchedule from '../common/DashboardPrayerSchedule.jsx';
 
 const AbsensiSiswa = lazy(() => import('../../pages/kedisiplinan/AbsensiSiswa.jsx'));
 const ManajemenPiket = lazy(() => import('../../pages/kedisiplinan/ManajemenPiket.jsx'));
@@ -37,6 +36,7 @@ const KelolaAdministrasiPKL = lazy(() => import("../../pages/admin/pkl/KelolaAdm
 const MonitoringJurnal = lazy(() => import("../../pages/admin/pkl/JurnalAdmin.jsx"));
 const MonitoringLaporan = lazy(() => import("../../pages/admin/pkl/LaporanAdmin.jsx"));
 const DashboardPKL = lazy(() => import("../../pages/admin/pkl/DashboardPKL.jsx"));
+const BimbinganPKLGuru = lazy(() => import("../../pages/admin/pkl/BimbinganPKLGuru.jsx"));
 const AdminStrukturOrganisasi = lazy(() => import("../../pages/admin/pengaturan/AdminStrukturOrganisasi.jsx"));
 const MonitoringAbsensiSettings = lazy(() => import("../../pages/admin/hikvision/AbsensiSettings.jsx"));
 const HikvisionDashboard = lazy(() => import("../../pages/admin/hikvision/HikvisionDashboard.jsx"));
@@ -447,6 +447,9 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
       }
       const safeGlobalTabs = ["dashboard", "akademik", "kalender", "kalender_akademik", "pesan"];
       if (safeGlobalTabs.includes(activeTab)) return true;
+      if (activeTab === "pkl_bimbingan" && ["guru", "teacher", "pembimbing", "waka", "walikelas", "walas", "kepsek", "kaprog", "admin", "superadmin", "hubin", "waka_hubin"].includes(role)) {
+        return true;
+      }
 
       if (role === "karyawan") {
         const divClean = (currentUser?.division || "").toLowerCase().trim();
@@ -546,12 +549,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
     switch (currentTab) {
       case "dashboard":
       case "dashboard_utama":
-        return (
-          <div className="space-y-4">
-            <DashboardPrayerSchedule user={currentUser} />
-            <DashboardPage currentUser={currentUser} isGenerated={isGenerated} classes={classes} teachers={teachers} staffs={staffs} subjects={subjects} rooms={rooms} schedule={schedule} teachingLoads={teachingLoads} loadDistribution={loadDistribution} subjectComposition={subjectComposition} openModal={openModal} setActiveTab={setActiveTab} saveDatabaseNow={saveDatabaseNow} setTeachers={setTeachers} adminUser={adminUser} setAdminUser={setAdminUser} syncAuthSnapshotNow={syncAuthSnapshotNow} handleLogout={context.handleLogout} onOpenProfile={context.onOpenProfile} checkIsAllowed={context.checkIsAllowed} />
-          </div>
-        );
+        return <DashboardPage currentUser={currentUser} isGenerated={isGenerated} classes={classes} teachers={teachers} staffs={staffs} subjects={subjects} rooms={rooms} schedule={schedule} teachingLoads={teachingLoads} loadDistribution={loadDistribution} subjectComposition={subjectComposition} openModal={openModal} setActiveTab={setActiveTab} saveDatabaseNow={saveDatabaseNow} setTeachers={setTeachers} adminUser={adminUser} setAdminUser={setAdminUser} syncAuthSnapshotNow={syncAuthSnapshotNow} handleLogout={context.handleLogout} onOpenProfile={context.onOpenProfile} checkIsAllowed={context.checkIsAllowed} />;
       case "konfigurasi_sistem":
       case "pengaturan_sistem":
       case "dashboard_sistem":
@@ -793,10 +791,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}><HikvisionTeacherReport /></Suspense>;
       case"pkl_dashboard":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
-          <div className="space-y-4">
-            <DashboardPrayerSchedule user={currentUser} />
-            <DashboardPKL activeTab={activeTab} setActiveTab={setActiveTab} />
-          </div>
+          <DashboardPKL activeTab={activeTab} setActiveTab={setActiveTab} />
         </Suspense>;
       case"pkl_data_siswa":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
@@ -804,7 +799,7 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
         </Suspense>;
       case"pkl_import":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
-          <MonitoringImportData teachers={teachers} students={students} readOnly={isTabReadOnly("pkl_import")} authToken={currentUser?.authToken || ''} activeTab={activeTab} setActiveTab={setActiveTab} />
+          <MonitoringImportData teachers={teachers} students={students} readOnly={isTabReadOnly("pkl_import")} sessionId={currentUser?.sessionId || ''} activeTab={activeTab} setActiveTab={setActiveTab} />
         </Suspense>;
       case"dataperusahaan":
       case"pkl_lokasi":
@@ -833,6 +828,10 @@ export default function AdminContentRouter({ context = {}, checkIsAllowed: check
       case"pkl_absensi_setting":
         return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
           <MonitoringAbsensiSettings readOnly={isTabReadOnly("pkl_absensi_setting")} activeTab={activeTab} setActiveTab={setActiveTab} />
+        </Suspense>;
+      case"pkl_bimbingan":
+        return <Suspense fallback={<div className="animate-spin h-8 w-8 border-4 border-[var(--ui-primary)] border-t-transparent rounded-[var(--ui-radius-small)] mx-auto mt-20" />}>
+          <BimbinganPKLGuru activeTab={activeTab} setActiveTab={setActiveTab} currentUser={currentUser} />
         </Suspense>;
       case"hikvision":
         return <Suspense fallback={<div className="p-8 text-center text-slate-400">

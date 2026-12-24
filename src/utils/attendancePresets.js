@@ -96,7 +96,7 @@ export async function fetchAttendancePresets(token) {
   try {
     if (token) {
       const res = await fetch('/api/attendance/presets', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { 'X-Session-Id': `${token}` }
       });
       if (res.ok) {
         const json = await res.json();
@@ -153,7 +153,7 @@ export async function saveAttendancePresets(token, { bulkRemarkPresets, studentA
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
+        'X-Session-Id': `${token}`
       },
       body: JSON.stringify({ bulkRemarkPresets, studentAttendanceNotes })
     });

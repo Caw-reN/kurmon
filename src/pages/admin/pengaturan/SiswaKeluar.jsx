@@ -49,7 +49,7 @@ export default function SiswaKeluar() {
 
   // Toast Notification
   const [toast, setToast] = useState(null);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -58,12 +58,12 @@ export default function SiswaKeluar() {
 
   // Fetch Data from Backend
   const fetchData = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const [exitedRes, activeRes] = await Promise.all([
-        fetch('/api/siswa-keluar', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } })
+        fetch('/api/siswa-keluar', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/data/load', { headers: { 'X-Session-Id': `${sessionId}` } })
       ]);
       
       const exitedData = await exitedRes.json();
@@ -86,7 +86,7 @@ export default function SiswaKeluar() {
 
   useEffect(() => {
     fetchData();
-  }, [authToken]);
+  }, [sessionId]);
 
   // Extract unique class list for filter
   const classList = useMemo(() => {
@@ -203,7 +203,7 @@ export default function SiswaKeluar() {
     try {
       const res = await fetch('/api/siswa-keluar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({
           action: 'keluar',
           nis: selectedStudent.nis,
@@ -246,7 +246,7 @@ export default function SiswaKeluar() {
     try {
       const res = await fetch('/api/siswa-keluar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'soft_delete', nis })
       });
       const data = await res.json();
@@ -271,7 +271,7 @@ export default function SiswaKeluar() {
     try {
       const res = await fetch('/api/siswa-keluar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'restore_trash', nis })
       });
       const data = await res.json();
@@ -296,7 +296,7 @@ export default function SiswaKeluar() {
     try {
       const res = await fetch('/api/siswa-keluar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'restore_to_active', nis })
       });
       const data = await res.json();
@@ -320,7 +320,7 @@ export default function SiswaKeluar() {
     try {
       const res = await fetch('/api/siswa-keluar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'restore_all_trash' })
       });
       const data = await res.json();
@@ -345,7 +345,7 @@ export default function SiswaKeluar() {
     try {
       const res = await fetch('/api/siswa-keluar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'empty_trash' })
       });
       const data = await res.json();
@@ -373,7 +373,7 @@ export default function SiswaKeluar() {
     try {
       const res = await fetch('/api/siswa-keluar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'hapus_permanen', nis })
       });
       const data = await res.json();

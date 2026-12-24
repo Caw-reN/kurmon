@@ -474,7 +474,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
   const [showMarginSettings, setShowMarginSettings] = useState(false);
 
   const paperRef = useRef(null);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
   const storeAppSettings = useAppStore(state => state.appSettings) || {};
   const appSettings = propAppSettings || storeAppSettings;
 
@@ -546,9 +546,9 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
     setLoading(true);
     try {
       const [tplRes, stRes, scRes] = await Promise.all([
-        fetch('/api/esurat/templates', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/students/active', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/school-profile', { headers: { Authorization: `Bearer ${authToken}` } }),
+        fetch('/api/esurat/templates', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/students/active', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/school-profile', { headers: { 'X-Session-Id': `${sessionId}` } }),
       ]);
 
       const tplData = await tplRes.json();
@@ -572,14 +572,14 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
 
   useEffect(() => {
     loadData();
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
-    if (!authToken || readOnly) return;
+    if (!sessionId || readOnly) return;
     let cancelled = false;
     setNumberingStatus(null);
     setNumberingError('');
-    fetch(`/api/esurat/number?date=${encodeURIComponent(letterDateIso)}`, { headers: { Authorization: `Bearer ${authToken}` } })
+    fetch(`/api/esurat/number?date=${encodeURIComponent(letterDateIso)}`, { headers: { 'X-Session-Id': `${sessionId}` } })
       .then(response => response.json().then(data => ({ ok: response.ok && data.ok, data })))
       .then(({ ok, data }) => {
         if (!cancelled) {
@@ -589,7 +589,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
       })
       .catch(() => { if (!cancelled) setNumberingError('Nomor otomatis belum tersedia. Gunakan nomor manual sementara.'); });
     return () => { cancelled = true; };
-  }, [authToken, readOnly, letterDateIso]);
+  }, [sessionId, readOnly, letterDateIso]);
 
   const usableAutoNumber = autoNumberDate === letterDateIso ? autoNumber : '';
 
@@ -605,7 +605,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
     try {
       const response = await fetch('/api/esurat/number', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ issueDate: letterDateIso, startAfter: startAfter === '' ? undefined : startAfter }),
       });
       const data = await response.json();
@@ -893,7 +893,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
     try {
       const response = await fetch('/api/esurat/templates', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ id: editingTemplate?.id, jenis: form.jenis, nama: form.nama.trim(), isi_template: form.isLegacy ? form.isi_template.trim() : `${STANDARD_TEMPLATE_PREFIX}${form.isi_template.trim()}` })
       });
       const result = await response.json();
@@ -913,7 +913,7 @@ export default function ESurat({ initialTab = 'cetak', readOnly, appSettings: pr
     try {
       const response = await fetch('/api/esurat/templates', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: 'delete', id })
       });
       const result = await response.json();

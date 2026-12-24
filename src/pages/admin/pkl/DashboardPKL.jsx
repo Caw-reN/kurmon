@@ -50,7 +50,7 @@ const createCustomIcon = (color = '#059669') => {
 const getToken = () => {
   try {
     const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
@@ -96,7 +96,7 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
     setLoading(true);
     setError(null);
 
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const headers = token ? { 'X-Session-Id': `${token}` } : {};
     Promise.all([
       fetch("/api/pkl/dashboard-stats", { headers }).then(r => r.json()).catch(() => ({ ok: false })),
       fetch("/api/pkl/logbooks?limit=500", { headers }).then(r => r.json()).catch(() => ({ ok: false, data: [] })),
@@ -231,6 +231,33 @@ export default function DashboardPKL({ activeTab = 'pkl_dashboard', setActiveTab
           </div>
         }
       />
+
+      {stats.pendingActions && (
+        <section aria-labelledby="pkl-pending-title">
+          <h2 id="pkl-pending-title" className="mb-2 font-bold text-[var(--ui-text)]">Tindakan PKL Tertunda</h2>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {[
+              ['surat', 'Surat pengantar', 'pkl_administrasi'],
+              ['jurnal', 'Validasi jurnal', 'pkl_jurnal'],
+              ['mutasi', 'Permohonan mutasi', 'pkl_administrasi'],
+            ].map(([key, label, tab]) => (
+              <a
+                key={key}
+                href={`/dashboard?pklReview=${key}#${tab}`}
+                onClick={event => {
+                  if (!setActiveTab || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  setActiveTab(tab, { pklReview: key });
+                }}
+                className="flex items-center justify-between gap-3 rounded-[var(--ui-radius-control)] border border-[var(--ui-border-soft)] bg-[var(--ui-surface)] p-3 text-sm font-semibold text-[var(--ui-text)] hover:underline"
+              >
+                {label}
+                <span className="tabular-nums">{stats.pendingActions[key]}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 4 Premium KPI Stat Cards (2x2 on Mobile, 4x1 on Desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

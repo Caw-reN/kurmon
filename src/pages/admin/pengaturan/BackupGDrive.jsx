@@ -39,7 +39,7 @@ export default function BackupGDrive(props) {
   const [toast, setToast] = useState(null);
   const fileInputRef = useRef(null);
   
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const showToast = (msg, type = 'success') => { 
     setToast({ message: msg, type }); 
@@ -47,14 +47,14 @@ export default function BackupGDrive(props) {
   };
 
   const loadData = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const [resKeys, bkRes, schRes, botRes, gdriveRes] = await Promise.all([
-        fetch('/api/api-keys', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/backup/list', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/backup/schedule', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/telegram-bot/status', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/backup-gdrive/status', { headers: { Authorization: `Bearer ${authToken}` } })
+        fetch('/api/api-keys', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/backup/list', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/backup/schedule', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/telegram-bot/status', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/backup-gdrive/status', { headers: { 'X-Session-Id': `${sessionId}` } })
       ]);
       
       if (resKeys.ok) {
@@ -92,7 +92,7 @@ export default function BackupGDrive(props) {
     const d = new Date();
     d.setMonth(d.getMonth() - 6);
     setArchiveDate(getSchoolDate(d));
-  }, [authToken]);
+  }, [sessionId]);
 
   const handleManualBackup = async (type) => {
     setIsBackingUp(true);
@@ -108,7 +108,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch(apiEndpoint, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       let data = null;
       try {
@@ -143,12 +143,12 @@ export default function BackupGDrive(props) {
 
   const handleDownloadBackup = async (typeOrFilename, isLocalFile = false) => {
     if (isDownloading[typeOrFilename]) return;
-    const token = authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken || '';
+    const token = sessionId || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId || '';
     
     const url = isLocalFile ? `/api/backup/download/${typeOrFilename}` : `/api/backup/${typeOrFilename}`;
     setIsDownloading(prev => ({ ...prev, [typeOrFilename]: true }));
     try {
-      const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetch(url, { headers: { 'X-Session-Id': `${token}` } });
       if (!res.ok) {
         let errMessage = `Gagal mengunduh berkas cadangan (Status ${res.status}).`;
         try {
@@ -190,7 +190,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch(`/api/backup/delete/${filename}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       if (res.ok) {
         showToast(`Berkas ${filename} berhasil dihapus dari server.`);
@@ -214,7 +214,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch('/api/backup/schedule', {
         method: 'PUT',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(schedule)
       });
       if (res.ok) {
@@ -239,7 +239,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch('/api/telegram-bot/test', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       let data = null;
       try {
@@ -258,7 +258,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch('/api/telegram-bot/reload', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       let data = null;
       try {
@@ -284,7 +284,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch('/api/telegram-bot/config', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ alerts: newAlerts })
       });
       const data = await res.json();
@@ -307,7 +307,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch('/api/telegram-bot/config', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bot_token: telegramToken.trim() || undefined,
           chat_id: telegramChatId.trim()
@@ -348,7 +348,7 @@ export default function BackupGDrive(props) {
 
     try {
       const headers = {
-        Authorization: `Bearer ${authToken}`,
+        'X-Session-Id': `${sessionId}`,
         'Content-Type': 'application/json'
       };
       if (isGz) {
@@ -395,7 +395,7 @@ export default function BackupGDrive(props) {
     try {
       const res = await fetch('/api/archive-data', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ dateBefore: archiveDate + 'T00:00:00Z' })
       });
       let data = null;

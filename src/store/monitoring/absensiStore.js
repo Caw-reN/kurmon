@@ -94,12 +94,12 @@ const useAbsensiStore = create((set, get) => ({
   saveAbsensiConfigToServer: async () => {
     try {
       const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-      const token = raw ? JSON.parse(raw)?.authToken : null;
+      const token = raw ? JSON.parse(raw)?.sessionId : null;
       if (!token) return;
       const state = get();
       const response = await fetch('/api/settings/pkl', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${token}` },
         body: JSON.stringify({
           metode: state.metode,
           radiusMeters: state.gpsConfig.radiusMeters,

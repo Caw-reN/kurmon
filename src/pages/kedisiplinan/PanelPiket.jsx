@@ -35,7 +35,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
       return {};
     }
   }, []);
-  const authToken = authUser?.authToken || rawSession?.authToken || '';
+  const sessionId = authUser?.sessionId || rawSession?.sessionId || '';
   const [toast, setToast] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,7 +53,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
   // Fetch history
   const fetchHistory = useCallback(async () => {
     try {
-      const headers = authToken ? { "Authorization": `Bearer ${authToken}` } : {};
+      const headers = sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
       const res = await fetch("/api/kedisiplinan/riwayat", { headers });
       const data = await res.json();
       if (data.ok) {
@@ -63,12 +63,12 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
     } catch (e) {
       console.error(e);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   // Fetch master violations (hanya jenis pelanggaran)
   const fetchViolations = useCallback(async () => {
     try {
-      const headers = authToken ? { "Authorization": `Bearer ${authToken}` } : {};
+      const headers = sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
       const res = await fetch("/api/kedisiplinan/master", { headers });
       const data = await res.json();
       if (data.ok) {
@@ -78,12 +78,12 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
     } catch (e) {
       console.error(e);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchHistory();
     fetchViolations();
-  }, [authToken, fetchHistory, fetchViolations]);
+  }, [sessionId, fetchHistory, fetchViolations]);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -130,7 +130,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
           method: "POST",
           headers: { 
              "Content-Type": "application/json", 
-             "Authorization": `Bearer ${authToken}` 
+             'X-Session-Id': sessionId
           },
           body: JSON.stringify(payload)
        });
@@ -147,7 +147,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
                if (phone) {
                   fetch("/api/whatsapp/send", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
+                    headers: { "Content-Type": "application/json", 'X-Session-Id': `${sessionId}` },
                     body: JSON.stringify({
                       phone: phone,
                       message: `[INFO KEDISIPLINAN]\nNama: ${student.namaSiswa || student.name}\nPelanggaran: ${violationsStr}\nPoin Tambahan: +${totalPoin}\n\nMohon kerjasamanya untuk membimbing putra/putri Bapak/Ibu. Terima kasih.`,
@@ -180,7 +180,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
     try {
       const res = await fetch("/api/kedisiplinan/riwayat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
+        headers: { "Content-Type": "application/json", 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ action: "delete", id })
       });
       if (res.ok) {

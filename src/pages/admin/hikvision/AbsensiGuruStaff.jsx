@@ -146,10 +146,10 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     setTimeout(() => setToastMsg(null), 3500);
   };
 
-  const getAuthToken = () => {
-    return currentUser?.authToken
-      || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
-      || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
+  const getSessionId = () => {
+    return currentUser?.sessionId
+      || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
+      || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
       || localStorage.getItem('token')
       || sessionStorage.getItem('token')
       || '';
@@ -160,13 +160,13 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     setLoading(true);
     setLoadError('');
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       let url = `/api/hikvision/guru-permits?person_type=${activePersonType}&month=${filterMonth}&year=${filterYear}`;
       if (search) url += `&search=${encodeURIComponent(search)}`;
 
       const res = await fetch(url, {
         headers: {
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         }
       });
       const json = await res.json();
@@ -227,12 +227,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     if (!isAdminOnly || !label || categorySaving) return;
     setCategorySaving(true);
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const res = await fetch('/api/hikvision/guru-permits', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({ action: 'add_category', label })
       });
@@ -259,12 +259,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     if (!window.confirm(`Hapus kategori "${label}" dari daftar pilihan status?`)) return;
     setCategorySaving(true);
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const res = await fetch('/api/hikvision/guru-permits', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({ action: 'delete_category', label })
       });
@@ -366,12 +366,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     if (!window.confirm(`Hapus ${selectedIds.length} data surat izin/sakit yang dipilih secara permanen?`)) return;
     setActionLoading(true);
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const res = await fetch('/api/hikvision/guru-permits', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({ action: 'bulk_delete', recordIds: selectedIds })
       });
@@ -396,12 +396,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     const ids = typeof itemOrId === 'object' ? getGroupRecordIds(itemOrId) : [itemOrId];
     setActionLoading(true);
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const res = await fetch('/api/hikvision/guru-permits', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({ action: 'approve', recordId: ids[0], recordIds: ids })
       });
@@ -428,12 +428,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     if (!window.confirm(msg)) return;
     setActionLoading(true);
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const res = await fetch('/api/hikvision/guru-permits', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({ action: 'reject', recordId: ids[0], recordIds: ids })
       });
@@ -459,12 +459,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     if (!window.confirm(msg)) return;
     setActionLoading(true);
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const res = await fetch('/api/hikvision/guru-permits', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify(ids.length > 1 ? { action: 'bulk_delete', recordIds: ids } : { action: 'delete', recordId: ids[0] })
       });
@@ -522,7 +522,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     setActionLoading(true);
 
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const payload = {
         personType: formPersonType,
         teacherCode: selectedPersonCode,
@@ -538,7 +538,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify(payload)
       });
@@ -602,12 +602,12 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
     setActionLoading(true);
 
     try {
-      const token = getAuthToken();
+      const token = getSessionId();
       const res = await fetch('/api/hikvision/guru-permits', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({
           action: 'update',

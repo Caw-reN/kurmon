@@ -106,8 +106,8 @@ const StudentAbsensi = () => {
   const allowedRadius = Number(gpsConfig?.radiusMeters) || 150;
 
   useEffect(() => {
-    const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
-    fetch('/api/settings/pkl', { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    const token = user?.sessionId || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
+    fetch('/api/settings/pkl', { headers: token ? { 'X-Session-Id': `${token}` } : {} })
       .then(response => response.json())
       .then(result => {
         if (result.ok && result.data) {
@@ -123,9 +123,9 @@ const StudentAbsensi = () => {
   // Fetch PKL company location coordinates for this student
   useEffect(() => {
     if (!user) return;
-    const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    const token = user?.sessionId || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
     fetch('/api/monitoring/pkl-students', {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      headers: token ? { 'X-Session-Id': `${token}` } : {}
     })
       .then(r => r.json())
       .then(res => {
@@ -194,11 +194,11 @@ const StudentAbsensi = () => {
     const request = ++attendanceRequest.current;
     setLoading(true);
     setLoadError('');
-    const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    const token = user?.sessionId || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
     const todayKey = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
     const [year, month] = todayKey.split('-').map(Number);
     const fetchMonth = (period) => fetch(`/api/monitoring/absensi/siswa?${new URLSearchParams(period)}`, {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      headers: token ? { 'X-Session-Id': `${token}` } : {}
     })
       .then(async res => {
         const payload = await res.json().catch(() => null);
@@ -269,11 +269,11 @@ const StudentAbsensi = () => {
 
     setCheckingIn(true);
     try {
-      let token = user?.authToken || null;
+      let token = user?.sessionId || null;
       if (!token) {
         try {
           const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-          token = raw ? JSON.parse(raw)?.authToken || null : null;
+          token = raw ? JSON.parse(raw)?.sessionId || null : null;
         } catch {}
       }
 
@@ -290,7 +290,7 @@ const StudentAbsensi = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token ? { 'X-Session-Id': `${token}` } : {}),
         },
         body: JSON.stringify(payload),
       });

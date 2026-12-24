@@ -1,7 +1,7 @@
 import { getSchoolDate } from '../../utils/schoolDate.js';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
-import { useAuthToken } from '../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../hooks/useBrowserSession.js';
 import { getAttendanceStatusTone } from '../../utils/adminHelpers.js';
 import { Search, CheckCircle2, Edit2, Trash2, X, UploadCloud, Eye, FileText, ExternalLink, Clock, Zap, Award, AlertTriangle, ShieldAlert } from '../../components/ui/publicIconComponents.js';
 import { CustomSelect } from '../../components/CustomSelect.jsx';
@@ -14,7 +14,7 @@ import { PageHeader } from '../../components/monitoring/ui/index.js';
 
 
 export default function AbsensiSiswa({ classes = [], students = [], hideTabs = false, externalSearch = undefined, onExternalSearchChange = null }) {
-  const { authToken, user: tokenUser } = useAuthToken();
+  const { sessionId, user: tokenUser } = useBrowserSession();
   const authStoreUser = useAuthStore(state => state.user);
   const user = tokenUser || authStoreUser;
   const userRole = user?.role;
@@ -48,12 +48,12 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
   const [isManageNotesOpen, setIsManageNotesOpen] = useState(false);
 
   useEffect(() => {
-    fetchAttendancePresets(authToken).then(({ studentAttendanceNotes }) => {
+    fetchAttendancePresets(sessionId).then(({ studentAttendanceNotes }) => {
       if (Array.isArray(studentAttendanceNotes) && studentAttendanceNotes.length > 0) {
         setStudentNotes(studentAttendanceNotes);
       }
     }).catch(() => {});
-  }, [authToken]);
+  }, [sessionId]);
 
   const getNoteChipClass = (color) => {
     switch (color) {
@@ -114,7 +114,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
     try {
       const res = await fetch("/api/kedisiplinan/absensi", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json"
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json"
         },
         body: JSON.stringify({ action, id })
       });
@@ -145,13 +145,13 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
   // Fetch dijalankan ulang setiap kali matrixMonth berubah supaya data
   // yang dimuat selalu sesuai bulan yang sedang dilihat
   const fetchData = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       // Kirim filter bulan aktif & onlySurat ke backend agar query ultra-cepat dan tidak menarik ribuan scan mesin yang tidak diperlukan
       const bulanParam = matrixMonth ? `&bulan=${matrixMonth}` : '';
       const res = await fetch(`/api/kedisiplinan/absensi?limit=5000${bulanParam}&onlySurat=true`, {
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setItems(data.data || []);
@@ -159,7 +159,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
       console.error(e);
     }
     setIsLoading(false);
-  }, [authToken, matrixMonth]);
+  }, [sessionId, matrixMonth]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -325,7 +325,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
     try {
       const res = await fetch("/api/kedisiplinan/absensi", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" },
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           action: 'bulk_delete',
           ids: Array.from(selectedIds)
@@ -366,7 +366,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
     try {
       const res = await fetch("/api/kedisiplinan/absensi", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json" },
+        headers: { 'X-Session-Id': `${sessionId}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           action: 'bulk_update',
           ids: Array.from(selectedIds),
@@ -404,7 +404,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
         try {
           const res = await fetch("/api/kedisiplinan/absensi", {
             method:"POST",
-            headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json" },
+            headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json" },
             body: JSON.stringify({ 
               siswa_nis: nis, 
               tanggal: form.tanggal, 
@@ -446,7 +446,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
       try {
         const res = await fetch("/api/kedisiplinan/absensi", {
           method:"POST",
-          headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json" },
+          headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json" },
           body: JSON.stringify({ id, action:'delete' })
         });
         const data = await res.json();
@@ -470,7 +470,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
     try {
       await fetch("/api/kedisiplinan/absensi", {
         method:"POST",
-        headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json" },
+        headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json" },
         body: JSON.stringify({ 
           id: editForm.id, 
           status: editForm.status, 
@@ -1600,7 +1600,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
         <ManageAttendanceNotesModal
           isOpen={isManageNotesOpen}
           onClose={() => setIsManageNotesOpen(false)}
-          token={authToken}
+          token={sessionId}
           notes={studentNotes}
           onNotesChange={setStudentNotes}
           showToast={(msg, type) => {

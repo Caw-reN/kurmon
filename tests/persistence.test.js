@@ -20,7 +20,7 @@ test('database hydration rejects missing or malformed snapshots', async (t) => {
 
 test('valid empty snapshot is accepted and requests keep authentication headers', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(options.headers.Authorization, 'Bearer test-token');
+    assert.equal(options.headers['X-Session-Id'], 'test-token');
     if (url.endsWith('/save')) {
       assert.equal(options.headers['Content-Type'], 'application/json');
       return Response.json({ ok: true });

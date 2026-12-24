@@ -33,7 +33,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
     String(user?.username || '').toLowerCase().trim() === 'admin' ||
     Boolean(user?.isSuperAdmin) ||
     Boolean(user?.isAdmin);
-  const authToken = user?.authToken;
+  const sessionId = user?.sessionId;
   const userSubrole = String(user?.subrole || '').toLowerCase().trim();
   const userDivision = String(user?.division || '').toLowerCase().trim();
   const canManageKaryawan = isSuperAdmin || 
@@ -253,7 +253,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
       const res = await fetch("/api/hikvision/manual-attendance", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${authToken}`,
+          'X-Session-Id': `${sessionId}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -290,7 +290,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
       const res = await fetch("/api/hikvision/report/matrix", {
         method:'POST',
         headers: {
-          "Authorization": `Bearer ${authToken}`,
+          'X-Session-Id': `${sessionId}`,
           "Content-Type":"application/json",
           ...(isManualRefresh ? { "Cache-Control": "no-cache" } : {})
         },
@@ -314,7 +314,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
       showToast('Terjadi kesalahan jaringan.', 'error');
     }
     setLoading(false);
-  }, [authToken, filter]);
+  }, [sessionId, filter]);
 
   useEffect(() => {
     if (user?.isWalas && !user.walasClass) {
@@ -1711,7 +1711,7 @@ export default function HikvisionStaffReport({ classes = [], isNested = false })
       </>
       )}
        {/* Modal Cetak Laporan Per Periode */}
-       {showPrintModal && <MonthlyPdfPrintDialog type="karyawan" filter={filter} authToken={authToken} search={search} className={'all'} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
+       {showPrintModal && <MonthlyPdfPrintDialog type="karyawan" filter={filter} sessionId={sessionId} search={search} className={'all'} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
 
        {/* Interactive Modal for Daily Attendance Lists (Karyawan) */}
        {dailyDetailModal && (

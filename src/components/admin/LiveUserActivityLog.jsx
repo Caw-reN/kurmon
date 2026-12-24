@@ -232,15 +232,15 @@ export default function LiveUserActivityLog({ onNavigateTab }) {
     if (!isAllowed) return;
     setLoading(true);
     try {
-      const token = user?.authToken
-        || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
-        || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
+      const token = user?.sessionId
+        || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
+        || JSON.parse(localStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
         || localStorage.getItem('token')
         || sessionStorage.getItem('token')
         || '';
 
       const res = await fetch('/api/audit-logs?page=1&limit=300', {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       if (res.ok) {
         const json = await res.json();

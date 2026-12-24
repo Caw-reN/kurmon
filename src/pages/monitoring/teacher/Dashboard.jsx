@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Loader2, User, GraduationCap, Clock, CheckCircle2, XCircle } from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from'../../../store/monitoring/authStore.js';
 import { Badge, StatCard, Avatar, PageHeader, SharedDashboardLogs } from'../../../components/monitoring/ui/index.js';
-import DashboardPrayerSchedule from '../../../components/common/DashboardPrayerSchedule.jsx';
 
 
 /**
@@ -18,17 +17,17 @@ import DashboardPrayerSchedule from '../../../components/common/DashboardPrayerS
 
 
 
-const getAuthToken = (user) => {
-  if (user?.authToken) return user.authToken;
+const getSessionId = (user) => {
+  if (user?.sessionId) return user.sessionId;
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
 };
 
-const TeacherDashboard = () => {
+const TeacherDashboard = ({ embedded = false, onSelectSection } = {}) => {
   const [siswas, setSiswas] = useState([]);
   const [jurnalPending, setJurnalPending] = useState([]);
   const [jadwalPiket, setJadwalPiket] = useState([]);
@@ -41,8 +40,8 @@ const TeacherDashboard = () => {
   });
 
   useEffect(() => {
-    const authToken = getAuthToken(user);
-    const headers = authToken ? { 'Authorization': `Bearer ${authToken}` } : {};
+    const sessionId = getSessionId(user);
+    const headers = sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
     const teacherIdentifiers = new Set(
       [user?.code, user?.id, user?.username]
         .filter(Boolean)
@@ -77,21 +76,21 @@ const TeacherDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <PageHeader
-        icon={User}
-        title="Dashboard Guru"
-        description={today}
-      >
-        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:gap-0 mt-1 sm:mt-0 text-left sm:text-right bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-[var(--ui-radius-small)] border sm:border-none border-slate-100">
-          <div>
-            <p className="text-xs md:text-sm font-black text-[var(--ui-primary)]">{user?.name || user?.username ||'Guru'}</p>
-            <p className="text-[10px] md:text-xs text-slate-400 sm:mt-0.5">Guru Pembimbing PKL</p>
+      {/* Header (omitted when embedded inside unified Bimbingan PKL page) */}
+      {!embedded && (
+        <PageHeader
+          icon={User}
+          title="Dashboard Guru"
+          description={today}
+        >
+          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:gap-0 mt-1 sm:mt-0 text-left sm:text-right bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-[var(--ui-radius-small)] border sm:border-none border-slate-100">
+            <div>
+              <p className="text-xs md:text-sm font-black text-[var(--ui-primary)]">{user?.name || user?.username ||'Guru'}</p>
+              <p className="text-[10px] md:text-xs text-slate-400 sm:mt-0.5">Guru Pembimbing PKL</p>
+            </div>
           </div>
-        </div>
-      </PageHeader>
-
-      <DashboardPrayerSchedule user={user} />
+        </PageHeader>
+      )}
 
         {jadwalPiket.length > 0 && (
           <div className="bg-amber-600 rounded-[var(--ui-radius-small)] p-4 md:p-6 text-white shadow-xs flex items-center justify-between border border-amber-500">
@@ -109,7 +108,13 @@ const TeacherDashboard = () => {
 
       {/* ─────── Stat Cards ─────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <div role="button" tabIndex={0} onClick={() => navigate('/pkl-teacher/siswa')} onKeyDown={e => e.key === 'Enter' && navigate('/pkl-teacher/siswa')} className="cursor-pointer">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => (onSelectSection ? onSelectSection('siswa') : navigate('/pkl-teacher/siswa'))}
+          onKeyDown={e => e.key === 'Enter' && (onSelectSection ? onSelectSection('siswa') : navigate('/pkl-teacher/siswa'))}
+          className="cursor-pointer"
+        >
           <StatCard
             label="Siswa Bimbingan"
             value={loading ? '-' : siswas.length}
@@ -118,7 +123,13 @@ const TeacherDashboard = () => {
             iconColor="text-[var(--ui-primary)]"
           />
         </div>
-        <div role="button" tabIndex={0} onClick={() => navigate('/pkl-teacher/validasi')} onKeyDown={e => e.key === 'Enter' && navigate('/pkl-teacher/validasi')} className="cursor-pointer">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => (onSelectSection ? onSelectSection('validasi') : navigate('/pkl-teacher/validasi'))}
+          onKeyDown={e => e.key === 'Enter' && (onSelectSection ? onSelectSection('validasi') : navigate('/pkl-teacher/validasi'))}
+          className="cursor-pointer"
+        >
           <StatCard
             label="Jurnal Pending"
             value={loading ? '-' : jurnalPending.length}

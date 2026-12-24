@@ -163,8 +163,8 @@ export function useAdminTableRenderer(context) {
   React.useEffect(() => {
     const tabsToFetch = getTabsToFetch(activeTab);
     if (tabsToFetch.length === 0) return;
-    const authToken = currentUser?.authToken || '';
-    if (!authToken) return;
+    const sessionId = currentUser?.sessionId || '';
+    if (!sessionId) return;
     
     const fetchServerData = async () => {
       setIsLoadingServerData(true);
@@ -189,7 +189,7 @@ export function useAdminTableRenderer(context) {
           
           const apiPath = canonicalTab === "karyawan" ? "staffs" : canonicalTab === "guru" ? "teachers" : "students";
           const res = await fetch(`/api/${apiPath}?page=${page}&limit=${itemsPerPage}&search=${encodeURIComponent(search)}${filterQuery}`, {
-            headers: { Authorization: `Bearer ${authToken}` }
+            headers: { 'X-Session-Id': `${sessionId}` }
           });
           const json = await res.json();
           
@@ -207,7 +207,7 @@ export function useAdminTableRenderer(context) {
     
     const timeout = setTimeout(fetchServerData, 300);
     return () => clearTimeout(timeout);
-  }, [activeTab, tablePage, searchTerm, itemsPerPage, tableFilters, currentUser?.authToken]);
+  }, [activeTab, tablePage, searchTerm, itemsPerPage, tableFilters, currentUser?.sessionId]);
   const renderTable = (title, columns, data, renderRow, options = {}) => {
     const rawTabKey = options.tabKey || activeTab;
     const tabKey = CANONICAL_TAB_MAP[rawTabKey] || rawTabKey;

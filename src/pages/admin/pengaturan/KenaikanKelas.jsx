@@ -32,23 +32,23 @@ export default function KenaikanKelas({ appSettings = {} }) {
   const [exclusions, setExclusions] = useState({}); // nis -> true = tidak naik/lulus
   const [isProcessing, setIsProcessing] = useState(false);
   const [toast, setToast] = useState(null);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const showToast = (msg, type ='success') => { setToast({ message: msg, type }); setTimeout(() => setToast(null), 3500); };
 
   const fetchData = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const [studRes, histRes] = await Promise.all([
-        fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/kenaikan-kelas', { headers: { Authorization: `Bearer ${authToken}` } }),
+        fetch('/api/data/load', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/kenaikan-kelas', { headers: { 'X-Session-Id': `${sessionId}` } }),
       ]);
       const studData = await studRes.json(); if (studData.payload && studData.payload.students) setStudents(studData.payload.students);
       const histData = await histRes.json(); if (histData.ok) setHistory(histData.data || []);
     } catch (e) { console.error(e); }
     setIsLoading(false);
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchData();
@@ -110,7 +110,7 @@ export default function KenaikanKelas({ appSettings = {} }) {
         return { nis: s.nis, nama: (s.namaSiswa || s.name), kelas_lama: s.class_name, action };
       });
       const res = await fetch('/api/kenaikan-kelas', {
-        method:'POST', headers: { Authorization: `Bearer ${authToken}`,'Content-Type':'application/json' },
+        method:'POST', headers: { 'X-Session-Id': `${sessionId}`,'Content-Type':'application/json' },
         body: JSON.stringify({ tahun_ajaran: selectedTA, detail }),
       });
       const data = await res.json();

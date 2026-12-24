@@ -8,11 +8,11 @@ import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from 'react-leaflet';
 import useAuthStore from '../../../store/monitoring/authStore';
 
-const getAuthToken = (user) => {
-  if (user?.authToken) return user.authToken;
+const getSessionId = (user) => {
+  if (user?.sessionId) return user.sessionId;
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
@@ -94,8 +94,8 @@ const LokasiPKL = () => {
     setLoading(true);
     setLoadError(false);
     try {
-      const authToken = getAuthToken(user);
-      const headers = authToken ? { 'Authorization': `Bearer ${authToken}` } : {};
+      const sessionId = getSessionId(user);
+      const headers = sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
       const [res, locRes] = await Promise.all([
         fetch('/api/monitoring/pkl-students', { headers }),
         fetch('/api/pkl/locations', { headers }).catch(() => null),
@@ -172,9 +172,9 @@ const LokasiPKL = () => {
   }, [user]);
 
   useEffect(() => {
-    const authToken = getAuthToken(user);
-    if (!authToken) return;
-    fetch('/api/settings/pkl', { headers: { Authorization: `Bearer ${authToken}` } })
+    const sessionId = getSessionId(user);
+    if (!sessionId) return;
+    fetch('/api/settings/pkl', { headers: { 'X-Session-Id': `${sessionId}` } })
       .then(async response => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok || !payload.ok) throw new Error(payload.error || 'Pengaturan radius gagal dimuat.');
@@ -284,12 +284,12 @@ const LokasiPKL = () => {
 
     setSubmitting(true);
     try {
-      const token = getAuthToken(user);
+      const token = getSessionId(user);
       const res = await fetch('/api/pkl/student/location', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify(requestBody)
       });

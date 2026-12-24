@@ -17,18 +17,18 @@ const GROUPS = [
 const formatPercent = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFractionDigits: 1 });
 const formatCount = new Intl.NumberFormat('id-ID');
 
-function AttendanceMetrics({ authToken, type, startDate, endDate }) {
+function AttendanceMetrics({ sessionId, type, startDate, endDate }) {
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!authToken) return;
+    if (!sessionId) return;
     const controller = new AbortController();
     async function load() {
       try {
         const { dates, months } = selectedDateRange(startDate, endDate);
         const matrix = await fetchAttendanceMatrix({
-          ...months[0], type, authToken, signal: controller.signal,
+          ...months[0], type, sessionId, signal: controller.signal,
         });
         if (controller.signal.aborted) return;
         const table = dateRangePdfTable([matrix], dates);
@@ -39,9 +39,9 @@ function AttendanceMetrics({ authToken, type, startDate, endDate }) {
     }
     load();
     return () => controller.abort();
-  }, [authToken, type, startDate, endDate, attempt]);
+  }, [sessionId, type, startDate, endDate, attempt]);
 
-  if (!authToken) return <p role="status">Sesi diperlukan untuk memuat ringkasan kehadiran.</p>;
+  if (!sessionId) return <p role="status">Sesi diperlukan untuk memuat ringkasan kehadiran.</p>;
   if (!result) return <p role="status">Memuat ringkasan kehadiran…</p>;
   if (result.error) {
     return (
@@ -87,7 +87,7 @@ function AttendanceMetrics({ authToken, type, startDate, endDate }) {
   );
 }
 
-export default function KepsekAttendanceSummary({ authToken }) {
+export default function KepsekAttendanceSummary({ sessionId }) {
   const today = getSchoolDate();
   const currentMonth = today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
@@ -124,7 +124,7 @@ export default function KepsekAttendanceSummary({ authToken }) {
       </div>
       <AttendanceMetrics
         key={`${type}-${startDate}-${endDate}`}
-        authToken={authToken}
+        sessionId={sessionId}
         type={type}
         startDate={startDate}
         endDate={endDate}

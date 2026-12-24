@@ -58,7 +58,7 @@ export function summarizeAttendanceReports(reports, startDate, endDate, academic
   return [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'id'));
 }
 
-export async function printAttendanceQuickSummary({ type, authToken, className = 'all', search = '', startDate, endDate, academicCalendar, calendarCategories, format = 'summary', paperSize = 'A4' }) {
+export async function printAttendanceQuickSummary({ type, sessionId, className = 'all', search = '', startDate, endDate, academicCalendar, calendarCategories, format = 'summary', paperSize = 'A4' }) {
   if (!['summary', 'detail'].includes(format)) throw new Error('Jenis rekap tidak valid.');
   if (!['A4', 'F4'].includes(paperSize)) throw new Error('Ukuran kertas tidak valid.');
   const start = new Date(`${startDate}T00:00:00Z`);
@@ -75,7 +75,7 @@ export async function printAttendanceQuickSummary({ type, authToken, className =
     for (const { year, month } of months) {
       const response = await fetch('/api/hikvision/report/matrix', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
         body: JSON.stringify({ year, month, class_name: className, type, force: true })
       });
       const payload = await response.json();

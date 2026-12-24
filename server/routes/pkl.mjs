@@ -116,6 +116,13 @@ export async function handlePklRoutes(req, res, url, ctx) {
           ORDER BY l.created_at DESC LIMIT 10
         `);
         stats.jurnalPending = logRes.rows;
+        const pending = await dbPool.query(`
+          SELECT
+            (SELECT COUNT(*)::int FROM pkl_surat_pengantar WHERE COALESCE(status, 'pending') = 'pending') AS surat,
+            (SELECT COUNT(*)::int FROM pkl_logbooks WHERE status = 'pending') AS jurnal,
+            (SELECT COUNT(*)::int FROM pkl_mutasi WHERE COALESCE(final_status, 'pending') = 'pending') AS mutasi
+        `);
+        stats.pendingActions = pending.rows[0];
 
         // Distribusi siswa per jurusan
         const majorRes = await dbPool.query(`
@@ -962,10 +969,20 @@ export async function handlePklRoutes(req, res, url, ctx) {
       if (String(session.role || '').toLowerCase() !== "siswa") return send(req, res, 403, { ok: false, error: "Hanya siswa" });
       try {
         const body = await readJsonBody(req);
+        const hasLocationIdInput = body.new_location_id !== undefined && body.new_location_id !== null && String(body.new_location_id).trim() !== '';
+        const requestedLocationId = hasLocationIdInput ? Number(body.new_location_id) : null;
         const newPtName = String(body.new_pt_name || '').trim();
         const alasan = String(body.alasan || '').trim();
         const nis = resolveStudentNis(session);
-        if (!nis || newPtName.length < 2 || newPtName.length > 200 || alasan.length < 10 || alasan.length > 1000) {
+
+        if (!nis || alasan.length < 10 || alasan.length > 1000) {
+          return send(req, res, 400, { ok: false, error: "Nama perusahaan dan alasan mutasi tidak valid." });
+        }
+        if (hasLocationIdInput) {
+          if (!Number.isInteger(requestedLocationId) || requestedLocationId <= 0) {
+            return send(req, res, 400, { ok: false, error: "ID perusahaan tujuan tidak valid." });
+          }
+        } else if (newPtName.length < 2 || newPtName.length > 200) {
           return send(req, res, 400, { ok: false, error: "Nama perusahaan dan alasan mutasi tidak valid." });
         }
         
@@ -981,33 +998,74 @@ export async function handlePklRoutes(req, res, url, ctx) {
         }
         const old_location_id = studentRes.rows[0].location_id;
 
+        if (hasLocationIdInput && String(requestedLocationId) === String(old_location_id)) {
+          return send(req, res, 400, { ok: false, error: "Perusahaan tujuan tidak boleh sama dengan tempat PKL saat ini." });
+        }
+
         const client = await dbPool.connect();
+        let committed = false;
         try {
           await client.query('BEGIN');
-          // Gunakan kembali perusahaan eksisting jika nama cocok agar koordinat GPS tidak hilang
-          const existingLoc = await client.query(
-            "SELECT id FROM pkl_locations WHERE LOWER(TRIM(nama_perusahaan)) = LOWER($1) ORDER BY verified DESC, id ASC LIMIT 1",
-            [newPtName]
-          );
           let newLocationId;
-          if (existingLoc.rows.length > 0) {
-            newLocationId = existingLoc.rows[0].id;
+          let resolvedPtName = newPtName;
+
+          if (hasLocationIdInput) {
+            const targetLocRes = await client.query(
+              `SELECT l.id, l.nama_perusahaan, l.verified, l.status, l.kuota,
+                      COALESCE(occ.placed_count, 0)::int AS placed_count
+               FROM pkl_locations l
+               LEFT JOIN (
+                 SELECT location_id, COUNT(*)::int AS placed_count
+                 FROM pkl_students
+                 WHERE location_id IS NOT NULL AND LOWER(COALESCE(status, '')) IN ('aktif', 'active')
+                 GROUP BY location_id
+               ) occ ON occ.location_id = l.id
+               WHERE l.id = $1
+               LIMIT 1`,
+              [requestedLocationId]
+            );
+            const targetLoc = targetLocRes.rows[0];
+            if (!targetLoc || !targetLoc.verified || String(targetLoc.status || '').toLowerCase() !== 'aktif') {
+              return send(req, res, 400, { ok: false, error: "Perusahaan mitra yang dipilih belum terverifikasi atau tidak aktif." });
+            }
+            const kuota = Number(targetLoc.kuota) || 0;
+            const placed = Number(targetLoc.placed_count) || 0;
+            if (kuota > 0 && placed >= kuota) {
+              return send(req, res, 409, { ok: false, error: "Kuota perusahaan tujuan sudah penuh. Pilih mitra lain." });
+            }
+            newLocationId = targetLoc.id;
+            resolvedPtName = targetLoc.nama_perusahaan;
           } else {
-            const locRes = await client.query(
-              "INSERT INTO pkl_locations (nama_perusahaan, status, verified, submitted_by) VALUES ($1, 'pending', false, 'siswa') RETURNING id",
+            // Gunakan kembali perusahaan eksisting jika nama cocok agar koordinat GPS tidak hilang
+            const existingLoc = await client.query(
+              "SELECT id FROM pkl_locations WHERE LOWER(TRIM(nama_perusahaan)) = LOWER($1) ORDER BY verified DESC, id ASC LIMIT 1",
               [newPtName]
             );
-            newLocationId = locRes.rows[0].id;
+            if (existingLoc.rows.length > 0) {
+              if (String(existingLoc.rows[0].id) === String(old_location_id)) {
+                return send(req, res, 400, { ok: false, error: "Perusahaan tujuan tidak boleh sama dengan tempat PKL saat ini." });
+              }
+              newLocationId = existingLoc.rows[0].id;
+            } else {
+              const locRes = await client.query(
+                "INSERT INTO pkl_locations (nama_perusahaan, status, verified, submitted_by) VALUES ($1, 'pending', false, 'siswa') RETURNING id",
+                [newPtName]
+              );
+              newLocationId = locRes.rows[0].id;
+            }
           }
+
           await client.query(
             "INSERT INTO pkl_mutasi (nis, old_location_id, new_location_id, new_pt_name_temp, alasan) VALUES ($1, $2, $3, $4, $5)",
-            [nis, old_location_id, newLocationId, newPtName, alasan]
+            [nis, old_location_id, newLocationId, resolvedPtName, alasan]
           );
           await client.query('COMMIT');
+          committed = true;
         } catch (error) {
-          await client.query('ROLLBACK');
+          await client.query('ROLLBACK').catch(() => {});
           throw error;
         } finally {
+          if (!committed) await client.query('ROLLBACK').catch(() => {});
           client.release();
         }
         send(req, res, 200, { ok: true, message: "Pengajuan pindah berhasil dikirim" });

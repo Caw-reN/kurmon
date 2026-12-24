@@ -28,13 +28,13 @@ const MasterDataGuru = memo(function MasterDataGuru({
 }) {
   const [hikTeachers, setHikTeachers] = useState([]);
   const [isFetchingHik, setIsFetchingHik] = useState(false);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const fetchHikTeachers = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsFetchingHik(true);
     try {
-      const res = await fetch("/api/hikvision/students?type=guru", { headers: { Authorization: `Bearer ${authToken}` } });
+      const res = await fetch("/api/hikvision/students?type=guru", { headers: { 'X-Session-Id': `${sessionId}` } });
       const json = await res.json();
       if (json.ok) {
         setHikTeachers(json.data || []);
@@ -48,7 +48,7 @@ const MasterDataGuru = memo(function MasterDataGuru({
 
   useEffect(() => {
     fetchHikTeachers();
-  }, [authToken]);
+  }, [sessionId]);
 
   // Create fast sets for Code and Name checking (only considering items registered on device)
   const hikCodeSet = useMemo(() => new Set(hikTeachers.filter(s => s.is_on_device !== false).flatMap(s => [s.nis, s.code].map(x => String(x || "").trim().toLowerCase()).filter(Boolean))), [hikTeachers]);
@@ -140,7 +140,7 @@ const MasterDataGuru = memo(function MasterDataGuru({
 
       const res = await fetch('/api/hikvision/students/bulk', {
         method:'PUT',
-        headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json"
+        headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json"
         },
         body: JSON.stringify({ updates })
       });

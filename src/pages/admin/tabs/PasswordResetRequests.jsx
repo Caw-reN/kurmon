@@ -51,7 +51,7 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
       password = createTemporaryPassword();
       const hash = await hashPassword(password);
       const userId = target.getCode(target.person);
-      await resetUserPasswordViaServer({ userId, category: target.category, newPassword: password, authToken: currentUser?.authToken });
+      await resetUserPasswordViaServer({ userId, category: target.category, newPassword: password, sessionId: currentUser?.sessionId });
       passwordChanged = true;
       const changedAt = new Date().toISOString();
       const nextRecords = target.records.map(person => normalize(target.getCode(person)) === normalize(userId)
@@ -69,7 +69,7 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
         try {
           const response = await fetch('/api/whatsapp/send', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentUser?.authToken}` },
+            headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${currentUser?.sessionId}` },
             body: JSON.stringify({ phone: request.whatsapp, recipient_name: target.person.name || target.person.nama || request.username, message: `Permintaan reset sandi akun sekolah Anda telah disetujui. Sandi sementara: ${password}. Segera ganti sandi setelah masuk.`, trigger_type: 'reset_password_admin' }),
           });
           const result = await response.json();

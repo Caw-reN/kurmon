@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { X, Trash2, FileText, XCircle, CheckCircle2, Printer, Award } from '../../../components/ui/publicIconComponents.js';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { X, Trash2, FileText, XCircle, CheckCircle2, Printer, Award, Building2, MapPin } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
+import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { buildSuratPengantarHtml, buildSertifikatPklHtml, openPrintDocument } from '../../../utils/pklDocuments.js';
@@ -11,11 +12,11 @@ import { buildSuratPengantarHtml, buildSertifikatPklHtml, openPrintDocument } fr
  * Clean, modern, responsive, matches Student Dashboard Header Banner, Theme Colors, Radius & Shadows.
  */
 
-const getAuthToken = (user) => {
-  if (user?.authToken) return user.authToken;
+const getSessionId = (user) => {
+  if (user?.sessionId) return user.sessionId;
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
@@ -53,6 +54,7 @@ const AdministrasiSiswa = () => {
   // Data
   const [suratList, setSuratList] = useState([]);
   const [mutasiList, setMutasiList] = useState([]);
+  const [verifiedLocations, setVerifiedLocations] = useState([]);
   const [pklRecord, setPklRecord] = useState(null);
   const [myGrade, setMyGrade] = useState(null);
   const [pklSettings, setPklSettings] = useState({});
@@ -65,7 +67,8 @@ const AdministrasiSiswa = () => {
   });
   
   // Form Mutasi
-  const [formMutasi, setFormMutasi] = useState({ new_pt_name: "", alasan: "" });
+  const [mutasiMode, setMutasiMode] = useState('verified'); // 'verified' | 'custom'
+  const [formMutasi, setFormMutasi] = useState({ new_location_id: "", new_pt_name: "", alasan: "" });
   const [suratError, setSuratError] = useState("");
   const [mutasiError, setMutasiError] = useState("");
   const [toast, setToast] = useState(null);
@@ -78,9 +81,9 @@ const AdministrasiSiswa = () => {
 
   const fetchSurat = useCallback(async () => {
     try {
-      const token = getAuthToken(user);
+      const token = getSessionId(user);
       const res = await fetch("/api/pkl/surat-pengantar", {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok && Array.isArray(data.data)) {
@@ -95,9 +98,9 @@ const AdministrasiSiswa = () => {
 
   const fetchMutasi = useCallback(async () => {
     try {
-      const token = getAuthToken(user);
+      const token = getSessionId(user);
       const res = await fetch("/api/pkl/mutasi", {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok && Array.isArray(data.data)) setMutasiList(data.data);
@@ -106,9 +109,9 @@ const AdministrasiSiswa = () => {
 
   const fetchPklRecord = useCallback(async () => {
     try {
-      const token = getAuthToken(user);
+      const token = getSessionId(user);
       const res = await fetch('/api/monitoring/pkl-students', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       });
       const data = await res.json().catch(() => ({}));
       const nis = String(user?.nis || user?.username || '').trim();
@@ -121,8 +124,8 @@ const AdministrasiSiswa = () => {
   }, [user]);
 
   const fetchMyGradeAndSettings = useCallback(async () => {
-    const token = getAuthToken(user);
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const token = getSessionId(user);
+    const headers = token ? { 'X-Session-Id': `${token}` } : {};
     try {
       const [gRes, sRes] = await Promise.all([
         fetch('/api/pkl/grades', { headers }).catch(() => null),
@@ -141,12 +144,57 @@ const AdministrasiSiswa = () => {
     } catch {}
   }, [user]);
 
+  const fetchLocations = useCallback(async () => {
+    try {
+      const token = getSessionId(user);
+      const res = await fetch('/api/pkl/locations', {
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && Array.isArray(data.data)) {
+        const activeVerified = data.data.filter(
+          (loc) => Boolean(loc.verified) && String(loc.status || '').toLowerCase() === 'aktif'
+        );
+        setVerifiedLocations(activeVerified);
+      } else {
+        setVerifiedLocations([]);
+      }
+    } catch {
+      setVerifiedLocations([]);
+    }
+  }, [user]);
+
   useEffect(() => {
     fetchSurat();
     fetchMutasi();
     fetchPklRecord();
     fetchMyGradeAndSettings();
-  }, [fetchSurat, fetchMutasi, fetchPklRecord, fetchMyGradeAndSettings]);
+    fetchLocations();
+  }, [fetchSurat, fetchMutasi, fetchPklRecord, fetchMyGradeAndSettings, fetchLocations]);
+
+  const verifiedLocationOptions = useMemo(() => {
+    const currentLocId = pklRecord?.location_id ? String(pklRecord.location_id) : '';
+    return verifiedLocations
+      .filter((loc) => String(loc.id) !== currentLocId)
+      .map((loc) => {
+        const kuota = Number(loc.kuota) || 0;
+        const placed = Number(loc.placed_count) || 0;
+        const isFull = kuota > 0 && placed >= kuota;
+        const quotaTag = kuota > 0 ? (isFull ? '[PENUH]' : `[Sisa ${kuota - placed}/${kuota}]`) : '[Kuota fleksibel]';
+        const cityPart = loc.kota ? ` · ${loc.kota}` : '';
+        return {
+          value: String(loc.id),
+          label: `${loc.nama_perusahaan}${cityPart} ${quotaTag}`,
+          searchText: `${loc.nama_perusahaan || ''} ${loc.kota || ''} ${loc.jurusan || ''}`,
+          disabled: isFull,
+        };
+      });
+  }, [verifiedLocations, pklRecord?.location_id]);
+
+  const selectedVerifiedLocation = useMemo(
+    () => verifiedLocations.find((loc) => String(loc.id) === String(formMutasi.new_location_id)) || null,
+    [verifiedLocations, formMutasi.new_location_id]
+  );
 
   const handlePrintSurat = async (item) => {
     try {
@@ -232,12 +280,12 @@ const AdministrasiSiswa = () => {
 
     setLoading(true);
     try {
-      const token = getAuthToken(user);
+      const token = getSessionId(user);
       const res = await fetch("/api/pkl/surat-pengantar", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify(formSurat)
       });
@@ -266,7 +314,13 @@ const AdministrasiSiswa = () => {
     if (loading) return;
     setMutasiError("");
 
-    if (formMutasi.new_pt_name.trim().length < 2) {
+    const useVerified = mutasiMode === 'verified' && verifiedLocationOptions.length > 0;
+    if (useVerified) {
+      if (!formMutasi.new_location_id) {
+        setMutasiError("Pilih perusahaan mitra terverifikasi tujuan terlebih dahulu.");
+        return;
+      }
+    } else if (formMutasi.new_pt_name.trim().length < 2) {
       setMutasiError("Nama Perusahaan Baru minimal 2 karakter.");
       return;
     }
@@ -275,22 +329,26 @@ const AdministrasiSiswa = () => {
       return;
     }
 
+    const payload = useVerified
+      ? { new_location_id: Number(formMutasi.new_location_id), alasan: formMutasi.alasan.trim() }
+      : { new_pt_name: formMutasi.new_pt_name.trim(), alasan: formMutasi.alasan.trim() };
+
     setLoading(true);
     try {
-      const token = getAuthToken(user);
+      const token = getSessionId(user);
       const res = await fetch("/api/pkl/mutasi", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
-        body: JSON.stringify(formMutasi)
+        body: JSON.stringify(payload)
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) {
         showToast("Pengajuan Mutasi PKL berhasil dikirimkan!");
         setShowMutasiModal(false);
-        setFormMutasi({ new_pt_name: "", alasan: "" });
+        setFormMutasi({ new_location_id: "", new_pt_name: "", alasan: "" });
         fetchMutasi();
       } else {
         setMutasiError(data?.error || "Server belum mengonfirmasi pengajuan. Periksa riwayat sebelum mengirim ulang.");
@@ -455,7 +513,11 @@ const AdministrasiSiswa = () => {
             <button
               type="button"
               disabled={!canSubmitMutasi}
-              onClick={() => { setMutasiError(''); setShowMutasiModal(true); }}
+              onClick={() => {
+                setMutasiError('');
+                setMutasiMode(verifiedLocationOptions.length > 0 ? 'verified' : 'custom');
+                setShowMutasiModal(true);
+              }}
               className="px-4 py-2.5 rounded-[var(--ui-radius-control,16px)] bg-amber-600 hover:opacity-90 text-white text-xs font-black flex items-center gap-2 border-none cursor-pointer shadow-sm transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span>Ajukan pindah</span>
@@ -697,17 +759,69 @@ const AdministrasiSiswa = () => {
             )}
 
             <form onSubmit={handleCreateMutasi} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-700">Nama Perusahaan Tujuan Baru</label>
-                <input
-                  type="text"
-                  value={formMutasi.new_pt_name}
-                  onChange={(e) => setFormMutasi(prev => ({ ...prev, new_pt_name: e.target.value }))}
-                  placeholder="Contoh: PT. PLN INDONESIA"
-                  required
-                  className="w-full bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control,16px)] px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:border-amber-500 font-bold"
-                />
-              </div>
+              {verifiedLocationOptions.length > 0 && (
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-[var(--ui-radius-control)] border border-slate-200/80">
+                  <button
+                    type="button"
+                    onClick={() => { setMutasiMode('verified'); setMutasiError(''); }}
+                    className={`py-2 px-2.5 rounded-[var(--ui-radius-small)] text-xs font-bold transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 ${
+                      mutasiMode === 'verified' ? 'bg-white text-slate-900 shadow-xs' : 'bg-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Building2 className="h-3.5 w-3.5" />
+                    <span>Mitra Terverifikasi</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMutasiMode('custom'); setMutasiError(''); }}
+                    className={`py-2 px-2.5 rounded-[var(--ui-radius-small)] text-xs font-bold transition-all cursor-pointer border-none ${
+                      mutasiMode === 'custom' ? 'bg-white text-slate-900 shadow-xs' : 'bg-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    Ajukan PT Baru
+                  </button>
+                </div>
+              )}
+
+              {mutasiMode === 'verified' && verifiedLocationOptions.length > 0 ? (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700">Pilih Perusahaan Mitra Terverifikasi</label>
+                  <CustomSelect
+                    ariaLabel="Pilih perusahaan mitra terverifikasi"
+                    value={formMutasi.new_location_id}
+                    onChange={(val) => setFormMutasi(prev => ({ ...prev, new_location_id: val }))}
+                    options={verifiedLocationOptions}
+                    placeholder="Cari & pilih mitra PKL terverifikasi..."
+                    searchable
+                  />
+                  {selectedVerifiedLocation && (
+                    <div className="rounded-[var(--ui-radius-small)] bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] text-slate-600 space-y-0.5">
+                      <p className="font-bold text-slate-800">{selectedVerifiedLocation.nama_perusahaan}</p>
+                      {selectedVerifiedLocation.alamat && <p className="text-slate-500">{selectedVerifiedLocation.alamat}</p>}
+                      <p className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                        <MapPin className="h-3 w-3" />
+                        <span>
+                          {selectedVerifiedLocation.lat && selectedVerifiedLocation.lng
+                            ? 'Koordinat GPS mitra sudah tersedia'
+                            : 'Koordinat GPS akan dilengkapi oleh Hubin'}
+                        </span>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700">Nama Perusahaan Tujuan Baru</label>
+                  <input
+                    type="text"
+                    value={formMutasi.new_pt_name}
+                    onChange={(e) => setFormMutasi(prev => ({ ...prev, new_pt_name: e.target.value }))}
+                    placeholder="Contoh: PT. PLN INDONESIA"
+                    required
+                    className="w-full bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control,16px)] px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:border-amber-500 font-bold"
+                  />
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <label className="text-xs font-black text-slate-700">Alasan Pindah / Mutasi</label>

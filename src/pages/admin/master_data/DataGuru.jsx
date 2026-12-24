@@ -155,7 +155,7 @@ const DataGuru = ({ teachers = [], students = [], setTeachers }) => {
     // Simpan ke database via API /api/data/save
     try {
       const token = (() => {
-        try { return JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken; }
+        try { return JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId; }
         catch { return null; }
       })();
 
@@ -163,7 +163,7 @@ const DataGuru = ({ teachers = [], students = [], setTeachers }) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token ? { 'X-Session-Id': `${token}` } : {}),
         },
         body: JSON.stringify({ payload: { teachers: mergedTeachers } }),
       });

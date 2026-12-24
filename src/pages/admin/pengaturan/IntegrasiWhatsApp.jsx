@@ -57,7 +57,7 @@ export default function IntegrasiWhatsApp(props) {
   const [hasApiKey, setHasApiKey] = useState(false);
   const [isTogglingWa, setIsTogglingWa] = useState(false);
 
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const showToast = (message, type ='success') => {
     setToast({ message, type });
@@ -65,10 +65,10 @@ export default function IntegrasiWhatsApp(props) {
   };
 
   const fetchWaStatus = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch('/api/whatsapp/status', {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -76,7 +76,7 @@ export default function IntegrasiWhatsApp(props) {
         setHasApiKey(Boolean(data.has_api_key));
       }
     } catch (e) {}
-  }, [authToken]);
+  }, [sessionId]);
 
   const handleToggleService = async () => {
     setIsTogglingWa(true);
@@ -85,7 +85,7 @@ export default function IntegrasiWhatsApp(props) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+          ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {})
         },
         body: JSON.stringify({ is_active: !isWaActive })
       });
@@ -104,12 +104,12 @@ export default function IntegrasiWhatsApp(props) {
   };
 
   const fetchLogs = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsLoading(true);
     try {
       const [logsRes, studRes] = await Promise.all([
-        fetch('/api/whatsapp/logs', { headers: { Authorization: `Bearer ${authToken}` } }),
-        fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } }),
+        fetch('/api/whatsapp/logs', { headers: { 'X-Session-Id': `${sessionId}` } }),
+        fetch('/api/data/load', { headers: { 'X-Session-Id': `${sessionId}` } }),
       ]);
       const logsData = await logsRes.json();
       if (logsData.ok) setLogs(logsData.data || []);
@@ -137,7 +137,7 @@ export default function IntegrasiWhatsApp(props) {
   useEffect(() => { 
     fetchLogs(); 
     fetchWaStatus();
-  }, [authToken, fetchWaStatus]);
+  }, [sessionId, fetchWaStatus]);
 
   const applyTemplate = (key) => {
     const tmpl = TRIGGER_TEMPLATES.find(t => t.key === key);
@@ -154,7 +154,7 @@ export default function IntegrasiWhatsApp(props) {
     try {
       const res = await fetch('/api/whatsapp/send', {
         method:'POST',
-        headers: { Authorization: `Bearer ${authToken}`,'Content-Type':'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`,'Content-Type':'application/json' },
         body: JSON.stringify({ ...broadcastForm, trigger_type:'manual' }),
       });
       const data = await res.json();
@@ -168,7 +168,7 @@ export default function IntegrasiWhatsApp(props) {
     try {
       const res = await fetch('/api/whatsapp/cancel-log', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+        headers: { 'X-Session-Id': `${sessionId}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ id })
       });
       const data = await res.json();
@@ -194,7 +194,7 @@ export default function IntegrasiWhatsApp(props) {
         const msg = bulkMessage.replace(/{NAMA_SISWA}/g, student.name ||'Siswa').replace(/{TANGGAL}/g, new Date().toLocaleDateString('id-ID'));
         const res = await fetch('/api/whatsapp/send', {
           method:'POST',
-          headers: { Authorization: `Bearer ${authToken}`,'Content-Type':'application/json' },
+          headers: { 'X-Session-Id': `${sessionId}`,'Content-Type':'application/json' },
           body: JSON.stringify({ phone: student.wa_ortu, recipient_name: student.name, message: msg, trigger_type:'bulk' }),
         });
         const data = await res.json();
@@ -211,7 +211,7 @@ export default function IntegrasiWhatsApp(props) {
     try {
       const res = await fetch("/api/whatsapp/send-rekap", {
         method:"POST",
-        headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json"
+        headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json"
         },
         body: JSON.stringify({
           target:"siswa",

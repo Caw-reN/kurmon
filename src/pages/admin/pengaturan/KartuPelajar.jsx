@@ -371,7 +371,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
   const [toast, setToast] = useState(null);
   const [isPrinting, setIsPrinting] = useState(false);
   const [printingStudentsList, setPrintingStudentsList] = useState(null);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const [requests, setRequests] = useState([]);
   const [requestStats, setRequestStats] = useState({});
@@ -456,7 +456,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
 
   useEffect(() => {
     const fetchData = async () => {
-      if (!authToken) return;
+      if (!sessionId) return;
       
       let fetchedSchool = {};
       let fetchedStudents = propStudents || [];
@@ -465,10 +465,10 @@ export default function KartuPelajar({ students: propStudents = [] }) {
       try {
         const [studRes, schoolRes, templateRes] = await Promise.all([
           (!propStudents || propStudents.length === 0) 
-            ? fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } }) 
+            ? fetch('/api/data/load', { headers: { 'X-Session-Id': sessionId } })
             : Promise.resolve(null),
-          fetch('/api/school-profile', { headers: { Authorization: `Bearer ${authToken}` } }),
-          fetch('/api/student-cards', { headers: { Authorization: `Bearer ${authToken}` } })
+          fetch('/api/school-profile', { headers: { 'X-Session-Id': `${sessionId}` } }),
+          fetch('/api/student-cards', { headers: { 'X-Session-Id': `${sessionId}` } })
         ]);
 
         if (studRes) {
@@ -500,12 +500,12 @@ export default function KartuPelajar({ students: propStudents = [] }) {
       setIsLoading(false);
     };
     fetchData();
-  }, [authToken, propStudents]);
+  }, [sessionId, propStudents]);
 
   const fetchRequests = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
-      const res = await fetch('/api/student-card-requests', { headers: { Authorization: `Bearer ${authToken}` } });
+      const res = await fetch('/api/student-card-requests', { headers: { 'X-Session-Id': `${sessionId}` } });
       const data = await res.json();
       if (data.ok) {
         setRequests(data.data || []);
@@ -522,13 +522,13 @@ export default function KartuPelajar({ students: propStudents = [] }) {
 
   useEffect(() => {
     fetchRequests();
-  }, [authToken]);
+  }, [sessionId]);
 
   const logPrintAction = async (student) => {
     try {
       await fetch('/api/student-card-requests', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({
           action: 'create',
           nis: student.nis,
@@ -546,9 +546,9 @@ export default function KartuPelajar({ students: propStudents = [] }) {
 
   const reloadDataAfterApproval = async () => {
     fetchRequests();
-    if (authToken) {
+    if (sessionId) {
       try {
-        const studRes = await fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } });
+        const studRes = await fetch('/api/data/load', { headers: { 'X-Session-Id': `${sessionId}` } });
         const studData = await studRes.json();
         if (studData?.payload?.students) {
           setStudents(studData.payload.students);
@@ -562,7 +562,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
     try {
       const response = await fetch('/api/student-card-requests', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ 
           action: 'approve', 
           id: item.id,
@@ -590,7 +590,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
     try {
       const response = await fetch('/api/student-card-requests', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({ 
           action: 'reject', 
           id: item.id,
@@ -655,7 +655,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
+          'X-Session-Id': `${sessionId}`
         },
         body: JSON.stringify({
           nis: student.nis,
@@ -721,7 +721,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
+          'X-Session-Id': `${sessionId}`
         },
         body: JSON.stringify({ photos: photosToUpload })
       });
@@ -883,7 +883,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
   const handleSaveManual = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } });
+      const res = await fetch('/api/data/load', { headers: { 'X-Session-Id': `${sessionId}` } });
       const data = await res.json();
       if (data.payload) {
         let updatedStudents = data.payload.students || [];
@@ -909,7 +909,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
         
         const saveRes = await fetch('/api/data/save', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+          headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
           body: JSON.stringify({ payload: data.payload })
         });
         
@@ -917,7 +917,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
           if (editForm.data.photo) {
             fetch('/api/students/photo', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+              headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
               body: JSON.stringify({ nis: editForm.data.nis, photo: editForm.data.photo })
             }).catch(e => console.error('Gagal sinkron foto saat edit manual:', e));
           }
@@ -962,7 +962,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
     setIsSavingMassTTL(true);
     try {
       showToast('Menyimpan pembaruan TTL massal…', 'success');
-      const res = await fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } });
+      const res = await fetch('/api/data/load', { headers: { 'X-Session-Id': `${sessionId}` } });
       const data = await res.json();
       
       if (data.payload) {
@@ -1016,7 +1016,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
         
         const saveRes = await fetch('/api/data/save', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+          headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
           body: JSON.stringify({ payload: data.payload })
         });
         
@@ -1188,7 +1188,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
     setIsSavingExcel(true);
     try {
       showToast('Menyimpan data impor Excel ke server…', 'success');
-      const res = await fetch('/api/data/load', { headers: { Authorization: `Bearer ${authToken}` } });
+      const res = await fetch('/api/data/load', { headers: { 'X-Session-Id': `${sessionId}` } });
       const data = await res.json();
 
       if (data.payload) {
@@ -1228,7 +1228,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
 
         const saveRes = await fetch('/api/data/save', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+          headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
           body: JSON.stringify({ payload: data.payload })
         });
 
@@ -1260,7 +1260,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
     try {
       const res = await fetch('/api/student-cards', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify({
           id: templateId,
           name: 'Desain Utama',
@@ -2321,7 +2321,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                                     
                                     await fetch('/api/student-card-requests', {
                                       method: 'POST',
-                                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                                      headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
                                       body: JSON.stringify({ action: 'selesai', id: reqItem.id })
                                     });
                                     
@@ -2346,7 +2346,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
                                     if (window.confirm('Hapus log riwayat pengajuan ini?')) {
                                       const response = await fetch('/api/student-card-requests', {
                                         method: 'POST',
-                                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                                        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
                                         body: JSON.stringify({ action: 'delete', id: reqItem.id })
                                       });
                                       if (response.ok) {
@@ -2658,7 +2658,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
               try {
                 const res = await fetch('/api/student-card-requests', {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                  headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
                   body: JSON.stringify({
                     action: 'create',
                     nis: showRequestModal.nis,

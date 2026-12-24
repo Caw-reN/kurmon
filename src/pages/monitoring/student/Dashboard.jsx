@@ -6,7 +6,6 @@ import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js'
 import { Loader2 } from '../../../components/ui/publicIconComponents.js';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 import { attendanceStatus } from './attendanceStatus.mjs';
-import DashboardPrayerSchedule from '../../../components/common/DashboardPrayerSchedule.jsx';
 
 const StudentDashboard = () => {
   const { user } = useAuthStore();
@@ -34,25 +33,25 @@ const StudentDashboard = () => {
     setLoading(true);
     setLoadError('');
 
-    const token = user?.authToken || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+    const token = user?.sessionId || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
 
     Promise.allSettled([
       fetch('/api/student/profile', {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       }).then(async r => {
         const payload = await r.json();
         if (!r.ok || !payload.ok) throw new Error(payload.error || 'Profil siswa gagal dimuat.');
         return payload;
       }),
       fetch('/api/monitoring/pkl-students', {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       }).then(async r => {
         const payload = await r.json();
         if (!r.ok || !payload.ok) throw new Error(payload.error || 'Penempatan PKL gagal dimuat.');
         return payload;
       }),
       fetch('/api/pkl/logbooks/student', {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: token ? { 'X-Session-Id': `${token}` } : {}
       }).then(async r => {
         const payload = await r.json();
         if (!r.ok || !payload.ok) throw new Error(payload.error || 'Jurnal PKL gagal dimuat.');
@@ -91,9 +90,9 @@ const StudentDashboard = () => {
   useEffect(() => {
     if (!user || !attendanceEnabled) return;
     const controller = new AbortController();
-    let token = user?.authToken;
+    let token = user?.sessionId;
     try {
-      token ||= JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken;
+      token ||= JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
     } catch { /* Token dari user tetap digunakan jika sesi browser tidak valid. */ }
     if (!token) {
       setAttendanceError(true);
@@ -108,7 +107,7 @@ const StudentDashboard = () => {
     setAttendanceRecord(null);
     setAttendanceRecords({});
     fetch(`/api/monitoring/absensi/siswa?month=${month}&year=${year}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { 'X-Session-Id': `${token}` },
       cache: 'no-store',
       signal: controller.signal,
     }).then(async response => {
@@ -193,8 +192,6 @@ const StudentDashboard = () => {
           <img src={attendanceEnabled ? '/maskot/05-Ekspresi/' + attendancePresentation.mascot : '/maskot/05-Ekspresi/kara-antusias.svg'} alt="" className="order-last h-20 w-20 shrink-0 object-contain sm:order-first sm:h-16 sm:w-16" onError={event => { event.currentTarget.src = '/maskot/07-Adaptasi/kara-avatar.svg'; }} />
         </div>
       </section>
-
-      <DashboardPrayerSchedule user={user} />
 
       <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-4">
         {attendanceEnabled && <section aria-label="Kehadiran hari ini" className="ui-card min-w-0 bg-white p-3.5 lg:col-span-3">

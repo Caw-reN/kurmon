@@ -314,37 +314,11 @@ export const stripSessionUser = user => {
   const safeUser = {
     ...user
   };
+  delete safeUser.sessionId;
   delete safeUser.authToken;
   return safeUser;
 };
-export const SESSION_STORAGE_KEY = "school_schedule_session_v1";
-export const readSessionUser = () => {
-  try {
-    let raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) {
-      raw = localStorage.getItem(SESSION_STORAGE_KEY);
-      if (raw) sessionStorage.setItem(SESSION_STORAGE_KEY, raw);
-    }
-    const session = raw ? JSON.parse(raw) : null;
-    return session?.authToken && session?.role ? session : null;
-  } catch {
-    return null;
-  }
-};
-export const writeSessionUser = user => {
-  try {
-    if (user?.authToken && user?.role) {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
-    } else {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-    }
-    window.dispatchEvent(new Event('session-updated'));
-  } catch {
-    // Session storage can be unavailable in private browser contexts.
-  }
-};
+export { SESSION_STORAGE_KEY, readSessionUser, writeSessionUser } from './browserSession.js';
 export const getDatabaseErrorMessage = error => {
   const rawDetail = `${error?.serverMessage || error?.message || ""}`.trim();
   const detail = rawDetail.toLowerCase();

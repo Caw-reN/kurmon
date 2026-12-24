@@ -1,6 +1,7 @@
 import { Button } from '../../../components/ui.jsx';
+import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { X, Calendar, Loader2, CheckCircle2, XCircle, ChevronRight, FileText, Search } from '../../../components/ui/publicIconComponents.js';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Avatar, Badge, EmptyState } from '../../../components/monitoring/ui/index.js';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 
@@ -23,10 +24,10 @@ const STATUS_LABELS = {
 
 
 
-const getAuthToken = () => {
+const getSessionId = () => {
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-    return raw ? JSON.parse(raw)?.authToken || null : null;
+    return raw ? JSON.parse(raw)?.sessionId || null : null;
   } catch {
     return null;
   }
@@ -108,7 +109,7 @@ const RejectModal = ({ jurnal, siswa, onConfirm, onCancel }) => {
 // ──────────────────────────────────────────
 // Jurnal Card
 // ──────────────────────────────────────────
-const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showToast }) => {
+const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showToast, selectable = false, selected = false, onToggleSelect, bulkDisabled = false }) => {
   const [expanded, setExpanded] = useState(false);
   const [localStatus, setLocalStatus] = useState(jurnal.status);
   const [localCatatan, setLocalCatatan] = useState(jurnal.catatanGuru || '');
@@ -122,12 +123,12 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showT
   const handleApprove = async () => {
     setLoading('approve');
     try {
-      const authToken = getAuthToken();
+      const sessionId = getSessionId();
       const res = await fetch(`/api/pkl/logbooks/${jurnal.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+          ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {})
         },
         body: JSON.stringify({ status: 'approved', catatanGuru: '' })
       });
@@ -149,12 +150,12 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showT
   const handleReject = async (catatan) => {
     setLoading('reject');
     try {
-      const authToken = getAuthToken();
+      const sessionId = getSessionId();
       const res = await fetch(`/api/pkl/logbooks/${jurnal.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+          ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {})
         },
         body: JSON.stringify({ status: 'revision', catatanGuru: catatan })
       });
@@ -176,32 +177,48 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showT
 
   return (
     <div className={`bg-white border rounded-[var(--ui-radius-small)] overflow-hidden transition-all duration-200
-      ${localStatus === 'approved' ? 'border-emerald-200 opacity-90' :
+      ${selected ? 'border-[var(--ui-primary)] ring-2 ring-[var(--ui-primary)]/15' :
+        localStatus === 'approved' ? 'border-emerald-200 opacity-90' :
         localStatus === 'revision' ? 'border-rose-200 opacity-90' : 'border-slate-200/80 hover:shadow-sm'}`}>
       {/* Card header */}
-      <button
-        className="w-full flex items-start gap-4 text-left p-4 bg-transparent border-none cursor-pointer hover:bg-slate-50 transition-colors"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <Avatar name={siswa?.nama ||'?'} size="md" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-0.5">
-            <p className="font-bold text-sm text-slate-800">{siswa?.nama}</p>
-            <Badge variant={localStatus} />
+      <div className="w-full flex items-start gap-2 hover:bg-slate-50 transition-colors">
+        {selectable && localStatus !== 'approved' && (
+          <div className="pl-4 pt-4.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+            <input
+              type="checkbox"
+              aria-label={`Pilih jurnal ${siswa?.nama || jurnal.student_nis || jurnal.id}`}
+              checked={selected}
+              onChange={() => onToggleSelect?.(jurnal.id)}
+              disabled={bulkDisabled || loading !== null}
+              className="h-4 w-4 rounded border-slate-300 accent-[var(--ui-primary)] cursor-pointer"
+            />
           </div>
-          <p className="text-xs text-slate-400">{siswa?.kelas}</p>
-          <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1.5">
-            <Calendar className="h-[13px] w-[13px] shrink-0" />
-            <span>{formatDateId(jurnal.tanggal)}</span>
-          </p>
-          <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 pr-4">
-            {jurnal.kegiatan}
-          </p>
-        </div>
-        <div className="flex-shrink-0 text-slate-400 mt-1">
-          <ChevronRight className={`h-4 w-4 transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
-        </div>
-      </button>
+        )}
+        <button
+          type="button"
+          className={`flex-1 min-w-0 flex items-start gap-4 text-left py-4 pr-4 ${selectable && localStatus !== 'approved' ? 'pl-1.5' : 'pl-4'} bg-transparent border-none cursor-pointer`}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <Avatar name={siswa?.nama ||'?'} size="md" />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <p className="font-bold text-sm text-slate-800">{siswa?.nama}</p>
+              <Badge variant={localStatus} />
+            </div>
+            <p className="text-xs text-slate-400">{siswa?.kelas}</p>
+            <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1.5">
+              <Calendar className="h-[13px] w-[13px] shrink-0" />
+              <span>{formatDateId(jurnal.tanggal)}</span>
+            </p>
+            <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 pr-4">
+              {jurnal.kegiatan}
+            </p>
+          </div>
+          <div className="flex-shrink-0 text-slate-400 mt-1">
+            <ChevronRight className={`h-4 w-4 transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
+          </div>
+        </button>
+      </div>
 
       {/* Expanded content */}
       {expanded && (
@@ -302,8 +319,13 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showT
 const ValidasiJurnal = () => {
   const [filterStatus, setFilterStatus] = useState('pending');
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterCompany, setFilterCompany] = useState('Semua');
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
   const [rejectModal, setRejectModal] = useState(null);
   const [jurnalList, setJurnalList] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkApproving, setBulkApproving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState(null);
@@ -316,9 +338,9 @@ const ValidasiJurnal = () => {
   const fetchLogbooks = useCallback(() => {
     setLoading(true);
     setLoadError('');
-    const authToken = getAuthToken();
+    const sessionId = getSessionId();
     fetch('/api/pkl/logbooks?limit=1000', {
-      headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+      headers: sessionId ? { 'X-Session-Id': `${sessionId}` } : {}
     })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
@@ -339,10 +361,22 @@ const ValidasiJurnal = () => {
     fetchLogbooks();
   }, [fetchLogbooks]);
 
+  const companyOptions = useMemo(() => {
+    const unique = Array.from(new Set(jurnalList.map(j => String(j.company_name || '').trim()).filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b));
+    return [{ value: 'Semua', label: 'Semua Perusahaan' }, ...unique.map(c => ({ value: c, label: c }))];
+  }, [jurnalList]);
+
+  const hasExtraFilters = filterCompany !== 'Semua' || Boolean(filterDateFrom) || Boolean(filterDateTo);
+
   const q = searchTerm.trim().toLowerCase();
   const filtered = jurnalList.filter(j => {
     const matchStatus = filterStatus === 'all' ? true : j.status === filterStatus;
     if (!matchStatus) return false;
+    if (filterCompany !== 'Semua' && String(j.company_name || '').trim() !== filterCompany) return false;
+    const dateStr = String(j.tanggal || (j.created_at ? new Date(j.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : '')).slice(0, 10);
+    if (filterDateFrom && (!dateStr || dateStr < filterDateFrom)) return false;
+    if (filterDateTo && (!dateStr || dateStr > filterDateTo)) return false;
     if (!q) return true;
     return String(j.student_name || '').toLowerCase().includes(q) ||
       String(j.student_nis || '').toLowerCase().includes(q) ||
@@ -352,6 +386,77 @@ const ValidasiJurnal = () => {
   });
 
   const pendingCount = jurnalList.filter(j => j.status ==='pending').length;
+  const selectableFiltered = filtered.filter(j => j.status !== 'approved');
+  const allFilteredSelected = selectableFiltered.length > 0 && selectableFiltered.every(j => selectedIds.includes(j.id));
+
+  const toggleSelectId = (id) => {
+    setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAllFiltered = () => {
+    const ids = selectableFiltered.map(j => j.id);
+    if (!ids.length) return;
+    setSelectedIds(prev =>
+      allFilteredSelected
+        ? prev.filter(id => !ids.includes(id))
+        : Array.from(new Set([...prev, ...ids]))
+    );
+  };
+
+  const handleBulkApprove = async () => {
+    if (bulkApproving) return;
+    const targets = selectedIds
+      .map(id => jurnalList.find(j => j.id === id))
+      .filter(j => j && j.status !== 'approved');
+    if (targets.length === 0) {
+      setSelectedIds([]);
+      return;
+    }
+    const confirmed = await window.confirmAsync(
+      `Setujui ${targets.length} jurnal siswa yang dipilih sekaligus?`
+    );
+    if (!confirmed) return;
+
+    setBulkApproving(true);
+    const sessionId = getSessionId();
+    try {
+      const results = await Promise.allSettled(
+        targets.map(async (item) => {
+          const res = await fetch(`/api/pkl/logbooks/${item.id}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(sessionId ? { 'X-Session-Id': `${sessionId}` } : {})
+            },
+            body: JSON.stringify({ status: 'approved', catatanGuru: item.catatanGuru || '' })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Gagal menyetujui jurnal');
+          }
+          return item.id;
+        })
+      );
+      const succeededIds = results
+        .filter(r => r.status === 'fulfilled')
+        .map(r => r.value);
+      const failedCount = results.length - succeededIds.length;
+      if (succeededIds.length > 0) {
+        const succeededSet = new Set(succeededIds);
+        setJurnalList(prev => prev.map(item => (succeededSet.has(item.id) ? { ...item, status: 'approved' } : item)));
+        setSelectedIds(prev => prev.filter(id => !succeededSet.has(id)));
+      }
+      if (failedCount === 0) {
+        showToast(`${succeededIds.length} jurnal berhasil disetujui sekaligus.`, 'success');
+      } else if (succeededIds.length > 0) {
+        showToast(`${succeededIds.length} jurnal disetujui, ${failedCount} gagal.`, 'error');
+      } else {
+        showToast('Gagal menyetujui jurnal terpilih.', 'error');
+      }
+    } finally {
+      setBulkApproving(false);
+    }
+  };
 
   const handleRejectClick = (jurnal, siswa, callback) => {
     setRejectModal({ jurnal, siswa, callback });
@@ -397,17 +502,104 @@ const ValidasiJurnal = () => {
         ))}
       </div>
 
-      {/* Search input */}
-      <div className="relative">
-        <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-          placeholder="Cari nama siswa, NIS, kelas, perusahaan, atau kegiatan..."
-          className="w-full h-10 pl-9 pr-3 text-xs font-medium bg-white border border-slate-200/80 rounded-[var(--ui-radius-control)] focus:outline-none focus:border-[var(--ui-primary)]"
-        />
+      {/* Search & Filter Row */}
+      <div className="space-y-2.5">
+        <div className="relative">
+          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder="Cari nama siswa, NIS, kelas, perusahaan, atau kegiatan..."
+            className="w-full h-10 pl-9 pr-3 text-xs font-medium bg-white border border-slate-200/80 rounded-[var(--ui-radius-control)] focus:outline-none focus:border-[var(--ui-primary)]"
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <CustomSelect
+            ariaLabel="Filter perusahaan binaan"
+            value={filterCompany}
+            onChange={setFilterCompany}
+            options={companyOptions}
+            placeholder="Semua Perusahaan"
+            searchable={companyOptions.length > 6}
+          />
+          <input
+            type="date"
+            aria-label="Dari tanggal jurnal"
+            value={filterDateFrom}
+            onChange={e => setFilterDateFrom(e.target.value)}
+            className="h-9 px-3 bg-white border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-semibold text-slate-700 focus:outline-none focus:border-[var(--ui-primary)]"
+          />
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              aria-label="Sampai tanggal jurnal"
+              value={filterDateTo}
+              onChange={e => setFilterDateTo(e.target.value)}
+              className="flex-1 min-w-0 h-9 px-3 bg-white border border-slate-200/80 rounded-[var(--ui-radius-control)] text-xs font-semibold text-slate-700 focus:outline-none focus:border-[var(--ui-primary)]"
+            />
+            {hasExtraFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterCompany('Semua');
+                  setFilterDateFrom('');
+                  setFilterDateTo('');
+                }}
+                className="h-9 px-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-[var(--ui-radius-control)] border border-slate-200 cursor-pointer shrink-0"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
       </div>
+
+      {/* Bulk Approve Bar */}
+      {!loading && !loadError && (selectableFiltered.length > 0 || selectedIds.length > 0) && (
+        <div className={`ui-card rounded-[var(--ui-radius-small)] border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 ${
+          selectedIds.length > 0 ? 'bg-emerald-50/70 border-emerald-200/80' : 'bg-white border-slate-200/80'
+        }`}>
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={allFilteredSelected}
+              onChange={toggleSelectAllFiltered}
+              disabled={selectableFiltered.length === 0 || bulkApproving}
+              className="h-4 w-4 rounded border-slate-300 accent-[var(--ui-primary)] cursor-pointer"
+            />
+            <span>
+              {selectedIds.length > 0
+                ? `${selectedIds.length} jurnal terpilih`
+                : `Pilih semua belum disetujui (${selectableFiltered.length})`}
+            </span>
+          </label>
+          {selectedIds.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedIds([])}
+                disabled={bulkApproving}
+              >
+                Batal Pilih
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={handleBulkApprove}
+                disabled={bulkApproving}
+                className="flex items-center gap-1.5"
+              >
+                {bulkApproving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                <span>{bulkApproving ? 'Memproses…' : `Setujui Terpilih (${selectedIds.length})`}</span>
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Jurnal list */}
       <div className="space-y-3">
@@ -433,12 +625,18 @@ const ValidasiJurnal = () => {
                 jurnal={j}
                 siswa={siswaObj}
                 showToast={showToast}
+                selectable
+                selected={selectedIds.includes(j.id)}
+                onToggleSelect={toggleSelectId}
+                bulkDisabled={bulkApproving}
                 onApprove={(id) => {
                   setJurnalList(prev => prev.map(item => item.id === id ? { ...item, status:'approved' } : item));
+                  setSelectedIds(prev => prev.filter(x => x !== id));
                 }}
                 onReject={(jurnalItem, siswaItem, cb) => handleRejectClick(jurnalItem, siswaItem, cb)}
                 onRejectSuccess={(id, catatan) => {
                   setJurnalList(prev => prev.map(item => item.id === id ? { ...item, status:'revision', catatanGuru: catatan } : item));
+                  setSelectedIds(prev => prev.filter(x => x !== id));
                 }}
               />
             );

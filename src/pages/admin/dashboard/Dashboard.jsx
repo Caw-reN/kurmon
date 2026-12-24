@@ -20,7 +20,7 @@ const AdminDashboard = () => {
   
   useEffect(() => {
     fetch('/api/pkl/dashboard-stats', {
-      headers: {'Authorization': `Bearer ${JSON.parse(sessionStorage.getItem('school_schedule_session_v1'))?.authToken}` }
+      headers: {'X-Session-Id': `${JSON.parse(sessionStorage.getItem('school_schedule_session_v1'))?.sessionId}` }
     })
     .then(res => res.json())
     .then(data => {

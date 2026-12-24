@@ -5,6 +5,7 @@ import { Home, MapPin, ClipboardCheck, Users, FileText, FileBarChart2, LogOut, G
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import ThemeToggleButton from '../../ui/ThemeToggleButton.jsx';
+import DashboardPrayerSchedule from '../../common/DashboardPrayerSchedule.jsx';
 
 
 /**
@@ -30,13 +31,10 @@ const TeacherLayout = () => {
   const handleLogout = async () => {
     if (await window.confirmAsync("Yakin ingin keluar dari akun?")) {
       try {
-        const session = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') ||'{}');
-        if (session?.authToken) {
-          await fetch('/api/auth/logout', { method:'POST', headers: {'Authorization': `Bearer ${session.authToken}` } });
-        }
-      } catch {}
-      logout();
-      navigate('/');
+        await logout();
+      } catch {
+        window.alert('Sesi belum berhasil ditutup. Silakan coba lagi.');
+      }
     }
   };
 
@@ -84,7 +82,10 @@ const TeacherLayout = () => {
             <p className="font-bold text-[15px] text-[var(--ui-text,#4b4b4b)] leading-tight">PKL Monitor</p>
             <p className="text-[11px] text-[#777777] font-medium mt-0.5">Panel Guru</p>
           </div>
-          <ThemeToggleButton size={15} className="w-8 h-8" />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <DashboardPrayerSchedule user={user} compact className="w-8 h-8" />
+            <ThemeToggleButton size={15} className="w-8 h-8" />
+          </div>
         </div>
         
         <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-1 custom-scrollbar">
@@ -150,6 +151,7 @@ const TeacherLayout = () => {
             >
               Portal
             </button>
+            <DashboardPrayerSchedule user={user} compact />
             <ThemeToggleButton size={15} />
             <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)] flex items-center justify-center">
               <span className="text-xs font-bold text-white">{initials}</span>

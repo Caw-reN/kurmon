@@ -1,4 +1,5 @@
 import { hashPassword } from "../../src/utils/auth.js";
+import { authCookieHeader, readAuthCookie } from '../utils/authSessionCookie.mjs';
 
 const activeCaptchas = new Map();
 const loginAttempts = new Map();     // keyed by username
@@ -52,21 +53,20 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     dbStatus,
     logAudit,
     sessions,
+    getSession,
     getBearerToken
   } = ctx;
 
   let send = ctx.send;
 
-  const setAuthCookie = (token) => {
+  const setAuthCookie = (token, createdAt) => {
     if (!token || !res?.setHeader) return;
-    const isHttps = req.connection?.encrypted || req.headers?.['x-forwarded-proto'] === 'https';
-    const secureFlag = isHttps ? '; Secure' : '';
-    res.setHeader('Set-Cookie', `authToken=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000${secureFlag}`);
+    res.setHeader('Set-Cookie', authCookieHeader(req, token, createdAt));
   };
 
   const clearAuthCookie = () => {
     if (!res?.setHeader) return;
-    res.setHeader('Set-Cookie', 'authToken=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Strict');
+    res.setHeader('Set-Cookie', authCookieHeader(req));
   };
 
   if (req.method === "GET" && url.pathname === "/api/auth/ping") {
@@ -74,13 +74,37 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     return true;
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/auth/session') {
+    let session = getSession(req);
+    const oldCredential = readAuthCookie(req);
+    if (!session || !oldCredential || oldCredential !== getBearerToken(req)) {
+      send(req, res, 401, { ok: false, error: 'Sesi browser sudah kedaluwarsa.' });
+      return true;
+    }
+    if (!session.sessionId || !session.cookieOnly) {
+      // Retire the legacy credential before returning the replacement cookie.
+      sessions.delete(oldCredential);
+      await ctx.deleteSessionFromDb(oldCredential);
+      const replacement = await createSession(session.role, session);
+      session = sessions.get(replacement);
+      setAuthCookie(replacement, session.createdAt);
+    }
+    const keys = ['sessionId', 'role', 'id', 'username', 'code', 'name', 'nis', 'division', 'subrole',
+      'walasClass', 'isWalas', 'isBK', 'isBPBK', 'isKesiswaan', 'isKurikulum', 'isHubin', 'isSarpras',
+      'isAdmin', 'isSuperAdmin', 'class_name', 'kelas', 'jurusan', 'major', 'photo',
+      'isDefaultPassword', 'hasChangedPassword', 'mustChangePassword'];
+    const user = Object.fromEntries(keys.filter(key => session[key] !== undefined).map(key => [key, session[key]]));
+    send(req, res, 200, { ok: true, user });
+    return true;
+  }
+
   if (req.method === "POST" && url.pathname === "/api/auth/logout") {
     clearAuthCookie();
     const token = ctx.getBearerToken ? ctx.getBearerToken(req) : (String(req.headers?.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7).trim() : "");
-    if (token && ctx.sessions) {
+    if (token && ctx.sessions && getSession(req)) {
       ctx.sessions.delete(token);
       // BUG-03 FIX: Hapus dari PostgreSQL juga agar session tidak tersisa di DB
-      if (ctx.deleteSessionFromDb) ctx.deleteSessionFromDb(token).catch(() => {});
+      if (ctx.deleteSessionFromDb) await ctx.deleteSessionFromDb(token);
       if (ctx.saveSessions) ctx.saveSessions();
     }
     send(req, res, 200, { ok: true });
@@ -241,6 +265,10 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         const resolvedToken = data.token || data.authToken || data.user?.authToken;
         if (resolvedToken) {
           setAuthCookie(resolvedToken);
+          const sessionId = sessions?.get(resolvedToken)?.sessionId;
+          const { token, authToken, user, ...profile } = data;
+          const { authToken: userToken, ...userProfile } = user || {};
+          return originalSend(reqObj, resObj, status, { ...profile, user: { ...userProfile, sessionId } });
         }
       } else {
         // Per-username lockout
@@ -374,8 +402,9 @@ export async function handleAuthRoutes(req, res, url, ctx) {
               } catch (e) {}
             }
           }
-          const authToken = createSession("admin", { id: payload.adminUser.username || "admin", username: payload.adminUser.username || "admin", name: payload.adminUser.name });
-          send(req, res, 200, { ok: true, token: authToken, authToken, user: { role: "admin", name: payload.adminUser.name, isDefaultPassword, hasChangedPassword, authToken } });
+          const adminUsername = payload.adminUser.username || "admin";
+          const authToken = await createSession("admin", { id: adminUsername, username: adminUsername, name: payload.adminUser.name, isDefaultPassword, hasChangedPassword });
+          send(req, res, 200, { ok: true, token: authToken, authToken, user: { role: "admin", id: adminUsername, username: adminUsername, name: payload.adminUser.name, isDefaultPassword, hasChangedPassword, authToken } });
           return true;
         }
       }
@@ -706,7 +735,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
             isDefaultPassword,
             hasChangedPassword,
             mustChangePassword: !hasChangedPassword && Boolean(teacher.passwordChangedAt),
-            authToken: createSession(role, { 
+            authToken: await createSession(role, {
               id: userCode, 
               username: userCode, 
               name: teacher.name,
@@ -719,7 +748,10 @@ export async function handleAuthRoutes(req, res, url, ctx) {
               isKesiswaan: isKesiswaanAccount,
               isKurikulum: isKurikulumAccount,
               isHubin: isHubinAccount,
-              isSarpras: isSarprasAccount
+              isSarpras: isSarprasAccount,
+              isDefaultPassword,
+              hasChangedPassword,
+              mustChangePassword: !hasChangedPassword && Boolean(teacher.passwordChangedAt)
             })
           }
         });
@@ -741,7 +773,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           const isValid = await verifyPassword(password, dbUser.password);
           if (isValid) {
             const role = normalizeServerRole(dbUser.role);
-            const token = createSession(role, { id: dbUser.id, username: dbUser.username, name: dbUser.name });
             try { await dbPool.query("INSERT INTO login_logs (username, role, ip) VALUES ($1, $2, $3)", [dbUser.username, role, req.socket?.remoteAddress || '']); } catch {}
             await logAudit(dbPool, { id: dbUser.username, name: dbUser.name || "Siswa", role }, req, "LOGIN", "session", `Siswa/User (${dbUser.name}) berhasil masuk ke sistem`);
             let hasChangedPassword = dbUser.has_changed_password === true || dbUser.hasChangedPassword === true;
@@ -773,6 +804,10 @@ export async function handleAuthRoutes(req, res, url, ctx) {
                 }
               } catch (e) {}
             }
+            const token = await createSession(role, {
+              id: dbUser.id, username: dbUser.username, name: dbUser.name,
+              isDefaultPassword, hasChangedPassword,
+            });
             send(req, res, 200, { 
               ok: true, 
               user: { 
@@ -849,7 +884,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
               send(req, res, 403, { ok: false, error: "Akun Anda telah dinonaktifkan oleh Administrator." });
               return true;
             }
-            const token = createSession("siswa", { 
+            const token = await createSession("siswa", {
               id: student.nis, 
               username: student.nis, 
               name: student.name,
@@ -1447,6 +1482,11 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         // SEC-HARDEN: Cabut semua sesi lain milik user ini agar sesi lama/terbajak langsung invalid
         try {
           const currentToken = typeof getBearerToken === 'function' ? getBearerToken(req) : null;
+          if (currentToken && sessions?.has(currentToken)) {
+            const activeSession = sessions.get(currentToken);
+            Object.assign(activeSession, { isDefaultPassword: false, hasChangedPassword: true, mustChangePassword: false });
+            await ctx.saveSessionToDb?.(currentToken, activeSession);
+          }
           if (dbPool) {
             if (currentToken) {
               await dbPool.query(

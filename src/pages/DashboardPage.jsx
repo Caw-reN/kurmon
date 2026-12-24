@@ -1,6 +1,7 @@
 import { getSchoolDate } from '../utils/schoolDate.js';
 import { Button } from '../components/ui.jsx';
 import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
+import DashboardPrayerSchedule from '../components/common/DashboardPrayerSchedule.jsx';
 import PrintOptionsModal from '../components/ui/PrintOptionsModal.jsx';
 /*  */import React, { lazy, Suspense, useMemo, useState, useEffect, useCallback } from "react";
 import {
@@ -1034,10 +1035,31 @@ export default function DashboardPage({
 
   const myStudentsCount = useMemo(() => {
     if (!isTeacher) return 0;
-    return (students || []).filter(s =>
-      String(s.class_id) === String(currentUser?.walasClass) || String(s.className) === String(currentUser?.walasClass)
-    ).length;
-  }, [isTeacher, students, currentUser?.walasClass]);
+    const normCls = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const walasKey = normCls(currentUser?.walasClass);
+    if (walasKey) {
+      return (students || []).filter(s => {
+        const candidates = [s.class_name, s.kelas, s.className, s.class_id, s.class].map(normCls).filter(Boolean);
+        return candidates.includes(walasKey);
+      }).length;
+    }
+    const taughtClassSet = new Set(
+      (schedule || [])
+        .filter(item => String(item.teacherCode || '').split(',').map(c => c.trim()).includes(teacherCode))
+        .map(item => normCls(item.className || item.class_name || item.targetGrade))
+        .filter(Boolean)
+    );
+    if (taughtClassSet.size === 0) return 0;
+    return (students || []).filter(s => {
+      const candidates = [s.class_name, s.kelas, s.className, s.class_id, s.class].map(normCls).filter(Boolean);
+      return candidates.some(c => taughtClassSet.has(c));
+    }).length;
+  }, [isTeacher, students, currentUser?.walasClass, schedule, teacherCode]);
+
+  const todayTotalJp = useMemo(
+    () => todayClasses.reduce((sum, item) => sum + (Number(item.totalHours) || Math.max(1, (Number(item.jamEnd) || 1) - (Number(item.jamStart) || 1) + 1)), 0),
+    [todayClasses]
+  );
 
   const teacherStatCards = useMemo(() => [
     { label: "Siswa Saya", value: myStudentsCount, icon: "/icons/045-account.svg", color: "bg-cyan-50 text-cyan-600" },
@@ -1170,6 +1192,7 @@ export default function DashboardPage({
           </div>
 
           <div className="shrink-0 flex items-center gap-2">
+            <DashboardPrayerSchedule user={currentUser} compact />
             <ThemeToggleButton size={16} />
             <button
               type="button"
@@ -1568,7 +1591,7 @@ export default function DashboardPage({
                     <BookOpen size={10} className="text-slate-400" /> Jadwal Mengajar
                   </span>
                   <span className="text-[12px] font-extrabold text-slate-800 mt-0.5">
-                    {todayClasses.length > 0 ? `${todayClasses.length} Jam Pelajaran` : 'Tidak Ada KBM'}
+                    {todayClasses.length > 0 ? `${todayTotalJp} JP (${todayClasses.length} Sesi)` : 'Tidak Ada KBM'}
                   </span>
                   <span className="text-[8px] text-slate-400">
                     {todayClasses.length > 0 ? 'Hari ini' : 'Bebas KBM'}
@@ -1660,7 +1683,7 @@ export default function DashboardPage({
             </div>
 
             {/* DATA & INFORMASI STATISTIK Section */}
-            <div className="ui-card bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 flex-1 flex flex-col justify-between">
+            <div className="ui-card bg-white border border-slate-200/80 rounded-xl p-3 sm:p-3.5 flex flex-col">
               <div className="flex items-center gap-1.5 mb-2.5">
                 <Activity size={14} className="text-primary shrink-0" strokeWidth={2.4} />
                 <h2 className="text-xs sm:text-sm font-bold text-slate-800 tracking-tight">Statistik Saya</h2>
@@ -2228,6 +2251,7 @@ export default function DashboardPage({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <DashboardPrayerSchedule user={currentUser} compact />
           <ThemeToggleButton size={16} />
           <button
             type="button"

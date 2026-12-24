@@ -64,12 +64,12 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-        globIgnores: ['**/assets/fileHelper-excel-*.js', '**/assets/pdf-*.js', '**/assets/charts-*.js'],
+        globIgnores: ['**/assets/fileHelper-excel-*.js', '**/assets/pdf-*.js', '**/assets/jspdf.es.min-*.js', '**/assets/KepsekExecutiveDashboard-*.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.origin === self.location.origin && /^\/assets\/(?:fileHelper-excel-|pdf-|charts-)[^/]+\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => url.origin === self.location.origin && /^\/assets\/(?:fileHelper-excel-|pdf-|jspdf\.es\.min-|KepsekExecutiveDashboard-)[^/]+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'optional-libraries-cache',
@@ -177,42 +177,22 @@ export default defineConfig({
           if (id.includes('node_modules/react-router')) return 'router';
           // Zustand state management
           if (id.includes('node_modules/zustand')) return 'zustand';
-          // Chart library
-          if (id.includes('node_modules/recharts')) return 'charts';
           // Heavy Excel/file libs — split into separate chunks for optimal caching
           if (id.includes('node_modules/exceljs')) return 'fileHelper-excel';
           if (id.includes('node_modules/xlsx')) return 'fileHelper-xlsx';
           if (id.includes('node_modules/file-saver')) return 'fileHelper-saver';
           // PDF generation — split heavy tools so they are loaded on-demand only
-          if (id.includes('node_modules/jspdf')) return 'pdf-jspdf';
           if (id.includes('node_modules/html2canvas')) return 'pdf-html2canvas';
           if (id.includes('node_modules/pdf-lib')) return 'pdf-lib';
-          // Map libraries
-          if (id.includes('node_modules/leaflet') || id.includes('node_modules/react-leaflet')) return 'maps';
           // TanStack virtual list
           if (id.includes('node_modules/@tanstack')) return 'tanstack';
           // DOMPurify for sanitization
           if (id.includes('node_modules/dompurify') || id.includes('node_modules/purify')) return 'dompurify';
           // QR code
           if (id.includes('node_modules/qrcode')) return 'qrcode';
-          // Dashboard Components
-          if (id.includes('SharedDashboardLogs')) return 'shared-dashboard-logs';
-          if (id.includes('DashboardCharts')) return 'dashboard-charts';
-          // AdminApp granularity — split heavy hooks, router & layout chrome into cacheable chunks
-          if (
-            id.includes('useAdminImportExport') ||
-            id.includes('useAdminScheduleGenerator') ||
-            id.includes('useAdminRenderers') ||
-            id.includes('useAdminCRUD') ||
-            id.includes('useAdminTableRenderer')
-          ) return 'admin-tools';
-          if (id.includes('AdminContentRouter')) return 'admin-router';
-          if (
-            id.includes('AdminSidebar') ||
-            id.includes('AdminHeader') ||
-            id.includes('AdminMobileNav') ||
-            id.includes('GlobalAdminUI')
-          ) return 'admin-chrome';
+          // AdminApp, maps (leaflet/react-leaflet), and dashboard charts/logs are lazy-loaded via React.lazy()
+          // — let Rolldown split them automatically so shared app/runtime helpers are never hoisted into heavy chunks
+          // and preloaded on public pages.
           // @fontsource-variable tidak dipakai lagi — pastikan tidak masuk bundle
           if (id.includes('@fontsource-variable')) return undefined;
         },

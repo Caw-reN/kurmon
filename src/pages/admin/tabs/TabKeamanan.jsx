@@ -32,7 +32,7 @@ export default function TabKeamanan(props) {
 
     setIsSaving(true);
     try {
-      const result = await changePasswordViaServer({ oldPassword, newPassword, authToken: currentUser?.authToken });
+      const result = await changePasswordViaServer({ oldPassword, newPassword, sessionId: currentUser?.sessionId });
       showNotification?.(result.message || 'Kata sandi berhasil diperbarui.', 'success');
       setOldPassword('');
       setNewPassword('');

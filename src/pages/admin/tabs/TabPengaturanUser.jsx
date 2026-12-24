@@ -260,7 +260,7 @@ export default function TabPengaturanUser(props) {
       const isTeacher = resetModalUser._source === 'teachers';
       const matches = (isTeacher ? teachers : staffs).filter(record => matchesAccount(record, resetModalUser));
       if (matches.length !== 1) throw new Error('Identitas akun tidak unik atau tidak ditemukan');
-      await resetUserPasswordViaServer({ userId: resetModalUser.code, category: isTeacher ? 'guru' : 'karyawan', newPassword: cleanPass, authToken: currentUser?.authToken });
+      await resetUserPasswordViaServer({ userId: resetModalUser.code, category: isTeacher ? 'guru' : 'karyawan', newPassword: cleanPass, sessionId: currentUser?.sessionId });
 
       if (isTeacher) {
         const nextTeachers = (teachers || []).map(t => 

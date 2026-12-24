@@ -7,7 +7,7 @@ import {
   BookOpen, Clock, Cpu, Palette, Database, FolderOpen
 } from '../ui/publicIconComponents.js';
 import { MENU_REGISTRY } from '@/utils/menuRegistry';
-import { getAuthTokenSync } from '@/hooks/useAuthToken';
+import { getSessionIdSync } from '@/hooks/useBrowserSession';
 
 const SECTION_METADATA = {
   'Jadwal & Agenda': { key: 'jadwal_agenda', icon: Calendar, label: 'Jadwal & Agenda' },
@@ -82,6 +82,53 @@ export default function AdminSidebar({
 
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef(null);
+  const [pklMentorCount, setPklMentorCount] = useState(0);
+
+  // Deteksi apakah guru/staf aktif benar-benar ditugaskan sebagai pembimbing PKL
+  useEffect(() => {
+    const roleStr = String(currentUser?.role || activeUserRole || '').toLowerCase().trim();
+    const isMentorCandidate = ['guru', 'teacher', 'pembimbing', 'waka', 'walikelas', 'walas'].includes(roleStr);
+    const teacherIds = new Set(
+      [currentUser?.code, currentUser?.id, currentUser?.username]
+        .filter(Boolean)
+        .map(v => String(v).trim().toLowerCase())
+    );
+    if (!isMentorCandidate || teacherIds.size === 0) {
+      setPklMentorCount(0);
+      return;
+    }
+
+    let cancelled = false;
+    let sessionId = currentUser?.sessionId || null;
+    if (!sessionId) {
+      try {
+        const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
+        sessionId = raw ? JSON.parse(raw)?.sessionId || null : null;
+      } catch {
+        sessionId = null;
+      }
+    }
+
+    fetch('/api/monitoring/pkl-students', {
+      headers: sessionId ? { 'X-Session-Id': `${sessionId}` } : {},
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(payload => {
+        if (cancelled) return;
+        const rows = Array.isArray(payload?.data) ? payload.data : [];
+        const assigned = rows.filter(row =>
+          teacherIds.has(String(row?.teacher_code || '').trim().toLowerCase())
+        );
+        setPklMentorCount(assigned.length);
+      })
+      .catch(() => {
+        if (!cancelled) setPklMentorCount(0);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.role, currentUser?.code, currentUser?.id, currentUser?.username, currentUser?.sessionId, activeUserRole]);
 
   const isMac = useMemo(() => {
     return typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -245,8 +292,8 @@ export default function AdminSidebar({
   });
 
   useEffect(() => {
-    const token = getAuthTokenSync();
-    fetch('/api/version', { cache: 'no-store', headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    const token = getSessionIdSync();
+    fetch('/api/version', { cache: 'no-store', headers: token ? { 'X-Session-Id': `${token}` } : {} })
       .then(r => r.json())
       .then(data => {
         if (data.ok) {
@@ -1093,15 +1140,34 @@ export default function AdminSidebar({
       {/* ─── 4. BOTTOM BAR: BACKUP, PROMINENT LOGOUT & DETAILED VERSION ─── */}
       {!isCollapsed ? (
         <div className="p-3 border-t border-slate-200/80 bg-slate-50/40 shrink-0 flex flex-col gap-2 relative">
-          {['guru', 'teacher', 'pembimbing'].includes(String(currentUser?.role || activeUserRole || '').toLowerCase()) && (
-            <a
-              href="/pkl-teacher"
-              className="w-full h-9 flex items-center justify-center gap-2 px-3 text-xs font-bold text-emerald-700 hover:text-white bg-emerald-50/90 hover:bg-emerald-600 border border-emerald-200/80 hover:border-emerald-600 rounded-lg transition-all active:scale-95"
-              title="Buka Portal Pembimbing PKL (Validasi Jurnal & Kunjungan DUDI)"
+          {pklMentorCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab?.('pkl_bimbingan');
+                setIsMobileMenuOpen?.(false);
+              }}
+              className={cn(
+                "w-full h-9 flex items-center justify-between gap-2 px-3 text-xs font-bold rounded-lg border transition-all cursor-pointer active:scale-95",
+                activeTab === 'pkl_bimbingan'
+                  ? "bg-[var(--ui-primary)] text-white border-[var(--ui-primary)] shadow-xs"
+                  : "text-emerald-700 hover:text-white bg-emerald-50/90 hover:bg-emerald-600 border-emerald-200/80 hover:border-emerald-600"
+              )}
+              title={`Buka menu Bimbingan PKL (${pklMentorCount} siswa binaan)`}
             >
-              <Briefcase size={14} />
-              <span className="truncate">Portal Pembimbing PKL</span>
-            </a>
+              <span className="flex items-center gap-2 min-w-0">
+                <Briefcase size={14} className="shrink-0" />
+                <span className="truncate">Bimbingan PKL</span>
+              </span>
+              <span className={cn(
+                "px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums shrink-0",
+                activeTab === 'pkl_bimbingan'
+                  ? "bg-white/20 text-white"
+                  : "bg-emerald-100 text-emerald-800"
+              )}>
+                {pklMentorCount}
+              </span>
+            </button>
           )}
           {/* Quick Action: Backup & Logout in neat harmonious row */}
           <div className="flex items-center gap-2">
@@ -1158,6 +1224,23 @@ export default function AdminSidebar({
         </div>
       ) : (
         <div className="p-2 border-t border-slate-200/80 bg-slate-50/40 shrink-0 flex flex-col items-center gap-2 relative">
+          {pklMentorCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab?.('pkl_bimbingan')}
+              data-sidebar-tooltip={`Bimbingan PKL (${pklMentorCount} siswa)`}
+              aria-label={`Bimbingan PKL (${pklMentorCount} siswa)`}
+              className={cn(
+                "w-9 h-9 flex items-center justify-center rounded-lg border transition-all cursor-pointer active:scale-95",
+                activeTab === 'pkl_bimbingan'
+                  ? "bg-[var(--ui-primary)] text-white border-[var(--ui-primary)]"
+                  : "bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border-emerald-200/80"
+              )}
+              title={`Bimbingan PKL (${pklMentorCount} siswa)`}
+            >
+              <Briefcase size={15} strokeWidth={2.2} />
+            </button>
+          )}
           {/* Dedicated Visible Logout Button in Collapsed Mode */}
           <button
             type="button"

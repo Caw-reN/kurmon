@@ -10,7 +10,7 @@ import {
 import { useDataStore } from '../../../store/useDataStore.js';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import useAuthStore from '../../../store/monitoring/authStore';
-import { useAuthToken } from '../../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../../hooks/useBrowserSession.js';
 import { FileText, UserX, FileSpreadsheet, Search, UserCheck, AlertTriangle, X, CheckCircle2, Users, ArrowUpDown, Printer, Calendar, ExternalLink, Clock, Eye, Trash2, RefreshCw, Zap, AlertCircle, Award, Trophy, Info, Shield, ShieldAlert, Check, Sunrise, Mail, PlusCircle, BookOpen, Briefcase, Bell, FileCheck, Minus } from '../../../components/ui/publicIconComponents.js';
 import { useAppStore } from '../../../store/useAppStore';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
@@ -34,7 +34,7 @@ const SiswaTerajinPanel = React.lazy(() => import('../../../components/admin/hik
 const modalAttendanceStatus = (type) => ({ holiday: 'libur', weekend: 'libur', dispensasi: 'khusus', pkl: 'khusus', empty: 'unknown' })[type] || type;
 
 export default function HikvisionStudentReport({ classes = [], students = [], isNested = false, activeTab: routeTab = "" }) {
-  const { authToken, user: tokenUser } = useAuthToken();
+  const { sessionId, user: tokenUser } = useBrowserSession();
   const authStoreUser = useAuthStore(state => state.user);
   const user = tokenUser || authStoreUser;
   const isWalasReportRoute = routeTab === "walas_report" || routeTab === "laporan_rekap_walas";
@@ -73,12 +73,12 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
   const [isManageNotesOpen, setIsManageNotesOpen] = useState(false);
 
   useEffect(() => {
-    fetchAttendancePresets(authToken).then(({ studentAttendanceNotes }) => {
+    fetchAttendancePresets(sessionId).then(({ studentAttendanceNotes }) => {
       if (Array.isArray(studentAttendanceNotes) && studentAttendanceNotes.length > 0) {
         setStudentNotes(studentAttendanceNotes);
       }
     }).catch(() => { });
-  }, [authToken]);
+  }, [sessionId]);
 
   const getNoteChipClass = (color) => {
     switch (color) {
@@ -290,28 +290,28 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
   const [loadingViolations, setLoadingViolations] = useState(false);
 
   const fetchBkLetters = useCallback(async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
       const res = await fetch("/api/kedisiplinan/bk/letters", {
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) setBkLetters(data.data || []);
     } catch (e) {
       console.warn("Gagal memuat surat BK:", e);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchBkLetters();
   }, [fetchBkLetters]);
 
   const fetchStudentViolations = useCallback(async (nis) => {
-    if (!authToken || !nis) return;
+    if (!sessionId || !nis) return;
     setLoadingViolations(true);
     try {
       const res = await fetch(`/api/kedisiplinan/riwayat?siswa_nis=${encodeURIComponent(nis)}`, {
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -324,7 +324,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
     } finally {
       setLoadingViolations(false);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   const getStudentSpInfo = useCallback((studentNis) => {
     if (!studentNis || !Array.isArray(bkLetters) || bkLetters.length === 0) return null;
@@ -482,7 +482,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       const res = await fetch("/api/kedisiplinan/absensi", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json"
+          'X-Session-Id': `${sessionId}`, "Content-Type": "application/json"
         },
         body: JSON.stringify({
           id: permissionForm.id,
@@ -678,7 +678,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       const res = await fetch("/api/hikvision/report/matrix", {
         method: 'POST',
         headers: {
-          "Authorization": `Bearer ${authToken}`,
+          'X-Session-Id': `${sessionId}`,
           "Content-Type": "application/json",
           ...(isManualRefresh ? { "Cache-Control": "no-cache" } : {})
         },
@@ -705,7 +705,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       showToast('Terjadi kesalahan jaringan.', 'error');
     }
     setLoading(false);
-  }, [authToken, filter, user?.walasClass]);
+  }, [sessionId, filter, user?.walasClass]);
 
   useEffect(() => {
     if (user?.isWalas && !user.walasClass) {
@@ -727,7 +727,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
     try {
       const res = await fetch(`/api/hikvision/students/${targetDeleteStudent.nis}?delete_master=true`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -1630,7 +1630,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         </React.Suspense>
       ) : activeTab === 'keterangan' && canManageBulkRemarks ? (
         <React.Suspense fallback={<div className="p-12 text-center text-slate-500 font-bold animate-pulse">Memuat Keterangan Massal Absensi...</div>}>
-          <KeteranganMasalAbsensi authToken={authToken} classes={classes} isNested={true} />
+          <KeteranganMasalAbsensi sessionId={sessionId} classes={classes} isNested={true} />
         </React.Suspense>
       ) : activeTab === 'surat' ? (
         <AbsensiSiswa students={students} classes={classes} hideTabs={true} externalSearch={search} onExternalSearchChange={setSearch} />
@@ -3924,7 +3924,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         </Modal>
       )}
       {/* Modal Cetak Laporan Per Periode */}
-      {showPrintModal && <MonthlyPdfPrintDialog type="siswa" filter={filter} authToken={authToken} search={search} className={filter.class_name === 'none' ? (user?.walasClass || 'all') : (filter.class_name || 'all')} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
+      {showPrintModal && <MonthlyPdfPrintDialog type="siswa" filter={filter} sessionId={sessionId} search={search} className={filter.class_name === 'none' ? (user?.walasClass || 'all') : (filter.class_name || 'all')} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
       {/* Modal Konfirmasi Hapus Siswa dari Mesin & Data */}
       {targetDeleteStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 p-4">
@@ -3993,7 +3993,7 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
         <ManageAttendanceNotesModal
           isOpen={isManageNotesOpen}
           onClose={() => setIsManageNotesOpen(false)}
-          token={authToken}
+          token={sessionId}
           notes={studentNotes}
           onNotesChange={setStudentNotes}
           showToast={showToast}

@@ -1,13 +1,13 @@
 /**
- * useAuthToken — Hook terpusat untuk membaca auth token & info sesi
+ * useBrowserSession — Hook terpusat untuk membaca profil dan ID sesi browser
  * 
  * S-01 FIX: Menggantikan pola duplikasi berikut yang tersebar di 50+ komponen:
- *   const authToken = authUser?.authToken || sessionUser?.authToken || rawSession?.authToken || '';
+ *   const sessionId = authUser?.sessionId || sessionUser?.sessionId || rawSession?.sessionId || '';
  *   const userRole  = authUser?.role || sessionUser?.role || rawSession?.role || 'guru';
  * 
  * @example
- *   import { useAuthToken } from '../../hooks/useAuthToken.js';
- *   const { token, role, userId, userName, isAdmin, isStudent } = useAuthToken();
+ *   import { useBrowserSession } from '../../hooks/useBrowserSession.js';
+ *   const { token, role, userId, userName, isAdmin, isStudent } = useBrowserSession();
  */
 import { useMemo } from 'react';
 import useAuthStore from '../store/monitoring/authStore.js';
@@ -34,7 +34,7 @@ function readRawSession() {
 /**
  * Hook utama — gunakan di dalam komponen React
  */
-export function useAuthToken() {
+export function useBrowserSession() {
   const authUser    = useAuthStore(state => state.user);
   const sessionUser = useDataStore(state => state.currentUser);
 
@@ -42,9 +42,9 @@ export function useAuthToken() {
     const rawSession = readRawSession();
 
     const token =
-      authUser?.authToken    ||
-      sessionUser?.authToken ||
-      rawSession?.authToken  ||
+      authUser?.sessionId    ||
+      sessionUser?.sessionId ||
+      rawSession?.sessionId  ||
       '';
 
     const role = String(
@@ -75,17 +75,17 @@ export function useAuthToken() {
       '';
 
     return {
-      /** Bearer token untuk header Authorization */
+      /** ID sesi non-rahasia untuk mencocokkan sesi browser */
       token,
-      /** Alias untuk token */
-      authToken: token,
+      /** ID sesi browser */
+      sessionId: token,
       /** Role aktif pengguna (lowercase) */
       role,
       /** ID pengguna */
       userId,
       /** Nama lengkap pengguna */
       userName,
-      /** true jika token tersedia */
+      /** true jika metadata sesi tersedia */
       isAuthenticated: Boolean(token),
       /** true jika admin atau superadmin */
       isAdmin: ADMIN_ROLES.includes(role),
@@ -120,11 +120,11 @@ export function useAuthToken() {
 /**
  * Versi non-hook untuk digunakan di luar React (event handler, helper, dsb)
  */
-export function getAuthTokenSync() {
+export function getSessionIdSync() {
   const authStoreUser = useAuthStore.getState()?.user;
   const dataStoreUser = useDataStore.getState()?.currentUser;
   const rawSession = readRawSession();
-  return authStoreUser?.authToken || dataStoreUser?.authToken || rawSession?.authToken || '';
+  return authStoreUser?.sessionId || dataStoreUser?.sessionId || rawSession?.sessionId || '';
 }
 
-export default useAuthToken;
+export default useBrowserSession;

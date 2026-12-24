@@ -10,7 +10,7 @@ import { CustomSelect } from '../../../components/CustomSelect.jsx';
 const getToken = () => {
   try {
     const raw = sessionStorage.getItem("school_schedule_session_v1") || localStorage.getItem("school_schedule_session_v1");
-    if (raw) return JSON.parse(raw)?.authToken || null;
+    if (raw) return JSON.parse(raw)?.sessionId || null;
   } catch (e) {}
   return null;
 };
@@ -60,11 +60,11 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
     setLoading(true);
 
     Promise.all([
-      fetch("/api/pkl/locations", { headers: token ? { "Authorization": `Bearer ${token}` } : {} })
+      fetch("/api/pkl/locations", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(r => r.json()).catch(() => ({ ok: false, data: [] })),
-      fetch("/api/monitoring/pkl-students", { headers: token ? { "Authorization": `Bearer ${token}` } : {} })
+      fetch("/api/monitoring/pkl-students", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(r => r.json()).catch(() => ({ ok: false, data: [] })),
-      fetch("/api/settings/pkl", { headers: token ? { "Authorization": `Bearer ${token}` } : {} })
+      fetch("/api/settings/pkl", { headers: token ? { 'X-Session-Id': `${token}` } : {} })
         .then(r => r.json()).catch(() => ({ ok: false }))
     ]).then(([locData, pklData, settingsData]) => {
       if (locData?.ok) setLocations(Array.isArray(locData.data) ? locData.data : []);
@@ -198,7 +198,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
     try {
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
-        headers: { ...(token ? { "Authorization": `Bearer ${token}` } : {}), "Content-Type": "application/json" },
+        headers: { ...(token ? { 'X-Session-Id': `${token}` } : {}), "Content-Type": "application/json" },
         body: JSON.stringify({
           updates: [{
             nis: siswaId,
@@ -240,7 +240,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
     try {
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
-        headers: { ...(token ? { "Authorization": `Bearer ${token}` } : {}), "Content-Type": "application/json" },
+        headers: { ...(token ? { 'X-Session-Id': `${token}` } : {}), "Content-Type": "application/json" },
         body: JSON.stringify({
           updates: targetStudents.map(s => ({
             nis: s.uniqueId,
@@ -279,7 +279,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
     try {
       const res = await fetch("/api/monitoring/pkl-students/bulk", {
         method: "POST",
-        headers: { ...(token ? { "Authorization": `Bearer ${token}` } : {}), "Content-Type": "application/json" },
+        headers: { ...(token ? { 'X-Session-Id': `${token}` } : {}), "Content-Type": "application/json" },
         body: JSON.stringify({
           updates: [{
             nis: siswaId,
@@ -473,7 +473,7 @@ const PenugasanGuru = ({ teachers = [], students = [], readOnly, activeTab: topA
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({ updates })
       });

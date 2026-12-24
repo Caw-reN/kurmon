@@ -24,14 +24,14 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
   const [syncMethod, setSyncMethod] = useState("nis"); //"nis" or"name"
   const [isSyncing, setIsSyncing] = useState(false);
   const [isFetchingHik, setIsFetchingHik] = useState(false);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const fetchHikStudents = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     setIsFetchingHik(true);
     try {
       const res = await fetch("/api/hikvision/students?type=siswa", {
-        headers: { "Authorization": `Bearer ${authToken}` }
+        headers: { 'X-Session-Id': `${sessionId}` }
       });
       const data = await res.json();
       if (data.ok) {
@@ -46,7 +46,7 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
 
   useEffect(() => {
     fetchHikStudents();
-  }, [authToken]);
+  }, [sessionId]);
 
   // Create fast sets for NIS and Name checking (only considering items registered on device)
   const hikNisSet = useMemo(() => new Set(hikStudents.filter(s => s.is_on_device !== false).flatMap(s => [s.nis, s.code].map(x => String(x || "").trim().toLowerCase()).filter(Boolean))), [hikStudents]);
@@ -101,7 +101,7 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
 
       const res = await fetch('/api/hikvision/students/bulk', {
         method:'PUT',
-        headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json"
+        headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json"
         },
         body: JSON.stringify({ updates, pushToDevice: true })
       });
@@ -218,11 +218,11 @@ const MasterDataSiswa = memo(function MasterDataSiswa({
 
   const handleDeleteStudent = async (item) => {
     const nis = item.nis || item.code;
-    if (nis && authToken) {
+    if (nis && sessionId) {
       try {
         await fetch(`/api/hikvision/students/${nis}?delete_master=true`, {
           method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${authToken}` }
+          headers: { 'X-Session-Id': `${sessionId}` }
         });
       } catch (e) {
         console.error("Gagal sinkronisasi hapus siswa dari Hikvision:", e);

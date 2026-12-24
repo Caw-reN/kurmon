@@ -1217,7 +1217,7 @@ export function useAdminImportExport(props) {
 
   const processBulkData = async text => {
     try {
-      if (currentUser?.authToken && (!databaseHydrated || databaseHydrationFailedRef.current)) {
+      if (currentUser?.sessionId && (!databaseHydrated || databaseHydrationFailedRef.current)) {
         showNotification("Tunggu database selesai sinkron sebelum import. Ini mencegah data tertimpa/reset.","error");
         return false;
       }

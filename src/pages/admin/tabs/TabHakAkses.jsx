@@ -271,7 +271,7 @@ export default function TabHakAkses(props) {
 
   const handleUpdateRole = async () => {
     setPermissionError('');
-    if (!currentUser?.authToken || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('mengubah hak akses'))) {
+    if (!currentUser?.sessionId || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('mengubah hak akses'))) {
       setPermissionError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }
@@ -312,7 +312,7 @@ export default function TabHakAkses(props) {
 
   const handleDeleteRole = async (roleKeyToDelete) => {
     setRoleActionError('');
-    if (!currentUser?.authToken || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('menghapus jabatan'))) {
+    if (!currentUser?.sessionId || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite('menghapus jabatan'))) {
       setRoleActionError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }
@@ -431,7 +431,7 @@ export default function TabHakAkses(props) {
 
   const handleCreateRole = async () => {
     setRoleActionError('');
-    if (!currentUser?.authToken || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite(editingRoleKey ? 'mengubah jabatan' : 'menambah jabatan'))) {
+    if (!currentUser?.sessionId || (typeof ensureDatabaseReadyForWrite === 'function' && !ensureDatabaseReadyForWrite(editingRoleKey ? 'mengubah jabatan' : 'menambah jabatan'))) {
       setRoleActionError('Sesi atau database belum siap. Masuk ulang atau muat ulang halaman, lalu coba lagi.');
       return;
     }

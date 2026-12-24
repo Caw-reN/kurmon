@@ -79,8 +79,8 @@ function normalizeImportDate(value, nis) {
   return date;
 }
 
-const ImportData = ({ teachers = [], students = [], authToken: propToken = "", setActiveTab, readOnly = false }) => {
-  const authToken = propToken || readSessionUser()?.authToken;
+const ImportData = ({ teachers = [], students = [], sessionId: propToken = "", setActiveTab, readOnly = false }) => {
+  const sessionId = propToken || readSessionUser()?.sessionId;
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile]             = useState(null);
   const [previewData, setPreviewData] = useState([]);
@@ -231,13 +231,13 @@ const ImportData = ({ teachers = [], students = [], authToken: propToken = "", s
   const handleExportCurrent = async () => {
     try {
       const locRes = await fetch("/api/pkl/locations", {
-        headers: {"Authorization": `Bearer ${authToken}` }
+        headers: {'X-Session-Id': `${sessionId}` }
       });
       const locData = locRes.ok ? await locRes.json() : { data: [] };
       const currentLocations = Array.isArray(locData.data) ? locData.data : [];
 
       const mapRes = await fetch("/api/monitoring/pkl-students", {
-        headers: {"Authorization": `Bearer ${authToken}` }
+        headers: {'X-Session-Id': `${sessionId}` }
       });
       const mapData = mapRes.ok ? await mapRes.json() : { data: [] };
       const currentMappings = Array.isArray(mapData.data) ? mapData.data : [];
@@ -275,7 +275,7 @@ const ImportData = ({ teachers = [], students = [], authToken: propToken = "", s
   // ──────────────────────────────────────────
   const handleSubmit = async () => {
     if (readOnly || isSubmitting) return;
-    if (!authToken) {
+    if (!sessionId) {
       setError('Sesi kedaluwarsa. Silakan masuk kembali.');
       return;
     }
@@ -297,7 +297,7 @@ const ImportData = ({ teachers = [], students = [], authToken: propToken = "", s
       });
       // 1. Fetch current companies/locations
       const locRes = await fetch("/api/pkl/locations", {
-        headers: {"Authorization": `Bearer ${authToken}` }
+        headers: {'X-Session-Id': `${sessionId}` }
       });
       if (!locRes.ok) throw new Error("Gagal mengambil data perusahaan");
       const locData = await locRes.json();
@@ -321,7 +321,7 @@ const ImportData = ({ teachers = [], students = [], authToken: propToken = "", s
             try {
               const createRes = await fetch("/api/pkl/locations", {
                 method:"POST",
-                headers: {"Content-Type":"application/json","Authorization": `Bearer ${authToken}`
+                headers: {"Content-Type":"application/json",'X-Session-Id': `${sessionId}`
                 },
                 body: JSON.stringify({
                   nama_perusahaan: ptName,
@@ -357,7 +357,7 @@ const ImportData = ({ teachers = [], students = [], authToken: propToken = "", s
       // 3. Send bulk update to /api/monitoring/pkl-students/bulk
       const bulkRes = await fetch("/api/monitoring/pkl-students/bulk", {
         method:"POST",
-        headers: {"Content-Type":"application/json","Authorization": `Bearer ${authToken}`
+        headers: {"Content-Type":"application/json",'X-Session-Id': `${sessionId}`
         },
         body: JSON.stringify({ updates: resolvedUpdates })
       });

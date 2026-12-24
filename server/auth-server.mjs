@@ -1,4 +1,5 @@
 import { getSchoolName, normalizeSchoolBranding, normalizeSchoolProfile } from '../src/utils/schoolIdentity.js';
+import { SESSION_EXPIRY_MS, readAuthCookie, isCrossOriginCookieWrite } from './utils/authSessionCookie.mjs';
 import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
 import { groupStudentBiometricLogs, isSecurityStaff } from './utils/attendanceTimeConfig.mjs';
 import { formatEsuratNumber, parseEsuratIssueDate } from './utils/esuratNumbering.mjs';
@@ -1633,7 +1634,6 @@ const ALLOWED_ORIGINS = buildAllowedOrigins({ env: process.env, frontendPort: FR
 // In-memory Map digunakan sebagai cache cepat (L1), DB sebagai sumber kebenaran (L2).
 let sessions = new Map();
 
-const SESSION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
 
 // Pastikan tabel app_sessions ada (dipanggil setelah initDb)
 async function ensureSessionTable() {
@@ -1770,7 +1770,7 @@ const getHeaders = (req) => {
   const origin = req.__corsOrigin || resolveCorsOrigin(req.headers.origin, ALLOWED_ORIGINS);
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Session-Id",
     // FIX F-04: Tambah PUT dan DELETE agar route yang menggunakannya tidak
     // di-block preflight browser. OPTIONS sudah ditangani sebelum handler ini.
     "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
@@ -1805,15 +1805,17 @@ const publicAdminUser = (adminUser) => ({
 const getBearerToken = (req) => {
   const auth = String(req?.headers?.authorization || "");
   if (auth.startsWith("Bearer ")) return auth.slice(7).trim();
-  const cookieHeader = String(req?.headers?.cookie || "");
-  if (cookieHeader) {
-    const match = cookieHeader.match(/(?:^|;\s*)authToken=([^;]+)/);
-    if (match) return decodeURIComponent(match[1]).trim();
-  }
-  return "";
+  return readAuthCookie(req);
 };
 
-const getSession = (req) => sessions.get(getBearerToken(req));
+const getSession = (req) => {
+  const credential = getBearerToken(req);
+  const session = sessions.get(credential);
+  if (!Number.isFinite(session?.createdAt) || session.createdAt + SESSION_EXPIRY_MS <= Date.now()) return undefined;
+  if (session.cookieOnly && readAuthCookie(req) !== credential) return undefined;
+  if (req.headers?.['x-session-id'] && req.headers['x-session-id'] !== session.sessionId) return undefined;
+  return session;
+};
 const normalizeServerRole = (role, defaultRole = "guru") => {
   if (!role) return defaultRole;
   const normalized = String(role).toLowerCase().trim();
@@ -1872,14 +1874,14 @@ const requireAuthenticated = (req, res) => {
   return null;
 };
 
-const createSession = (role, extra = {}) => {
+const createSession = async (role, extra = {}) => {
   // SEC-05 FIX: Gunakan randomBytes(32) (256-bit CSPRNG) sebagai session token
   // alih-alih randomUUID() (122-bit). Ini memberikan entropy yang lebih kuat.
   const token = randomBytes(32).toString('hex');
-  const sessionData = { role: normalizeServerRole(role), createdAt: Date.now(), ...extra };
+  const sessionData = { role: normalizeServerRole(role), createdAt: Date.now(), ...extra, sessionId: randomBytes(16).toString('hex'), cookieOnly: true };
   sessions.set(token, sessionData);
-  // Simpan ke DB secara async (tidak memblokir respons login)
-  saveSessionToDb(token, sessionData).catch(e => console.warn('[Sessions] async save error:', e.message));
+  // Persist before returning the cookie so a subsequent logout can revoke it reliably.
+  await saveSessionToDb(token, sessionData);
   return token;
 };
 
@@ -2165,6 +2167,14 @@ const server = createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+
+  if (url.pathname.startsWith('/api/') && isCrossOriginCookieWrite(req)) {
+    return send(req, res, 403, { ok: false, error: "Permintaan dengan sesi cookie harus berasal dari situs yang sama." });
+  }
+
+  if (url.pathname.startsWith('/api/') && req.headers['x-session-id'] && !getSession(req)) {
+    return send(req, res, 401, { ok: false, error: "Sesi browser sudah berubah atau kedaluwarsa." });
+  }
 
   // FIX: Global Rate Limiter Protection
   if (isRateLimited(req)) {
@@ -4243,7 +4253,7 @@ const server = createServer(async (req, res) => {
 
 
 
-    const ctx = { dbPool, send, sendDatabaseError, requireAuthenticated, requireAdmin, requireAdminOrTu, getSession, readJsonBody, getRawBody, readMainPayload, isMonitoringAdmin, isAdminRole, createDatabaseUnavailableError, syncAllUsersToModules, toPublicPayload, sanitizePayload, verifyPassword, createSession, ensureDatabaseReadable, normalizeServerRole, dbStatus, sessions, saveSessions, getBearerToken, logAudit, deleteSessionFromDb, safeLog, safeWarn, safeError, maskSensitiveData };
+    const ctx = { dbPool, send, sendDatabaseError, requireAuthenticated, requireAdmin, requireAdminOrTu, getSession, readJsonBody, getRawBody, readMainPayload, isMonitoringAdmin, isAdminRole, createDatabaseUnavailableError, syncAllUsersToModules, toPublicPayload, sanitizePayload, verifyPassword, createSession, ensureDatabaseReadable, normalizeServerRole, dbStatus, sessions, saveSessions, saveSessionToDb, getBearerToken, logAudit, deleteSessionFromDb, safeLog, safeWarn, safeError, maskSensitiveData };
     
     if (url.pathname.startsWith("/api/data")) {
         const handled = await handleDataRoutes(req, res, url, ctx);

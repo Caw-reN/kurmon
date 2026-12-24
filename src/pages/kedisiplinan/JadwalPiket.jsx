@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import useAuthStore from '../../store/monitoring/authStore.js';
-import { useAuthToken } from '../../hooks/useAuthToken.js';
+import { useBrowserSession } from '../../hooks/useBrowserSession.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { useDataStore } from '../../store/useDataStore.js';
 import { CheckCircle2, AlertTriangle, CalendarIcon, Users, Trash2, Search, X } from '../../components/ui/publicIconComponents.js';
@@ -41,7 +41,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
   const [schedules, setSchedules] = useState([]);
   const [filterKampus, setFilterKampus] = useState("Kampus A");
   
-  const { authToken, user: tokenUser } = useAuthToken();
+  const { sessionId, user: tokenUser } = useBrowserSession();
   const authStoreUser = useAuthStore(state => state.user);
   const user = tokenUser || authStoreUser;
   const rawRole = String(user?.role || '').toLowerCase().trim();
@@ -55,7 +55,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
     subrole.includes('kesiswaan') || subrole.includes('osis') ||
     ['waka_kesiswaan', 'sekretaris_kesiswaan', 'anggota_kesiswaan', 'pembina_osis', 'sekretaris_osis'].includes(subrole) ||
     division === 'bk' || division === 'kesiswaan' || division === 'bp/bk' || division === 'bpbk';
-  const canEdit = typeof canEditProp === 'boolean' ? canEditProp : !!(authToken && isPrivileged);
+  const canEdit = typeof canEditProp === 'boolean' ? canEditProp : !!(sessionId && isPrivileged);
   
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -67,7 +67,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
 
   const fetchJadwal = useCallback(async () => {
     try {
-      const headers = authToken ? {"Authorization": `Bearer ${authToken}` } : {};
+      const headers = sessionId ? {'X-Session-Id': `${sessionId}` } : {};
       const res = await fetch("/api/kedisiplinan/jadwal", { headers });
       const data = await res.json();
       if (data.ok) {
@@ -76,7 +76,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
     } catch (e) {
       console.error(e);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchJadwal();
@@ -116,7 +116,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
       const payload = { ...form, id: editingId, guru_ids: ids, action: editingId ?"update" :"create" };
       const res = await fetch("/api/kedisiplinan/jadwal", {
         method:"POST",
-        headers: {"Content-Type":"application/json","Authorization": `Bearer ${authToken}` },
+        headers: {"Content-Type":"application/json",'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(payload)
       });
       const result = await res.json();
@@ -156,7 +156,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
 
       const res = await fetch("/api/kedisiplinan/jadwal", {
         method:"POST",
-        headers: {"Content-Type":"application/json","Authorization": `Bearer ${authToken}` },
+        headers: {"Content-Type":"application/json",'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(payload)
       });
       if (res.ok) {

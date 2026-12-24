@@ -3,7 +3,7 @@ import { UISelect } from '../../ui.jsx';
 import { Calendar, Printer } from '../../ui/publicIconComponents.js';
 import { printAttendanceQuickSummary } from '../../../utils/attendanceQuickPrint.mjs';
 
-export default function AttendanceQuickPrint({ type, filter, authToken, search, academicCalendar, calendarCategories, onError }) {
+export default function AttendanceQuickPrint({ type, filter, sessionId, search, academicCalendar, calendarCategories, onError }) {
   const [mode, setMode] = useState('three_months');
   const [startMonth, setStartMonth] = useState(Math.max(1, Number(filter.month || 1) - 2));
   const [semester, setSemester] = useState('ganjil');
@@ -41,7 +41,7 @@ export default function AttendanceQuickPrint({ type, filter, authToken, search, 
     setPrinting(true);
     try {
       await printAttendanceQuickSummary({
-        type, authToken, className: filter.class_name || 'all', search,
+        type, sessionId, className: filter.class_name || 'all', search,
         startDate, endDate, academicCalendar, calendarCategories, format, paperSize
       });
     } catch (error) {

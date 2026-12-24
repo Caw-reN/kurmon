@@ -138,19 +138,19 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
   const [selectedLog, setSelectedLog] = useState(null);
   const [loadError, setLoadError] = useState('');
   const requestSequence = useRef(0);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const showToast = (message, type = "success") => { setToast({ message, type }); setTimeout(() => setToast(null), 3500); };
 
   const fetchLogs = useCallback(async (p = 1) => {
-    if (!authToken) return;
+    if (!sessionId) return;
     const sequence = ++requestSequence.current;
     setIsLoading(true);
     setLoadError('');
     try {
       const params = new URLSearchParams({ page: String(p), limit: String(itemsPerPage) });
       if (search.trim()) params.set('search', search.trim());
-      const res = await fetch(`/api/audit-logs?${params}`, { headers: { Authorization: "Bearer " + authToken } });
+      const res = await fetch(`/api/audit-logs?${params}`, { headers: { 'X-Session-Id': sessionId } });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal memuat log aktivitas.');
       if (sequence !== requestSequence.current) return;
@@ -158,7 +158,7 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
       setTotal(data.total || 0);
     } catch (e) { if (sequence === requestSequence.current) { console.error(e); setLoadError(e.message || 'Gagal memuat log aktivitas.'); } }
     if (sequence === requestSequence.current) setIsLoading(false);
-  }, [authToken, itemsPerPage, search]);
+  }, [sessionId, itemsPerPage, search]);
 
   useEffect(() => { const timer = setTimeout(() => { fetchLogs(page); }, 250); return () => clearTimeout(timer); }, [fetchLogs, page]);
   useEffect(() => { setPage(1); }, [search]);
@@ -167,7 +167,7 @@ export default function AuditLog({ activeTab, setActiveTab, hideHeader = false }
     if (!await window.confirmAsync("Hapus SEMUA log aktivitas? Tindakan ini tidak bisa dibatalkan.")) return;
     try {
       const response = await fetch("/api/audit-logs", {
-        method: "POST", headers: { Authorization: "Bearer " + authToken, "Content-Type": "application/json" },
+        method: "POST", headers: { 'X-Session-Id': sessionId, "Content-Type": "application/json" },
         body: JSON.stringify({ action: "clear" }),
       });
       const result = await response.json();

@@ -23,19 +23,19 @@ const ProfilSiswa = () => {
   const [ttlError, setTtlError] = useState('');
   const [ttlSuccess, setTtlSuccess] = useState('');
 
-  const authToken = user?.authToken || (() => {
+  const sessionId = user?.sessionId || (() => {
     try {
       const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
-      return raw ? JSON.parse(raw)?.authToken || null : null;
+      return raw ? JSON.parse(raw)?.sessionId || null : null;
     } catch { return null; }
   })();
 
   useEffect(() => {
-    if (!authToken) { setLoading(false); return; }
+    if (!sessionId) { setLoading(false); return; }
     setLoading(true);
     Promise.all([
-      fetch('/api/student/profile', { headers: { 'Authorization': 'Bearer ' + authToken } }).then(r => r.json()).catch(() => ({})),
-      fetch('/api/monitoring/pkl-students', { headers: { 'Authorization': 'Bearer ' + authToken } }).then(r => r.json()).catch(() => ({})),
+      fetch('/api/student/profile', { headers: { 'X-Session-Id': sessionId } }).then(r => r.json()).catch(() => ({})),
+      fetch('/api/monitoring/pkl-students', { headers: { 'X-Session-Id': sessionId } }).then(r => r.json()).catch(() => ({})),
     ]).then(([profileRes, studentsRes]) => {
       if (profileRes.ok && profileRes.data) {
         setStudentProfile(profileRes.data);
@@ -52,7 +52,7 @@ const ProfilSiswa = () => {
       }
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, [authToken, user]);
+  }, [sessionId, user]);
 
   const currentStudent = studentProfile || user || {};
 
@@ -75,7 +75,7 @@ const ProfilSiswa = () => {
     setSubmitting(true);
     try {
       const res = await fetch('/api/auth/change-password', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Id': sessionId },
         body: JSON.stringify({ oldPassword: passForm.oldPass, newPassword: passForm.newPass })
       });
       const data = await res.json().catch(() => ({}));
@@ -112,7 +112,7 @@ const ProfilSiswa = () => {
     try {
       const response = await fetch('/api/student/profile/ttl', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${sessionId}` },
         body: JSON.stringify(ttlForm),
       });
       const result = await response.json();

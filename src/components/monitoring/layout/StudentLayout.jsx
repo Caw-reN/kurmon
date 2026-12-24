@@ -7,6 +7,7 @@ import { writeSessionUser } from '../../../utils/adminHelpers.js';
 import { studentIcons } from '../ui/studentIcons.js';
 import { GraduationCap, Fingerprint, History, ClipboardList, MapPin, FileText, CreditCard, User, Compass, Bell, Settings, LogOut, Lock, X } from '../../ui/publicIconComponents.js';
 import ThemeToggleButton from '../../ui/ThemeToggleButton.jsx';
+import DashboardPrayerSchedule from '../../common/DashboardPrayerSchedule.jsx';
 
 /**
  * StudentLayout.jsx — 100% Matched with User Reference Screenshot
@@ -72,7 +73,7 @@ const StudentLayout = () => {
 
   useEffect(() => {
     fetchFiturFromServer();
-    if (user?.authToken) {
+    if (user?.sessionId) {
       fetchStudentProfile?.();
     }
 
@@ -81,7 +82,7 @@ const StudentLayout = () => {
     if (isDefaultPass && (user?.mustChangePassword || !promptDismissed)) {
       setShowPasswordModal(true);
     }
-  }, [fetchFiturFromServer, fetchStudentProfile, user?.authToken, user?.mustChangePassword, user?.isDefaultPassword, user?.username, user?.password]);
+  }, [fetchFiturFromServer, fetchStudentProfile, user?.sessionId, user?.mustChangePassword, user?.isDefaultPassword, user?.username, user?.password]);
 
   const handleSetTabbarMode = (mode) => {
     setTabbarMode(mode);
@@ -91,13 +92,10 @@ const StudentLayout = () => {
   const handleLogout = async () => {
     if (await window.confirmAsync('Yakin ingin keluar dari akun?')) {
       try {
-        const session = JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}');
-        if (session?.authToken) {
-          await fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${session.authToken}` } });
-        }
-      } catch (e) {}
-      logout();
-      navigate('/', { replace: true });
+        await logout();
+      } catch {
+        window.alert('Sesi belum berhasil ditutup. Silakan coba lagi.');
+      }
     }
   };
 
@@ -120,14 +118,14 @@ const StudentLayout = () => {
     // Sebelumnya modal hanya mensimulasikan ganti password dengan delay 800ms
     // tanpa memanggil server sama sekali — password di DB tidak pernah berubah!
     try {
-      const token = user?.authToken
-        || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.authToken
+      const token = user?.sessionId
+        || JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId
         || '';
       const res = await fetch('/api/auth/change-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          ...(token ? { 'X-Session-Id': `${token}` } : {})
         },
         body: JSON.stringify({
           oldPassword: passForm.oldPass,
@@ -210,6 +208,7 @@ const StudentLayout = () => {
           ? 'absolute right-4 top-4 z-10 flex items-center justify-end md:right-6 md:top-6'
           : 'hidden md:flex md:min-h-14 md:items-center md:justify-end md:border-b md:border-[var(--ui-border-soft)] md:bg-white md:px-6 md:py-2'}>
           <div className="flex min-w-0 items-center gap-2">
+            <DashboardPrayerSchedule user={user} compact={isHome} />
             <ThemeToggleButton size={16} />
             <details key={location.pathname} className="relative">
               <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-500 hover:text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">

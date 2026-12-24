@@ -37,7 +37,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
     String(user?.username || '').toLowerCase().trim() === 'admin' ||
     Boolean(user?.isSuperAdmin) ||
     Boolean(user?.isAdmin);
-  const authToken = user?.authToken;
+  const sessionId = user?.sessionId;
   const userSubrole = String(user?.subrole || '').toLowerCase().trim();
   const userDivision = String(user?.division || '').toLowerCase().trim();
   const canManageGuru = isSuperAdmin || 
@@ -269,7 +269,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
       const res = await fetch("/api/hikvision/manual-attendance", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${authToken}`,
+          'X-Session-Id': `${sessionId}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -318,7 +318,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
       
       const res = await fetch("/api/whatsapp/send-rekap", {
         method:"POST",
-        headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json"
+        headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json"
         },
         body: JSON.stringify(payload)
       });
@@ -342,7 +342,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
       const res = await fetch("/api/hikvision/report/matrix", {
         method:'POST',
         headers: {
-          "Authorization": `Bearer ${authToken}`,
+          'X-Session-Id': `${sessionId}`,
           "Content-Type":"application/json",
           ...(isManualRefresh ? { "Cache-Control": "no-cache" } : {})
         },
@@ -366,12 +366,12 @@ export default function HikvisionTeacherReport({ isNested = false }) {
       showToast('Terjadi kesalahan jaringan.', 'error');
     }
     setLoading(false);
-  }, [authToken, filter]);
+  }, [sessionId, filter]);
 
   const fetchTeachers = useCallback(async () => {
     try {
       const res = await fetch("/api/data/load", {
-        headers: {"Authorization": `Bearer ${authToken}` }
+        headers: {'X-Session-Id': `${sessionId}` }
       });
       const json = await res.json();
       if (json.ok && json.payload && json.payload.teachers) {
@@ -380,7 +380,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
     } catch (err) {
       console.error(err);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchData();
@@ -2296,7 +2296,7 @@ export default function HikvisionTeacherReport({ isNested = false }) {
         />
       )}
        {/* Modal Cetak Laporan Per Periode */}
-       {showPrintModal && <MonthlyPdfPrintDialog type="guru" filter={filter} authToken={authToken} search={search} className={'all'} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
+       {showPrintModal && <MonthlyPdfPrintDialog type="guru" filter={filter} sessionId={sessionId} search={search} className={'all'} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
 
       {/* MODAL INPUT / EDIT SURAT IZIN / SAKIT GURU */}
       <Modal 

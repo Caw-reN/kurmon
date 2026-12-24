@@ -22,12 +22,12 @@ const MasterDataKaryawan = memo(function MasterDataKaryawan({
   const [quickEditKaryawanCode, setQuickEditKaryawanCode] = useState("");
   const [quickKaryawanForm, setQuickKaryawanForm] = useState({});
   const [hikstaffs, setHikstaffs] = useState([]);
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
 
   const fetchHikstaffs = async () => {
-    if (!authToken) return;
+    if (!sessionId) return;
     try {
-      const res = await fetch("/api/hikvision/students?type=karyawan", { headers: { Authorization: `Bearer ${authToken}` } });
+      const res = await fetch("/api/hikvision/students?type=karyawan", { headers: { 'X-Session-Id': `${sessionId}` } });
       const json = await res.json();
       if (json.ok) {
         setHikstaffs(json.data || []);
@@ -39,7 +39,7 @@ const MasterDataKaryawan = memo(function MasterDataKaryawan({
 
   useEffect(() => {
     fetchHikstaffs();
-  }, [authToken]);
+  }, [sessionId]);
 
   // Create fast sets for NIS and Name checking (only considering items registered on device)
   const hikNisSet = useMemo(() => new Set(hikstaffs.filter(s => s.is_on_device !== false).flatMap(s => [s.nis, s.code].map(x => String(x || "").trim().toLowerCase()).filter(Boolean))), [hikstaffs]);
@@ -153,7 +153,7 @@ const MasterDataKaryawan = memo(function MasterDataKaryawan({
 
       const res = await fetch('/api/hikvision/students/bulk', {
         method:'PUT',
-        headers: {"Authorization": `Bearer ${authToken}`,"Content-Type":"application/json"
+        headers: {'X-Session-Id': `${sessionId}`,"Content-Type":"application/json"
         },
         body: JSON.stringify({ updates })
       });

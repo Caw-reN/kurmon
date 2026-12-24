@@ -5,7 +5,7 @@ import { LogIn, RefreshCw, ChevronRight
 import useAuthStore from '../../store/monitoring/authStore';
 import { useDataStore } from '../../store/useDataStore';
 import { getRoleBadge, formatLogTime } from './LiveUserActivityLog.jsx';
-import { useAuthToken } from '../../hooks/useAuthToken.js'; // B4-SEC-C FIX: token terpusat
+import { useBrowserSession } from '../../hooks/useBrowserSession.js'; // B4-SEC-C FIX: token terpusat
 
 export default function UserLoginSessionTracker({ onNavigateTab }) {
   const user = useAuthStore(state => state.user);
@@ -14,7 +14,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
   const classes = useDataStore(state => state.classes) || [];
 
   // B4-SEC-C FIX: Gunakan hook terpusat — tidak perlu 5 fallback sumber token manual
-  const { token: authToken } = useAuthToken();
+  const { token: sessionId } = useBrowserSession();
 
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -27,7 +27,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
     setLoading(true);
     try {
       const res = await fetch('/api/audit-logs?page=1&limit=300&action=LOGIN', {
-        headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+        headers: sessionId ? { 'X-Session-Id': `${sessionId}` } : {}
       });
       if (res.ok) {
         const json = await res.json();
@@ -40,7 +40,7 @@ export default function UserLoginSessionTracker({ onNavigateTab }) {
     } finally {
       setLoading(false);
     }
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchAuditLogs();

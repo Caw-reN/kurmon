@@ -7,19 +7,19 @@ import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { Modal } from'../../../components/ui.jsx';
 
 
-const getAuthToken = () => {
+const getSessionId = () => {
   try {
     const raw = sessionStorage.getItem('school_schedule_session_v1') || localStorage.getItem('school_schedule_session_v1');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed?.authToken) return parsed.authToken;
+      if (parsed?.sessionId) return parsed.sessionId;
     }
   } catch (e) {}
   return localStorage.getItem('token') || '';
 };
 
 const authHeaders = (token) => ({
-  "Authorization": `Bearer ${token || getAuthToken()}`
+  'X-Session-Id': `${token || getSessionId()}`
 });
 
 const DEVICE_TYPES = [
@@ -45,7 +45,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
   const [currentDevice, setCurrentDevice] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveStep, setSaveStep] = useState('');
-  const authToken = useAuthStore(state => state.user?.authToken);
+  const sessionId = useAuthStore(state => state.user?.sessionId);
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type ='success') => {
@@ -61,7 +61,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const token = authToken || getAuthToken();
+      const token = sessionId || getSessionId();
       let res = await fetch("/api/hikvision/devices", { headers: authHeaders(token) });
       let data = await res.json();
       if (data.ok && (data.data || data.devices)) {
@@ -78,7 +78,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
       console.error('Error loading devices:', err);
     }
     setLoading(false);
-  }, [authToken]);
+  }, [sessionId]);
 
   useEffect(() => {
     fetchData();
@@ -122,7 +122,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
     setSaveStep('Menyambungkan ke perangkat...');
 
     try {
-      const token = authToken || getAuthToken();
+      const token = sessionId || getSessionId();
       const method = currentDevice ? "PUT" : "POST";
       const url = currentDevice ? `/api/hikvision/devices/${currentDevice.id}` : "/api/hikvision/devices";
       
@@ -154,7 +154,7 @@ export default function HikvisionDevices({ activeTab = 'hikvision_devices', setA
   const handleDelete = async (id) => {
     if (!(await window.confirmAsync("Apakah Anda yakin ingin menghapus mesin ini?"))) return;
     try {
-      const token = authToken || getAuthToken();
+      const token = sessionId || getSessionId();
       const res = await fetch(`/api/hikvision/devices/${id}`, {
         method: "DELETE",
         headers: authHeaders(token)
