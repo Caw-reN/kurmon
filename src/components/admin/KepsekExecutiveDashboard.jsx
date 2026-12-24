@@ -17,6 +17,7 @@ import { buildPrincipalStudentAttendance } from '../../utils/principalStudentAtt
 import { buildKbmTeacherSchedule, fetchKbmJournals, getKbmSlots, requestKbm, selectKbmScheduleVersion } from '../../utils/principalKbmJournals.js';
 import { KepsekFollowUp, KepsekQuickJournal } from './KepsekAcademicActions.jsx';
 import KepsekJournalPeriod from './KepsekJournalPeriod.jsx';
+import DashboardPrayerSchedule from '../common/DashboardPrayerSchedule.jsx';
 
 const LiveUserActivityLog = lazy(() => import('./LiveUserActivityLog.jsx'));
 const UserLoginSessionTracker = lazy(() => import('./UserLoginSessionTracker.jsx'));
@@ -715,7 +716,7 @@ export default function KepsekExecutiveDashboard({
 
   // ─── RENDER ───────────────────────────────────────────────────────────────
   return (
-    <div className="w-full max-w-[1800px] mx-auto flex flex-col gap-4 animate-in fade-in duration-300 pb-12">
+    <div className="w-full max-w-[1800px] mx-auto flex flex-col gap-4 animate-in fade-in duration-300 pb-24 sm:pb-10">
 
       {/* ═══════════════ HERO BANNER (1 BARIS DI DESKTOP, ICON GRID DI MOBILE) ═══════════════ */}
       <div
@@ -731,7 +732,7 @@ export default function KepsekExecutiveDashboard({
               <div className="flex items-center gap-2.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-xs text-white/80 font-semibold">{greeting},</span>
-                  <h1 className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+                  <h1 className="text-sm sm:text-base font-black tracking-tight text-white leading-snug break-words">
                     {currentUser?.name || 'Kepala Sekolah'}
                   </h1>
                 </div>
@@ -739,8 +740,9 @@ export default function KepsekExecutiveDashboard({
 
             </div>
 
-            {/* Kanan: Tombol Jam Ajar, Perangkat Ajar, Cetak Laporan & Sinkron */}
+            {/* Kanan: Jadwal Salat Terdekat & Tanggal */}
             <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+              <DashboardPrayerSchedule user={currentUser} compact variant="heroChip" />
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/25 text-white/95 text-[10px] font-bold border border-white/15 backdrop-blur-md shadow-2xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 {todayLong}

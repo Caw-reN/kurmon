@@ -1647,6 +1647,25 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Direct pre-fill ketika guru mengetuk sesi "Jurnal Terlewat" dari Dashboard
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('kurmon_jurnal_target_v1');
+      if (!raw) return;
+      sessionStorage.removeItem('kurmon_jurnal_target_v1');
+      const target = JSON.parse(raw);
+      if (!target || typeof target !== 'object') return;
+      setActiveView('harian');
+      if (target.subView === 'terlewat') {
+        setHarianSubView('terlewat');
+        if (target.className) setMissedClassFilter(String(target.className));
+      } else if (target.date && /^\d{4}-\d{2}-\d{2}$/.test(String(target.date))) {
+        setHarianSubView('hari_ini');
+        setFilterDate(String(target.date));
+      }
+    } catch {}
+  }, []);
   const [sortBy, setSortBy] = useState('jam_ke');
   const [sortOrder, setSortOrder] = useState('asc');
   const [currentPage, setCurrentPage] = useState(1);

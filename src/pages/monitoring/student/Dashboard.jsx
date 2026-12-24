@@ -4,16 +4,18 @@ import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore.js';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { studentIcons } from '../../../components/monitoring/ui/studentIcons.js';
-import { Loader2 } from '../../../components/ui/publicIconComponents.js';
+import { Loader2, Megaphone, Calendar } from '../../../components/ui/publicIconComponents.js';
 import { getStudentDashboardAttendance } from './dashboardAttendance.mjs';
 import { attendanceStatus } from './attendanceStatus.mjs';
 import { resolveDashboardCalendarNote } from '../../../utils/dashboardCalendarStatus.js';
+import { filterStudentAnnouncements, getUpcomingStudentEvents } from '../../../utils/studentNotifications.js';
 
 const StudentDashboard = () => {
   const { user } = useAuthStore();
   const { isFiturAktif } = useFiturStore();
   const academicCalendar = useAppStore(state => state.academicCalendar) || [];
   const calendarCategories = useAppStore(state => state.calendarCategories) || [];
+  const dashboardMessages = useAppStore(state => state.dashboardMessages) || [];
   const attendanceEnabled = isFiturAktif('absensi');
   const navigate = useNavigate();
 
@@ -163,9 +165,16 @@ const StudentDashboard = () => {
     isPklActive: isPklAttendanceToday,
     calendarNote: todayCalendarNote,
   });
-  const formatPklDate = value => value
-    ? new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-    : '';
+  const formatPklDate = value => {
+    const clean = String(value || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return '';
+    return new Date(`${clean}T12:00:00+07:00`).toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Jakarta',
+    });
+  };
   const journalStats = useMemo(() => ({
     total: logbooks.length,
     approved: logbooks.filter(item => item.status === 'approved').length,
@@ -184,6 +193,20 @@ const StudentDashboard = () => {
     return { counts, total };
   }, [attendanceRecords, todayKey]);
   const sidePanelsEnabled = isFiturAktif('lokasi_pkl') || isFiturAktif('jurnal');
+  const studentAnnouncements = useMemo(
+    () => filterStudentAnnouncements(dashboardMessages).slice(0, 3),
+    [dashboardMessages]
+  );
+  const upcomingEvents = useMemo(
+    () => getUpcomingStudentEvents({
+      todayStr: todayKey,
+      academicCalendar,
+      calendarCategories,
+      studentClass,
+      limit: 3,
+    }),
+    [todayKey, academicCalendar, calendarCategories, studentClass]
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-4 pb-6 text-slate-800">
@@ -197,7 +220,7 @@ const StudentDashboard = () => {
             <h1 className="text-base font-bold leading-snug break-words sm:hidden">Hai, {rawName}!</h1>
             <h2 className="hidden text-lg font-bold leading-snug break-words sm:block">Selamat Datang, {rawName}!</h2>
             <p className="mt-1 line-clamp-2 text-xs text-white/90 sm:hidden">{attendanceEnabled ? (attendanceLoading ? 'Memuat…' : attendancePresentation.headline) : 'Semangat belajar hari ini'}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {(!attendanceEnabled || !attendanceLoading) && <span className={attendancePresentation.tone === 'late' && attendanceEnabled ? 'rounded-[var(--ui-radius-small)] bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950' : 'rounded-[var(--ui-radius-small)] bg-white/20 px-2 py-1 text-[11px] font-bold text-white'}>{attendanceEnabled ? attendancePresentation.label : 'Siswa'}</span>}
               <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-white/15 px-2 py-1 text-[11px] font-bold">{studentClass}</span>
               <span className="inline-flex items-center rounded-[var(--ui-radius-small)] bg-black/20 px-2 py-1 text-[11px] font-bold">{dateFormatted}</span>
@@ -284,6 +307,80 @@ const StudentDashboard = () => {
           </div>
         </>}
       </section>}
+
+      {/* Pengumuman Sekolah & Agenda Kalender Terdekat */}
+      {(studentAnnouncements.length > 0 || upcomingEvents.length > 0) && (
+        <div className="grid gap-3 md:grid-cols-2">
+          <section aria-label="Pengumuman sekolah" className="ui-card min-w-0 bg-white p-3.5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <Megaphone size={15} className="text-[var(--ui-primary)]" />
+                <span>Pengumuman Sekolah</span>
+              </h2>
+              {studentAnnouncements.length > 0 && (
+                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                  {studentAnnouncements.length}
+                </span>
+              )}
+            </div>
+            {studentAnnouncements.length === 0 ? (
+              <p className="text-xs text-slate-500">Belum ada pengumuman aktif untuk siswa.</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {studentAnnouncements.map((msg, idx) => (
+                  <div key={msg.id || idx} className="rounded-[var(--ui-radius-small)] border border-slate-200/70 bg-slate-50/80 p-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${msg.priority === 'high' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'}`}>
+                        {msg.priority === 'high' ? 'Penting' : 'Info'}
+                      </span>
+                      {msg.date && <span className="text-[10px] font-medium text-slate-400">{msg.date}</span>}
+                    </div>
+                    <p className="mt-1 text-xs font-bold text-slate-800">{msg.title}</p>
+                    {(msg.content || msg.body) && (
+                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">{msg.content || msg.body}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section aria-label="Agenda kalender terdekat" className="ui-card min-w-0 bg-white p-3.5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <Calendar size={15} className="text-sky-600" />
+                <span>Agenda Terdekat</span>
+              </h2>
+            </div>
+            {upcomingEvents.length === 0 ? (
+              <p className="text-xs text-slate-500">Belum ada agenda akademik terjadwal berikutnya.</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {upcomingEvents.map((ev) => (
+                  <div key={ev.id} className="flex items-start justify-between gap-2 rounded-[var(--ui-radius-small)] border border-slate-200/70 bg-slate-50/80 p-2.5">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800">{ev.title}</p>
+                      <p className="mt-0.5 text-[10.5px] font-semibold text-slate-500">
+                        {formatPklDate(ev.dateStart)}
+                        {ev.dateEnd && ev.dateEnd !== ev.dateStart ? ` – ${formatPklDate(ev.dateEnd)}` : ''}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-[9.5px] font-extrabold uppercase ${
+                      ev.isHoliday
+                        ? 'bg-sky-100 text-sky-700'
+                        : ev.isExam
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-emerald-100 text-emerald-700'
+                    }`}>
+                      {ev.isHoliday ? 'Libur' : ev.isExam ? 'Ujian' : 'Agenda'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 };

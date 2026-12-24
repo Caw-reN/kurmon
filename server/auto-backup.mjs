@@ -47,7 +47,20 @@ function formatBytes(bytes) {
 }
 
 // Kolom sensitif yang di-strip sebelum ditulis ke file backup
-const SENSITIVE_COLUMNS = ["password", "password_hash", "hashed_password", "pin", "secret"];
+const SENSITIVE_COLUMNS = [
+  "password",
+  "password_hash",
+  "hashed_password",
+  "encrypted_password",
+  "iv_vector",
+  "pin",
+  "secret",
+  "api_key",
+  "token",
+  "session_id",
+  "auth",
+  "p256dh",
+];
 
 /**
  * Strip kolom sensitif dari satu row object

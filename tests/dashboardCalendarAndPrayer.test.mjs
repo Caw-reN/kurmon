@@ -175,4 +175,16 @@ test('mobile headers show full user names without truncation and holiday card of
 
   const studentDash = readSrc('src/pages/monitoring/student/Dashboard.jsx');
   assert.match(studentDash, /leading-snug break-words sm:hidden/);
+
+  const studentLayout = readSrc('src/components/monitoring/layout/StudentLayout.jsx');
+  assert.equal((studentLayout.match(/<DashboardPrayerSchedule\b/g) || []).length, 1);
+
+  const kepsekDash = readSrc('src/components/admin/KepsekExecutiveDashboard.jsx');
+  assert.match(kepsekDash, /DashboardPrayerSchedule/);
+  assert.match(kepsekDash, /pb-24 sm:pb-10/);
+
+  const authSrv = readSrc('server/auth-server.mjs');
+  assert.match(authSrv, /pruneOldSessions\(\);\r?\n\}, 60 \* 60 \* 1000\)\.unref\(\);/);
+  const rateLim = readSrc('server/middlewares/rateLimiter.mjs');
+  assert.match(rateLim, /\}, RATE_LIMIT_WINDOW_MS\)\.unref\(\);/);
 });

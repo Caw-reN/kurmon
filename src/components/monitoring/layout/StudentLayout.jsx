@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink, Outlet, useLocation, Navigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
 import { useAppStore } from '../../../store/useAppStore.js';
 import { writeSessionUser } from '../../../utils/adminHelpers.js';
 import { studentIcons } from '../ui/studentIcons.js';
-import { GraduationCap, Fingerprint, History, ClipboardList, MapPin, FileText, CreditCard, User, Compass, Bell, Settings, LogOut, Lock, X } from '../../ui/publicIconComponents.js';
+import { GraduationCap, Fingerprint, History, ClipboardList, MapPin, FileText, CreditCard, User, Compass, Bell, Settings, LogOut, Lock, X, Calendar, Megaphone, AlertCircle } from '../../ui/publicIconComponents.js';
 import ThemeToggleButton from '../../ui/ThemeToggleButton.jsx';
 import DashboardPrayerSchedule from '../../common/DashboardPrayerSchedule.jsx';
+import { resolveDashboardCalendarNote } from '../../../utils/dashboardCalendarStatus.js';
+import { buildStudentNotifications } from '../../../utils/studentNotifications.js';
+import { getSchoolDate } from '../../../utils/schoolDate.js';
 
 /**
  * StudentLayout.jsx — 100% Matched with User Reference Screenshot
@@ -54,7 +57,80 @@ const StudentLayout = () => {
   const isCurrentRouteAllowed = !activeRouteFeature || isNavVisible(activeRouteFeature);
 
   const appSettings = useAppStore((state) => state.appSettings) || {};
+  const dashboardMessages = useAppStore((state) => state.dashboardMessages) || [];
+  const academicCalendar = useAppStore((state) => state.academicCalendar) || [];
+  const calendarCategories = useAppStore((state) => state.calendarCategories) || [];
   const schoolLogo = appSettings.kopSuratLogo || appSettings.logoUrl;
+
+  // Student live notification state
+  const [notifData, setNotifData] = useState({ logbooks: [], suratList: [], mutasiList: [] });
+  const [seenNotifSig, setSeenNotifSig] = useState(() => {
+    try { return sessionStorage.getItem('student_notif_seen_v1') || ''; } catch { return ''; }
+  });
+  const notifDetailsRef = useRef(null);
+
+  const jurnalEnabled = isFiturAktif('jurnal');
+  const adminPklEnabled = isFiturAktif('administrasi_pkl');
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    let token = user?.sessionId;
+    try {
+      token ||= JSON.parse(sessionStorage.getItem('school_schedule_session_v1') || '{}')?.sessionId;
+    } catch {}
+    if (!token) return;
+    const headers = { 'X-Session-Id': `${token}` };
+    const safeFetchJson = (url) =>
+      fetch(url, { headers })
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}));
+
+    Promise.allSettled([
+      jurnalEnabled ? safeFetchJson('/api/pkl/logbooks?limit=30') : Promise.resolve({}),
+      adminPklEnabled ? safeFetchJson('/api/pkl/surat-pengantar') : Promise.resolve({}),
+      adminPklEnabled ? safeFetchJson('/api/pkl/mutasi') : Promise.resolve({}),
+    ]).then(([logRes, suratRes, mutasiRes]) => {
+      if (!active) return;
+      setNotifData({
+        logbooks: logRes.status === 'fulfilled' && Array.isArray(logRes.value?.data) ? logRes.value.data : [],
+        suratList: suratRes.status === 'fulfilled' && Array.isArray(suratRes.value?.data) ? suratRes.value.data : [],
+        mutasiList: mutasiRes.status === 'fulfilled' && Array.isArray(mutasiRes.value?.data) ? mutasiRes.value.data : [],
+      });
+    });
+    return () => { active = false; };
+  }, [user?.sessionId, jurnalEnabled, adminPklEnabled]);
+
+  const studentClass = user?.class_name || user?.kelas || '';
+  const todayCalendarNote = useMemo(
+    () => resolveDashboardCalendarNote({
+      dateStr: getSchoolDate(),
+      academicCalendar,
+      calendarCategories,
+      targetClassOrRole: studentClass,
+    }),
+    [academicCalendar, calendarCategories, studentClass]
+  );
+
+  const studentNotifications = useMemo(
+    () => buildStudentNotifications({
+      dashboardMessages,
+      logbooks: notifData.logbooks,
+      suratList: notifData.suratList,
+      mutasiList: notifData.mutasiList,
+      calendarNote: todayCalendarNote,
+    }),
+    [dashboardMessages, notifData, todayCalendarNote]
+  );
+
+  const notifSignature = studentNotifications.map((n) => n.id).join('|');
+  const unreadNotifCount = notifSignature && notifSignature !== seenNotifSig ? studentNotifications.length : 0;
+
+  const markNotificationsSeen = () => {
+    if (!notifSignature) return;
+    setSeenNotifSig(notifSignature);
+    try { sessionStorage.setItem('student_notif_seen_v1', notifSignature); } catch {}
+  };
 
   // TabBar Mode: 'floating' | 'fixed'
   const [tabbarMode, setTabbarMode] = useState(() => {
@@ -205,25 +281,83 @@ const StudentLayout = () => {
       <div className="relative flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
         <main className="relative flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
         <header className={isHome
-          ? 'flex items-center justify-between px-4 pt-3 pb-0 md:absolute md:right-6 md:top-6 md:z-10 md:justify-end md:px-0 md:pt-0'
+          ? 'flex items-center justify-end px-4 pt-3 pb-0 md:absolute md:right-6 md:top-6 md:z-10 md:px-0 md:pt-0'
           : 'hidden md:flex md:min-h-14 md:items-center md:justify-end md:border-b md:border-[var(--ui-border-soft)] md:bg-white md:px-6 md:py-2'}>
-          {isHome && (
-            <div className="md:hidden">
-              <DashboardPrayerSchedule user={user} compact />
-            </div>
-          )}
           <div className="flex min-w-0 items-center gap-2">
-            <div className={isHome ? 'hidden md:block' : ''}>
-              <DashboardPrayerSchedule user={user} compact={isHome} />
-            </div>
+            <DashboardPrayerSchedule user={user} compact={isHome} />
             <ThemeToggleButton size={16} />
-            <details key={location.pathname} className="relative">
-              <summary aria-label="Notifikasi" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-500 hover:text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+            <details
+              ref={notifDetailsRef}
+              key={location.pathname}
+              className="relative"
+              onToggle={(e) => { if (e.currentTarget.open) markNotificationsSeen(); }}
+            >
+              <summary aria-label="Notifikasi" className="relative flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[var(--ui-radius-small)] text-slate-500 hover:text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
                 <Bell size={18} />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-black text-white">
+                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                  </span>
+                )}
               </summary>
-              <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--ui-radius-card)] border border-[var(--ui-border-soft)] bg-white p-4 shadow-lg">
-                <h2 className="text-sm font-semibold text-slate-900">Notifikasi</h2>
-                <p className="mt-2 text-sm text-slate-600">Pusat notifikasi siswa belum tersedia.</p>
+              <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[var(--ui-radius-card)] border border-slate-200/90 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-[#18181C]">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-white/10">
+                  <h2 className="text-xs font-black text-slate-800 dark:text-white">Pusat Notifikasi Siswa</h2>
+                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                    {studentNotifications.length}
+                  </span>
+                </div>
+                {studentNotifications.length === 0 ? (
+                  <p className="py-5 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Belum ada notifikasi baru saat ini.
+                  </p>
+                ) : (
+                  <div className="mt-2 flex max-h-72 flex-col gap-1.5 overflow-y-auto pr-0.5 custom-scrollbar">
+                    {studentNotifications.map((item) => {
+                      const toneCls =
+                        item.tone === 'danger'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200/80'
+                          : item.tone === 'success'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                            : item.tone === 'warning'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200/80'
+                              : 'bg-sky-50 text-sky-700 border-sky-200/80';
+                      const ItemIcon =
+                        item.category === 'logbook'
+                          ? AlertCircle
+                          : item.category === 'administrasi'
+                            ? FileText
+                            : item.category === 'calendar'
+                              ? Calendar
+                              : Megaphone;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            if (notifDetailsRef.current) notifDetailsRef.current.open = false;
+                            if (item.to) navigate(item.to);
+                          }}
+                          className="flex w-full cursor-pointer items-start gap-2.5 rounded-[var(--ui-radius-small)] border border-slate-200/70 bg-slate-50/70 p-2.5 text-left transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+                        >
+                          <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${toneCls}`}>
+                            <ItemIcon size={13} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-black leading-snug text-slate-800 dark:text-white">
+                              {item.title}
+                            </p>
+                            {item.body && (
+                              <p className="mt-0.5 line-clamp-2 text-[10.5px] font-medium leading-snug text-slate-500 dark:text-slate-400">
+                                {item.body}
+                              </p>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </details>
             <button type="button" onClick={() => setShowProfileModal(true)}

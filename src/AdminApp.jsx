@@ -29,7 +29,7 @@ const Login = lazy(() => import('./pages/Login.jsx'));
 import AdminSidebar from "./components/admin/AdminSidebar.jsx";
 import { AdminHeader } from "./components/admin/AdminHeader.jsx";
 import AdminContentRouter from "./components/admin/AdminContentRouter.jsx";
-import { WorkspaceGuidePanel } from "./components/WorkspaceGuidePanel.jsx";
+const WorkspaceGuidePanel = lazy(() => import('./components/WorkspaceGuidePanel.jsx').then((m) => ({ default: m.WorkspaceGuidePanel })));
 import AdminMobileNav from './components/admin/AdminMobileNav.jsx';
 const SystemModals = lazy(() => import('./components/admin/SystemModals.jsx'));
 const CrudModals = lazy(() => import('./components/admin/CrudModals.jsx'));
@@ -4727,7 +4727,9 @@ export default function App() {
 
           {workspaceGuide && <Modal isOpen={showGuideModal} onClose={() => setShowGuideModal(false)} maxWidth="max-w-4xl" title="Petunjuk Penggunaan">
             <div className="p-0 -mx-4 -my-4 sm:-mx-5 sm:-my-5">
-              <WorkspaceGuidePanel guide={workspaceGuide} onManage={() => setShowGuideModal(false)} />
+              <Suspense fallback={null}>
+                <WorkspaceGuidePanel guide={workspaceGuide} onManage={() => setShowGuideModal(false)} />
+              </Suspense>
             </div>
           </Modal>}
         </div>

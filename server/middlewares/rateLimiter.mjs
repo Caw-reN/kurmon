@@ -145,7 +145,7 @@ setInterval(() => {
   if (_dbPool) {
     _dbPool.query(`DELETE FROM rate_limit_blocks WHERE expires_at <= $1`, [now]).catch(() => {});
   }
-}, RATE_LIMIT_WINDOW_MS);
+}, RATE_LIMIT_WINDOW_MS).unref();
 
 /**
  * Ambil IP nyata klien dengan aman.

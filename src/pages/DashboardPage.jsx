@@ -2,7 +2,6 @@ import { getSchoolDate } from '../utils/schoolDate.js';
 import { Button } from '../components/ui.jsx';
 import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
 import DashboardPrayerSchedule from '../components/common/DashboardPrayerSchedule.jsx';
-import PrintOptionsModal from '../components/ui/PrintOptionsModal.jsx';
 /*  */import React, { lazy, Suspense, useMemo, useState, useEffect, useCallback } from "react";
 import {
   Users, HelpCircle, X, X as CloseIcon, FileText,
@@ -43,6 +42,8 @@ const DashboardCharts = lazy(() => import("./DashboardCharts.jsx"));
 const KepsekExecutiveDashboard = lazy(() => import("../components/admin/KepsekExecutiveDashboard.jsx"));
 const LiveUserActivityLog = lazy(() => import("../components/admin/LiveUserActivityLog.jsx"));
 const SuperadminSystemHealthStrip = lazy(() => import("../components/admin/SuperadminSystemHealthStrip.jsx"));
+const PrintOptionsModal = lazy(() => import("../components/ui/PrintOptionsModal.jsx"));
+const PanduanModal = lazy(() => import("../components/admin/DashboardPanduanModal.jsx"));
 const ACTIVITY_PAGE_SIZE = 6;
 
 const DashboardChartsFallback = () => (
@@ -244,6 +245,13 @@ function TeachingScheduleCard({
   }
   const visibleClasses = (!showAllTabs && todayClasses.length > 2) ? todayClasses.slice(0, 2) : todayClasses;
 
+  const openMissedJournalTarget = (target = { subView: 'terlewat' }) => {
+    try {
+      sessionStorage.setItem('kurmon_jurnal_target_v1', JSON.stringify(target));
+    } catch {}
+    setActiveTab('jurnal_harian');
+  };
+
   return (
     <div className="flex flex-col gap-2 text-left">
       {/* Main Integrated Card (All-in-One Box) */}
@@ -274,7 +282,7 @@ function TeachingScheduleCard({
                 <button
                   key={`${m.date}-${m.className}-${idx}`}
                   type="button"
-                  onClick={() => setActiveTab('jurnal_harian')}
+                  onClick={() => openMissedJournalTarget({ subView: 'hari_ini', date: m.date, className: m.className, subject: m.subject })}
                   className="w-full text-left px-3 py-2 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#222228] hover:bg-amber-50/60 flex items-center justify-between gap-2 cursor-pointer transition-colors"
                 >
                   <div className="min-w-0">
@@ -298,7 +306,7 @@ function TeachingScheduleCard({
             <div className="grid grid-cols-2 gap-2 pt-0.5">
               <button
                 type="button"
-                onClick={() => setActiveTab('jurnal_harian')}
+                onClick={() => openMissedJournalTarget({ subView: 'terlewat' })}
                 className="w-full py-2 px-3 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all border-none truncate"
               >
                 Isi Jurnal Terlewat ({missedJournals.length})
@@ -1683,16 +1691,22 @@ export default function DashboardPage({
                     </p>
                   )}
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/20 text-white border border-white/25 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] backdrop-blur-xs">
-                      {myAttendanceInfo.isHoliday ? <Calendar size={12} strokeWidth={2.4} /> : <Clock3 size={12} strokeWidth={2.4} />}
-                      {myAttendanceInfo.isAttended
-                        ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
-                        : myAttendanceInfo.isHoliday
-                          ? todayCalendarNote.title
+                    {!myAttendanceInfo.isHoliday && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/20 text-white border border-white/25 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] backdrop-blur-xs">
+                        <Clock3 size={12} strokeWidth={2.4} />
+                        {myAttendanceInfo.isAttended
+                          ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
                           : myAttendanceInfo.isExempt
                             ? todayCalendarNote.badgeLabel
                             : 'Belum Absen'}
-                    </span>
+                      </span>
+                    )}
+                    {myAttendanceInfo.isHoliday && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/20 text-white border border-white/25 px-2.5 py-0.5 rounded-[var(--ui-radius-small)] backdrop-blur-xs">
+                        <Calendar size={12} strokeWidth={2.4} />
+                        {todayCalendarNote.badgeLabel}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/15 text-white border border-white/20 px-2.5 py-0.5 rounded-[var(--ui-radius-small)]">
                       <LayoutGrid size={12} strokeWidth={2.4} /> Guru / Pengajar
                     </span>
@@ -1833,33 +1847,18 @@ export default function DashboardPage({
 
               {/* Agenda / Kelas Terdekat */}
               {todayCalendarNote?.isHoliday ? (
-                <div className={`rounded-lg p-2.5 flex flex-col gap-2 border ${
-                  missedJournals.length > 0
-                    ? 'bg-amber-50/70 border-amber-200/80 text-amber-950'
-                    : 'bg-sky-50/70 border-sky-200/70 text-sky-900'
-                }`}>
-                  <div className="flex items-start gap-2">
-                    {missedJournals.length > 0
-                      ? <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
-                      : <Calendar size={14} className="text-sky-600 shrink-0 mt-0.5" />}
-                    <div className="min-w-0">
-                      <p className="text-[10.5px] font-bold leading-snug">{todayCalendarNote.title}</p>
-                      <p className={`text-[9px] leading-snug mt-0.5 ${missedJournals.length > 0 ? 'text-amber-800' : 'text-sky-700/90'}`}>
-                        {missedJournals.length > 0
-                          ? `Hari ini libur, tapi ada ${missedJournals.length} jurnal KBM terlewat yang belum diisi.`
-                          : todayCalendarNote.note}
-                      </p>
-                    </div>
+                <div className="rounded-lg p-2.5 flex items-center justify-between gap-2 border bg-sky-50/70 border-sky-200/70 text-sky-900">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Calendar size={14} className="text-sky-600 shrink-0" />
+                    <span className="text-[10px] font-bold truncate">Bebas presensi &amp; KBM hari ini</span>
                   </div>
-                  {missedJournals.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('jurnal_harian')}
-                      className="w-full py-1.5 px-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] rounded-md transition-colors cursor-pointer"
-                    >
-                      Isi Jurnal Terlewat ({missedJournals.length})
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('akademik')}
+                    className="shrink-0 text-[9.5px] font-extrabold text-sky-700 hover:underline bg-transparent border-none cursor-pointer"
+                  >
+                    Kalender
+                  </button>
                 </div>
               ) : todayClasses.length > 0 && selectedClass ? (
                 <div className="bg-slate-50/80 border border-slate-200/70 rounded-lg p-2 flex items-center justify-between gap-2">
@@ -1980,16 +1979,20 @@ export default function DashboardPage({
                 >
                   Cetak
                 </button>
-                <PrintOptionsModal
-                  isOpen={showPrintBebanModal}
-                  onClose={() => setShowPrintBebanModal(false)}
-                  title="Cetak Beban Mengajar"
-                  subtitle="Atur ukuran kertas, orientasi, dan margin sebelum mencetak."
-                  defaultPaper="A4"
-                  defaultOrientation="portrait"
-                  defaultMargin="10"
-                  defaultScale="100"
-                />
+                {showPrintBebanModal && (
+                  <Suspense fallback={null}>
+                    <PrintOptionsModal
+                      isOpen={showPrintBebanModal}
+                      onClose={() => setShowPrintBebanModal(false)}
+                      title="Cetak Beban Mengajar"
+                      subtitle="Atur ukuran kertas, orientasi, dan margin sebelum mencetak."
+                      defaultPaper="A4"
+                      defaultOrientation="portrait"
+                      defaultMargin="10"
+                      defaultScale="100"
+                    />
+                  </Suspense>
+                )}
               </div>
               {myTeachingLoads.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-6 bg-white">
@@ -2058,34 +2061,50 @@ export default function DashboardPage({
 
               <div className="p-2.5 flex flex-col gap-2 max-h-[210px] overflow-y-auto custom-scrollbar">
                 {todayCalendarNote?.isHoliday ? (
-                  <div className="flex flex-col gap-2">
+                  missedJournals.length > 0 ? (
+                    <div className="rounded-lg bg-amber-50/80 border border-amber-200/80 p-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-1 px-0.5">
+                        <span className="text-[10px] font-extrabold text-amber-800 flex items-center gap-1">
+                          <AlertTriangle size={12} className="shrink-0" />
+                          <span>Jurnal Terlewat</span>
+                        </span>
+                        <span className="text-[9.5px] font-black text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
+                          {missedJournals.length} Sesi
+                        </span>
+                      </div>
+                      {missedJournals.slice(0, 3).map((m, idx) => (
+                        <button
+                          key={`${m.date}-${m.className}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            try {
+                              sessionStorage.setItem('kurmon_jurnal_target_v1', JSON.stringify({
+                                subView: 'hari_ini',
+                                date: m.date,
+                                className: m.className,
+                                subject: m.subject,
+                              }));
+                            } catch {}
+                            setActiveTab('jurnal_harian');
+                          }}
+                          className="w-full text-left px-2 py-1 rounded bg-white/90 hover:bg-white border border-amber-200/60 text-[10px] font-semibold text-amber-950 truncate cursor-pointer flex items-center justify-between gap-1"
+                        >
+                          <span className="truncate">
+                            {new Date(`${m.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })} · {m.className} · {m.subject}
+                          </span>
+                          <ChevronRight size={11} className="shrink-0 text-amber-600" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
                     <div className="flex flex-col items-center justify-center py-3 px-3 text-center bg-sky-50/60 rounded-lg border border-dashed border-sky-200/80">
                       <Calendar size={18} className="text-sky-600 mb-1" />
-                      <span className="text-[11px] font-bold text-slate-800">{todayCalendarNote.title}</span>
+                      <span className="text-[11px] font-bold text-slate-800">Tidak Ada KBM Hari Ini</span>
                       <span className="text-[9.5px] text-slate-500 mt-0.5 leading-snug">
-                        {missedJournals.length > 0
-                          ? `Hari ini libur, tapi ada ${missedJournals.length} jurnal terlewat yang belum kamu isi.`
-                          : todayCalendarNote.note}
+                        Libur sesuai kalender akademik.
                       </span>
                     </div>
-                    {missedJournals.length > 0 && (
-                      <div className="rounded-lg bg-amber-50/80 border border-amber-200/80 p-2 space-y-1">
-                        {missedJournals.slice(0, 2).map((m, idx) => (
-                          <button
-                            key={`${m.date}-${m.className}-${idx}`}
-                            type="button"
-                            onClick={() => setActiveTab('jurnal_harian')}
-                            className="w-full text-left px-2 py-1 rounded bg-white/80 hover:bg-white border border-amber-200/60 text-[10px] font-semibold text-amber-950 truncate cursor-pointer flex items-center justify-between gap-1"
-                          >
-                            <span className="truncate">
-                              {new Date(`${m.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })} · {m.className} · {m.subject}
-                            </span>
-                            <ChevronRight size={11} className="shrink-0 text-amber-600" />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  )
                 ) : todayClasses.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-4 px-2 text-center bg-slate-50/50 rounded-lg border border-dashed border-slate-200/80">
                     <CheckCircle2 size={18} className="text-emerald-500 mb-1" />
@@ -2365,7 +2384,11 @@ export default function DashboardPage({
           </div>
         )}
 
-        <PanduanModal isOpen={showPanduan} onClose={() => setShowPanduan(false)} role={currentUser?.role || "admin"} division={currentUser?.division || ""} />
+        {showPanduan && (
+        <Suspense fallback={null}>
+          <PanduanModal isOpen={showPanduan} onClose={() => setShowPanduan(false)} role={currentUser?.role || "admin"} division={currentUser?.division || ""} />
+        </Suspense>
+      )}
       </div>
     );
   }
@@ -3418,7 +3441,11 @@ export default function DashboardPage({
         </div>
       )}
 
-      <PanduanModal isOpen={showPanduan} onClose={() => setShowPanduan(false)} role={currentUser?.role || "admin"} division={currentUser?.division || ""} />
+      {showPanduan && (
+        <Suspense fallback={null}>
+          <PanduanModal isOpen={showPanduan} onClose={() => setShowPanduan(false)} role={currentUser?.role || "admin"} division={currentUser?.division || ""} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -4213,131 +4240,3 @@ function AttendanceTodaySection({ attendanceRecords = [], dashLogs, teachers = [
     </div>
   );
 }
-
-const PanduanModal = ({ isOpen, onClose, role, division }) => {
-  if (!isOpen) return null;
-
-  const roleGuides = {
-    admin: [
-      { title: "Data Master", desc: "Kelola data Guru, Siswa, Kelas, Mata Pelajaran, Ruangan, dan Jurusan sebagai pondasi utama sistem." },
-      { title: "Manajemen Kalender & Silabus", desc: "Atur Kalender Akademik, Data Silabus, dan Struktur Organisasi sekolah melalui menu Akademik." },
-      { title: "Manajemen Jadwal", desc: "Tentukan beban mengajar, batasan ketersediaan waktu guru, dan gunakan fitur'Generate Jadwal' otomatis." },
-      { title: "Manajemen PKL", desc: "Pantau penuh data perusahaan, penempatan siswa, jurnal harian, serta kelola administrasi surat PKL." },
-      { title: "Manajemen Keamanan & Sistem", desc: "Atur device Hikvision, edit profil admin, radius absensi, dan kontrol seluruh modul sistem." },
-    ],
-    guru: [
-      { title: "Dashboard Personal", desc: "Pantau jadwal mengajar hari ini, jumlah jam pelajaran, serta pengumuman terbaru dari sekolah secara langsung." },
-      { title: "Absensi & Kehadiran", desc: "Gunakan menu'Absen Kelas' untuk mencatat kehadiran siswa (Hadir, Izin, Sakit, Alpa) pada jam pelajaran Anda." },
-      { title: "Manajemen Pembelajaran", desc: "Akses'Kelola Silabus' untuk mengunggah dan mendistribusikan Modul Ajar/Materi kepada siswa." },
-      { title: "Wali Kelas (Khusus)", desc: "Jika Anda Wali Kelas, akses menu'Laporan Wali Kelas' untuk memantau rekap kehadiran seluruh siswa di kelas Anda." },
-    ],
-    waka_kurikulum: [
-      { title: "Monitoring Akademik", desc: "Pantau status Kalender Akademik, progres pengisian Silabus, dan struktur kelas secara keseluruhan." },
-      { title: "Otomatisasi Jadwal", desc: "Akses menu Generate Jadwal, tentukan waktu istirahat, beban mengajar, dan atur waktu luang guru." },
-      { title: "Manajemen Data Sekolah", desc: "Akses lengkap ke Data Guru, Siswa, Kelas, dan Mapel untuk memastikan kesiapan KBM." },
-    ],
-    waka_kesiswaan: [
-      { title: "Monitoring Kehadiran", desc: "Pantau persentase kehadiran seluruh siswa secara real-time melalui menu Rekap Absensi Siswa." },
-      { title: "Sistem Kedisiplinan", desc: "Gunakan fitur Poin Kedisiplinan (Pelanggaran/Prestasi) dan atur Jadwal Guru Piket harian." },
-      { title: "Media Informasi", desc: "Buat Pengumuman (Pesan Dashboard) yang akan muncul langsung di beranda seluruh pengguna aplikasi." },
-    ],
-    waka_sarpras: [
-      { title: "Manajemen Ruangan", desc: "Kelola daftar ruangan, kapasitas, dan peruntukan ruangan (Teori/Praktik) di lingkungan sekolah." },
-      { title: "Visualisasi Denah", desc: "Gunakan fitur Denah Kelas untuk memetakan penempatan zona kelas secara visual." },
-    ],
-    waka_humas: [
-      { title: "Komunikasi Publik", desc: "Buat Pengumuman/Pesan Dashboard untuk menyebarkan informasi resmi dari sekolah." },
-      { title: "Pengaturan Tampilan", desc: "Kelola visualisasi sistem dan kalender akademik yang dapat diakses oleh civitas akademika." },
-    ],
-    waka_hubin: [
-      { title: "Data Industri (DUDI)", desc: "Kelola daftar Perusahaan/Mitra Industri tempat pelaksanaan Praktik Kerja Lapangan." },
-      { title: "Manajemen Siswa PKL", desc: "Lakukan plotting penempatan Siswa PKL ke berbagai perusahaan menggunakan sistem zonasi/jarak." },
-      { title: "Administrasi PKL", desc: "Proses permohonan Surat Pengantar dan Mutasi PKL yang diajukan oleh siswa secara digital." },
-      { title: "Monitoring Jurnal", desc: "Pantau laporan jurnal harian yang diisi oleh siswa PKL beserta absensi radius GPS." },
-    ],
-    kepsek: [
-      { title: "Executive Dashboard", desc: "Pantau ringkasan statistik sekolah (Jumlah Siswa, Guru, Kehadiran, dan status Jadwal) secara terpusat." },
-      { title: "Monitoring Absensi & PKL", desc: "Akses laporan kehadiran seluruh jenjang kelas, serta laporan akhir pelaksanaan PKL." },
-      { title: "Siaran Pengumuman", desc: "Terbitkan pesan instruksi atau pengumuman penting yang akan tampil di seluruh dashboard civitas akademika." },
-    ],
-    siswa: [
-      { title: "Sistem Absensi (GPS)", desc: "Buka menu Presensi untuk mencatat kehadiran harian PKL (Wajib berada di dalam radius lokasi perusahaan)." },
-      { title: "Pengisian Jurnal", desc: "Akses menu Jurnal Harian untuk melaporkan kegiatan PKL setiap harinya dengan foto kegiatan." },
-      { title: "Administrasi Digital", desc: "Ajukan permohonan Surat Pengantar atau perpindahan lokasi PKL langsung melalui menu Administrasi." },
-    ]
-  };
-
-  const getGuide = () => {
-    if (role === 'admin' || role === 'superadmin') return roleGuides.admin;
-    if (role === 'kepsek') return roleGuides.kepsek;
-    if (role === 'waka') {
-      if (division === 'kurikulum') return roleGuides.waka_kurikulum;
-      if (division === 'kesiswaan') return roleGuides.waka_kesiswaan;
-      if (division === 'sarpras') return roleGuides.waka_sarpras;
-      if (division === 'humas') return roleGuides.waka_humas;
-      if (division === 'hubin') return roleGuides.waka_hubin;
-      return roleGuides.waka_kurikulum; // default
-    }
-    if (role === 'siswa') return roleGuides.siswa;
-    return roleGuides.guru; // default to guru
-  };
-
-  const currentRoleName = role === 'waka' ? `WAKA ${String(division || 'KURIKULUM').toUpperCase()}` : String(role).toUpperCase();
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="ui-card bg-white rounded-[var(--ui-radius-card)] w-full max-w-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200/80">
-
-        {/* Header */}
-        <div className="flex justify-between items-center p-5 border-b border-slate-100 bg-slate-50/70">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
-              <HelpCircle size={22} className="opacity-90" />
-            </div>
-            <div>
-              <h2 className="font-black text-slate-800 text-lg tracking-tight">Buku Panduan Sistem</h2>
-              <p className="text-[11px] font-bold text-slate-400 mt-0.5">Petunjuk lengkap penggunaan aplikasi sesuai peran Anda</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-[var(--ui-radius-small)] transition-all cursor-pointer">
-            <CloseIcon size={18} />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 overflow-y-auto max-h-[65vh] flex flex-col gap-4 bg-slate-50/50">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Hak Akses:</span>
-            <span className="text-[10px] font-black px-3 py-1 bg-[var(--ui-primary)] text-white rounded-[var(--ui-radius-small)] tracking-wider">
-              {currentRoleName}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {getGuide().map((item, idx) => (
-              <div key={idx} className="flex gap-4 bg-white p-5 rounded-[var(--ui-radius-card)] border border-slate-200/80 hover:border-[var(--ui-primary)]/40 transition-colors group">
-                <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 font-black text-sm group-hover:bg-[var(--ui-primary)] group-hover:text-white transition-colors">
-                  {idx + 1}
-                </div>
-                <div>
-                  <h3 className="font-black text-sm text-slate-800 mb-1.5 group-hover:text-[var(--ui-primary)] transition-colors">{item.title}</h3>
-                  <p className="text-[11px] font-medium text-slate-500 leading-relaxed">{item.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="p-5 border-t border-slate-100 bg-white flex justify-between items-center">
-          <p className="text-[10px] font-bold text-slate-400">
-            Butuh bantuan lebih lanjut? Hubungi Tim IT / Administrator
-          </p>
-          <button onClick={onClose} className="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-[var(--ui-radius-small)] font-bold text-xs transition-all cursor-pointer flex items-center border-none gap-2">
-            Saya Mengerti
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};

@@ -1766,7 +1766,7 @@ await loadSessionsFromDb();
 
 setInterval(() => {
   pruneOldSessions();
-}, 60 * 60 * 1000); // Setiap 1 jam
+}, 60 * 60 * 1000).unref(); // Setiap 1 jam
 
 const getHeaders = (req) => {
   const origin = req.__corsOrigin || resolveCorsOrigin(req.headers.origin, ALLOWED_ORIGINS);
@@ -6954,7 +6954,7 @@ server.listen(PORT, AUTH_BIND_HOST, async () => {
       if (heapMB > 500) {
         sendTelegramAlert('serverError', `🚨 RAM Server Kritis!\n\nTerpakai: ${heapMB.toFixed(2)} MB\nMohon periksa beban server.`, 'critical').catch(() => {});
       }
-    }, 60000); // Cek tiap 1 menit
+    }, 60000).unref(); // Cek tiap 1 menit
 
   } else {
     console.warn("[PUSH] Database not initialized, skipping Web Push setup.");

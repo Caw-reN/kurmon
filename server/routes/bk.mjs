@@ -66,6 +66,10 @@ export async function initBkTables(dbPool) {
       ALTER TABLE bk_letters ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100);
       ALTER TABLE bk_letters ADD COLUMN IF NOT EXISTS updated_by_name VARCHAR(255);
       ALTER TABLE bk_letters ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP;
+
+      CREATE INDEX IF NOT EXISTS idx_bk_sessions_student_nis ON bk_sessions (student_nis);
+      CREATE INDEX IF NOT EXISTS idx_bk_home_visits_student_nis ON bk_home_visits (student_nis);
+      CREATE INDEX IF NOT EXISTS idx_bk_letters_student_nis ON bk_letters (student_nis);
     `);
     _bkTablesInitialized = true;
     console.log('[BK] Tables initialized successfully.');
@@ -167,6 +171,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
           FROM bk_sessions b
           LEFT JOIN mst_students s ON b.student_nis = s.id OR b.student_nis = s.payload->>'nis' OR b.student_nis = s.payload->>'code'
           ORDER BY b.session_date DESC, b.id DESC
+          LIMIT 1000
         `);
         send(req, res, 200, { ok: true, data: rows });
       } catch (err) {
@@ -286,6 +291,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
           FROM bk_home_visits h
           LEFT JOIN mst_students s ON h.student_nis = s.id OR h.student_nis = s.payload->>'nis' OR h.student_nis = s.payload->>'code'
           ORDER BY h.visit_date DESC, h.id DESC
+          LIMIT 1000
         `);
         send(req, res, 200, { ok: true, data: rows });
       } catch (err) {
@@ -419,7 +425,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
         if (whereClauses.length > 0) {
           query += ` WHERE ${whereClauses.join(' AND ')}`;
         }
-        query += ` ORDER BY l.issue_date DESC, l.id DESC`;
+        query += ` ORDER BY l.issue_date DESC, l.id DESC LIMIT 1000`;
         const { rows } = await dbPool.query(query, params);
         send(req, res, 200, { ok: true, data: rows });
       } catch (err) {
