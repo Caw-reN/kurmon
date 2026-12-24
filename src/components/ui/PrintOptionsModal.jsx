@@ -93,23 +93,24 @@ export default function PrintOptionsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs print:hidden"
+      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs print:hidden"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-[var(--ui-radius-card,16px)] bg-white dark:bg-[#111114] text-slate-900 dark:text-zinc-100 p-5 space-y-4 shadow-2xl"
+        className="w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-[var(--ui-radius-card,16px)] bg-white dark:bg-[#111114] text-slate-900 dark:text-zinc-100 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-12 h-1.5 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 pt-3.5 pb-3 border-b border-slate-100 dark:border-white/10 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-[var(--ui-radius-control,8px)] bg-emerald-50 dark:bg-emerald-500/15 text-[#3DAA37] flex items-center justify-center shrink-0">
               <Printer size={18} />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-zinc-100 truncate">{title}</h3>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-zinc-100 leading-snug break-words">{title}</h3>
               <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-snug mt-0.5">{subtitle}</p>
             </div>
           </div>
@@ -117,18 +118,19 @@ export default function PrintOptionsModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="w-8 h-8 rounded-[var(--ui-radius-control,8px)] bg-slate-100 dark:bg-[#18181C] text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 sm:w-8 sm:h-8 rounded-[var(--ui-radius-control,8px)] bg-slate-100 dark:bg-[#18181C] text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X size={15} />
           </button>
         </div>
 
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
         {/* Ukuran Kertas */}
         <div className="space-y-1.5">
           <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             Ukuran Kertas
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {PAPER_SIZES.map((p) => {
               const active = paperSize === p.id;
               return (
@@ -136,14 +138,14 @@ export default function PrintOptionsModal({
                   key={p.id}
                   type="button"
                   onClick={() => setPaperSize(p.id)}
-                  className={`px-2.5 py-2 rounded-[var(--ui-radius-control,8px)] text-left transition-colors cursor-pointer ${
+                  className={`px-2 sm:px-2.5 py-2 rounded-[var(--ui-radius-control,8px)] text-left transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#3DAA37] text-white'
                       : 'bg-slate-100 dark:bg-[#18181C] text-slate-700 dark:text-zinc-200 hover:bg-slate-200/80 dark:hover:bg-[#222228]'
                   }`}
                 >
                   <div className="text-xs font-bold leading-tight">{p.label}</div>
-                  <div className={`text-[10px] mt-0.5 ${active ? 'text-white/85' : 'text-slate-500 dark:text-zinc-400'}`}>
+                  <div className={`text-[9.5px] sm:text-[10px] mt-0.5 whitespace-nowrap ${active ? 'text-white/85' : 'text-slate-500 dark:text-zinc-400'}`}>
                     {p.desc}
                   </div>
                 </button>
@@ -157,7 +159,7 @@ export default function PrintOptionsModal({
           <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             Orientasi Halaman
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {[
               { id: 'landscape', label: 'Landscape (Mendatar)' },
               { id: 'portrait', label: 'Portrait (Tegak)' },
@@ -168,13 +170,13 @@ export default function PrintOptionsModal({
                   key={o.id}
                   type="button"
                   onClick={() => setOrientation(o.id)}
-                  className={`px-3 py-2 rounded-[var(--ui-radius-control,8px)] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`px-3 py-2.5 sm:py-2 rounded-[var(--ui-radius-control,8px)] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                     active
                       ? 'bg-[#3DAA37] text-white'
                       : 'bg-slate-100 dark:bg-[#18181C] text-slate-700 dark:text-zinc-200 hover:bg-slate-200/80 dark:hover:bg-[#222228]'
                   }`}
                 >
-                  {active && <Check size={13} />}
+                  {active && <Check size={13} className="shrink-0" />}
                   <span>{o.label}</span>
                 </button>
               );
@@ -183,7 +185,7 @@ export default function PrintOptionsModal({
         </div>
 
         {/* Margin & Skala */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
               Margin Kertas
@@ -234,21 +236,22 @@ export default function PrintOptionsModal({
             </div>
           </div>
         </div>
+        </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-4 sm:px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-100 dark:border-white/10 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 rounded-[var(--ui-radius-control,8px)] text-xs font-bold bg-slate-100 dark:bg-[#18181C] text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-[#222228] cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-[var(--ui-radius-control,8px)] text-xs font-bold bg-slate-100 dark:bg-[#18181C] text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-[#222228] cursor-pointer text-center"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={handleConfirm}
-            className="px-4 py-2 rounded-[var(--ui-radius-control,8px)] text-xs font-bold bg-[#2E8B27] hover:bg-[#257320] text-white flex items-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-[var(--ui-radius-control,8px)] text-xs font-bold bg-[#2E8B27] hover:bg-[#257320] text-white flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Printer size={14} />
+            <Printer size={14} className="shrink-0" />
             <span>Cetak / Simpan PDF</span>
           </button>
         </div>

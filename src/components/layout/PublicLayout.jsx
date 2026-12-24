@@ -215,7 +215,7 @@ export default function PublicLayout() {
 
       {/* BANNER KESULITAN MENGAKSES SISTEM? (BANTUAN) */}
       {location.pathname !== '/' && (
-        <div className="w-full max-w-[1400px] mx-auto px-5 md:px-8 shrink-0 mb-8 lg:mb-10 relative z-10 text-left">
+        <div className="w-full max-w-[1400px] mx-auto px-5 md:px-8 shrink-0 mb-28 md:mb-8 lg:mb-10 relative z-10 text-left">
           <div 
             className="text-white rounded-3xl p-6 sm:p-8 lg:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-md w-full overflow-hidden"
             style={{ 

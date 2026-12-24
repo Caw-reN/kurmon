@@ -3943,7 +3943,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
           isOpen={!!rekapDetailTeacher}
           onClose={() => setRekapDetailTeacher(null)}
           title={`Rincian Jurnal: ${rekapDetailTeacher.teacher_name}`}
-          size="xl"
+          maxWidth="max-w-3xl"
         >
           <div className="flex flex-col gap-4 p-1 sm:p-2">
             
@@ -4069,7 +4069,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
             )}
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200 mt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 mt-2">
               <span className="text-xs font-bold text-slate-500">
                 Total: <strong className="text-slate-800">{rekapDetailJournals.length} Jurnal</strong>
               </span>
@@ -4143,7 +4143,7 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
 
       {/* Toast */}
       {toast && (
-        <div className={`fixed bottom-6 right-6 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm font-semibold text-xs flex items-center gap-2 animate-in slide-in-from-bottom-5 ${toast.type ==='error' ?'bg-rose-600 text-white' :'bg-emerald-600 text-white'}`}>
+        <div className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[160] px-4 py-3 rounded-[var(--ui-radius-small)] shadow-lg font-semibold text-xs flex items-center gap-2 animate-in slide-in-from-bottom-5 ${toast.type ==='error' ?'bg-rose-600 text-white' :'bg-emerald-600 text-white'}`}>
           <CheckCircle2 size={14} />
           {toast.msg}
         </div>

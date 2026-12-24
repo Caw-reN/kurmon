@@ -1385,7 +1385,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
 
       {/* Floating Action Toolbar untuk Bulk Edit & Bulk Delete */}
       {selectedIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900/95 text-white backdrop-blur-md px-4 py-3 rounded-[var(--ui-radius-card)] shadow-2xl border border-slate-700 flex items-center gap-3 animate-in slide-in-from-bottom-5 duration-200">
+        <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-[160] bg-slate-900/95 text-white backdrop-blur-md px-4 py-3 rounded-[var(--ui-radius-card)] shadow-2xl border border-slate-700 flex flex-wrap items-center justify-between sm:justify-center gap-2.5 sm:gap-3 animate-in slide-in-from-bottom-5 duration-200">
           <div className="flex items-center gap-2 pr-2 border-r border-slate-700">
             <span className="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">
               {selectedIds.size}
@@ -1590,7 +1590,7 @@ export default function AbsensiSiswa({ classes = [], students = [], hideTabs = f
       )}
 
       {toast && (
-        <div className={`fixed bottom-6 right-6 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm font-medium text-sm flex items-center gap-2 animate-in slide-in-from-bottom-5 text-white z-[100] ${
+        <div className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-lg font-medium text-xs sm:text-sm flex items-center gap-2 animate-in slide-in-from-bottom-5 text-white z-[160] ${
           toast.type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'
         }`}>
            <CheckCircle2 size={18} /> {toast.message}

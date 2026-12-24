@@ -303,18 +303,18 @@ function TeachingScheduleCard({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-0.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => openMissedJournalTarget({ subView: 'terlewat' })}
-                className="w-full py-2 px-3 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all border-none truncate"
+                className="w-full py-2.5 sm:py-2 px-3 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-xs sm:text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all border-none text-center"
               >
                 Isi Jurnal Terlewat ({missedJournals.length})
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('akademik')}
-                className="w-full py-2 px-3 bg-white dark:bg-[#222228] hover:bg-slate-100 text-slate-700 dark:text-slate-200 font-bold text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all truncate"
+                className="w-full py-2.5 sm:py-2 px-3 bg-white dark:bg-[#222228] hover:bg-slate-100 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all text-center"
               >
                 Kalender Akademik
               </button>
@@ -3091,7 +3091,7 @@ export default function DashboardPage({
         <div className="bg-white border border-slate-200/80 rounded-xl p-2.5 sm:p-3 flex flex-col">
 
           {/* Header Bar: Tabs Navigation */}
-          <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-100">
             <div className="flex items-center gap-1 p-0.5 bg-slate-100/80 rounded-lg border border-slate-200/60">
               <button
                 type="button"

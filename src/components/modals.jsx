@@ -57,22 +57,22 @@ export function BulkImportModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={importTitle}>
       <div className="space-y-6">
-        <div className="bg-slate-50 p-6 border-none rounded-[var(--ui-radius-small)]">
+        <div className="bg-slate-50 p-4 sm:p-6 border-none rounded-[var(--ui-radius-small)]">
           <h4 className="text-xs font-black mb-4 flex items-center gap-2 text-slate-800 uppercase tracking-wider">
             1. Upload File {isAcademicCalendar ?"Kalender" : isSyllabusImport ?"Modul" : isScheduleImport ? "Jadwal" : "(Excel/CSV/TXT)"}
           </h4>
           <div className="flex gap-3 mb-3">
             <input type="file" accept=".csv,.txt,.xlsx,.xls,.xlsm" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
-            <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} className="flex-1 border-dashed border-2 py-4">
-              <Upload size={14} /> {primaryFileLabel}
+            <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} className="flex-1 border-dashed border-2 py-3.5 sm:py-4 h-auto whitespace-normal text-center">
+              <Upload size={14} className="shrink-0" /> <span>{primaryFileLabel}</span>
             </Button>
           </div>
-          <p className="text-[10px] text-slate-500 text-center font-bold">
+          <p className="text-[10.5px] text-slate-500 text-center font-bold leading-relaxed">
             Belum punya template? <button type="button" onClick={downloadMasterTemplate} className="text-[var(--ui-primary)] hover:underline bg-transparent border-none cursor-pointer">{templateLabel}</button> - <button type="button" onClick={openImportGuide} className="text-[var(--ui-primary)] hover:underline bg-transparent border-none cursor-pointer">{guideLabel}</button> - <button type="button" onClick={exportAllDataToExcel} className="text-[var(--ui-primary)] hover:underline bg-transparent border-none cursor-pointer">{exportLabel}</button>
           </p>
         </div>
 
-        <div className="bg-slate-50 p-6 border-none rounded-[var(--ui-radius-small)]">
+        <div className="bg-slate-50 p-4 sm:p-6 border-none rounded-[var(--ui-radius-small)]">
           <h4 className="text-xs font-black mb-4 flex items-center gap-2 text-slate-800 uppercase tracking-wider">
             2. Paste Teks Bebas {isAcademicCalendar ?"Kalender" : isSyllabusImport ?"Modul" : isScheduleImport ? "Jadwal" : ""}
           </h4>
@@ -276,7 +276,7 @@ export function TeacherCompetencyModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Kompetensi Mapel: ${teacher?.name ||"-"}`} maxWidth="max-w-6xl" scrollable={false}>
-      <div className="mb-3.5 relative">
+      <div className="mb-3.5 relative shrink-0">
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
@@ -292,7 +292,7 @@ export function TeacherCompetencyModal({
         )}
       </div>
 
-      <div className="max-h-[380px] overflow-y-auto pr-1 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
+      <div className="flex-1 min-h-0 max-h-[50dvh] sm:max-h-[380px] overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
         {filteredSubjects.length > 0 ? (
           filteredSubjects.map((s) => {
             const avail = teacherAvailability[teacher?.code] || { subjects: [] };
@@ -330,7 +330,7 @@ export function TeacherCompetencyModal({
           </div>
         )}
       </div>
-      <div className="flex gap-3 pt-6 mt-4 border-t border-slate-100">
+      <div className="flex gap-3 pt-4 sm:pt-6 mt-3 sm:mt-4 border-t border-slate-100 shrink-0">
         <Button 
           type="button" 
           variant="danger" 
@@ -367,7 +367,7 @@ export function ImportGuideModal({ isOpen, onClose }) {
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black shrink-0">1</span>
             Apa itu Fitur Import Excel?
           </h4>
-          <p className="pl-8 leading-relaxed">
+          <p className="pl-0 sm:pl-8 leading-relaxed">
             Daripada Anda harus mengetik jadwal atau data satu per satu di aplikasi, Anda bisa meng-copy (menyalin) data yang sudah Anda ketik di <strong>Microsoft Excel</strong> lalu mem-paste (menempelkan) data tersebut ke dalam aplikasi. Aplikasi akan membacanya secara otomatis dalam hitungan detik!
           </p>
         </div>
@@ -377,7 +377,7 @@ export function ImportGuideModal({ isOpen, onClose }) {
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black shrink-0">2</span>
             Langkah-Langkah Sangat Mudah
           </h4>
-          <div className="pl-8 space-y-4">
+          <div className="pl-0 sm:pl-8 space-y-4">
             <div className="bg-emerald-50/50 p-4 rounded-[var(--ui-radius-small)]">
               <h5 className="font-bold text-emerald-900 text-xs mb-1">Langkah A: Buka Microsoft Excel Anda</h5>
               <p className="text-xs text-emerald-800">Siapkan data Anda di Excel. Pastikan urutan kolomnya sudah benar sesuai yang diminta aplikasi.</p>
@@ -408,7 +408,7 @@ export function ImportGuideModal({ isOpen, onClose }) {
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black shrink-0">3</span>
             Susunan Kolom Excel yang Wajib Diikuti
           </h4>
-          <div className="pl-8 space-y-4">
+          <div className="pl-0 sm:pl-8 space-y-4">
             <p className="text-xs">Agar aplikasi tidak bingung, susunan kolom Excel Anda <strong>harus berurutan dari kiri ke kanan</strong> seperti tabel di bawah ini:</p>
             
             <div>

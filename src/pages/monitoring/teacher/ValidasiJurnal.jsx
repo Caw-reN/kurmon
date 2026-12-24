@@ -54,13 +54,12 @@ const RejectModal = ({ jurnal, siswa, onConfirm, onCancel }) => {
   const [catatan, setCatatan] = useState('');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+    <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
 
       {/* Modal */}
-      <div className="relative bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-[var(--ui-radius-card)]
-        shadow-sm p-6 z-10">
+      <div className="relative bg-white w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-[var(--ui-radius-card)] shadow-xl px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 z-10">
         {/* Handle bar (mobile) */}
         <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-5 sm:hidden" />
 
@@ -201,7 +200,7 @@ const JurnalCard = ({ jurnal, siswa, onApprove, onReject, onRejectSuccess, showT
         >
           <Avatar name={siswa?.nama ||'?'} size="md" />
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
+            <div className="flex flex-wrap items-center gap-2 mb-0.5">
               <p className="font-bold text-sm text-slate-800">{siswa?.nama}</p>
               <Badge variant={localStatus} />
             </div>
@@ -654,7 +653,7 @@ const ValidasiJurnal = () => {
         />
       )}
       {toast && (
-        <div className={`fixed bottom-6 right-6 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm font-medium text-sm flex items-center gap-2 animate-in slide-in-from-bottom-5 text-white z-[100] ${toast.type ==='error' ?'bg-rose-600' :'bg-emerald-600'}`}>
+        <div className={`fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-lg font-medium text-xs sm:text-sm flex items-center gap-2 animate-in slide-in-from-bottom-5 text-white z-[160] ${toast.type ==='error' ?'bg-rose-600' :'bg-emerald-600'}`}>
           {toast.message}
         </div>
       )}

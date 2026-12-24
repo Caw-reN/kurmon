@@ -196,7 +196,7 @@ export default function SystemModals({
             <h4 className="text-xs font-black text-orange-800 flex items-center gap-2">
               Pengaturan Istirahat 1
             </h4>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5 block">
                   Setelah JP ke-
@@ -245,7 +245,7 @@ export default function SystemModals({
             <h4 className="text-xs font-black text-orange-800 flex items-center gap-2">
               Pengaturan Istirahat 2 (Opsional)
             </h4>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5 block">
                   Setelah JP ke-
@@ -305,7 +305,7 @@ export default function SystemModals({
       <Modal
         isOpen={modalConfig.isOpen && (modalConfig.type ==="admin" || modalConfig.type ==="profile_edit")}
         onClose={closeModal}
-        title={currentUser?.role === "admin" ? "Edit Profil Akun" : null}
+        title={currentUser?.role === "admin" ? "Edit Profil Akun" : "Ganti Password Akun"}
       >
         {currentUser?.role !== 'admin' && <div className="bg-slate-50 border border-slate-100 rounded-[var(--ui-radius-small)] p-4 mb-5 text-xs text-slate-650 space-y-1.5">
           <p className="font-black uppercase tracking-widest text-[9px] text-slate-550 mb-2 flex items-center gap-1.5">
@@ -361,17 +361,17 @@ export default function SystemModals({
                   </span>
                 )}
               </div>
-              <div className="flex gap-3 w-full sm:w-auto justify-end">
+              <div className="flex gap-2.5 sm:gap-3 w-full sm:w-auto justify-end">
                 <Button
                   type="button"
                   variant="secondary"
                   onClick={closeModal}
-                  className="px-8 gap-2"
+                  className="flex-1 sm:flex-initial px-4 sm:px-6 gap-2"
                   disabled={isSavingModal}
                 >
                   <X size={16} /> Batal
                 </Button>
-                <Button type="submit" className="px-8 gap-2" disabled={isSavingModal || !!pwError}>
+                <Button type="submit" className="flex-1 sm:flex-initial px-4 sm:px-6 gap-2" disabled={isSavingModal || !!pwError}>
                   <Save size={16} /> {isSavingModal ?"Menyimpan..." :"Simpan Profil"}
                 </Button>
               </div>
@@ -466,15 +466,16 @@ export default function SystemModals({
       <Modal
         isOpen={modalConfig.isOpen && modalConfig.type === 'lock_info'}
         onClose={closeModal}
+        title="Detail Koneksi Data"
+        maxWidth="max-w-md"
       >
-        <div className="p-6 w-full max-w-md space-y-4 font-sans">
-          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-            <div className="w-11 h-11 rounded-[var(--ui-radius-card)] bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-xs">
-              <Lock size={22} />
+        <div className="w-full space-y-4 font-sans">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+            <div className="w-10 h-10 rounded-[var(--ui-radius-card)] bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0 shadow-xs">
+              <Lock size={20} />
             </div>
-            <div>
-              <h3 className="font-black text-slate-900 text-base leading-tight">Detail Koneksi Data</h3>
-              <p className="text-xs font-bold text-amber-700 mt-0.5">{modalConfig.data?.name || 'Data Terkunci'}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-amber-700 break-words">{modalConfig.data?.name || 'Data Terkunci'}</p>
             </div>
           </div>
 

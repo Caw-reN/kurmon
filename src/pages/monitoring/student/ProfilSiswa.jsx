@@ -272,17 +272,17 @@ const ProfilSiswa = () => {
       </div>
 
       {showTtlModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowTtlModal(false)}>
-          <div className="bg-white w-full max-w-sm rounded-[var(--ui-radius-card)] p-6 space-y-4 shadow-xs" onClick={event => event.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#3DAA37)_12%,transparent)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center"><Calendar className="h-4 w-4" /></div>
-                <div>
+        <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowTtlModal(false)}>
+          <div className="bg-white w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-[var(--ui-radius-card)] px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 space-y-4 shadow-xl" onClick={event => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-[color-mix(in_srgb,var(--ui-primary,#3DAA37)_12%,transparent)] text-[var(--ui-primary,#064e3b)] flex items-center justify-center shrink-0"><Calendar className="h-4 w-4" /></div>
+                <div className="min-w-0 flex-1">
                   <h3 className="text-base font-semibold leading-snug text-slate-800">Tempat &amp; Tanggal Lahir</h3>
-                  <p className="text-xs text-slate-600 font-semibold">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>
+                  <p className="text-xs text-slate-600 font-semibold leading-snug">{hasTtl ? 'Perubahan memerlukan persetujuan Admin/TU.' : 'Pengisian pertama dapat disimpan satu kali.'}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setShowTtlModal(false)} aria-label="Tutup formulir data kelahiran" className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 flex items-center justify-center border-none cursor-pointer"><X className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => setShowTtlModal(false)} aria-label="Tutup formulir data kelahiran" className="w-9 h-9 sm:w-8 sm:h-8 rounded-[var(--ui-radius-small)] bg-slate-100 text-slate-500 flex items-center justify-center border-none cursor-pointer shrink-0"><X className="h-3.5 w-3.5" /></button>
             </div>
             {ttlError && <div className="p-3 rounded-[var(--ui-radius-control)] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">{ttlError}</div>}
             {ttlSuccess && <div className="p-3 rounded-[var(--ui-radius-control)] bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">{ttlSuccess}</div>}
@@ -306,8 +306,8 @@ const ProfilSiswa = () => {
 
       {/* ── MODAL GANTI PASSWORD ─────────────────────────────── */}
       {showPasswordModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowPasswordModal(false)}>
-          <div className="bg-white w-full max-w-sm rounded-[var(--ui-radius-card)] p-6 space-y-4 shadow-xs overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowPasswordModal(false)}>
+          <div className="bg-white w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-[var(--ui-radius-card)] px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 space-y-4 shadow-xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200"><Lock className="h-4 w-4" /></div>

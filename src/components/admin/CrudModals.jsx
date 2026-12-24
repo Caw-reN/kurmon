@@ -167,12 +167,12 @@ export default function CrudModals({
           )}
           {modalConfig.type ==="ruangan" && (
             <>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">ID Ruang</label><input type="text" required value={formData.id ||""} onChange={(e) => setFormData({ ...formData, id: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)] uppercase" placeholder="B01" /></div>
                 <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Tipe</label><UISelect required value={formData.type ||""} onChange={(e) => setFormData({ ...formData, type: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]"><option value="" disabled>-- Pilih Tipe --</option><option value="Teori">Teori (Kelas)</option><option value="Praktik">Praktik (Bengkel/Lab)</option></UISelect></div>
               </div>
               <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Nama Ruangan</label><input type="text" required value={formData.name ||""} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]" placeholder="Bengkel Otomotif / Lab Bahasa" /></div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Khusus Jurusan</label><UISelect required value={formData.major ||""} onChange={(e) => setFormData({ ...formData, major: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]"><option value="" disabled>-- Pilih Jurusan --</option><option value="All">Semua Jurusan / Umum</option>{majors.map((m) => (<option key={m}>{m}</option>))}</UISelect></div>
                 <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Target Tingkat Kelas</label><UISelect required value={formData.targetGrade ||"Semua"} onChange={(e) => setFormData({ ...formData, targetGrade: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]"><option value="Semua">Semua Tingkat (Umum)</option><option value="X">Khusus Kelas X</option><option value="XI">Khusus Kelas XI</option><option value="XII">Khusus Kelas XII</option></UISelect></div>
               </div>
@@ -404,7 +404,7 @@ export default function CrudModals({
           {modalConfig.type ==="mapel" && (
             <>
               <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Nama Mapel</label><input type="text" required value={formData.name ||""} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]" placeholder="Contoh: Pemrograman Dasar" /></div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Tingkat (Grade)</label>
                   <div className="border-none bg-slate-50 p-3 rounded-[var(--ui-radius-small)]">
@@ -478,7 +478,7 @@ export default function CrudModals({
                   </div>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Durasi Default (JP)</label><input type="text" inputMode="numeric" required value={formData.defaultDuration ||""} onChange={(e) => setFormData({ ...formData, defaultDuration: e.target.value.replace(/[^0-9]/g,'') })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]" /></div>
                 <div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Posisi Jadwal</label><UISelect required value={formData.position ||"any"} onChange={(e) => setFormData({ ...formData, position: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]"><option value="any">Bebas (Otomatis)</option><option value="any_not_last">Bebas (Kecuali Jam Terakhir)</option><option value="first">Awal Pagi (Jam Pertama)</option><option value="last">Akhir Siang (Jam Terakhir)</option><option value="after_practice">Khusus: Di Hari Praktik (Bebas Jam)</option><option value="after_practice_last">Khusus: Di Hari Praktik (Jam Terakhir)</option>{Array.from({ length: 15 }, (_, i) => i + 1).map(num => (<option key={`slot_${num}`} value={`slot_${num}`}>Spesifik: Jam ke-{num}</option>))}</UISelect></div>
               </div>
@@ -575,12 +575,12 @@ export default function CrudModals({
                   </UISelect>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Untuk Tingkat</label>
                   <div className="border-none bg-slate-50 p-3 rounded-[var(--ui-radius-small)] text-sm">
                     <label className="flex items-center gap-2 font-bold text-slate-700 mb-2"><input type="checkbox" checked={(formData.targetGrade ||"All") ==="All"} onChange={(e) => setFormData({ ...formData, targetGrade: e.target.checked ?"All" :"" })} className="accent-[var(--ui-primary)]" /> Semua Tingkat</label>
-                    <div className="flex gap-4">
+                    <div className="flex flex-wrap gap-3">
                       {["X","XI","XII"].map((g) => {
                         const selected = (formData.targetGrade ||"").split(",").map((x) => x.trim()).includes(g);
                         return <label key={g} className="flex items-center gap-2 font-bold text-slate-700"><input type="checkbox" checked={(formData.targetGrade ||"All") !=="All" && selected} onChange={(e) => { const arr = (formData.targetGrade ||"All").split(",").map((x) => x.trim()).filter(Boolean).filter(x => x !=="All"); const next = e.target.checked ? [...new Set([...arr, g])] : arr.filter((x) => x !== g); setFormData({ ...formData, targetGrade: next.length ? next.join(",") :"All" }); }} className="accent-[var(--ui-primary)]" /> {g}</label>;
@@ -795,12 +795,12 @@ export default function CrudModals({
                     placeholder="Contoh: Ujian TKA / Asesmen Akhir Semester" 
                   />
                 </div>
-                <div className="flex gap-4">
-                  <div className="flex-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="min-w-0">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Tanggal Mulai</label>
                     <input type="date" required value={formData.dateStart || ""} onChange={(e) => setFormData({ ...formData, dateStart: e.target.value, dateEnd: (!formData.dateEnd || formData.dateEnd < e.target.value) ? e.target.value : formData.dateEnd })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]" />
                   </div>
-                  <div className="flex-1">
+                  <div className="min-w-0">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Tanggal Selesai</label>
                     <input type="date" required value={formData.dateEnd || ""} onChange={(e) => setFormData({ ...formData, dateEnd: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]" />
                   </div>
@@ -1355,7 +1355,7 @@ export default function CrudModals({
               {formData.isBreak && (<div><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Nama Kegiatan Opsional</label><input type="text" value={formData.labelBreak ||""} onChange={(e) => setFormData({ ...formData, labelBreak: e.target.value })} className="w-full border-none bg-slate-50 p-3.5 rounded-[var(--ui-radius-small)] text-sm font-bold focus:bg-white focus:outline-[var(--ui-primary)]" placeholder="Contoh: UPACARA BENDERA / ISTIRAHAT" /></div>)}
             </>
           )}
-          <div className="sticky bottom-0 z-20 -mx-3.5 sm:-mx-4 -mb-3.5 sm:-mb-4 mt-5 flex justify-end gap-3 border-t border-slate-200 bg-white/95 px-3.5 sm:px-4 py-3 shadow-[0_-12px_28px_rgba(15,23,42,0.06)] backdrop-blur"><Button type="button" variant="secondary" onClick={closeModal} disabled={isSavingModal}>Batal</Button><Button type="submit" disabled={isClassMajorMismatch || isSavingModal}>{isSavingModal ?"Menyimpan..." : modalConfig.type ==="silabus" ?"Simpan Pertemuan" :"Simpan Data"}</Button></div>
+          <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-5 -mb-4 sm:-mb-5 mt-5 flex justify-end gap-2.5 sm:gap-3 border-t border-slate-200 bg-white/95 px-4 sm:px-5 py-3 shadow-[0_-12px_28px_rgba(15,23,42,0.06)] backdrop-blur"><Button type="button" variant="secondary" onClick={closeModal} disabled={isSavingModal} className="flex-1 sm:flex-initial">Batal</Button><Button type="submit" disabled={isClassMajorMismatch || isSavingModal} className="flex-1 sm:flex-initial">{isSavingModal ?"Menyimpan..." : modalConfig.type ==="silabus" ?"Simpan Pertemuan" :"Simpan Data"}</Button></div>
         </form>
       </Modal>
     </>

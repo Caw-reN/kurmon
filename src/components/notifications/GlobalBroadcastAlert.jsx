@@ -106,16 +106,16 @@ export default function GlobalBroadcastAlert({ broadcastAlert, currentUser }) {
 
           {/* Text and Title */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className={`px-2 py-0.5 rounded-[var(--ui-radius-small,0.375rem)] text-[10px] font-black uppercase tracking-wider border shadow-2xs ${currentTheme.pill}`}>
+            <div className="flex items-center gap-1.5 min-w-0 sm:shrink-0">
+              <span className={`px-2 py-0.5 rounded-[var(--ui-radius-small,0.375rem)] text-[10px] font-black uppercase tracking-wider border shadow-2xs shrink-0 ${currentTheme.pill}`}>
                 {currentTheme.label}
               </span>
               <strong className="text-xs sm:text-sm font-black tracking-tight truncate">
                 {title}
               </strong>
-              <span className="hidden sm:inline font-bold text-slate-400">•</span>
+              <span className="hidden sm:inline font-bold text-slate-400 shrink-0">•</span>
             </div>
-            <p className="text-xs font-semibold leading-snug truncate">
+            <p className="text-xs font-semibold leading-snug line-clamp-2 sm:truncate">
               {message}
             </p>
           </div>
@@ -126,8 +126,9 @@ export default function GlobalBroadcastAlert({ broadcastAlert, currentUser }) {
           <button
             type="button"
             onClick={handleDismiss}
+            aria-label="Tutup pemberitahuan ini"
             title="Tutup pemberitahuan ini"
-            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${currentTheme.closeBtn}`}
+            className={`w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${currentTheme.closeBtn}`}
           >
             <X size={15} strokeWidth={2.5} />
           </button>

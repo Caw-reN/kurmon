@@ -57,9 +57,9 @@ function AuditDetailModal({ log, onClose }) {
   const ActionIcon = ACTION_ICONS[log.action] || ACTION_ICONS.DEFAULT;
   const { browser, os, icon } = parseUserAgent(log.user_agent);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4"
       onClick={onClose} style={{ background: "rgba(15,23,42,0.55)", backdropFilter: "blur(4px)" }}>
-      <div className="bg-white rounded-[var(--ui-radius-card)] shadow-xs w-full max-w-lg animate-in fade-in zoom-in-95 duration-200"
+      <div className="bg-white rounded-[var(--ui-radius-card)] shadow-xl w-full max-w-lg max-h-[90dvh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between p-5 border-b border-slate-100">
           <div className="flex items-center gap-3">

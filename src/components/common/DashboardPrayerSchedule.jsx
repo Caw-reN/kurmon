@@ -37,10 +37,10 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
     const rect = triggerRef.current.getBoundingClientRect();
     const width = Math.min(288, window.innerWidth - 24);
     const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
-    const estimatedHeight = 310;
+    const estimatedHeight = 360;
     const spaceBelow = window.innerHeight - rect.bottom;
     const top = spaceBelow >= estimatedHeight || spaceBelow >= rect.top
-      ? rect.bottom + 8
+      ? Math.min(rect.bottom + 8, Math.max(12, window.innerHeight - estimatedHeight))
       : Math.max(12, rect.top - estimatedHeight - 8);
     setPopoverStyle({ top, left, width });
   };
@@ -126,7 +126,7 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
           role="dialog"
           aria-label="Jadwal Salat Hari Ini"
           style={popoverStyle}
-          className="fixed z-[9999] rounded-[var(--ui-radius-card)] border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#121216] p-3.5 text-slate-800 dark:text-slate-100 shadow-xl animate-in fade-in slide-in-from-top-2 duration-150"
+          className="fixed z-[9999] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[var(--ui-radius-card)] border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#121216] p-3.5 text-slate-800 dark:text-slate-100 shadow-xl animate-in fade-in slide-in-from-top-2 duration-150"
         >
           <SchoolPrayerSchedule
             reminderKey={reminderKey}

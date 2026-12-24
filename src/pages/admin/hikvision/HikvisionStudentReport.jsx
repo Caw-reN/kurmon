@@ -3052,8 +3052,8 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
 
           {/* Input Ketidakhadiran Modal */}
           {selectedCell && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-              <div className="bg-white rounded-[var(--ui-radius-card)] shadow-sm max-w-sm w-full overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+              <div className="bg-white rounded-[var(--ui-radius-card)] shadow-xl max-w-sm w-full max-h-[90dvh] overflow-y-auto animate-in zoom-in-95 duration-200">
                 <div className="flex items-center justify-between p-4 border-b border-slate-100">
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Input Ketidakhadiran</h3>
                   <Button variant="outline"
@@ -3927,8 +3927,8 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
       {showPrintModal && <MonthlyPdfPrintDialog type="siswa" filter={filter} sessionId={sessionId} search={search} className={filter.class_name === 'none' ? (user?.walasClass || 'all') : (filter.class_name || 'all')} sortBy={sortBy} sortDir={sortDir} onClose={() => setShowPrintModal(false)} onError={message => showToast(message, 'error')} />}
       {/* Modal Konfirmasi Hapus Siswa dari Mesin & Data */}
       {targetDeleteStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 p-4">
-          <div className="bg-white rounded-[var(--ui-radius-card)] shadow-xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 p-4">
+          <div className="bg-white rounded-[var(--ui-radius-card)] shadow-xl max-w-md w-full max-h-[90dvh] overflow-y-auto animate-in zoom-in-95 duration-200 border border-slate-100">
             <div className="p-5">
               <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
                 <Trash2 size={24} />

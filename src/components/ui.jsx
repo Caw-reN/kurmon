@@ -70,7 +70,7 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = "max-w-xl",
         className={cn(
           "bg-white w-full rounded-t-3xl sm:rounded-[var(--ui-radius-card)] shadow-[var(--ui-shadow-modal)] overflow-hidden flex flex-col relative z-10 border-t sm:border border-[var(--ui-border-muted)] animate-in slide-in-from-bottom-6 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-250", 
           maxWidth,
-          "max-h-[92vh] sm:max-h-[85vh]"
+          "max-h-[92dvh] sm:max-h-[85dvh]"
         )}
       >
         {/* Mobile Top Drag Handle */}
@@ -79,14 +79,15 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = "max-w-xl",
         </div>
 
         {title ? (
-          <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:py-4 border-b border-[var(--ui-border-muted)] shrink-0">
-            <h3 className="text-sm font-bold text-slate-800 tracking-tight min-w-0 truncate">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-[var(--ui-border-muted)] shrink-0">
+            <h3 className="text-sm font-bold text-slate-800 tracking-tight min-w-0 line-clamp-2 break-words leading-snug">
               {title}
             </h3>
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center justify-center rounded-[var(--ui-radius-control)] p-1.5 text-slate-400 hover:text-[var(--ui-primary)] hover:bg-[var(--ui-surface-muted)] transition-colors border-none bg-transparent cursor-pointer shrink-0"
+              aria-label="Tutup modal"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-[var(--ui-radius-control)] text-slate-400 hover:text-[var(--ui-primary)] hover:bg-[var(--ui-surface-muted)] transition-colors border-none bg-transparent cursor-pointer shrink-0"
             >
               <X size={16} strokeWidth={2.5} />
             </button>
@@ -95,7 +96,8 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = "max-w-xl",
           <button
             type="button"
             onClick={onClose}
-              className="absolute right-4 top-3 sm:top-4 z-50 inline-flex items-center justify-center rounded-[var(--ui-radius-control)] p-1.5 text-[var(--ui-text-muted)] hover:text-[var(--ui-primary)] hover:bg-[var(--ui-surface-muted)] transition-colors border-none bg-transparent cursor-pointer shrink-0"
+            aria-label="Tutup modal"
+            className="absolute right-3.5 top-3 sm:top-4 z-50 inline-flex items-center justify-center w-8 h-8 rounded-[var(--ui-radius-control)] text-[var(--ui-text-muted)] hover:text-[var(--ui-primary)] hover:bg-[var(--ui-surface-muted)] transition-colors border-none bg-transparent cursor-pointer shrink-0"
           >
             <X size={16} strokeWidth={2.5} />
           </button>
@@ -392,10 +394,12 @@ export const UITimeInput24 = ({
     if (disabled) return;
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
+      const width = Math.min(220, window.innerWidth - 16);
+      const left = Math.max(8, Math.min(rect.left + window.scrollX, window.scrollX + window.innerWidth - width - 8));
       setDropdownPos({
         top: rect.bottom + window.scrollY + 4,
-        left: rect.left + window.scrollX,
-        width: 220
+        left,
+        width
       });
     }
     setOpen(true);

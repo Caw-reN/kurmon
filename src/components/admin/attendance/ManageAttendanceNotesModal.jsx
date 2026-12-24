@@ -149,7 +149,7 @@ export default function ManageAttendanceNotesModal({
 
         {/* Tab Selector & Actions */}
         <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-100 pb-2.5">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-[var(--ui-radius-small)]">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-[var(--ui-radius-small)]">
             {[
               { id: 'all', label: 'Semua Pilihan' },
               { id: 'catatan', label: 'Catatan Khusus' },

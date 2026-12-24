@@ -156,7 +156,7 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="flex h-screen bg-white text-[#4b4b4b] overflow-hidden">
+    <div className="flex h-dvh bg-white text-[#4b4b4b] overflow-hidden">
       {/* Sidebar Desktop */}
       <aside className={cn("hidden md:flex flex-col flex-shrink-0 transition-all duration-300 ease-in-out","border-r border-[#e5e5e5] bg-white",
         sidebarOpen ?'w-60' :'w-[60px]'

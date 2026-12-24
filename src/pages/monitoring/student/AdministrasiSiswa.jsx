@@ -633,8 +633,8 @@ const AdministrasiSiswa = () => {
 
       {/* Modal Form Surat Pengantar */}
       {showSuratModal && (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-xs sm:items-center sm:p-4" onClick={() => setShowSuratModal(false)}>
-          <div className="max-h-[90dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-t-[var(--ui-radius-card)] border border-slate-100 bg-white p-4 shadow-[var(--ui-shadow-modal)] sm:rounded-[var(--ui-radius-card)] sm:p-6" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[150] flex items-end justify-center bg-slate-900/60 backdrop-blur-xs sm:items-center sm:p-4" onClick={() => setShowSuratModal(false)}>
+          <div className="max-h-[90dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-t-3xl border border-slate-100 bg-white px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] shadow-[var(--ui-shadow-modal)] sm:rounded-[var(--ui-radius-card)] sm:p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 Form Surat Pengantar PKL
@@ -684,18 +684,24 @@ const AdministrasiSiswa = () => {
                 </div>
 
                 {formSurat.students.map((st, idx) => (
-                  <div key={idx} className="p-3 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-200 space-y-2 relative">
-                    {idx > 0 && formSurat.students.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveStudent(idx)}
-                        aria-label={`Hapus anggota tim ${idx + 1}`}
-                        className="absolute top-2 right-2 text-rose-500 hover:text-rose-700 border-none bg-transparent cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    <div className="grid grid-cols-2 gap-2">
+                  <div key={idx} className="p-3 rounded-[var(--ui-radius-control,16px)] bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-500">
+                        Anggota #{idx + 1}{idx === 0 ? ' (Anda)' : ''}
+                      </span>
+                      {idx > 0 && formSurat.students.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStudent(idx)}
+                          aria-label={`Hapus anggota tim ${idx + 1}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700 border-none bg-transparent cursor-pointer px-1.5 py-0.5 rounded"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         type="text"
                         required
@@ -703,7 +709,7 @@ const AdministrasiSiswa = () => {
                         placeholder="Nama Siswa"
                         value={st.nama}
                         onChange={(e) => handleStudentChange(idx, 'nama', e.target.value)}
-                        className={`border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-1.5 text-xs font-bold text-slate-800 ${idx === 0 ? 'bg-slate-100' : 'bg-white'}`}
+                        className={`w-full border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-2 text-xs font-bold text-slate-800 ${idx === 0 ? 'bg-slate-100' : 'bg-white'}`}
                       />
                       <input
                         type="text"
@@ -712,7 +718,7 @@ const AdministrasiSiswa = () => {
                         placeholder="NIS (satu kelas)"
                         value={st.nis}
                         onChange={(e) => handleStudentChange(idx, 'nis', e.target.value)}
-                        className={`border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-1.5 text-xs font-bold text-slate-800 ${idx === 0 ? 'bg-slate-100' : 'bg-white'}`}
+                        className={`w-full border border-slate-200 rounded-[var(--ui-radius-small,12px)] px-3 py-2 text-xs font-bold text-slate-800 ${idx === 0 ? 'bg-slate-100' : 'bg-white'}`}
                       />
                     </div>
                   </div>
@@ -741,8 +747,8 @@ const AdministrasiSiswa = () => {
 
       {/* Modal Form Mutasi */}
       {showMutasiModal && (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-xs sm:items-center sm:p-4" onClick={() => setShowMutasiModal(false)}>
-          <div className="max-h-[90dvh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-[var(--ui-radius-card)] border border-slate-100 bg-white p-4 shadow-[var(--ui-shadow-modal)] sm:rounded-[var(--ui-radius-card)] sm:p-6" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[150] flex items-end justify-center bg-slate-900/60 backdrop-blur-xs sm:items-center sm:p-4" onClick={() => setShowMutasiModal(false)}>
+          <div className="max-h-[90dvh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-3xl border border-slate-100 bg-white px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] shadow-[var(--ui-shadow-modal)] sm:rounded-[var(--ui-radius-card)] sm:p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-semibold leading-snug text-slate-900 flex items-center gap-2">
                 Ajukan pindah tempat PKL

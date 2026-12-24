@@ -2199,8 +2199,8 @@ export default function HikvisionTeacherReport({ isNested = false }) {
 
       {/* Modal Cetak Rapor Guru */}
       {selectedTeacherForRapor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-[var(--ui-radius-card)] shadow-sm w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-[var(--ui-radius-card)] shadow-xl w-full max-w-sm max-h-[90dvh] overflow-y-auto animate-in zoom-in-95 duration-200 border border-slate-100">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
               <h3 className="font-bold text-slate-800 flex items-center gap-2 text-sm">
                 

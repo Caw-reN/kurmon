@@ -70,7 +70,7 @@ const TeacherLayout = () => {
   const initials = teacherName.substring(0, 2).toUpperCase();
 
   return (
-    <div className="flex h-screen bg-[var(--ui-bg-page,#eef2f7)] overflow-hidden w-full relative">
+    <div className="flex h-dvh bg-[var(--ui-bg-page,#eef2f7)] overflow-hidden w-full relative">
       
       {/* Desktop Sidebar (Hidden on Mobile) */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-r border-[#e5e5e5] flex-shrink-0 z-10">
@@ -132,7 +132,7 @@ const TeacherLayout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex flex-col flex-1 h-screen overflow-hidden relative">
+      <div className="flex flex-col flex-1 h-dvh overflow-hidden relative">
         
         {/* Mobile Header (Hidden on Desktop) */}
         <header className="md:hidden bg-white border-b border-slate-200 px-4 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-3 flex flex-col gap-2 flex-shrink-0 z-10">
@@ -194,7 +194,7 @@ const TeacherLayout = () => {
                     <div className="h-6 w-6 flex items-center justify-center">
                       <item.icon size={20} className={isActive ? 'text-[var(--ui-primary,#58cc02)]' : 'text-slate-400'} />
                     </div>
-                    <span className={`mt-1 block text-center text-[11px] leading-tight tracking-tight ${
+                    <span className={`mt-1 block w-full px-0.5 truncate text-center text-[10px] sm:text-[11px] leading-tight tracking-tight ${
                       isActive ? 'text-slate-900 font-extrabold' : 'text-slate-500 font-medium'
                     }`}>
                       {item.label}

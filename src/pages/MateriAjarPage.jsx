@@ -244,7 +244,7 @@ export default function MateriAjarPage() {
             </div>
 
             {/* Controls Bar: Filters & View Switcher */}
-            <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 items-end">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 items-stretch sm:items-end">
               
               {/* Mata Pelajaran Select */}
               <div className="flex flex-col gap-1 w-full sm:w-[190px]">
@@ -447,9 +447,9 @@ export default function MateriAjarPage() {
           }}
           title={previewDoc.title}
           icon={<BookOpen size={20} className="text-emerald-600" />}
-          width="4xl"
+          maxWidth="max-w-4xl"
         >
-          <div className="flex-1 bg-slate-900 p-2 relative flex items-center justify-center h-[72vh] rounded-[var(--ui-radius-small)]">
+          <div className="flex-1 bg-slate-900 p-2 relative flex items-center justify-center h-[72dvh] rounded-[var(--ui-radius-small)]">
             <iframe
               src={previewDoc.url}
               title="Pratinjau Materi Ajar"

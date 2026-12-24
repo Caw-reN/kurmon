@@ -221,7 +221,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
 
       {/* Confirmation Modal */}
       {confirmViolation && (
-         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
             <div className="bg-white rounded-[var(--ui-radius-card)] shadow-sm w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                <div className="p-6">
                   <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-4 mx-auto">
@@ -593,7 +593,7 @@ export default function PanelPiket({ students = [], classes = [], canEdit = fals
 
       {/* FLOATING STICKY MOBILE ACTION BAR */}
       {(selectedStudents.length > 0 || selectedViolations.length > 0) && (
-        <div className="lg:hidden fixed bottom-3 left-3 right-3 z-40 bg-slate-900/95 backdrop-blur-md text-white p-3 rounded-[var(--ui-radius-card)] shadow-sm border border-slate-800 flex items-center justify-between gap-2 animate-in slide-in-from-bottom-4 duration-200">
+        <div className="lg:hidden fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-[110] bg-slate-900/95 backdrop-blur-md text-white p-3 rounded-[var(--ui-radius-card)] shadow-lg border border-slate-800 flex items-center justify-between gap-2 animate-in slide-in-from-bottom-4 duration-200">
           <div className="flex flex-col min-w-0 pl-1">
             <span className="text-[11px] font-extrabold text-amber-400 truncate">
               {selectedStudents.length} Siswa • {selectedViolations.length} Pelanggaran

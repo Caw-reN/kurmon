@@ -275,7 +275,7 @@ export default function MonthlyPdfPrintDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-3 sm:p-4"
+      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Pengaturan cetak & PDF absensi ${label}`}
@@ -288,7 +288,7 @@ export default function MonthlyPdfPrintDialog({
       />
 
       <div
-        className={`w-full ${isPreviewOpen ? 'max-w-5xl' : 'max-w-2xl'} max-h-[92vh] flex flex-col rounded-2xl bg-white border border-slate-200/80 shadow-xl overflow-hidden transition-all`}
+        className={`w-full ${isPreviewOpen ? 'max-w-5xl' : 'max-w-2xl'} max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-white border-t sm:border border-slate-200/80 shadow-xl overflow-hidden transition-all`}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 px-5 py-3.5 bg-slate-50/70">
@@ -630,26 +630,26 @@ export default function MonthlyPdfPrintDialog({
         )}
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-slate-50/70 px-5 py-3">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-slate-200/80 bg-slate-50/70 px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={Boolean(busyAction)}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+            className="w-full sm:w-auto rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 sm:py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer text-center"
           >
             Tutup
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
             {!isPreviewOpen && (
               <button
                 type="button"
                 onClick={() => handleAction('preview')}
                 disabled={Boolean(busyAction)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 sm:py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
               >
-                {busyAction === 'preview' ? <RefreshCw size={14} className="animate-spin" /> : <Eye size={14} />}
-                {busyAction === 'preview' ? 'Menyiapkan...' : 'Pratinjau PDF'}
+                {busyAction === 'preview' ? <RefreshCw size={14} className="animate-spin shrink-0" /> : <Eye size={14} className="shrink-0" />}
+                <span>{busyAction === 'preview' ? 'Menyiapkan...' : 'Pratinjau PDF'}</span>
               </button>
             )}
 
@@ -657,20 +657,20 @@ export default function MonthlyPdfPrintDialog({
               type="button"
               onClick={() => handleAction('print')}
               disabled={Boolean(busyAction)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 sm:py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
             >
-              {busyAction === 'print' ? <RefreshCw size={14} className="animate-spin" /> : <Printer size={14} />}
-              {busyAction === 'print' ? 'Menyiapkan...' : 'Cetak Langsung'}
+              {busyAction === 'print' ? <RefreshCw size={14} className="animate-spin shrink-0" /> : <Printer size={14} className="shrink-0" />}
+              <span>{busyAction === 'print' ? 'Menyiapkan...' : 'Cetak'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleAction('download')}
               disabled={Boolean(busyAction)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] px-4 py-2 text-xs font-bold text-white shadow-xs disabled:opacity-50 cursor-pointer"
+              className={`${!isPreviewOpen ? 'col-span-2 sm:col-span-1' : ''} inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] px-4 py-2.5 sm:py-2 text-xs font-bold text-white shadow-xs disabled:opacity-50 cursor-pointer`}
             >
-              {busyAction === 'download' ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} />}
-              {busyAction === 'download' ? 'Mengunduh...' : 'Unduh PDF'}
+              {busyAction === 'download' ? <RefreshCw size={14} className="animate-spin shrink-0" /> : <Download size={14} className="shrink-0" />}
+              <span>{busyAction === 'download' ? 'Mengunduh...' : 'Unduh PDF'}</span>
             </button>
           </div>
         </div>

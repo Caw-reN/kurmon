@@ -254,14 +254,12 @@
   }
 
   /* ──────────────────────────────────────────────────────────────────
-     iOS SAFARI / PWA ANTI-ZOOM FIX
+     iOS SAFARI / PWA ANTI-ZOOM FIX (KHUSUS PERANGKAT SENTUH MOBILE)
      iOS Safari otomatis meng-zoom halaman ketika user focus pada
-     input dengan font-size < 16px. Di mode PWA (standalone / fullscreen),
-     user tidak bisa reset zoom karena tidak ada browser chrome.
-     Solusi: paksa font-size minimum 16px pada semua elemen interaktif
-     di perangkat mobile (iOS & Android).
+     input dengan font-size < 16px. Dibatasi khusus layar sentuh mobile
+     agar desktop tetap mengikuti ukuran font Tailwind yang presisi.
   ─────────────────────────────────────────────────────────────────── */
-  @media screen and (-webkit-min-device-pixel-ratio: 0) {
+  @media (max-width: 767px) and (pointer: coarse) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
     select,
     textarea {
@@ -1276,17 +1274,32 @@ input::-ms-clear {
   background-color: #f1f5f9 !important;
   color: #0f172a !important;
   font-weight: 700 !important;
-  padding: 0.75rem 0.875rem !important;
-  font-size: 0.8125rem !important; /* ~13px */
+  font-size: 0.875rem;
   border-radius: var(--ui-radius-control) !important;
   transition: all 0.2s ease-in-out !important;
   box-shadow: none !important;
 }
 
+/* Pertahankan padding kiri/kanan kustom (pl-8, pl-9, pr-8, pr-10) agar teks tidak bertumpuk dengan ikon input */
+[data-slot="dialog-content"] input:not([type="checkbox"]):not([type="radio"]):not([class*="pl-"]):not([class*="pr-"]):not([class*="px-"]):not([class*="p-"]),
+[data-slot="dialog-content"] select:not([class*="pl-"]):not([class*="pr-"]):not([class*="px-"]):not([class*="p-"]),
+[data-slot="dialog-content"] textarea:not([class*="pl-"]):not([class*="pr-"]):not([class*="px-"]):not([class*="p-"]),
 [data-slot="dialog-content"] [data-slot="select-trigger"] {
-  height: 2.75rem !important; /* ~h-11 */
+  padding: 0.625rem 0.875rem;
+}
+
+[data-slot="dialog-content"] [data-slot="select-trigger"] {
+  min-height: 2.625rem !important;
   align-items: center !important;
   display: flex !important;
+}
+
+@media (max-width: 767px) and (pointer: coarse) {
+  [data-slot="dialog-content"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  [data-slot="dialog-content"] select,
+  [data-slot="dialog-content"] textarea {
+    font-size: 16px !important;
+  }
 }
 
 [data-slot="dialog-content"] input:not([type="checkbox"]):not([type="radio"]):focus,
@@ -1318,12 +1331,12 @@ input::-ms-clear {
   opacity: 0.7 !important;
 }
 
-/* Perbaikan kontras label input */
-[data-slot="dialog-content"] label {
-  color: #475569 !important; /* slate-600 */
-  font-weight: 800 !important;
-  letter-spacing: 0.05em !important;
-  margin-bottom: 0.375rem !important;
+/* Perbaikan kontras label field input tanpa merusak card checkbox/radio */
+[data-slot="dialog-content"] label:not(:has(input[type="checkbox"])):not(:has(input[type="radio"])) {
+  color: #475569;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.375rem;
 }
 
 
@@ -2955,7 +2968,7 @@ html.dark [data-slot="dialog-content"] [data-slot="select-trigger"] {
   color: #F4F4F5 !important;
   border: none !important;
 }
-html.dark [data-slot="dialog-content"] label {
+html.dark [data-slot="dialog-content"] label:not(:has(input[type="checkbox"])):not(:has(input[type="radio"])) {
   color: #A1A1AA !important;
 }
 

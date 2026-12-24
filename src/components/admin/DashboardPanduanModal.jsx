@@ -72,42 +72,43 @@ export default function DashboardPanduanModal({ isOpen, onClose, role, division 
   const currentRoleName = role === 'waka' ? `WAKA ${String(division || 'KURIKULUM').toUpperCase()}` : String(role).toUpperCase();
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="ui-card bg-white rounded-[var(--ui-radius-card)] w-full max-w-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200/80">
+    <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-md animate-in fade-in duration-300">
+      <div className="ui-card bg-white rounded-t-3xl sm:rounded-[var(--ui-radius-card)] w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300 border-t sm:border border-slate-200/80">
+        <div className="w-12 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5 sm:hidden shrink-0" />
         {/* Header */}
-        <div className="flex justify-between items-center p-5 border-b border-slate-100 bg-slate-50/70">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center">
+        <div className="flex justify-between items-center gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/70 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 text-[var(--ui-primary)] flex items-center justify-center shrink-0">
               <HelpCircle size={22} className="opacity-90" />
             </div>
-            <div>
-              <h2 className="font-black text-slate-800 text-lg tracking-tight">Buku Panduan Sistem</h2>
-              <p className="text-[11px] font-bold text-slate-400 mt-0.5">Petunjuk lengkap penggunaan aplikasi sesuai peran Anda</p>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-black text-slate-800 text-base sm:text-lg tracking-tight leading-snug">Buku Panduan Sistem</h2>
+              <p className="text-[11px] font-bold text-slate-400 mt-0.5 leading-snug">Petunjuk lengkap penggunaan aplikasi sesuai peran Anda</p>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-[var(--ui-radius-small)] transition-all cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Tutup panduan" className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-[var(--ui-radius-small)] transition-all cursor-pointer shrink-0">
             <CloseIcon size={18} />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto max-h-[65vh] flex flex-col gap-4 bg-slate-50/50">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-4 bg-slate-50/50">
+          <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Hak Akses:</span>
             <span className="text-[10px] font-black px-3 py-1 bg-[var(--ui-primary)] text-white rounded-[var(--ui-radius-small)] tracking-wider">
               {currentRoleName}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {getGuide().map((item, idx) => (
-              <div key={idx} className="flex gap-4 bg-white p-5 rounded-[var(--ui-radius-card)] border border-slate-200/80 hover:border-[var(--ui-primary)]/40 transition-colors group">
+              <div key={idx} className="flex gap-3.5 bg-white p-4 sm:p-5 rounded-[var(--ui-radius-card)] border border-slate-200/80 hover:border-[var(--ui-primary)]/40 transition-colors group">
                 <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 font-black text-sm group-hover:bg-[var(--ui-primary)] group-hover:text-white transition-colors">
                   {idx + 1}
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <h3 className="font-black text-sm text-slate-800 mb-1.5 group-hover:text-[var(--ui-primary)] transition-colors">{item.title}</h3>
-                  <p className="text-[11px] font-medium text-slate-500 leading-relaxed">{item.desc}</p>
+                  <p className="text-[11.5px] font-medium text-slate-500 leading-relaxed">{item.desc}</p>
                 </div>
               </div>
             ))}
@@ -115,11 +116,11 @@ export default function DashboardPanduanModal({ isOpen, onClose, role, division 
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-slate-100 bg-white flex justify-between items-center">
-          <p className="text-[10px] font-bold text-slate-400">
+        <div className="px-4 sm:px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:py-4 border-t border-slate-100 bg-white flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 shrink-0">
+          <p className="text-[11px] font-bold text-slate-400 text-center sm:text-left leading-snug">
             Butuh bantuan lebih lanjut? Hubungi Tim IT / Administrator
           </p>
-          <button onClick={onClose} className="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-[var(--ui-radius-small)] font-bold text-xs transition-all cursor-pointer flex items-center border-none gap-2">
+          <button type="button" onClick={onClose} className="w-full sm:w-auto px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-[var(--ui-radius-small)] font-bold text-xs transition-all cursor-pointer flex items-center justify-center border-none gap-2 shrink-0">
             Saya Mengerti
           </button>
         </div>

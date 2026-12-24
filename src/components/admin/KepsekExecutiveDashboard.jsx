@@ -888,7 +888,7 @@ export default function KepsekExecutiveDashboard({
             </div>
 
             {/* Middle: Mini Donut Chart + Legend Badges */}
-            <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100">
+            <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-2.5 pb-2.5 border-b border-slate-100">
               <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
                 <MiniDonutRing data={combinedAttendanceStats.chartData} />
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
@@ -901,7 +901,7 @@ export default function KepsekExecutiveDashboard({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5 flex-1 text-[9px] font-bold">
+              <div className="grid grid-cols-2 gap-1.5 w-full flex-1 text-[9.5px] sm:text-[9px] font-bold">
                 <div className="bg-emerald-50/70 px-2 py-1 rounded-[var(--ui-radius-small)] border border-emerald-200/70 shadow-2xs flex items-center justify-between">
                   <span className="text-emerald-800 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Tepat Waktu
@@ -1749,7 +1749,7 @@ export default function KepsekExecutiveDashboard({
           {/* Section Footer */}
           <div className="px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50/90">
             <span className="text-[10.5px] text-slate-500 font-medium">Kelengkapan dihitung berdasarkan kategori perangkat ajar wajib pada menu Kelola Silabus & Modul Ajar</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setActiveDashboardTab('ringkasan')}
@@ -1774,7 +1774,7 @@ export default function KepsekExecutiveDashboard({
 
       {/* ═══════════════ MODAL CETAK LAPORAN EKSEKUTIF RESMI ═══════════════ */}
       {showReportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
           
           {/* Print Style Injector */}
           <style>{`
@@ -1893,7 +1893,7 @@ export default function KepsekExecutiveDashboard({
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 mb-1">
                   A. Rekapitulasi Presensi Terpadu
                 </h4>
-                <div className="border border-slate-300 rounded overflow-hidden">
+                <div className="border border-slate-300 rounded overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
@@ -1957,7 +1957,7 @@ export default function KepsekExecutiveDashboard({
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 mb-1">
                   B. Rekapitulasi Presensi Per Program Keahlian (Jurusan)
                 </h4>
-                <div className="border border-slate-300 rounded overflow-hidden">
+                <div className="border border-slate-300 rounded overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
@@ -1997,7 +1997,7 @@ export default function KepsekExecutiveDashboard({
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 mb-1">
                   C. Operasional KBM, Fasilitas & Kedisiplinan
                 </h4>
-                <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="p-2 border border-slate-300 rounded bg-slate-50 flex justify-between items-center">
                     <span>Pengisian Jurnal KBM Guru:</span>
                     <strong>{journalsReady ? `${jurnalSubmitted} / ${totalGuruMengajarHariIni} Guru (${jurnalPct}%)` : '—'}</strong>
@@ -2038,20 +2038,20 @@ export default function KepsekExecutiveDashboard({
             </div>
 
             {/* Modal Navigation Footer (Screen Only) */}
-            <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50/90 no-print">
-              <span className="text-[10.5px] text-slate-400 font-medium">Dokumen ini siap dicetak atau disimpan sebagai PDF</span>
-              <div className="flex items-center gap-2">
+            <div className="px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/90 no-print">
+              <span className="text-[10.5px] text-slate-400 font-medium text-center sm:text-left">Dokumen ini siap dicetak atau disimpan sebagai PDF</span>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setShowReportModal(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold cursor-pointer transition-all"
+                  className="flex-1 sm:flex-initial px-3.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold cursor-pointer transition-all text-center"
                 >
                   Tutup
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                  className="flex-1 sm:flex-initial px-4 py-2 sm:py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
                 >
                   
                   <span>Print / Simpan PDF</span>

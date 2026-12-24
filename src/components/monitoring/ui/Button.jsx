@@ -14,18 +14,18 @@ const variantStyles = {
 };
 
 const sizeStyles = {
-  default: 'h-9 px-4 text-xs sm:text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
-  md: 'h-9 px-4 text-xs sm:text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
-  sm: 'h-8 px-3 text-xs font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
-  xs: 'h-6 px-2 text-[10px] font-semibold rounded-[var(--ui-radius-small,6px)] gap-1',
-  lg: 'h-10 px-5 text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-2',
+  default: 'min-h-9 py-1.5 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
+  md: 'min-h-9 py-1.5 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
+  sm: 'min-h-8 py-1 px-2.5 sm:px-3 text-xs font-semibold rounded-[var(--ui-radius-control,8px)] gap-1.5',
+  xs: 'min-h-6 py-0.5 px-2 text-[10px] font-semibold rounded-[var(--ui-radius-small,6px)] gap-1',
+  lg: 'min-h-10 py-2 px-4 sm:px-5 text-sm font-semibold rounded-[var(--ui-radius-control,8px)] gap-2',
   icon: 'w-9 h-9 p-2 flex-shrink-0 rounded-[var(--ui-radius-control,8px)] flex items-center justify-center',
   'icon-sm': 'w-8 h-8 p-1.5 flex-shrink-0 rounded-[var(--ui-radius-control,8px)] flex items-center justify-center',
   'icon-xs': 'w-6 h-6 p-1 flex-shrink-0 rounded-[var(--ui-radius-small,6px)] flex items-center justify-center',
   'icon-lg': 'w-10 h-10 p-2 flex-shrink-0 rounded-[var(--ui-radius-control,8px)] flex items-center justify-center',
 };
 
-const baseStyles = 'inline-flex items-center justify-center transition-all duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-[var(--ui-primary)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap cursor-pointer';
+const baseStyles = 'inline-flex items-center justify-center text-center leading-tight transition-all duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-[var(--ui-primary)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 whitespace-normal sm:whitespace-nowrap cursor-pointer';
 
 const Button = forwardRef(({
   children,

@@ -209,8 +209,9 @@ export default function PermissionPromptModal() {
   const hasDenied = notifStatus === 'denied' || geoStatus === 'denied';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-[var(--ui-radius-card)] max-w-md w-full border border-slate-200/90 shadow-2xl overflow-hidden p-5 sm:p-6 text-slate-800 flex flex-col gap-4 relative animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[9999] bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white rounded-t-3xl sm:rounded-[var(--ui-radius-card)] max-w-md w-full max-h-[90dvh] border-t sm:border border-slate-200/90 shadow-2xl overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 text-slate-800 flex flex-col gap-4 relative animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+        <div className="w-12 h-1.5 rounded-full bg-slate-200 mx-auto sm:hidden shrink-0" />
         
         {/* Tombol Tutup / Nanti */}
         <button
@@ -223,7 +224,7 @@ export default function PermissionPromptModal() {
         </button>
 
         {/* Header Dialog */}
-        <div className="flex items-start gap-3.5 pr-6">
+        <div className="flex items-start gap-3.5 pr-8">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-500/20 shadow-xs">
             {justCompleted || isAllGranted ? (
               <CheckCircle2 size={26} className="text-emerald-600 animate-bounce" />
@@ -231,7 +232,7 @@ export default function PermissionPromptModal() {
               <ShieldCheck size={26} className="text-emerald-600" />
             )}
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100/70 text-emerald-800 border border-emerald-200/60">
                 Akses PWA

@@ -435,43 +435,40 @@ export default function KalenderPage() {
             </div>
 
             {/* View Mode Segmented Toggles */}
-            <div className="flex bg-slate-100 p-1 rounded-[var(--ui-radius-control,12px)] border border-slate-200/60 shrink-0 self-start sm:self-auto">
+            <div className="grid grid-cols-3 sm:flex w-full sm:w-auto bg-slate-100 p-1 rounded-[var(--ui-radius-control,12px)] border border-slate-200/60 gap-1 sm:gap-0">
               <button 
                 type="button"
                 onClick={() => setViewMode('split')}
-                className={`px-3.5 h-8 rounded-[var(--ui-radius-small,8px)] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer border-none flex items-center gap-1.5 ${
+                className={`px-2 sm:px-3.5 min-h-[36px] sm:h-8 py-1.5 rounded-[var(--ui-radius-small,8px)] text-[10.5px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-wider transition-all cursor-pointer border-none flex items-center justify-center text-center leading-tight gap-1.5 ${
                   viewMode === 'split' 
                     ? 'bg-white shadow-xs text-slate-900' 
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                
                 <span>Split View</span>
               </button>
               
               <button 
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`px-3.5 h-8 rounded-[var(--ui-radius-small,8px)] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer border-none flex items-center gap-1.5 ${
+                className={`px-2 sm:px-3.5 min-h-[36px] sm:h-8 py-1.5 rounded-[var(--ui-radius-small,8px)] text-[10.5px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-wider transition-all cursor-pointer border-none flex items-center justify-center text-center leading-tight gap-1.5 ${
                   viewMode === 'list' 
                     ? 'bg-white shadow-xs text-slate-900' 
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                
                 <span>Daftar Penuh</span>
               </button>
               
               <button 
                 type="button"
                 onClick={() => setViewMode('calendar')}
-                className={`px-3.5 h-8 rounded-[var(--ui-radius-small,8px)] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer border-none flex items-center gap-1.5 ${
+                className={`px-2 sm:px-3.5 min-h-[36px] sm:h-8 py-1.5 rounded-[var(--ui-radius-small,8px)] text-[10.5px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-wider transition-all cursor-pointer border-none flex items-center justify-center text-center leading-tight gap-1.5 ${
                   viewMode === 'calendar' 
                     ? 'bg-white shadow-xs text-slate-900' 
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                
                 <span>Kalender Penuh</span>
               </button>
             </div>
@@ -741,7 +738,7 @@ export default function KalenderPage() {
       {/* ── MODAL PANDUAN ── */}
       {showGuide && (
         <Modal isOpen={true} onClose={() => setShowGuide(false)} title="Panduan Kalender Akademik" maxWidth="max-w-2xl">
-          <div className="p-6 space-y-4 text-sm text-slate-600 font-medium leading-relaxed">
+          <div className="p-1 sm:p-2 space-y-4 text-sm text-slate-600 font-medium leading-relaxed">
             <p>
               Kalender Akademik merupakan pusat informasi terkait jadwal kegiatan, hari libur, dan agenda penting sekolah selama satu tahun ajaran.
             </p>

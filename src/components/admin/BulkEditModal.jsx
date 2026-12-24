@@ -211,18 +211,20 @@ export default function BulkEditModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="p-6 w-full max-w-md space-y-5 font-sans">
+    <Modal isOpen={isOpen} onClose={onClose} title="Edit Massal (Bulk Edit)" maxWidth="max-w-md">
+      <div className="w-full space-y-4 font-sans">
         
-        {/* Header */}
-        <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-          <div className="w-11 h-11 rounded-[var(--ui-radius-card)] bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center shrink-0 shadow-xs">
-            <Edit3 size={22} />
+        {/* Header Summary */}
+        <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <div className="w-10 h-10 rounded-[var(--ui-radius-card)] bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center shrink-0 shadow-xs">
+            <Edit3 size={20} />
           </div>
-          <div>
-            <h3 className="font-black text-slate-900 text-base leading-tight">Edit Massal (Bulk Edit)</h3>
-            <p className="text-xs font-bold text-indigo-600 mt-0.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-indigo-600">
               {count} data {getTabLabel(tabKey)} terpilih
+            </p>
+            <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
+              Pilih kolom yang ingin diubah secara serentak.
             </p>
           </div>
         </div>
@@ -441,20 +443,20 @@ export default function BulkEditModal({
             </>
           )}
 
-          <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div className="pt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-slate-100">
             <Button
               type="button"
               variant="secondary"
               onClick={onClose}
               disabled={isSaving}
-              className="text-xs gap-1.5 font-bold"
+              className="w-full sm:w-auto text-xs gap-1.5 font-bold"
             >
               <X size={15} /> Batal
             </Button>
             <Button
               type="submit"
               disabled={isSaving}
-              className="text-xs gap-1.5 font-black bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="w-full sm:w-auto text-xs gap-1.5 font-black bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <CheckCircle2 size={15} /> {isSaving ? "Menyimpan..." : `Terapkan ke ${count} Item`}
             </Button>

@@ -136,7 +136,7 @@ export default function ManageBulkRemarkPresetsModal({
         </div>
 
         {/* Action Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
           <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider">
             Daftar Template Tersedia ({presets.length})
           </span>

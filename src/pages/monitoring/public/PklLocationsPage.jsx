@@ -841,7 +841,7 @@ function PklCardItem({ loc, isSelected, onSelect }) {
     >
       <div>
         {/* Top Badges & Status */}
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <span 
             className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider truncate max-w-[140px]"
             style={{ 
@@ -854,7 +854,7 @@ function PklCardItem({ loc, isSelected, onSelect }) {
             {loc.bidang || loc.jurusan || 'Umum'}
           </span>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
             {/* Status Badge (Sinkron dengan Admin) */}
             <span className={`px-2 py-0.5 rounded-[var(--ui-radius-pill,999px)] text-[9.5px] font-black uppercase shrink-0 border ${
               isVerified

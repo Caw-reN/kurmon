@@ -476,19 +476,19 @@ export default function PrestasiPage() {
         const ModalRankIcon = modalRankProps.icon;
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-            <div className="bg-white rounded-[var(--ui-radius-card,24px)] max-w-lg w-full p-6 sm:p-7 border border-slate-200/90 shadow-xl relative animate-in zoom-in-95 duration-200 flex flex-col gap-4">
-              
+          <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
+            <div className="bg-white rounded-t-3xl sm:rounded-[var(--ui-radius-card,24px)] max-w-lg w-full max-h-[90dvh] overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-7 border-t sm:border border-slate-200/90 shadow-xl relative animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col gap-4">
+              <div className="w-12 h-1.5 rounded-full bg-slate-200 mx-auto sm:hidden shrink-0" />
               {/* Modal Header */}
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div 
                     className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-2xs shrink-0"
                     style={{ backgroundColor: appSettings.primaryColor || '#059669' }}
                   >
                     <Trophy size={20} strokeWidth={2.4} />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60 inline-flex items-center gap-1">
                         <CheckCircle2 size={10} strokeWidth={2.5} />
@@ -554,12 +554,12 @@ export default function PrestasiPage() {
                 </div>
 
                 {/* Details grid */}
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                       {t("Penyelenggara", "Organizer")}
                     </span>
-                    <span className="font-bold text-slate-800 mt-1 truncate">
+                    <span className="font-bold text-slate-800 mt-1 break-words">
                       {selectedPrestasi.penyelenggara || '-'}
                     </span>
                   </div>
@@ -615,7 +615,7 @@ export default function PrestasiPage() {
 
       {/* Copy Toast Alert */}
       {copySuccess && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-extrabold animate-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-24 md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[110] bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-extrabold animate-in slide-in-from-bottom-3 duration-200">
           <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
           <span>{t("Tautan galeri prestasi berhasil disalin ke clipboard!", "Achievement link copied to clipboard!")}</span>
         </div>

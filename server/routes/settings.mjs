@@ -1,4 +1,5 @@
 import { getSchoolPrayerTimes } from '../utils/schoolPrayerTimes.mjs';
+import { getSchoolWeather } from '../utils/schoolWeatherService.mjs';
 
 export async function handleSettingsRoutes(req, res, url, ctx) {
   const {
@@ -11,6 +12,17 @@ export async function handleSettingsRoutes(req, res, url, ctx) {
     isAdminRole,
     readMainPayload
   } = ctx;
+
+  if (req.method === 'GET' && url.pathname === '/api/settings/school-weather') {
+    const force = url.searchParams.get('refresh') === '1';
+    try {
+      const data = await getSchoolWeather(await readMainPayload(), { force });
+      send(req, res, 200, { ok: true, data });
+    } catch {
+      send(req, res, 503, { ok: false, error: 'Informasi cuaca sekolah sementara tidak tersedia.' });
+    }
+    return true;
+  }
 
   if (req.method === 'GET' && url.pathname === '/api/settings/school-prayer-times') {
     const day = url.searchParams.get('day') ?? 'today';

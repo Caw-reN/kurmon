@@ -173,7 +173,7 @@ export default function SchoolPrayerSchedule({
               aria-label={reminderEnabled ? 'Matikan pengingat salat' : 'Aktifkan pengingat 5 menit sebelum salat'}
               title={reminderEnabled ? 'Pengingat salat aktif (5 menit sebelum waktu)' : 'Aktifkan pengingat salat'}
               onClick={toggleReminder}
-              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--ui-radius-small)] border transition-colors ${
+              className={`flex h-9 w-9 sm:h-7 sm:w-7 cursor-pointer items-center justify-center rounded-[var(--ui-radius-small)] border transition-colors ${
                 reminderEnabled
                   ? 'border-emerald-200 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.06] text-slate-400 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-white'
@@ -187,7 +187,7 @@ export default function SchoolPrayerSchedule({
               type="button"
               onClick={onClose}
               aria-label={t('Tutup jadwal salat', 'Close prayer schedule')}
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--ui-radius-small)] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.06] text-slate-400 dark:text-slate-300 transition-colors hover:bg-slate-50 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-white"
+              className="flex h-9 w-9 sm:h-7 sm:w-7 cursor-pointer items-center justify-center rounded-[var(--ui-radius-small)] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.06] text-slate-400 dark:text-slate-300 transition-colors hover:bg-slate-50 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -230,7 +230,7 @@ export default function SchoolPrayerSchedule({
           <button
             type="button"
             onClick={retry}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--ui-radius-small)] border border-amber-300 dark:border-amber-400/40 bg-white dark:bg-white/10 px-2 py-1 text-[11px] font-bold text-amber-900 dark:text-amber-100 hover:bg-amber-50 dark:hover:bg-white/15"
+            className="inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center gap-1 rounded-[var(--ui-radius-small)] border border-amber-300 dark:border-amber-400/40 bg-white dark:bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 dark:text-amber-100 hover:bg-amber-50 dark:hover:bg-white/15"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{t('Coba lagi', 'Retry')}</span>

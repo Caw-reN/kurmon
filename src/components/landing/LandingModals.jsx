@@ -103,26 +103,26 @@ export const PublicHelpModal = ({ isOpen, onClose, primaryColor, contactPhone, c
     : (appSettings?.helpModalHours || t("Senin – Jumat (07.00 – 16.00 WIB)", "Mon – Fri (07.00 – 16.00 WIB)"));
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 p-0 md:p-4 text-left">
+    <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 p-0 md:p-4 text-left">
       {/* Backdrop overlay listener to close */}
       <div className="absolute inset-0 z-0 cursor-pointer" onClick={onClose}></div>
 
       {/* Sheet/Modal Drawer */}
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl md:rounded-3xl w-full max-w-lg md:max-w-xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col animate-in slide-in-from-bottom md:zoom-in-95 duration-200 ease-out z-10 max-h-[88vh]">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl md:rounded-3xl w-full max-w-lg md:max-w-xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col animate-in slide-in-from-bottom md:zoom-in-95 duration-200 ease-out z-10 max-h-[90dvh]">
         {/* iOS/Android drag handle bar - hidden on desktop */}
         <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto my-3 shrink-0 md:hidden"></div>
 
         {/* Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-          <div className="flex items-center gap-3">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100/80 shadow-2xs">
               <HelpCircle size={19} strokeWidth={2.2} />
             </div>
-            <div className="flex flex-col text-left">
-              <span className="font-black text-slate-800 text-[15px] tracking-tight leading-snug">
+            <div className="flex flex-col text-left min-w-0 flex-1">
+              <span className="font-black text-slate-800 text-[15px] tracking-tight leading-snug break-words">
                 {modalTitle}
               </span>
-              <p className="text-[11px] font-medium text-slate-400 leading-tight">
+              <p className="text-[11px] font-medium text-slate-400 leading-snug mt-0.5">
                 {modalSubtitle}
               </p>
             </div>
@@ -130,7 +130,7 @@ export const PublicHelpModal = ({ isOpen, onClose, primaryColor, contactPhone, c
           <button 
             type="button"
             onClick={onClose} 
-            className="cursor-pointer flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors border-none"
+            className="cursor-pointer flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors border-none shrink-0"
             aria-label="Tutup"
           >
             <X size={16} strokeWidth={2.5} />
@@ -138,7 +138,7 @@ export const PublicHelpModal = ({ isOpen, onClose, primaryColor, contactPhone, c
         </div>
 
         {/* Body content scroll area */}
-        <div className="px-5 sm:px-6 py-4 space-y-4 overflow-y-auto custom-scrollbar select-text max-h-[62vh]">
+        <div className="px-4 sm:px-6 py-4 space-y-4 overflow-y-auto custom-scrollbar select-text flex-1 min-h-0">
           <div className="bg-emerald-50/70 border border-emerald-200/60 rounded-xl p-3 text-emerald-950 flex items-start gap-2.5 shadow-2xs">
             <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
               <Info size={13} strokeWidth={2.4} />
@@ -236,16 +236,16 @@ export const PublicHelpModal = ({ isOpen, onClose, primaryColor, contactPhone, c
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-0.5">
                 {t('Media Sosial Resmi', 'Official Social Media')}
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="flex flex-wrap gap-2">
                 {appSettings?.socialInstagram && (
                   <a 
                     href={getAbsoluteUrl(appSettings.socialInstagram)} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 p-2 rounded-xl border border-slate-200/80 bg-white hover:border-pink-300 hover:bg-pink-50/40 text-slate-700 hover:text-pink-600 transition-all text-xs font-bold no-underline shadow-2xs group"
+                    className="flex-1 min-w-[96px] flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-pink-300 hover:bg-pink-50/40 text-slate-700 hover:text-pink-600 transition-all text-xs font-bold no-underline shadow-2xs group"
                     title="Instagram Resmi"
                   >
-                    <div className="text-pink-500 group-hover:scale-110 transition-transform">
+                    <div className="text-pink-500 group-hover:scale-110 transition-transform shrink-0">
                       <InstagramIcon size={14} />
                     </div>
                     <span className="truncate text-[11px]">Instagram</span>
@@ -257,10 +257,10 @@ export const PublicHelpModal = ({ isOpen, onClose, primaryColor, contactPhone, c
                     href={getAbsoluteUrl(appSettings.socialFacebook)} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 p-2 rounded-xl border border-slate-200/80 bg-white hover:border-blue-300 hover:bg-blue-50/40 text-slate-700 hover:text-blue-600 transition-all text-xs font-bold no-underline shadow-2xs group"
+                    className="flex-1 min-w-[96px] flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-blue-300 hover:bg-blue-50/40 text-slate-700 hover:text-blue-600 transition-all text-xs font-bold no-underline shadow-2xs group"
                     title="Facebook Resmi"
                   >
-                    <div className="text-blue-600 group-hover:scale-110 transition-transform">
+                    <div className="text-blue-600 group-hover:scale-110 transition-transform shrink-0">
                       <FacebookIcon size={14} />
                     </div>
                     <span className="truncate text-[11px]">Facebook</span>
@@ -272,10 +272,10 @@ export const PublicHelpModal = ({ isOpen, onClose, primaryColor, contactPhone, c
                     href={getAbsoluteUrl(appSettings.socialYoutube)} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 p-2 rounded-xl border border-slate-200/80 bg-white hover:border-red-300 hover:bg-red-50/40 text-slate-700 hover:text-red-600 transition-all text-xs font-bold no-underline shadow-2xs group"
+                    className="flex-1 min-w-[96px] flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-red-300 hover:bg-red-50/40 text-slate-700 hover:text-red-600 transition-all text-xs font-bold no-underline shadow-2xs group"
                     title="YouTube Resmi"
                   >
-                    <div className="text-red-600 group-hover:scale-110 transition-transform">
+                    <div className="text-red-600 group-hover:scale-110 transition-transform shrink-0">
                       <YoutubeIcon size={14} />
                     </div>
                     <span className="truncate text-[11px]">YouTube</span>
@@ -287,15 +287,15 @@ export const PublicHelpModal = ({ isOpen, onClose, primaryColor, contactPhone, c
         </div>
 
         {/* Bottom Sheet Footer */}
-        <div className="px-5 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+        <div className="px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 min-w-0 flex-1">
             <Clock size={12} className="text-slate-400 shrink-0" />
-            <span>{modalHours}</span>
+            <span className="leading-snug">{modalHours}</span>
           </div>
           <button 
             type="button"
             onClick={onClose}
-            className="bg-slate-200/90 hover:bg-slate-300 text-slate-700 rounded-xl cursor-pointer border-none transition-all px-4 py-2 text-xs font-bold shadow-2xs"
+            className="bg-slate-200/90 hover:bg-slate-300 text-slate-700 rounded-xl cursor-pointer border-none transition-all px-4 py-2 text-xs font-bold shadow-2xs shrink-0"
           >
             {t("Tutup", "Close")}
           </button>

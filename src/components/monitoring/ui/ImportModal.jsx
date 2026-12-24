@@ -218,27 +218,27 @@ const ImportModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-      <div className="bg-white rounded-[var(--ui-radius-small)] shadow-sm w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div className="bg-white rounded-t-3xl sm:rounded-[var(--ui-radius-small)] shadow-xl w-full max-w-4xl max-h-[90dvh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
         
         {/* Header Modal */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
-            <h2 className="text-lg font-bold text-slate-800">{title}</h2>
-            <p className="text-sm text-slate-500">Unggah file Excel untuk memasukkan data secara massal.</p>
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base sm:text-lg font-bold text-slate-800 leading-snug break-words">{title}</h2>
+            <p className="text-xs sm:text-sm text-slate-500">Unggah file Excel untuk memasukkan data secara massal.</p>
           </div>
           <button
             type="button"
             aria-label="Tutup modal impor"
             onClick={handleClose}
-            className="w-8 h-8 flex items-center justify-center rounded-[var(--ui-radius-small)] hover:bg-slate-200 text-slate-500 transition-colors"
+            className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-[var(--ui-radius-small)] hover:bg-slate-200 text-slate-500 transition-colors shrink-0 cursor-pointer"
           >
             <X className="h-[18px] w-[18px]" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto flex-1 bg-white">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 bg-white">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* Kolom Kiri: Uploader */}

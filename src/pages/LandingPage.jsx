@@ -1,5 +1,5 @@
 import WeatherModal from '../components/landing/WeatherModal.jsx';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { Lock, User, CalendarDays, MapPin, BookOpenText, Calendar, Briefcase, HelpCircle, ShieldCheck, BookOpen, MessageSquare, MonitorSmartphone, Wifi, Palette, Users, Sparkles, Sun, CloudRain, Moon, CloudSun, Trophy, CloudLightning, CloudDrizzle, SunMedium } from '../components/ui/publicIconComponents.js';
 import { X, Search, ChevronLeft, ChevronRight, Info } from '../components/ui/publicIconComponents.js';
@@ -7,8 +7,8 @@ import { PublicHelpModal } from '../components/landing/LandingModals.jsx';
 import HeaderNavbar from '../components/layout/HeaderNavbar.jsx';
 import PublicFooter from '../components/layout/PublicFooter.jsx';
 // FE-SEC-B FIX
-import { classifySchoolWeather } from '../utils/schoolWeather.js';
-import { DEFAULT_SCHOOL_LAT, DEFAULT_SCHOOL_LNG } from '../utils/schoolLocation.js';
+import { classifySchoolWeather, isWeatherDetailsFresh } from '../utils/schoolWeather.js';
+import { getSchoolLocation } from '../utils/schoolLocation.js';
 
 
 
@@ -42,13 +42,18 @@ const PUBLIC_SERVICE_FEATURES = { denah: 'publicDenah', materi: 'teacherSyllabus
 const WeatherNotice = ({ condition, details, location, onOpen, onDismiss }) => {
   const Icon = condition === 'badai' ? CloudLightning : condition === 'hujan_lebat' ? CloudRain : CloudDrizzle;
   const title = condition === 'badai' ? 'Prakiraan hujan petir' : `Prakiraan ${details.intensityLabel?.toLowerCase() || 'hujan'}`;
+  const metaParts = [
+    details.sourceLabel || 'Open-Meteo',
+    details.precipitation != null ? `${details.precipitation} mm/15 menit` : null,
+    details.lastUpdated ? `${details.lastUpdated} WIB` : null,
+  ].filter(Boolean);
   return (
     <div role="status" className="flex w-full items-start gap-3 rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 p-3.5 text-slate-800 shadow-sm">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-sky-100 text-sky-700"><Icon size={19} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold leading-tight">{title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-slate-600">Model cuaca memperkirakan hujan di sekitar {location}. Periksa kondisi di lokasi sebelum beraktivitas.</p>
-        <p className="mt-1 text-[11px] text-slate-500">Open-Meteo · {details.precipitation} mm/15 menit · {details.lastUpdated} WIB</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">Prakiraan cuaca menunjukkan potensi hujan di sekitar {location}. Periksa kondisi di lokasi sebelum beraktivitas.</p>
+        <p className="mt-1 text-[11px] text-slate-500">{metaParts.join(' · ')}</p>
         <button type="button" onClick={onOpen} className="mt-2 text-xs font-bold text-sky-800 underline underline-offset-2">Lihat detail cuaca</button>
       </div>
       <button type="button" onClick={onDismiss} className="shrink-0 rounded-[var(--ui-radius-small)] p-1.5 text-slate-500 hover:bg-sky-100" aria-label="Tutup informasi cuaca"><X size={16} /></button>
@@ -660,33 +665,37 @@ export default function LandingPage() {
     window.open(waUrl,"_blank");
   };
 
-  // ── SISTEM CUACA DINAMIS PRESIFIKASI TITIK SEKOLAH & REAL-TIME SATELIT ──
+  // ── SISTEM CUACA DINAMIS PRESISI TITIK SEKOLAH (OPEN-METEO + BMKG RESMI) ──
   // Titik Lokasi Resmi: SMK Karya Guna 2 Bekasi (Jl. Karang Satria No. 503, Duren Jaya, Bekasi Timur)
-  const SCHOOL_DEFAULT_LAT = DEFAULT_SCHOOL_LAT;
-  const SCHOOL_DEFAULT_LNG = DEFAULT_SCHOOL_LNG;
-  const targetSchoolLat = Number(appSettings?.schoolLat || appSettings?.schoolProfile?.lat || SCHOOL_DEFAULT_LAT);
-  const targetSchoolLng = Number(appSettings?.schoolLng || appSettings?.schoolProfile?.lng || SCHOOL_DEFAULT_LNG);
-  const validLat = (!isNaN(targetSchoolLat) && targetSchoolLat !== 0 && targetSchoolLat !== -6.2) ? targetSchoolLat : SCHOOL_DEFAULT_LAT;
-  const validLng = (!isNaN(targetSchoolLng) && targetSchoolLng !== 0 && targetSchoolLng !== 106.816666) ? targetSchoolLng : SCHOOL_DEFAULT_LNG;
+  const { latitude: validLat, longitude: validLng } = getSchoolLocation(appSettings);
   const locationDisplayName = appSettings?.weatherCity || appSettings?.schoolProfile?.kota || 'Bekasi Timur';
 
   const [liveWeather, setLiveWeather] = useState('berawan');
   const [manualWeather, setManualWeather] = useState(null); // null = Mode Otomatis (Cuaca Asli Sekolah)
+  const manualWeatherRef = useRef(manualWeather);
+  manualWeatherRef.current = manualWeather;
   const [weatherTemp, setWeatherTemp] = useState(null);
   const [weatherDetails, setWeatherDetails] = useState({
     temp: null,
+    feelsLike: null,
     humidity: null,
-    precipitation: 0,
-    rain: 0,
-    showers: 0,
-    windSpeed: 0,
-    cloudCover: 0,
+    precipitation: null,
+    rain: null,
+    showers: null,
+    windSpeed: null,
+    cloudCover: null,
     weatherCode: 0,
     intensityLabel: 'Cerah Berawan',
     isActualRain: false,
     notify: false,
     readingAt: null,
     lastUpdated: null,
+    serverNow: null,
+    fetchedAt: null,
+    isFresh: false,
+    source: null,
+    sourceLabel: null,
+    bmkg: null,
   });
   const [isWeatherModalOpen, setIsWeatherModalOpen] = useState(false);
   const [isRainAlertDismissed, setIsRainAlertDismissed] = useState(false);
@@ -701,10 +710,10 @@ export default function LandingPage() {
     if (rawWeather === 'night') return 'malam';
     if (rawWeather === 'hot') return 'terik';
     if (rawWeather === 'rain') return 'hujan_lebat';
-    if (rawWeather === 'cloudy') return 'cerah';
+    if (rawWeather === 'cloudy') return 'berawan';
     return rawWeather || 'cerah';
   }, [rawWeather]);
-  const isWeatherFresh = Number.isFinite(weatherDetails.readingAt) && Math.abs(Date.now() - weatherDetails.readingAt) <= 60 * 60 * 1000;
+  const isWeatherFresh = isWeatherDetailsFresh(weatherDetails);
   const weatherDisplayLabel = manualWeather
     ? ({ cerah: 'Cerah', berawan: 'Berawan', terik: 'Panas terik', hujan_ringan: 'Hujan ringan', hujan_lebat: 'Hujan lebat', badai: 'Badai petir', malam: 'Malam' })[manualWeather]
     : isWeatherFresh ? weatherDetails.intensityLabel : 'Cuaca belum tersedia';
@@ -753,7 +762,7 @@ export default function LandingPage() {
   };
 
   const fetchWeatherData = async (force = false) => {
-    const WEATHER_CACHE_KEY = `kurmon_weather_v4_${validLat}_${validLng}`;
+    const WEATHER_CACHE_KEY = `kurmon_weather_v5_${validLat}_${validLng}`;
     const WEATHER_CACHE_TTL = 5 * 60 * 1000; // 5 menit
 
     if (!force) {
@@ -761,7 +770,7 @@ export default function LandingPage() {
         const cached = sessionStorage.getItem(WEATHER_CACHE_KEY);
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (Date.now() - parsed.ts < WEATHER_CACHE_TTL && Date.now() - parsed.ts >= 0) {
+          if (Date.now() - parsed.ts < WEATHER_CACHE_TTL && Date.now() - parsed.ts >= 0 && isWeatherDetailsFresh(parsed.details)) {
             setLiveWeather(parsed.condition);
             if (parsed.temp !== undefined) setWeatherTemp(parsed.temp);
             if (parsed.details) setWeatherDetails(parsed.details);
@@ -773,59 +782,113 @@ export default function LandingPage() {
 
     setIsRefreshingWeather(true);
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${validLat}&longitude=${validLng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,weather_code,cloud_cover,wind_speed_10m&timezone=Asia%2FJakarta`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Cuaca HTTP ${res.status}`);
-      const data = await res.json();
-      if (!data?.current) throw new Error('Data cuaca kosong');
+      let detected = null;
+      let tempValue = null;
+      let details = null;
+      let shouldNotify = false;
+      let intensity = '';
 
-      const {
-        rain = 0,
-        precipitation = 0,
-        showers = 0,
-        weather_code = 0,
-        temperature_2m = 28,
-        relative_humidity_2m = 75,
-        wind_speed_10m = 5,
-        cloud_cover = 50
-      } = data.current;
+      // 1. Prioritas Utama: Endpoint Server Resmi (Open-Meteo 15-menit + Verifikasi/Fallback BMKG Durenjaya, Bekasi Timur)
+      try {
+        const serverUrl = force ? '/api/settings/school-weather?refresh=1' : '/api/settings/school-weather';
+        const serverRes = await fetch(serverUrl, { headers: { Accept: 'application/json' } });
+        if (serverRes.ok) {
+          const payload = await serverRes.json();
+          const d = payload?.data;
+          if (payload?.ok && d && d.condition) {
+            detected = d.condition;
+            tempValue = d.temp ?? null;
+            intensity = d.intensityLabel || '';
+            shouldNotify = Boolean(d.notify);
+            details = {
+              temp: d.temp ?? null,
+              feelsLike: d.feelsLike ?? null,
+              humidity: d.humidity ?? null,
+              windSpeed: d.windSpeed ?? null,
+              precipitation: d.precipitation ?? null,
+              rain: d.rain ?? null,
+              showers: d.showers ?? null,
+              cloudCover: d.cloudCover ?? null,
+              weatherCode: d.weatherCode ?? 0,
+              intensityLabel: d.intensityLabel || 'Berawan',
+              isActualRain: Boolean(d.isActualRain),
+              notify: Boolean(d.notify),
+              readingAt: d.readingAt ?? null,
+              lastUpdated: d.lastUpdated || null,
+              serverNow: d.serverNow ?? null,
+              fetchedAt: Date.now(),
+              isFresh: d.isFresh !== false,
+              source: d.source || 'open-meteo',
+              sourceLabel: d.sourceLabel || 'Open-Meteo',
+              bmkg: d.bmkg || null,
+            };
+          }
+        }
+      } catch { /* lanjut fallback langsung Open-Meteo */ }
 
-      const classification = classifySchoolWeather(data.current);
-      const detected = classification.condition;
-      const intensity = classification.label;
-      const isActualRain = classification.isRain;
+      // 2. Fallback langsung ke Open-Meteo apabila endpoint backend sedang tidak tersedia
+      if (!details) {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${validLat}&longitude=${validLng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,weather_code,cloud_cover,wind_speed_10m&timezone=Asia%2FJakarta`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Cuaca HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data?.current) throw new Error('Data cuaca kosong');
 
-      const details = {
-        temp: Math.round(temperature_2m),
-        feelsLike: Number.isFinite(data.current.apparent_temperature) ? Math.round(data.current.apparent_temperature) : null,
-        humidity: relative_humidity_2m,
-        windSpeed: wind_speed_10m,
-        precipitation: Number(precipitation.toFixed(1)),
-        rain: Number(rain.toFixed(1)),
-        showers: Number(showers.toFixed(1)),
-        cloudCover: cloud_cover,
-        weatherCode: weather_code,
-        intensityLabel: intensity,
-        isActualRain,
-        notify: classification.notify,
-        readingAt: Date.parse(`${data.current.time || ''}+07:00`),
-        lastUpdated: data.current.time?.slice(11, 16) || null
-      };
+        const {
+          rain = 0,
+          precipitation = 0,
+          showers = 0,
+          weather_code = 0,
+          temperature_2m = 28,
+          relative_humidity_2m = 75,
+          wind_speed_10m = 5,
+          cloud_cover = 50
+        } = data.current;
+
+        const classification = classifySchoolWeather(data.current);
+        detected = classification.condition;
+        intensity = classification.label;
+        shouldNotify = classification.notify;
+        tempValue = Math.round(temperature_2m);
+
+        details = {
+          temp: tempValue,
+          feelsLike: Number.isFinite(data.current.apparent_temperature) ? Math.round(data.current.apparent_temperature) : null,
+          humidity: Math.round(relative_humidity_2m),
+          windSpeed: Number(Number(wind_speed_10m).toFixed(1)),
+          precipitation: Number(Number(precipitation).toFixed(1)),
+          rain: Number(Number(rain).toFixed(1)),
+          showers: Number(Number(showers).toFixed(1)),
+          cloudCover: Math.round(cloud_cover),
+          weatherCode: weather_code,
+          intensityLabel: intensity,
+          isActualRain: classification.isRain,
+          notify: classification.notify,
+          readingAt: Date.parse(`${data.current.time || ''}+07:00`),
+          lastUpdated: data.current.time?.slice(11, 16) || null,
+          serverNow: null,
+          fetchedAt: Date.now(),
+          isFresh: true,
+          source: 'open-meteo',
+          sourceLabel: 'Open-Meteo',
+          bmkg: null,
+        };
+      }
 
       setLiveWeather(detected);
-      setWeatherTemp(Math.round(temperature_2m));
+      setWeatherTemp(tempValue);
       setWeatherDetails(details);
 
       try {
         sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({
           ts: Date.now(),
           condition: detected,
-          temp: Math.round(temperature_2m),
+          temp: tempValue,
           details
         }));
       } catch { /* abaikan */ }
 
-      if (classification.notify && !manualWeather) {
+      if (shouldNotify && !manualWeatherRef.current) {
         triggerRainNotification(intensity);
       }
     } catch (err) {
@@ -853,15 +916,6 @@ export default function LandingPage() {
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
-
-  const handleCycleWeather = () => {
-    // Siklus: Otomatis (null) -> Cerah -> Teduh Berawan -> Panas Terik -> Hujan Ringan -> Hujan Lebat -> Badai Petir -> Malam Hari -> Kembali Otomatis
-    const options = [null, 'cerah', 'berawan', 'terik', 'hujan_ringan', 'hujan_lebat', 'badai', 'malam'];
-    const currentIdx = options.indexOf(manualWeather);
-    const nextIdx = (currentIdx + 1) % options.length;
-    const next = options[nextIdx];
-    setManualWeather(next);
-  };
 
   const handleExtraFeatureClick = (label) => {
     const phone = appSettings.contactPhone ||"+62123456789";
@@ -1061,7 +1115,7 @@ export default function LandingPage() {
         {/* Background Image Sekolah */}
         <img
           src={appSettings?.heroImage || '/hero_illustration.jpg'}
-          fetchpriority="high"
+          fetchPriority="high"
           loading="eager"
           className="w-full h-full pointer-events-none opacity-100 transition-all duration-700 object-cover object-center"
           alt="Hero Background"
@@ -1445,7 +1499,9 @@ export default function LandingPage() {
           onPanduanClick={() => setShowPublicGuide(true)}
           weatherWidget={{
             condition: weatherCondition,
-            title: `${locationDisplayName}${isWeatherFresh && weatherTemp != null ? ` ${weatherTemp}°C` : ''} — ${weatherDisplayLabel} (prakiraan model, klik untuk detail)`,
+            temp: isWeatherFresh && weatherTemp != null ? weatherTemp : null,
+            label: weatherDisplayLabel,
+            title: `${locationDisplayName}${isWeatherFresh && weatherTemp != null ? ` ${weatherTemp}°C` : ''} — ${weatherDisplayLabel} (${weatherDetails.sourceLabel || 'Open-Meteo'}, klik untuk detail)`,
             onOpenModal: () => setIsWeatherModalOpen(true),
           }}
         />
@@ -1462,7 +1518,7 @@ export default function LandingPage() {
           <img 
             src={appSettings?.heroImage || '/hero_illustration.jpg'} 
             alt="School Hero Background" 
-            fetchpriority="high"
+            fetchPriority="high"
             loading="eager"
             className="absolute inset-0 w-full h-full object-cover object-[center_30%] z-0 pointer-events-none transition-transform duration-700" 
             onError={(e) => {
@@ -1820,39 +1876,34 @@ export default function LandingPage() {
           </div>
 
           {/* TOP BAR MOBILE HEADER: Lokasi (Kiri Atas) & Weather (Kanan Atas) */}
-          <div className="absolute top-3.5 inset-x-4 z-25 flex items-center justify-between pointer-events-none select-none">
+          <div className="absolute top-3.5 inset-x-3.5 z-25 flex items-center justify-between gap-2 pointer-events-none select-none">
             {/* 1. LOKASI PILL (POJOK KIRI ATAS) */}
-            <div className="pointer-events-auto flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-black tracking-wide shadow-sm">
+            <div className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-black tracking-wide shadow-sm min-w-0 max-w-[44%]">
               <MapPin size={11} className="text-rose-400 shrink-0" />
-              <span>{locationDisplayName}</span>
+              <span className="truncate">{locationDisplayName}</span>
             </div>
 
             {/* 2. WEATHER PILL */}
             <button
               type="button"
               onClick={() => setIsWeatherModalOpen(true)}
-              className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 hover:bg-black/65 active:scale-95 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-black tracking-wide shadow-sm cursor-pointer transition-all duration-300"
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 hover:bg-black/65 active:scale-95 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-black tracking-wide shadow-sm cursor-pointer transition-all duration-300 min-w-0 max-w-[54%]"
               title="Lihat prakiraan cuaca sekitar sekolah"
             >
-              {weatherCondition === 'malam' && <Moon size={11} className="text-amber-200" />}
-              {weatherCondition === 'badai' && <CloudLightning size={11} className="text-amber-300 animate-pulse" />}
-              {weatherCondition === 'hujan_lebat' && <CloudRain size={11} className="text-sky-300 animate-bounce" />}
-              {weatherCondition === 'hujan_ringan' && <CloudDrizzle size={11} className="text-sky-200" />}
-              {weatherCondition === 'terik' && <Sun size={11} className="text-amber-400 animate-spin" style={{ animationDuration: '10s' }} />}
-              {weatherCondition === 'berawan' && <CloudSun size={11} className="text-slate-300" />}
-              {weatherCondition === 'cerah' && <SunMedium size={11} className="text-amber-300" />}
-              <span>
+              {weatherCondition === 'malam' && <Moon size={11} className="text-amber-200 shrink-0" />}
+              {weatherCondition === 'badai' && <CloudLightning size={11} className="text-amber-300 animate-pulse shrink-0" />}
+              {weatherCondition === 'hujan_lebat' && <CloudRain size={11} className="text-sky-300 animate-bounce shrink-0" />}
+              {weatherCondition === 'hujan_ringan' && <CloudDrizzle size={11} className="text-sky-200 shrink-0" />}
+              {weatherCondition === 'terik' && <Sun size={11} className="text-amber-400 animate-spin shrink-0" style={{ animationDuration: '10s' }} />}
+              {weatherCondition === 'berawan' && <CloudSun size={11} className="text-slate-300 shrink-0" />}
+              {weatherCondition === 'cerah' && <SunMedium size={11} className="text-amber-300 shrink-0" />}
+              <span className="truncate">
                 {isWeatherFresh && weatherTemp != null ? `${weatherTemp}°C ` : ''}{weatherDisplayLabel}
               </span>
-              <span 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCycleWeather();
-                }}
-                className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded leading-tight transition-transform active:scale-90 ${manualWeather ? 'bg-amber-500/80 text-white' : 'bg-emerald-500/80 text-white'}`}
-                title="Klik untuk simulasi siklus cuaca"
+              <span
+                className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded leading-tight shrink-0 ${manualWeather ? 'bg-amber-500/85 text-white' : 'bg-emerald-500/85 text-white'}`}
               >
-                {manualWeather ? 'Manual' : 'Live'}
+                {manualWeather ? 'Simulasi' : 'Live'}
               </span>
             </button>
           </div>
@@ -1915,7 +1966,7 @@ export default function LandingPage() {
               return (
                 <div className="w-full flex flex-col gap-y-4 sm:gap-y-5">
                   {rows.map((row, rowIdx) => (
-                    <div key={rowIdx} className="w-full flex items-start justify-between">
+                    <div key={rowIdx} className="w-full grid grid-cols-4 gap-2 items-start">
                       {row.map((service, idx) => {
                         const activeColor = service.customColor || service.defaultColor;
                         return (
@@ -1931,11 +1982,11 @@ export default function LandingPage() {
                                 navigate(service.path);
                               }
                             }}
-                            className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none transition-transform active:scale-95 w-[56px] sm:w-[64px]"
+                            className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none transition-transform active:scale-95 w-full min-w-0"
                           >
-                            {/* Desain Icon Card Sesuai Desktop - Lebar Penuh Item */}
+                            {/* Desain Icon Card Sesuai Desktop */}
                             <div 
-                              className="w-[56px] h-[56px] sm:w-[64px] sm:h-[64px] rounded-2xl flex items-center justify-center transition-all duration-300 group-hover:scale-105 shadow-xs"
+                              className="w-[56px] h-[56px] sm:w-[64px] sm:h-[64px] rounded-2xl flex items-center justify-center transition-all duration-300 group-hover:scale-105 shadow-xs shrink-0"
                               style={{ 
                                 backgroundColor: hexToRgba(activeColor, 0.08),
                                 border: `1.5px solid ${hexToRgba(activeColor, 0.16)}`
@@ -1947,7 +1998,7 @@ export default function LandingPage() {
                                 <img src={`/icons/${service.svgIcon}`} alt="" className="w-7 h-7 object-contain" />
                               )}
                             </div>
-                            <span className="text-[10.5px] sm:text-xs font-bold text-slate-700 tracking-tight leading-tight text-center truncate w-full">
+                            <span className="text-[10.5px] sm:text-xs font-bold text-slate-700 tracking-tight leading-tight text-center line-clamp-2 w-full px-0.5">
                               {getShortLabel(service.label)}
                             </span>
                           </button>
@@ -2518,25 +2569,25 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
   const current = steps[activeStep];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-300 p-0 md:p-4 text-left select-none">
+    <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-300 p-0 md:p-4 text-left select-none">
       {/* Backdrop overlay listener to close */}
       <div className="absolute inset-0 z-0 cursor-pointer" onClick={onClose} />
 
       {/* Sheet/Modal Drawer */}
-      <div className="bg-white rounded-t-[32px] md:rounded-3xl w-full max-w-md md:max-w-lg overflow-hidden shadow-2xl border-t md:border border-slate-100 flex flex-col animate-in slide-in-from-bottom md:zoom-in-95 duration-300 ease-out z-10">
+      <div className="bg-white rounded-t-[32px] md:rounded-3xl w-full max-w-md md:max-w-lg max-h-[90dvh] overflow-hidden shadow-2xl border-t md:border border-slate-100 flex flex-col animate-in slide-in-from-bottom md:zoom-in-95 duration-300 ease-out z-10">
         
         {/* iOS Drag Handle Bar */}
         <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mt-3 mb-1 shrink-0 md:hidden" />
 
         {/* Header with Step Badge */}
-        <div className="px-6 pt-3 pb-3 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
+        <div className="px-5 sm:px-6 pt-3 pb-3 flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-black text-slate-900 text-lg md:text-xl tracking-tight leading-tight">
                 Panduan Penggunaan
               </h2>
               <span 
-                className="text-[11px] font-black px-2.5 py-0.5 rounded-full"
+                className="text-[11px] font-black px-2.5 py-0.5 rounded-full shrink-0"
                 style={{
                   backgroundColor: hexToRgba(current.color, 0.12),
                   color: current.color
@@ -2551,14 +2602,18 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
           </div>
 
           <button 
+            type="button"
             onClick={onClose} 
-            className="cursor-pointer flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors border-none"
+            className="cursor-pointer flex items-center justify-center w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors border-none shrink-0"
+            aria-label="Tutup panduan"
             title="Tutup"
           >
             <X size={16} strokeWidth={2.5} />
           </button>
         </div>
 
+        {/* Scrollable Content Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         {/* Modern Segmented Tab Row */}
         <div className="grid grid-cols-4 gap-2 px-5 py-2">
           {steps.map((step, i) => {
@@ -2657,9 +2712,10 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
             </button>
           </div>
         </div>
+        </div>
 
         {/* Footer Stepper Indicator & Navigation Controls */}
-        <div className="px-5 pt-3 pb-5 md:pb-6 flex flex-col gap-3 bg-white">
+        <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] md:pb-6 flex flex-col gap-3 bg-white shrink-0 border-t border-slate-100/80">
           {/* 4-Step Progress Dots */}
           <div className="flex items-center justify-center gap-1.5 py-0.5">
             {steps.map((step, idx) => {

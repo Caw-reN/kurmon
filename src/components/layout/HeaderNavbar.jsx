@@ -332,11 +332,11 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               : 'bg-white/95 dark:bg-[#0C0C0F]/95 backdrop-blur-xl border-b border-slate-200/90 dark:border-white/10 shadow-2xs'
           }`}
         >
-          <div className={`max-w-[1600px] mx-auto px-5 md:px-10 flex items-center justify-between transition-all duration-300 ${
+          <div className={`max-w-[1600px] mx-auto px-3.5 sm:px-5 md:px-10 flex items-center justify-between gap-2 transition-all duration-300 ${
             scrolled ? 'h-[50px] sm:h-[52px]' : 'h-[54px] sm:h-[56px]'
           }`}>
             {/* Kiri: Logo Kotak Hijau & Teks Brand */}
-            <Link to="/" className="flex items-center gap-2.5 select-none no-underline group">
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5 select-none no-underline group min-w-0 flex-1 md:flex-initial">
               <div 
                 className="w-8 h-8 lg:w-9 lg:h-9 rounded-[8px] flex items-center justify-center text-white font-black text-sm shadow-2xs group-hover:scale-105 transition-all duration-300 shrink-0"
                 style={{ backgroundColor: primaryColor || '#3DAA37' }}
@@ -348,19 +348,19 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                 )}
               </div>
 
-              <div className="flex flex-col text-left">
-                <div className="flex items-baseline">
+              <div className="flex flex-col text-left min-w-0">
+                <div className="flex items-baseline min-w-0">
                   <span 
-                    className="text-base lg:text-lg font-black tracking-tight leading-none text-slate-900"
+                    className="text-base lg:text-lg font-black tracking-tight leading-none text-slate-900 truncate"
                   >
                     {appName}
                   </span>
-                  <span className="font-black text-base lg:text-lg leading-none ml-0.5" style={{ color: primaryColor || '#059669' }}>
+                  <span className="font-black text-base lg:text-lg leading-none ml-0.5 shrink-0" style={{ color: primaryColor || '#059669' }}>
                     .
                   </span>
                 </div>
                 <span 
-                  className="text-[8.5px] lg:text-[9px] font-black uppercase tracking-[0.18em] mt-0.5 leading-none font-mono text-slate-500"
+                  className="text-[8.5px] lg:text-[9px] font-black uppercase tracking-[0.14em] sm:tracking-[0.18em] mt-0.5 leading-none font-mono text-slate-500 truncate max-w-full"
                 >
                   {appSettings?.logoSmallText || t("SISTEM INFORMASI AKADEMIK", "ACADEMIC INFORMATION SYSTEM")}
                 </span>
@@ -385,21 +385,27 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                 </nav>
               )}
 
-              {/* Weather Icon Button (Moved from Hero) */}
+              {/* Weather Icon & Temp Pill */}
               {weatherWidget && (
                 <button
                   type="button"
                   onClick={weatherWidget.onOpenModal}
-                  className="w-8 h-8 rounded-lg bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                  className={`h-8 ${weatherWidget.temp != null ? 'px-2.5 gap-1.5' : 'w-8'} rounded-lg bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0`}
                   title={weatherWidget.title || "Info Cuaca Sekolah"}
+                  aria-label={weatherWidget.title || "Info Cuaca Sekolah"}
                 >
-                  {weatherWidget.condition === 'malam' && <Moon size={15} className="text-indigo-500" />}
-                  {weatherWidget.condition === 'badai' && <CloudLightning size={15} className="text-amber-500" />}
-                  {weatherWidget.condition === 'hujan_lebat' && <CloudRain size={15} className="text-sky-600" />}
-                  {weatherWidget.condition === 'hujan_ringan' && <CloudDrizzle size={15} className="text-sky-500" />}
-                  {weatherWidget.condition === 'terik' && <Sun size={15} className="text-amber-500" />}
-                  {weatherWidget.condition === 'berawan' && <CloudSun size={15} className="text-amber-500" />}
-                  {(!weatherWidget.condition || weatherWidget.condition === 'cerah') && <SunMedium size={15} className="text-amber-500" />}
+                  {weatherWidget.condition === 'malam' && <Moon size={15} className="text-indigo-500 shrink-0" />}
+                  {weatherWidget.condition === 'badai' && <CloudLightning size={15} className="text-amber-500 shrink-0" />}
+                  {weatherWidget.condition === 'hujan_lebat' && <CloudRain size={15} className="text-sky-600 shrink-0" />}
+                  {weatherWidget.condition === 'hujan_ringan' && <CloudDrizzle size={15} className="text-sky-500 shrink-0" />}
+                  {weatherWidget.condition === 'terik' && <Sun size={15} className="text-amber-500 shrink-0" />}
+                  {weatherWidget.condition === 'berawan' && <CloudSun size={15} className="text-amber-500 shrink-0" />}
+                  {(!weatherWidget.condition || weatherWidget.condition === 'cerah') && <SunMedium size={15} className="text-amber-500 shrink-0" />}
+                  {weatherWidget.temp != null && (
+                    <span className="text-xs font-extrabold text-slate-700 tabular-nums leading-none">
+                      {weatherWidget.temp}°C
+                    </span>
+                  )}
                 </button>
               )}
 
@@ -458,7 +464,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
             </div>
 
             {/* Hamburger Menu Button (Mobile) */}
-            <div className="flex items-center gap-2.5 md:hidden">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 md:hidden shrink-0">
               {/* Quick Language Toggle */}
               {showLangSwitch && (
                 <div 
@@ -503,7 +509,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div 
-          className="md:hidden fixed top-[110px] left-4 right-4 bg-white/98 dark:bg-[#111114]/98 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 rounded-2xl z-40 flex flex-col p-5 gap-4 animate-in slide-in-from-top-2 duration-200 shadow-lg text-left"
+          className={`md:hidden fixed ${scrolled ? 'top-[58px]' : 'top-[86px]'} left-3.5 right-3.5 max-h-[calc(100dvh-100px)] overflow-y-auto bg-white/98 dark:bg-[#111114]/98 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 rounded-2xl z-50 flex flex-col p-4 sm:p-5 gap-4 animate-in slide-in-from-top-2 duration-200 shadow-lg text-left`}
         >
           <nav className="flex flex-col gap-2">
             {navMenus.map((item) => (

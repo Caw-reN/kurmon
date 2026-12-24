@@ -89,13 +89,14 @@ export default function GlobalAlertModal({ broadcastAlert, currentUser }) {
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-7 relative animate-in zoom-in-95 duration-200 text-center flex flex-col items-center">
+      <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 sm:p-7 relative animate-in zoom-in-95 duration-200 text-center flex flex-col items-center">
         
         {/* Close Icon Button */}
         <button
           type="button"
           onClick={handleClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+          aria-label="Tutup pemberitahuan"
+          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
         >
           <X size={16} strokeWidth={2.5} />
         </button>
@@ -111,12 +112,12 @@ export default function GlobalAlertModal({ broadcastAlert, currentUser }) {
         </span>
 
         {/* Title */}
-        <h2 className="text-lg sm:text-xl font-black text-slate-800 tracking-tight mb-2">
+        <h2 className="text-lg sm:text-xl font-black text-slate-800 tracking-tight mb-2 px-6 break-words">
           {title}
         </h2>
 
         {/* Message */}
-        <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed max-h-60 overflow-y-auto custom-scrollbar px-1 mb-6 text-left whitespace-pre-line bg-slate-50 p-4 rounded-xl border border-slate-100 w-full">
+        <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed max-h-60 overflow-y-auto custom-scrollbar mb-6 text-left whitespace-pre-line break-words bg-slate-50 p-4 rounded-xl border border-slate-100 w-full">
           {message}
         </p>
 

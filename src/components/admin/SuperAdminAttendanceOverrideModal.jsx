@@ -97,18 +97,18 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-[var(--ui-radius-card)] shadow-[var(--ui-shadow-card)] max-w-lg w-full overflow-hidden border border-slate-200/80 animate-in zoom-in-95 duration-200 flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white rounded-t-3xl sm:rounded-[var(--ui-radius-card)] shadow-[var(--ui-shadow-card)] max-w-lg w-full overflow-hidden border-t sm:border border-slate-200/80 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col max-h-[92dvh]">
         {/* Header - Aligned with Web Design System */}
-        <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-[var(--ui-radius-small)] bg-[var(--ui-primary)]/10 border border-[var(--ui-primary)]/20 flex items-center justify-center text-[var(--ui-primary)] shadow-xs shrink-0">
               <Shield size={18} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-black text-slate-800 tracking-tight">Koreksi Presensi & Jam Detil</h3>
-                <span className="text-[9px] font-black uppercase bg-[var(--ui-primary)] text-white px-2 py-0.5 rounded-full shadow-xs">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h3 className="text-sm font-black text-slate-800 tracking-tight leading-snug">Koreksi Presensi & Jam Detil</h3>
+                <span className="text-[9px] font-black uppercase bg-[var(--ui-primary)] text-white px-2 py-0.5 rounded-full shadow-xs shrink-0">
                   Super Admin
                 </span>
               </div>
@@ -118,7 +118,8 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-[var(--ui-radius-small)] hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+            aria-label="Tutup modal koreksi presensi"
+            className="w-9 h-9 sm:w-8 sm:h-8 rounded-[var(--ui-radius-small)] hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer transition-colors shrink-0"
           >
             <X size={16} />
           </button>
@@ -148,7 +149,7 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
                   key={t.id}
                   type="button"
                   onClick={() => { setPersonType(t.id); setSelectedPersonId(''); setPersonSearch(''); }}
-                  className={`py-2 px-3 rounded-[var(--ui-radius-control)] font-black text-xs border transition-all cursor-pointer text-center
+                  className={`py-2 px-1.5 sm:px-3 rounded-[var(--ui-radius-control)] font-black text-[11px] sm:text-xs border transition-all cursor-pointer text-center leading-tight
                     ${personType === t.id 
                       ? 'bg-[var(--ui-primary)] text-white border-[var(--ui-primary)] shadow-sm' 
                       : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-white hover:border-slate-300'}`}
@@ -232,7 +233,7 @@ export default function SuperAdminAttendanceOverrideModal({ isOpen, onClose, onS
                   className="w-full h-9 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-[var(--ui-radius-control)] text-xs font-mono font-black text-slate-800 focus:bg-white focus:outline-none focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/15"
                 />
               </div>
-              <div className="flex gap-1.5 mt-1.5">
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
                 {['06:30:00', '06:45:00', '06:55:00', '07:10:00'].map(preset => (
                   <button
                     key={preset}

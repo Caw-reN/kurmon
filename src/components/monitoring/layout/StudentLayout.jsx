@@ -300,7 +300,7 @@ const StudentLayout = () => {
                   </span>
                 )}
               </summary>
-              <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[var(--ui-radius-card)] border border-slate-200/90 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-[#18181C]">
+              <div className="fixed left-4 right-4 top-14 z-[120] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-[var(--ui-radius-card)] border border-slate-200/90 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-[#18181C]">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-white/10">
                   <h2 className="text-xs font-black text-slate-800 dark:text-white">Pusat Notifikasi Siswa</h2>
                   <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
@@ -434,9 +434,9 @@ const StudentLayout = () => {
 
       {/* ── PROFIL PENGGUNA MODAL ── */}
       {showProfileModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowProfileModal(false)}>
+        <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowProfileModal(false)}>
           <div
-            className="bg-white w-full max-w-sm rounded-[var(--ui-radius-card)] p-5 space-y-4 shadow-xs overflow-hidden"
+            className="bg-white w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-[var(--ui-radius-card)] px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-5 space-y-4 shadow-xl"
             onClick={e => e.stopPropagation()}
             style={{ animation: 'slideUpFadeIn 0.2s ease-out' }}
           >
@@ -541,8 +541,8 @@ const StudentLayout = () => {
 
       {/* ── MODAL ARAHAN GANTI PASSWORD ─────────────────────────────── */}
       {showPasswordModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-[var(--ui-radius-card)] p-6 space-y-4 shadow-xs overflow-hidden">
+        <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-[var(--ui-radius-card)] px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 space-y-4 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200">

@@ -166,7 +166,7 @@ export default function SilabusPage() {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3 shrink-0 items-end">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 shrink-0 items-stretch sm:items-end">
               {/* Mata Pelajaran Select */}
               <div className="flex flex-col gap-1 w-full sm:w-[220px]">
                 <span className="text-[10px] font-black tracking-widest text-slate-400 uppercase">Mata Pelajaran</span>
@@ -382,9 +382,9 @@ export default function SilabusPage() {
           }}
           title={previewDoc.title}
           icon={<BookOpen size={20} className="text-slate-500" />}
-          width="4xl"
+          maxWidth="max-w-4xl"
         >
-            <div className="flex-1 bg-slate-800 p-2 relative flex items-center justify-center h-[70vh]">
+            <div className="flex-1 bg-slate-800 p-2 relative flex items-center justify-center h-[70dvh]">
               <iframe
                 src={previewDoc.url}
                 title="Pratinjau Administrasi Guru"

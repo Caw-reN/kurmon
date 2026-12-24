@@ -631,8 +631,8 @@ const StudentAbsensi = () => {
 
       {/* ── SHARELOK ABSEN MODAL ── */}
       {showFormModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowFormModal(false)}>
-          <div className="bg-white w-full max-w-lg rounded-[var(--ui-radius-card)] p-5 sm:p-6 space-y-5 shadow-sm border border-slate-100" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs" onClick={() => setShowFormModal(false)}>
+          <div className="bg-white w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-[var(--ui-radius-card)] px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 space-y-5 shadow-xl border-t sm:border border-slate-100" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <MapPin className="h-5 w-5" />
@@ -655,7 +655,7 @@ const StudentAbsensi = () => {
               </div>
 
               {userCoords ? (
-                <div className="text-xs text-slate-700 font-mono bg-white p-2.5 rounded-[var(--ui-radius-small)] border border-slate-200 flex items-center justify-between">
+                <div className="text-xs text-slate-700 font-mono bg-white p-2.5 rounded-[var(--ui-radius-small)] border border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                   <span>{userCoords.lat.toFixed(5)}, {userCoords.lng.toFixed(5)}</span>
                   {distanceMeters !== null && (
                     <span className={`font-bold px-2 py-0.5 rounded text-xs ${withinRadius ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
