@@ -248,67 +248,94 @@ function TeachingScheduleCard({
     <div className="flex flex-col gap-2 text-left">
       {/* Main Integrated Card (All-in-One Box) */}
       {calendarNote?.isHoliday ? (
-        <div className="ui-card rounded-[var(--ui-radius-card)] p-4 sm:p-5 bg-white border border-slate-200/80 text-center flex flex-col items-center justify-center gap-2.5">
-          <div className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-sky-200/80 bg-sky-50 text-sky-600 flex items-center justify-center">
-            <Calendar size={18} strokeWidth={2.2} />
-          </div>
-          <div className="w-full">
-            <span className="inline-block px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-sky-50 text-sky-700 border border-sky-200/70 text-[10px] font-extrabold mb-1">
-              {calendarNote.badgeLabel}
-            </span>
-            <h4 className="font-bold text-xs sm:text-sm text-slate-800">{calendarNote.title}</h4>
-            <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-              {missedJournals.length > 0
-                ? `Hari ini libur, tapi ada ${missedJournals.length} jurnal KBM terlewat yang belum kamu isi.`
-                : calendarNote.note}
-            </p>
-          </div>
-          {missedJournals.length > 0 && (
-            <div className="w-full rounded-[var(--ui-radius-control)] bg-amber-50/80 border border-amber-200/80 p-2.5 text-left space-y-1.5">
-              <p className="text-[10.5px] font-extrabold text-amber-800 flex items-center gap-1.5">
-                <AlertTriangle size={12} className="shrink-0" />
-                <span>Jurnal Terlewat ({missedJournals.length} Sesi)</span>
-              </p>
-              <div className="space-y-1">
-                {missedJournals.slice(0, 2).map((m, idx) => (
-                  <p key={`${m.date}-${m.className}-${idx}`} className="text-[10.5px] text-amber-900 font-medium truncate">
-                    {new Date(`${m.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })} · {m.className} · {m.subject}
+        missedJournals.length > 0 ? (
+          <div className="rounded-[var(--ui-radius-card)] p-3.5 bg-slate-50/90 dark:bg-[#18181C] text-left flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-[var(--ui-radius-small)] bg-amber-100/90 text-amber-700 flex items-center justify-center shrink-0">
+                  <AlertTriangle size={15} strokeWidth={2.2} />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-black text-slate-800 dark:text-white leading-tight">
+                    Jurnal Terlewat
+                  </h4>
+                  <p className="text-[10.5px] font-medium text-slate-500 dark:text-zinc-400 leading-tight mt-0.5 truncate">
+                    Lengkapi jurnal KBM dari hari aktif sebelumnya
                   </p>
-                ))}
-                {missedJournals.length > 2 && (
-                  <p className="text-[10px] text-amber-700 font-semibold">+{missedJournals.length - 2} jurnal terlewat lainnya</p>
-                )}
+                </div>
               </div>
+              <span className="shrink-0 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-amber-100 text-amber-800 text-[10px] font-extrabold">
+                {missedJournals.length} Sesi
+              </span>
             </div>
-          )}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
-            {missedJournals.length > 0 && (
+
+            <div className="flex flex-col gap-1.5">
+              {missedJournals.slice(0, 2).map((m, idx) => (
+                <button
+                  key={`${m.date}-${m.className}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveTab('jurnal_harian')}
+                  className="w-full text-left px-3 py-2 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#222228] hover:bg-amber-50/60 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                      {m.subject}
+                    </p>
+                    <p className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                      {new Date(`${m.date}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })} &bull; {m.className}
+                    </p>
+                  </div>
+                  <ChevronRight size={14} className="text-slate-400 shrink-0" />
+                </button>
+              ))}
+              {missedJournals.length > 2 && (
+                <p className="text-[10.5px] text-amber-700 dark:text-amber-400 font-bold px-1">
+                  +{missedJournals.length - 2} jurnal terlewat lainnya
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => setActiveTab('jurnal_harian')}
-                className="px-3.5 py-1.5 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all border-none"
+                className="w-full py-2 px-3 bg-[var(--ui-primary-btn,var(--ui-primary))] hover:opacity-90 text-white font-bold text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all border-none truncate"
               >
                 Isi Jurnal Terlewat ({missedJournals.length})
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setActiveTab('akademik')}
+                className="w-full py-2 px-3 bg-white dark:bg-[#222228] hover:bg-slate-100 text-slate-700 dark:text-slate-200 font-bold text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all truncate"
+              >
+                Kalender Akademik
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-[var(--ui-radius-card)] p-3.5 bg-slate-50/90 dark:bg-[#18181C] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-[var(--ui-radius-control)] bg-sky-100/80 text-sky-600 flex items-center justify-center shrink-0">
+                <Calendar size={17} strokeWidth={2.2} />
+              </div>
+              <div className="min-w-0">
+                <h4 className="text-xs font-black text-slate-800 dark:text-white leading-tight truncate">
+                  Tidak Ada KBM Hari Ini
+                </h4>
+                <p className="text-[10.5px] text-slate-500 dark:text-zinc-400 font-medium truncate mt-0.5">
+                  Libur sesuai kalender akademik sekolah
+                </p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => setActiveTab('akademik')}
-              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/70 font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all"
+              className="shrink-0 px-3 py-1.5 bg-white dark:bg-[#222228] hover:bg-slate-100 text-slate-700 dark:text-slate-200 font-bold text-[11px] rounded-[var(--ui-radius-control)] cursor-pointer active:scale-95 transition-all"
             >
-              Kalender Akademik
+              Kalender
             </button>
-            {missedJournals.length === 0 && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('jurnal_harian')}
-                className="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 font-bold text-xs rounded-[var(--ui-radius-control)] cursor-pointer active:scale-98 transition-all"
-              >
-                Buka Jurnal KBM
-              </button>
-            )}
           </div>
-        </div>
+        )
       ) : !selectedClass ? (
         <div className="ui-card rounded-[var(--ui-radius-card)] p-4 sm:p-5 bg-white border border-slate-200/80 text-center flex flex-col items-center justify-center gap-2.5">
           <div
@@ -1223,52 +1250,28 @@ export default function DashboardPage({
   // ===================== GURU VIEW (early return) =====================
   if (isTeacher) {
     return (
-      <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-4 animate-in fade-in duration-300 pb-6 sm:pb-8">
-        {/* ======= MOBILE APP HERO GREETING HEADER (FULL READABLE NAME + UTILITY BAR) ======= */}
-        <div className="sm:hidden flex flex-col gap-2.5 pt-1 pb-1 relative z-20">
-          {/* Row 1: Nearest Prayer Pill (Left) + Theme & Notif Icons (Right) */}
-          <div className="flex items-center justify-between gap-2">
-            <DashboardPrayerSchedule user={currentUser} compact />
-            <div className="shrink-0 flex items-center gap-2">
-              <ThemeToggleButton size={16} />
-              <button
-                type="button"
-                onClick={() => setShowMobileNotif(true)}
-                className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#18181C] border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
-                title="Notifikasi"
-              >
-                <Bell size={16} strokeWidth={2.1} />
-                {todayClasses && todayClasses.length > 0 && !todayCalendarNote?.isHoliday && (
-                  <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white absolute -top-1 -right-1">
-                    {todayClasses.length}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Row 2: Full Width Avatar + Unclipped Full Name */}
-          <div className="relative w-full min-w-0">
+      <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-3.5 animate-in fade-in duration-300 pb-24 sm:pb-8">
+        {/* ======= MOBILE APP HERO GREETING HEADER (SINGLE COHESIVE ROW + FULL READABLE NAME) ======= */}
+        <div className="sm:hidden flex items-start justify-between gap-2.5 pt-1 pb-0.5 relative z-20">
+          {/* Left: Avatar + Unclipped Full Name */}
+          <div className="relative min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setShowMobileProfileModal(prev => !prev)}
               className="flex items-center gap-3 min-w-0 text-left cursor-pointer group bg-transparent border-none p-0 focus:outline-none w-full"
               title="Lihat Profil & Pengaturan"
             >
-              <div className="relative shrink-0">
-                <div
-                  className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-black text-xs flex items-center justify-center border border-white/60 group-active:scale-95 transition-transform"
-                  style={{ backgroundColor: "var(--ui-primary, #064e3b)" }}
-                >
-                  {getInitials(currentUser?.name || currentUser?.username)}
-                </div>
-                <span className="w-2.5 h-2.5 rounded-full border-2 border-white absolute -bottom-0.5 -right-0.5 bg-emerald-500" />
+              <div
+                className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-black text-xs flex items-center justify-center shrink-0 group-active:scale-95 transition-transform"
+                style={{ backgroundColor: "var(--ui-primary, #064e3b)" }}
+              >
+                {getInitials(currentUser?.name || currentUser?.username)}
               </div>
               <div className="flex flex-col min-w-0 flex-1">
-                <h1 className="text-[14px] font-black text-slate-800 dark:text-white tracking-tight leading-snug break-words group-hover:text-[var(--ui-primary)] transition-colors">
+                <h1 className="text-[13.5px] font-black text-slate-800 dark:text-white tracking-tight leading-snug break-words group-hover:text-[var(--ui-primary)] transition-colors">
                   Hai, {currentUser?.name || currentUser?.username || 'Bapak/Ibu Guru'}
                 </h1>
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-semibold leading-tight break-words">
+                <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-semibold leading-tight break-words mt-0.5">
                   {userRolesDisplay}
                 </span>
               </div>
@@ -1364,10 +1367,28 @@ export default function DashboardPage({
               </div>
             )}
           </div>
+
+          {/* Right: Compact Utility Icons */}
+          <div className="shrink-0 flex items-center gap-1.5 pt-0.5">
+            <ThemeToggleButton size={16} className="bg-slate-100/80 dark:bg-[#18181C]" />
+            <button
+              type="button"
+              onClick={() => setShowMobileNotif(true)}
+              className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-slate-100/80 dark:bg-[#18181C] flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
+              title="Notifikasi"
+            >
+              <Bell size={16} strokeWidth={2.1} />
+              {todayClasses && todayClasses.length > 0 && !todayCalendarNote?.isHoliday && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white absolute -top-1 -right-1">
+                  {todayClasses.length}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* ======= MOBILE REFERENCE DASHBOARD LAYOUT (< sm) ======= */}
-        <div className="sm:hidden flex flex-col gap-4 text-left mb-2">
+        <div className="sm:hidden flex flex-col gap-3 text-left mb-2">
 
           {/* 1. HERO BANNER PROMO / PENGUMUMAN (COLORFUL GRADIENT + CONSISTENT RADIUS) */}
           <div
@@ -1459,17 +1480,22 @@ export default function DashboardPage({
                 }
                 return (
                   <>
-                    <div className="min-w-0 flex-1 flex flex-col gap-2">
-                      {dashboardMessages && dashboardMessages.length > 0 ? (
-                        <span className="inline-flex self-start items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur-xs">
-                          Informasi Sekolah
+                    <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {dashboardMessages && dashboardMessages.length > 0 ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur-xs">
+                            Informasi Sekolah
+                          </span>
+                        ) : todayCalendarNote ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur-xs">
+                            {todayCalendarNote.badgeLabel}
+                          </span>
+                        ) : null}
+                        <span className="px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[9.5px] font-bold backdrop-blur-xs">
+                          {todayShort}
                         </span>
-                      ) : todayCalendarNote ? (
-                        <span className="inline-flex self-start items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-white/20 text-[9.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur-xs">
-                          {todayCalendarNote.badgeLabel}
-                        </span>
-                      ) : null}
-                      <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight truncate">
+                      </div>
+                      <h2 className="text-lg font-black tracking-tight leading-snug">
                         {headline}
                       </h2>
                       {subNote && (
@@ -1477,27 +1503,25 @@ export default function DashboardPage({
                           {subNote}
                         </p>
                       )}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ui-radius-small)] text-[10.5px] font-bold bg-white/20 text-white backdrop-blur-xs border border-white/20">
-                          <Clock3 size={11} className="shrink-0" />
-                          <span>
-                            {myAttendanceInfo.isAttended
-                              ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
-                              : myAttendanceInfo.isHoliday
-                                ? todayCalendarNote.title
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        {!myAttendanceInfo.isHoliday && (
+                          <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[var(--ui-radius-small)] text-[10.5px] font-bold bg-white/20 text-white backdrop-blur-xs border border-white/20">
+                            <Clock3 size={11} className="shrink-0" />
+                            <span>
+                              {myAttendanceInfo.isAttended
+                                ? `${myAttendanceInfo.status}: ${myAttendanceInfo.time}`
                                 : myAttendanceInfo.isExempt
                                   ? todayCalendarNote.badgeLabel
                                   : 'Belum Absen'}
+                            </span>
                           </span>
-                        </span>
-                        <span className="px-2 py-1 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[10px] font-bold backdrop-blur-xs">
-                          {todayShort}
-                        </span>
+                        )}
+                        <DashboardPrayerSchedule user={currentUser} compact variant="heroChip" />
                       </div>
                     </div>
                     <InteractiveMascot
                       source={mascotSrc}
-                      className="w-24 h-24 -my-3 -mr-1"
+                      className="w-20 h-20 -my-2 -mr-1 shrink-0"
                       label="Pendamping dashboard guru"
                     />
                   </>
@@ -1520,19 +1544,19 @@ export default function DashboardPage({
           {/* 3. KARTU INFORMASI / PENGUMUMAN */}
           <div className="flex flex-col gap-2 text-left">
             {(!dashboardMessages || dashboardMessages.length === 0) ? (
-              <div className="ui-card bg-white p-3.5 rounded-[var(--ui-radius-card)] border border-slate-200/80 flex items-center gap-3">
+              <div className="bg-slate-50/90 dark:bg-[#18181C] p-3.5 rounded-[var(--ui-radius-card)] flex items-center gap-3">
                 <div
-                  className="w-10 h-10 rounded-[var(--ui-radius-control)] border border-slate-200/60 flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-[var(--ui-radius-control)] flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 10%, var(--ui-card-bg, #ffffff))",
+                    backgroundColor: "color-mix(in srgb, var(--ui-primary, #3DAA37) 14%, var(--ui-card-bg, #ffffff))",
                     color: "var(--ui-primary, #16a34a)"
                   }}
                 >
-                  <Megaphone size={18} strokeWidth={2.2} />
+                  <Megaphone size={17} strokeWidth={2.2} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-xs font-black text-slate-700">Belum ada informasi hari ini</h4>
-                  <p className="text-[10.5px] text-slate-400 font-medium truncate mt-0.5">Pemberitahuan dan agenda penting akan tampil di sini.</p>
+                  <h4 className="text-xs font-black text-slate-700 dark:text-slate-100">Belum ada informasi hari ini</h4>
+                  <p className="text-[10.5px] text-slate-500 dark:text-zinc-400 font-medium truncate mt-0.5">Pemberitahuan dan agenda penting akan tampil di sini.</p>
                 </div>
               </div>
             ) : (
@@ -2501,31 +2525,11 @@ export default function DashboardPage({
   }
 
   return (
-    <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-3.5 sm:gap-3.5 animate-in fade-in duration-300 pb-6 sm:pb-8">
+    <div className="max-w-[1800px] mx-auto w-full flex-1 flex flex-col gap-3.5 sm:gap-3.5 animate-in fade-in duration-300 pb-24 sm:pb-8">
 
-      {/* ======= MOBILE REFINED GREETING BAR (FULL READABLE NAME + UTILITY BAR) ======= */}
-      <div className="sm:hidden flex flex-col gap-2.5 pt-1 pb-1">
-        <div className="flex items-center justify-between gap-2">
-          <DashboardPrayerSchedule user={currentUser} compact />
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggleButton size={16} />
-            <button
-              type="button"
-              onClick={() => setShowMobileNotif(true)}
-              className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-white dark:bg-[#18181C] border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
-              title="Notifikasi"
-            >
-              <Bell size={16} strokeWidth={2.1} />
-              {todayClasses && todayClasses.length > 0 && !todayCalendarNote?.isHoliday && (
-                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-[#09090B] absolute -top-1 -right-1">
-                  {todayClasses.length}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 min-w-0">
+      {/* ======= MOBILE REFINED GREETING BAR (SINGLE COHESIVE ROW + FULL READABLE NAME) ======= */}
+      <div className="sm:hidden flex items-start justify-between gap-2.5 pt-1 pb-0.5">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <div
             className="w-10 h-10 rounded-[var(--ui-radius-control)] text-white font-extrabold text-xs flex items-center justify-center shrink-0"
             style={{ background: "var(--ui-primary)" }}
@@ -2533,18 +2537,34 @@ export default function DashboardPage({
             {(currentUser?.name || currentUser?.username || 'AD').slice(0, 2).toUpperCase()}
           </div>
           <div className="flex flex-col min-w-0 flex-1">
-            <h1 className="text-[14px] font-black text-slate-800 dark:text-white tracking-tight leading-snug break-words">
+            <h1 className="text-[13.5px] font-black text-slate-800 dark:text-white tracking-tight leading-snug break-words">
               Hai, {currentUser?.name || currentUser?.username || 'Pengguna'}
             </h1>
-            <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-semibold leading-tight break-words">
+            <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-semibold leading-tight break-words mt-0.5">
               {dashboardMode.label || activeRole}
             </span>
           </div>
         </div>
+        <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+          <ThemeToggleButton size={16} className="bg-slate-100/80 dark:bg-[#18181C]" />
+          <button
+            type="button"
+            onClick={() => setShowMobileNotif(true)}
+            className="relative w-9 h-9 rounded-[var(--ui-radius-control)] bg-slate-100/80 dark:bg-[#18181C] flex items-center justify-center text-slate-600 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#222228] active:scale-95 transition-all cursor-pointer"
+            title="Notifikasi"
+          >
+            <Bell size={16} strokeWidth={2.1} />
+            {todayClasses && todayClasses.length > 0 && !todayCalendarNote?.isHoliday && (
+              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[var(--ui-primary)] text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-[#09090B] absolute -top-1 -right-1">
+                {todayClasses.length}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* ======= MOBILE REFERENCE DASHBOARD LAYOUT (ADMIN/MANAGEMENT) (< sm) ======= */}
-      <div className="sm:hidden flex flex-col gap-4 text-left mb-2">
+      <div className="sm:hidden flex flex-col gap-3 text-left mb-2">
 
         {/* 1. HERO BANNER CARD (COLORFUL GRADIENT + CONSISTENT UI RADIUS) */}
         <div
@@ -2594,9 +2614,12 @@ export default function DashboardPage({
                     ? todayCalendarNote.note
                     : (dashboardMode.subtitle || `Total ${classes.length} Kelas • ${teachers.length} Guru Terdaftar`)}
               </p>
-              <span className="inline-block mt-2 px-2 py-0.5 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[10px] font-bold backdrop-blur-xs">
-                {todayShort}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                <span className="inline-flex items-center h-7 px-2 rounded-[var(--ui-radius-small)] bg-black/20 text-white text-[10px] font-bold backdrop-blur-xs">
+                  {todayShort}
+                </span>
+                <DashboardPrayerSchedule user={currentUser} compact variant="heroChip" />
+              </div>
             </div>
             <InteractiveMascot
               source={dashboardMessages && dashboardMessages.length > 0 ? '/maskot/05-Ekspresi/kara-antusias.svg' : '/maskot/05-Ekspresi/kara-gembira.svg'}

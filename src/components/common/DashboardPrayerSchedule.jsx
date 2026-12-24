@@ -45,7 +45,8 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
     setPopoverStyle({ top, left, width });
   };
 
-  const handleToggle = () => {
+  const handleToggle = (event) => {
+    if (event) event.stopPropagation();
     if (!open) {
       updatePopoverPosition();
     }
@@ -88,9 +89,17 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
     ? `${displayPrayer[1]} ${schedule.data.times[displayPrayer[0]]}`
     : 'Salat';
 
-  const variantClasses = variant === 'primaryHeader'
-    ? 'bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border border-slate-200/90 sm:border-white/25'
-    : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 dark:bg-[#18181C] dark:border-white/10 dark:text-slate-200 dark:hover:bg-[#222228]';
+  const variantClasses = variant === 'heroChip'
+    ? 'bg-white/20 hover:bg-white/30 text-white border border-white/25 backdrop-blur-xs h-7 px-2.5 rounded-[var(--ui-radius-small)] text-[10.5px] font-bold'
+    : variant === 'primaryHeader'
+      ? 'h-9 rounded-xl bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border border-slate-200/90 sm:border-white/25'
+      : 'h-9 rounded-xl bg-slate-100/80 sm:bg-white hover:bg-slate-200/80 sm:hover:bg-slate-50 text-slate-700 border border-slate-200/80 dark:bg-[#18181C] dark:border-white/10 dark:text-slate-200 dark:hover:bg-[#222228]';
+
+  const sizeClasses = variant === 'heroChip'
+    ? 'gap-1.5'
+    : compact
+      ? 'gap-1.5 px-2.5 text-[11px] font-bold'
+      : 'gap-1.5 px-2.5 text-xs font-bold';
 
   return (
     <>
@@ -98,15 +107,14 @@ function PrayerHeaderControl({ reminderKey, variant, compact, className }) {
         ref={triggerRef}
         type="button"
         onClick={handleToggle}
+        onKeyDown={(e) => e.stopPropagation()}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`Jadwal salat hari ini${displayPrayer && schedule?.data?.times ? ` (${nextLabel})` : ''}`}
         title={`Jadwal Salat Hari Ini${displayPrayer && schedule?.data?.times ? ` · Terdekat ${nextLabel} WIB` : ''}`}
-        className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-xl shadow-2xs transition-all active:scale-95 ${
-          compact ? 'gap-1.5 px-2.5 text-[11px] font-bold' : 'gap-1.5 px-2.5 text-xs font-bold'
-        } ${variantClasses} ${className}`}
+        className={`relative inline-flex shrink-0 cursor-pointer items-center justify-center shadow-2xs transition-all active:scale-95 ${sizeClasses} ${variantClasses} ${className}`}
       >
-        <Mosque size={16} className="shrink-0" />
+        <Mosque size={variant === 'heroChip' ? 13 : 16} className="shrink-0" />
         <span className="whitespace-nowrap tabular-nums leading-none">
           {nextLabel}
         </span>
