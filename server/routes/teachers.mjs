@@ -1,3 +1,4 @@
+import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 export async function handleTeacherRoutes(req, res, url, ctx) {
   const { dbPool, send, requireAuthenticated, readJsonBody, normalizeServerRole, sendDatabaseError } = ctx;
 
@@ -111,11 +112,10 @@ export async function handleTeacherRoutes(req, res, url, ctx) {
         await client.query('BEGIN');
         
         // Fetch existing passwords BEFORE any write (preserve hashed passwords)
-        const oldPasswordsResult = await client.query("SELECT payload->>'code' as code, payload->>'password' as password FROM mst_teachers WHERE payload->>'password' IS NOT NULL");
-        const dbTeacherMap = new Map();
-        for (const row of oldPasswordsResult.rows) {
-          if (row.code) dbTeacherMap.set(row.code.toLowerCase().trim(), row.password);
-        }
+        const { rows } = await client.query('SELECT id, payload FROM mst_teachers');
+        const existingAccounts = new Map(rows.map(row => [
+          String(row.id).toLowerCase(), typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload,
+        ]));
 
         // Deduplicate dan bangun daftar ID yang akan disimpan
         const uniqueItems = [];
@@ -129,9 +129,11 @@ export async function handleTeacherRoutes(req, res, url, ctx) {
           if (!normalizedId || seenIds.has(normalizedId)) continue;
           
           // Restore password lama jika tidak dikirim dari client
-          if (!item.password) {
-            const oldPw = dbTeacherMap.get(normalizedId);
-            if (oldPw) item.password = oldPw;
+          const existing = existingAccounts.get(normalizedId);
+          if (!['admin', 'superadmin'].includes(sRole) && !Boolean(session.isAdmin || session.isSuperAdmin)) {
+            preserveMasterAccountAccess(item, existing);
+          } else if (!item.password && existing?.password) {
+            item.password = existing.password;
           }
 
           seenIds.add(normalizedId);

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
 /**
  * telegram-bot.mjs
@@ -586,7 +587,6 @@ async function _handleUpdate(update) {
   if (!msg || !msg.text) return;
 
   const chatId = String(msg.chat?.id || '');
-  const fromId = String(msg.from?.id || '');
   const text = msg.text.trim();
   const from = msg.from?.username ? `@${msg.from.username}` : (msg.from?.first_name || chatId);
 
@@ -700,13 +700,9 @@ async function _handleUpdate(update) {
     return;
   }
 
-  // Whitelist check: Cocokkan Chat ID grup/pribadi atau ID pengirim yang berwenang
-  const isAllowed = _allowedChatIds.has(chatId) || 
-                    (!!_chatId && chatId === String(_chatId)) ||
-                    (fromId && _allowedChatIds.has(fromId)) ||
-                    (!!_chatId && fromId === String(_chatId));
+  const isAllowed = _allowedChatIds.has(chatId) || (!!_chatId && chatId === String(_chatId));
 
-  if (!isAllowed && (_allowedChatIds.size > 0 || _chatId)) {
+  if (!isAllowed) {
     await _sendMessage(chatId, 
       `⛔ <b>Akses Belum Didaftarkan</b>\n\n` +
       `ID Chat Telegram Anda: <code>${chatId}</code>\n\n` +
@@ -3915,6 +3911,12 @@ export async function handleTelegramBotRoutes(req, res, url, ctx) {
 
   // ── Webhook Handler (Menerima update dari Telegram jika mode webhook diaktifkan) ──
   if (req.method === 'POST' && (url.pathname === '/api/telegram-bot/webhook' || url.pathname.startsWith('/api/telegram-bot/webhook/'))) {
+    const expected = Buffer.from(process.env.TELEGRAM_WEBHOOK_SECRET || '');
+    const supplied = Buffer.from(String(req.headers['x-telegram-bot-api-secret-token'] || ''));
+    if (!expected.length || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      send(req, res, 403, { ok: false, error: 'Akses webhook ditolak.' });
+      return true;
+    }
     let body;
     try {
       if (typeof readJsonBody === 'function') {
@@ -3938,6 +3940,10 @@ export async function handleTelegramBotRoutes(req, res, url, ctx) {
   if (req.method === 'GET' && url.pathname === '/api/telegram-bot/status') {
     const session = requireAuthenticated(req, res);
     if (!session) return true;
+    if (!['admin', 'superadmin'].includes(normalizeServerRole(session.role))) {
+      send(req, res, 403, { ok: false, error: 'Hanya admin' });
+      return true;
+    }
     send(req, res, 200, {
       ok: true,
       data: {

@@ -1,3 +1,4 @@
+import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 import { hashPassword } from "../../src/utils/auth.js";
 import { authCookieHeader, readAuthCookie } from '../utils/authSessionCookie.mjs';
 
@@ -203,6 +204,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           const codeKey = String(t.code || "").toLowerCase().trim();
           const dbPl = dbTeacherMap.get(codeKey);
           const old = (existingPayload.teachers || []).find((ot) => ot.code === t.code);
+          if (!['admin', 'superadmin'].includes(sessionRole)) return preserveMasterAccountAccess(t, { ...old, ...dbPl });
           return {
             ...t,
             password: t.password || dbPl?.password || old?.password,
@@ -225,6 +227,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           const idKey = String(s.id || s.code || s.staff_code || "").toLowerCase().trim();
           const dbPl = dbStaffMap.get(idKey);
           const old = (existingPayload.staffs || []).find((os) => os.id === s.id);
+          if (!['admin', 'superadmin'].includes(sessionRole)) return preserveMasterAccountAccess(s, { ...old, ...dbPl });
           return {
             ...s,
             password: s.password || dbPl?.password || old?.password,
@@ -293,7 +296,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           const { authToken: userToken, ...userProfile } = user || {};
           return originalSend(reqObj, resObj, status, { ...profile, user: { ...userProfile, sessionId } });
         }
-      } else {
+      } else if (status < 500) {
         // Per-username lockout
         const att = loginAttempts.get(username) || { count: 0, lockUntil: 0 };
         att.count += 1;
@@ -538,32 +541,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         const cCode = String(cand.code || cand.id || "").trim();
         if (!cCode) continue;
 
-        const trimmedPass = password.trim().toLowerCase();
-        const candidateDefaults = [
-          cCode.toLowerCase(),
-          username.toLowerCase(),
-          "123",
-          "123456",
-          "guru",
-          "guru123",
-          "admin123"
-        ];
-        if (cand.nip) candidateDefaults.push(String(cand.nip).trim().toLowerCase());
-
-        let valid = false;
-        if (cand.password) {
-          valid = await verifyPassword(password, cand.password);
-          if (!valid && candidateDefaults.includes(trimmedPass)) {
-            for (const d of candidateDefaults) {
-              if (await verifyPassword(d, cand.password)) {
-                valid = true;
-                break;
-              }
-            }
-          }
-        } else {
-          valid = candidateDefaults.includes(trimmedPass);
-        }
+        const valid = Boolean(cand.password) && await verifyPassword(password, cand.password);
 
         if (valid) {
           teacher = cand;
@@ -580,32 +558,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           const cCode = String(cand.code || cand.staff_code || cand.id || "").trim();
           if (!cCode) continue;
 
-          const trimmedPass = password.trim().toLowerCase();
-          const candidateDefaults = [
-            cCode.toLowerCase(),
-            username.toLowerCase(),
-            "123",
-            "123456",
-            "guru",
-            "guru123",
-            "admin123"
-          ];
-          if (cand.nip) candidateDefaults.push(String(cand.nip).trim().toLowerCase());
-
-          let valid = false;
-          if (cand.password) {
-            valid = await verifyPassword(password, cand.password);
-            if (!valid && candidateDefaults.includes(trimmedPass)) {
-              for (const d of candidateDefaults) {
-                if (await verifyPassword(d, cand.password)) {
-                  valid = true;
-                  break;
-                }
-              }
-            }
-          } else {
-            valid = candidateDefaults.includes(trimmedPass);
-          }
+          const valid = Boolean(cand.password) && await verifyPassword(password, cand.password);
 
           if (valid) {
             teacher = cand;
@@ -1041,7 +994,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           registeredPhone = targetItem.phone || "";
         }
         const normReg = String(registeredPhone).replace(/[^0-9]/g, "").replace(/^0/, "62").replace(/^(\+62)/, "62");
-        phoneMatch = normReg === whatsapp;
+        phoneMatch = Boolean(normReg && whatsapp) && normReg === whatsapp;
       }
 
       if (!userFound || !phoneMatch) {
@@ -1100,7 +1053,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       let userFound = false;
       let phoneMatch = false;
       let registeredPhone = "";
-      let targetName = "";
       let targetItem = null;
       let foundType = "";
 
@@ -1122,14 +1074,13 @@ export async function handleAuthRoutes(req, res, url, ctx) {
 
       if (targetItem) {
         userFound = true;
-        targetName = targetItem.name;
         if (foundType === "siswa") {
           registeredPhone = targetItem.wa_ortu || targetItem.phone || "";
         } else {
           registeredPhone = targetItem.phone || "";
         }
         const normReg = String(registeredPhone).replace(/[^0-9]/g, "").replace(/^0/, "62").replace(/^(\+62)/, "62");
-        phoneMatch = normReg === whatsapp;
+        phoneMatch = Boolean(normReg && whatsapp) && normReg === whatsapp;
       }
 
       if (!userFound || !phoneMatch) {
@@ -1137,127 +1088,30 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         return true;
       }
 
-      // Initialize passwordResetRequests array if not present
-      if (!Array.isArray(payload.passwordResetRequests)) {
-        payload.passwordResetRequests = [];
-      }
-
-      // Check how many requests exist for this username
-      const userCodeKey = String(targetItem.code || targetItem.nis || username).trim().toLowerCase();
-      const existingRequests = payload.passwordResetRequests.filter(r => String(r.username).trim().toLowerCase() === userCodeKey);
-      const isFirstRequest = existingRequests.length === 0;
-
-      if (isFirstRequest) {
-        // Generate new password
-        const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        let newPassword = "";
-        for (let i = 0; i < 6; i++) {
-          newPassword += charset.charAt(Math.floor(Math.random() * charset.length));
-        }
-
-        // Hash
-        const nextPasswordHash = await hashPassword(newPassword);
-
-        // Update database
-        if (foundType === "guru") {
-          await dbPool.query(`
-            UPDATE mst_teachers 
-            SET payload = jsonb_set(payload::jsonb, '{password}', to_jsonb($1::text))
-            WHERE payload->>'code' = $2
-          `, [nextPasswordHash, targetItem.code]);
-        } else if (foundType === "karyawan") {
-          const staffCode = targetItem.code || targetItem.staff_code;
-          await dbPool.query(`
-            UPDATE mst_staffs 
-            SET payload = jsonb_set(payload::jsonb, '{password}', to_jsonb($1::text))
-            WHERE payload->>'code' = $2 OR payload->>'staff_code' = $2
-          `, [nextPasswordHash, staffCode]);
-        } else if (foundType === "siswa") {
-          await dbPool.query(`
-            UPDATE mst_students 
-            SET payload = jsonb_set(payload::jsonb, '{password}', to_jsonb($1::text))
-            WHERE payload->>'nis' = $2
-          `, [nextPasswordHash, targetItem.nis]);
-        }
-
-        // Add approved request to history/list
-        const approvedReq = {
-          id: Date.now().toString(),
-          role: foundType,
-          username: targetItem.code || targetItem.nis || username,
-          whatsapp: registeredPhone || whatsapp,
-          status: "approved",
-          requestedAt: new Date().toISOString()
-        };
-        payload.passwordResetRequests = [approvedReq, ...payload.passwordResetRequests];
-
-        // Save back to app_data
-        await dbPool.query(`
-          INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
-          ON CONFLICT (store_key) DO UPDATE SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
-        `, [JSON.stringify(payload)]);
-
-        // Send auto-approve response
-        const whatsappMsg = `Halo ${targetName || username}, permintaan reset sandi Anda berhasil diproses secara otomatis. Sandi baru Anda: ${newPassword}. Silakan gunakan sandi ini untuk masuk.`;
-        
-        let responseData = {};
-        let status = "sent";
-        try {
-          const keyRes = await dbPool.query("SELECT api_key FROM api_keys WHERE service_name = 'whatsapp_fonnte' AND is_active = true");
-          if (keyRes.rowCount > 0) {
-            const token = keyRes.rows[0].api_key;
-            const phoneDest = String(registeredPhone || whatsapp).replace(/\D/g, "");
-            const phone = phoneDest.startsWith("0") ? "62" + phoneDest.slice(1) : phoneDest;
-
-            const fonnteRes = await fetch("https://api.fonnte.com/send", {
-              method: "POST",
-              headers: { "Authorization": token, "Content-Type": "application/json" },
-              body: JSON.stringify({ target: phone, message: whatsappMsg, countryCode: "62" })
-            });
-            responseData = await fonnteRes.json();
-            if (!fonnteRes.ok || responseData.status === false) status = "failed";
-
-            await dbPool.query("INSERT INTO whatsapp_logs (phone, recipient_name, message, status, trigger_type, response_data) VALUES ($1,$2,$3,$4,$5,$6)",
-              [phone, targetName || username, whatsappMsg, status, "forgot_password_auto", JSON.stringify(responseData)]);
-          } else {
-            status = "failed";
-            responseData = { error: "API Key WhatsApp belum dikonfigurasi atau tidak aktif." };
-          }
-        } catch (e) {
-          status = "failed";
-          responseData = { error: e.message };
-        }
-
-        send(req, res, 200, {
-          ok: true,
-          autoApproved: true,
-          message: "Permintaan disetujui secara otomatis! Sandi baru telah dikirim langsung ke nomor WhatsApp Anda.",
-          whatsappAlert: `[WhatsApp Gateway Terkirim]\nKe: ${registeredPhone || whatsapp}\nPesan: "${whatsappMsg}"\nStatus: ${status}`
-        });
-      } else {
-        // More than 1x: Queue for Admin approval
-        const pendingReq = {
-          id: Date.now().toString(),
-          role: foundType,
-          username: targetItem.code || targetItem.nis || username,
-          whatsapp: registeredPhone || whatsapp,
-          status: "pending",
-          requestedAt: new Date().toISOString()
-        };
-        payload.passwordResetRequests = [pendingReq, ...payload.passwordResetRequests];
-
-        // Save back to app_data
-        await dbPool.query(`
-          INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
-          ON CONFLICT (store_key) DO UPDATE SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
-        `, [JSON.stringify(payload)]);
-
-        send(req, res, 200, {
-          ok: true,
-          autoApproved: false,
-          message: "Permintaan Anda sudah dikirim ke Admin. Karena Anda sudah pernah mengajukan reset sandi sebelumnya, permintaan kali ini memerlukan persetujuan Admin terlebih dahulu."
-        });
-      }
+      const pendingReq = {
+        id: Date.now().toString(),
+        role: foundType,
+        username: targetItem.code || targetItem.nis || username,
+        whatsapp: registeredPhone,
+        status: "pending",
+        requestedAt: new Date().toISOString()
+      };
+      await dbPool.query(`
+        UPDATE app_data
+        SET data = jsonb_set(data::jsonb, '{passwordResetRequests}',
+            jsonb_build_array($1::jsonb) || COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb))::text,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE store_key = 'main_store'
+          AND NOT EXISTS (
+            SELECT 1 FROM jsonb_array_elements(COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb)) request
+            WHERE lower(request->>'username') = lower($2) AND request->>'role' = $3 AND request->>'status' = 'pending'
+          )
+      `, [JSON.stringify(pendingReq), pendingReq.username, foundType]);
+      send(req, res, 200, {
+        ok: true,
+        autoApproved: false,
+        message: "Permintaan reset sandi telah dikirim untuk ditinjau Admin."
+      });
     } catch (err) {
       console.error("Forgot password request error:", err);
       sendDatabaseError(req, res, err);

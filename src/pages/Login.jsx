@@ -82,9 +82,6 @@ export default function Login({
       setForgotUsername("");
       setForgotWhatsapp("");
       setCaptchaAnswer("");
-      if (data.whatsappAlert) {
-        setForgotMessage(prev => prev + "\n\n" + data.whatsappAlert);
-      }
     } catch (err) {
       console.error(err);
       setForgotError("Terjadi kesalahan sistem saat mengirimkan permintaan.");
@@ -304,7 +301,7 @@ export default function Login({
                         onChange={e => setRememberMe(e.target.checked)}
                         className="peer absolute h-5 w-5 cursor-pointer opacity-0"
                       />
-                      <div className={`flex h-5 w-5 items-center justify-center rounded-[6px] border transition-all ${rememberMe ? 'border-[var(--ui-primary)] bg-[var(--ui-primary)]' : 'border-slate-300 bg-white group-hover:border-[var(--ui-primary)]'}`}>
+                      <div className={`print-keep-border flex h-5 w-5 items-center justify-center rounded-[6px] border transition-all ${rememberMe ? 'border-[var(--ui-primary)] bg-[var(--ui-primary)]' : 'border-slate-300 bg-white group-hover:border-[var(--ui-primary)]'}`}>
                         {rememberMe && (
                           <svg className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />

@@ -6,6 +6,12 @@ const BMKG_STORM_CODES = new Set([95, 97]);
 const OPEN_METEO_MAX_AGE_MS = 60 * 60 * 1000;
 const BMKG_MAX_AGE_MS = 3.5 * 60 * 60 * 1000;
 
+const parseWeatherNumber = (value) => {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+};
+
 export const isBmkgRainSlot = (slot) => {
   if (!slot) return false;
   const code = Number(slot.code ?? slot.weather);
@@ -63,16 +69,20 @@ export const selectActiveBmkgSlot = (payload, now = Date.now()) => {
   const desc = String(item.weather_desc || '').trim();
   const localDatetime = String(item.local_datetime || '').trim();
   const timeLabel = localDatetime.length >= 16 ? localDatetime.slice(11, 16) : null;
+  const temp = parseWeatherNumber(item.t);
+  const humidity = parseWeatherNumber(item.hu);
+  const windSpeed = parseWeatherNumber(item.ws);
+  const cloudCover = parseWeatherNumber(item.tcc);
 
   return {
     lokasi: lokasiParts.join(', ') || 'Durenjaya, Bekasi Timur, Kota Bekasi',
     adm4: String(lokasiInfo.adm4 || '').trim() || null,
     code: Number.isFinite(code) ? code : 0,
     desc: desc || 'Berawan',
-    temp: Number.isFinite(Number(item.t)) ? Math.round(Number(item.t)) : null,
-    humidity: Number.isFinite(Number(item.hu)) ? Math.round(Number(item.hu)) : null,
-    windSpeed: Number.isFinite(Number(item.ws)) ? Number(Number(item.ws).toFixed(1)) : null,
-    cloudCover: Number.isFinite(Number(item.tcc)) ? Math.round(Number(item.tcc)) : null,
+    temp: temp === null ? null : Math.round(temp),
+    humidity: humidity === null ? null : Math.round(humidity),
+    windSpeed: windSpeed === null ? null : Number(windSpeed.toFixed(1)),
+    cloudCover: cloudCover === null ? null : Math.round(cloudCover),
     localDatetime: localDatetime || null,
     timeLabel,
     readingAt: ts,

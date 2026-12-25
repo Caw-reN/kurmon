@@ -2408,17 +2408,22 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
       try {
         const body = await readJsonBody(req);
         const updates = body.updates || [];
-        const pushToDevice = body.pushToDevice !== false; // default: true
-
-        // 1. Update local database
-        await dbPool.query('BEGIN');
-        for (const update of updates) {
-          await dbPool.query(
-            "UPDATE hikvision_students SET class_name = $1 WHERE nis = $2",
-            [update.class_name, update.nis]
-          );
+        const client = await dbPool.connect();
+        try {
+          await client.query('BEGIN');
+          for (const update of updates) {
+            await client.query(
+              "UPDATE hikvision_students SET class_name = $1 WHERE nis = $2",
+              [update.class_name, update.nis]
+            );
+          }
+          await client.query('COMMIT');
+        } catch (err) {
+          await client.query('ROLLBACK').catch(() => {});
+          throw err;
+        } finally {
+          client.release();
         }
-        await dbPool.query('COMMIT');
 
         // 2. Push to physical Hikvision devices (best-effort, non-blocking)
         // Fitur dimatikan sesuai request user.
@@ -2430,7 +2435,6 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           message: `Berhasil memperbarui pemetaan ${updates.length} siswa secara massal${deviceMsg}.`
         });
       } catch (err) {
-        await dbPool.query('ROLLBACK').catch(() => {});
         sendDatabaseError(req, res, err);
       }
       return;

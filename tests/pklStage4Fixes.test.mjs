@@ -41,6 +41,22 @@ function createMockCtx({ session, body = {}, queryImpl }) {
   return { ctx, responses };
 }
 
+test('PKL routes stop after the authentication guard sends its response', async () => {
+  for (const [method, path] of [
+    ['POST', '/api/pkl/locations'],
+    ['POST', '/api/pkl/student/location'],
+    ['POST', '/api/pkl/logbooks/student'],
+  ]) {
+    const { ctx, responses } = createMockCtx({ session: null });
+    ctx.requireAuthenticated = (req, res) => {
+      ctx.send(req, res, 403, { ok: false });
+      return null;
+    };
+    await handlePklRoutes({ method }, {}, new URL(path, 'http://localhost'), ctx);
+    assert.deepEqual(responses.map(response => response.status), [403]);
+  }
+});
+
 test('PUT /api/pkl/surat-pengantar/:id/reject enforces Hubin role, validates ID, and updates status to ditolak', async () => {
   const denied = createMockCtx({ session: { role: 'kepsek', username: 'kepsek' } });
   await handlePklRoutes({ method: 'PUT' }, {}, new URL('http://localhost/api/pkl/surat-pengantar/12/reject'), denied.ctx);

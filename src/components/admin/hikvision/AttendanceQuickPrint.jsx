@@ -95,8 +95,8 @@ export default function AttendanceQuickPrint({ type, filter, sessionId, search, 
         <Printer size={13} />{printing ? 'Menyiapkan rekap...' : 'Cetak Rekap Cepat'}
       </button>
       {showFormatChoice && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Pilih jenis rekap">
-          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl space-y-4 text-slate-800">
+        <div className="fixed inset-0 z-[1050] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Pilih jenis rekap">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-5 shadow-xl space-y-4 text-slate-800">
             <div><h3 className="text-sm font-black">Pilih jenis rekap sebelum mencetak</h3><p className="mt-1 text-xs text-slate-600">Pilihan ini menentukan isi dan orientasi kertas. Periode yang sudah dipilih tetap digunakan.</p></div>
             <div className="space-y-2">
               {[['summary', 'Ringkas', 'Satu baris per orang: jumlah hadir, terlambat, izin, sakit, alpa, dan persentase. Cocok untuk rekap umum; kertas portrait.'], ['detail', 'Detail dengan jam', 'Satu baris per orang per tanggal: status, jam masuk, jam pulang, dan keterangan. Cocok untuk pemeriksaan presensi; kertas landscape.']].map(([value, title, description]) => (

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url'
 import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 // Dapatkan versi dari package.json dan informasi Git commit
 let appVersion = 'v2.1.0';
@@ -35,6 +36,8 @@ try {
 }
 
 // https://vite.dev/config/
+const buildDir = resolve('dist');
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
@@ -64,16 +67,42 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-        globIgnores: ['**/assets/fileHelper-excel-*.js', '**/assets/pdf-*.js', '**/assets/jspdf.es.min-*.js', '**/assets/KepsekExecutiveDashboard-*.js'],
+        globIgnores: ['maskot/**', 'icons/**'],
+        manifestTransforms: [
+          (entries) => {
+            const html = readFileSync(resolve(buildDir, 'index.html'), 'utf8');
+            const shell = new Set(Array.from(html.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g), ([, asset]) => asset));
+            const manifest = JSON.parse(readFileSync(resolve(buildDir, '.vite/manifest.json'), 'utf8'));
+            const visited = new Set();
+            const addRoute = (key) => {
+              if (visited.has(key)) return;
+              visited.add(key);
+              const chunk = manifest[key];
+              if (!chunk) return;
+              shell.add(chunk.file);
+              chunk.css?.forEach((file) => shell.add(file));
+              chunk.imports?.forEach(addRoute);
+            };
+            addRoute('src/pages/LandingPage.jsx');
+            return {
+              manifest: entries.filter(({ url }) => !url.startsWith('assets/') || shell.has(url)),
+              warnings: [],
+            };
+          },
+        ],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.origin === self.location.origin && /^\/assets\/(?:fileHelper-excel-|pdf-|jspdf\.es\.min-|KepsekExecutiveDashboard-)[^/]+\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => url.origin === self.location.origin && (
+              /^\/assets\/[^/]+-[\w-]+\.(?:js|css|png|svg|woff2?)$/.test(url.pathname)
+              || url.pathname.startsWith('/maskot/')
+              || url.pathname.startsWith('/icons/')
+            ),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'optional-libraries-cache',
-              expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheName: 'on-demand-assets',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -160,6 +189,8 @@ export default defineConfig({
     },
   },
   build: {
+    outDir: buildDir,
+    manifest: true,
     chunkSizeWarningLimit: 1000,
     target: 'es2020',
     // Jangan generate sourcemap di production — menghemat waktu build dan ukuran output

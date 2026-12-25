@@ -1,3 +1,4 @@
+import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 import { normalizeSchoolBranding } from '../../src/utils/schoolIdentity.js';
 import { isDeepStrictEqual } from 'node:util';
 import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
@@ -520,7 +521,8 @@ export async function handleDataRoutes(req, res, url, ctx) {
             const normalizedId = code.toLowerCase();
             if (!normalizedId) continue;
             incomingIds.push(normalizedId);
-            preserveNewerPassword(item, dbMap.get(normalizedId));
+            if (['admin', 'superadmin'].includes(_role)) preserveNewerPassword(item, dbMap.get(normalizedId));
+            else preserveMasterAccountAccess(item, dbMap.get(normalizedId));
             await client.query(
               `INSERT INTO mst_teachers (id, payload) VALUES ($1, $2)
                ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
@@ -547,7 +549,8 @@ export async function handleDataRoutes(req, res, url, ctx) {
             const normalizedId = code.toLowerCase();
             if (!normalizedId) continue;
             incomingIds.push(normalizedId);
-            preserveNewerPassword(item, dbMap.get(normalizedId));
+            if (['admin', 'superadmin'].includes(_role)) preserveNewerPassword(item, dbMap.get(normalizedId));
+            else preserveMasterAccountAccess(item, dbMap.get(normalizedId));
             await client.query(
               `INSERT INTO mst_staffs (id, payload) VALUES ($1, $2)
                ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,

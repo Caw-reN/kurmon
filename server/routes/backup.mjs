@@ -92,7 +92,7 @@ export async function handleBackupRoutes(req, res, url, ctx) {
 
     const filename = decodeURIComponent(url.pathname.replace('/api/backup/download/', ''));
     // Security: pastikan tidak ada path traversal
-    if (filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
+    if (!filename || filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
       send(req, res, 400, { ok: false, error: 'Nama file tidak valid.' });
       return true;
     }
@@ -105,6 +105,10 @@ export async function handleBackupRoutes(req, res, url, ctx) {
 
     try {
       const stat = fs.statSync(filePath);
+      if (!stat.isFile()) {
+        send(req, res, 404, { ok: false, error: 'File tidak ditemukan.' });
+        return true;
+      }
       const ext = path.extname(filename).toLowerCase();
       let contentType = 'application/json';
       if (ext === '.sql') contentType = 'text/plain';
@@ -115,7 +119,9 @@ export async function handleBackupRoutes(req, res, url, ctx) {
         'Content-Disposition': `attachment; filename="${filename}"`,
         'Content-Length': stat.size,
       });
-      fs.createReadStream(filePath).pipe(res);
+      const stream = fs.createReadStream(filePath);
+      stream.once('error', err => res.destroy(err));
+      stream.pipe(res);
     } catch (err) {
       sendDatabaseError(req, res, err);
     }

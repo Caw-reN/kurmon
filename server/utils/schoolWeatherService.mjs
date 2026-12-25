@@ -83,11 +83,12 @@ export async function getSchoolWeather(payload = {}, options = {}) {
     const precipitation = Math.max(0, Number(current.precipitation) || 0);
     const rain = Math.max(0, Number(current.rain) || 0);
     const showers = Math.max(0, Number(current.showers) || 0);
-    const temp = Number.isFinite(Number(current.temperature_2m)) ? Math.round(Number(current.temperature_2m)) : bmkgSlot?.temp ?? null;
-    const feelsLike = Number.isFinite(Number(current.apparent_temperature)) ? Math.round(Number(current.apparent_temperature)) : null;
-    const humidity = Number.isFinite(Number(current.relative_humidity_2m)) ? Math.round(Number(current.relative_humidity_2m)) : bmkgSlot?.humidity ?? null;
-    const windSpeed = Number.isFinite(Number(current.wind_speed_10m)) ? Number(Number(current.wind_speed_10m).toFixed(1)) : bmkgSlot?.windSpeed ?? null;
-    const cloudCover = Number.isFinite(Number(current.cloud_cover)) ? Math.round(Number(current.cloud_cover)) : bmkgSlot?.cloudCover ?? null;
+    const hasMeasurement = value => value != null && value !== '' && Number.isFinite(Number(value));
+    const temp = hasMeasurement(current.temperature_2m) ? Math.round(Number(current.temperature_2m)) : bmkgSlot?.temp ?? null;
+    const feelsLike = hasMeasurement(current.apparent_temperature) ? Math.round(Number(current.apparent_temperature)) : null;
+    const humidity = hasMeasurement(current.relative_humidity_2m) ? Math.round(Number(current.relative_humidity_2m)) : bmkgSlot?.humidity ?? null;
+    const windSpeed = hasMeasurement(current.wind_speed_10m) ? Number(Number(current.wind_speed_10m).toFixed(1)) : bmkgSlot?.windSpeed ?? null;
+    const cloudCover = hasMeasurement(current.cloud_cover) ? Math.round(Number(current.cloud_cover)) : bmkgSlot?.cloudCover ?? null;
 
     result = {
       condition: classification.condition,

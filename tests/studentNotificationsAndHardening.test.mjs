@@ -67,9 +67,8 @@ test('StudentLayout notification center is live, auto-backup strips sensitive co
   assert.match(studentDash, /Agenda Terdekat/);
 
   const backupSrc = readFileSync(new URL('../server/auto-backup.mjs', import.meta.url), 'utf8');
-  for (const col of ['encrypted_password', 'iv_vector', 'api_key', 'token', 'session_id', 'auth', 'p256dh']) {
-    assert.match(backupSrc, new RegExp(`"${col}"`));
-  }
+  assert.match(backupSrc, /filter\(includeBackupTable\)/);
+  assert.match(backupSrc, /redactBackupRow\(table, row\)/);
 
   const bkSrc = readFileSync(new URL('../server/routes/bk.mjs', import.meta.url), 'utf8');
   assert.match(bkSrc, /idx_bk_sessions_student_nis/);

@@ -1,8 +1,11 @@
+import { includeBackupTable, redactBackupRow } from "./utils/backupRedaction.mjs";
 import { exec } from "child_process";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import zlib from "zlib";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import cron from "node-cron";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
@@ -46,33 +49,6 @@ function formatBytes(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
-// Kolom sensitif yang di-strip sebelum ditulis ke file backup
-const SENSITIVE_COLUMNS = [
-  "password",
-  "password_hash",
-  "hashed_password",
-  "encrypted_password",
-  "iv_vector",
-  "pin",
-  "secret",
-  "api_key",
-  "token",
-  "session_id",
-  "auth",
-  "p256dh",
-];
-
-/**
- * Strip kolom sensitif dari satu row object
- */
-function stripRow(row) {
-  const clean = { ...row };
-  for (const col of SENSITIVE_COLUMNS) {
-    if (col in clean) delete clean[col];
-  }
-  return clean;
-}
-
 /**
  * Buat backup JSON terkompresi GZIP dari semua tabel menggunakan STREAMING ke disk.
  * Tidak memuat seluruh database ke memory — setiap tabel di-cursor 100 baris
@@ -81,86 +57,72 @@ function stripRow(row) {
  *
  * @returns {{ fileName, filePath, size, sizeBytes, checksum }}
  */
-export async function runBackupJson() {
+export async function runBackupJson({ directory = BACKUP_DIR } = {}) {
   if (!_dbPool) throw new Error("Database pool belum diinisialisasi.");
 
   const dateStr = new Date().toISOString().replace(/[:.]/g, "-");
   const fileName = `backup_${PG_DATABASE}_${dateStr}.json.gz`;
-  const filePath = path.join(BACKUP_DIR, fileName);
+  const filePath = path.join(directory, fileName);
 
   console.log(`[AutoBackup] 📦 Streaming compressed backup JSON.GZ: ${fileName}...`);
 
-  // Ambil semua tabel dari public schema
-  const tblResult = await _dbPool.query(
-    "SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public' ORDER BY tablename ASC"
-  );
-  const tables = tblResult.rows.map((r) => r.tablename);
-
   const hashStream = crypto.createHash("sha256");
-  const gzipStream = zlib.createGzip({ level: 9 });
-  const writeStream = fs.createWriteStream(filePath);
-
-  gzipStream.on("data", (chunk) => hashStream.update(chunk));
-  gzipStream.pipe(writeStream);
-
-  function write(str) {
-    gzipStream.write(str);
-  }
-
-  const waitFinish = () =>
-    new Promise((resolve, reject) => {
-      writeStream.on("finish", resolve);
-      writeStream.on("error", reject);
-      gzipStream.on("error", reject);
-    });
-
-  // Tulis header meta
-  const meta = JSON.stringify({
-    generatedAt: new Date().toISOString(),
-    database: PG_DATABASE,
-    tables: tables.length,
-    compression: "gzip"
+  const checksumming = new Transform({
+    transform(chunk, encoding, callback) {
+      hashStream.update(chunk);
+      callback(null, chunk);
+    },
   });
-  write(`{"_meta":${meta}`);
+  const client = await _dbPool.connect();
+  const partialPath = `${filePath}.${crypto.randomUUID()}.partial`;
 
-  const CURSOR_BATCH = 100; // baris per fetch agar heap tetap rendah
-
-  for (const table of tables) {
-    write(`,"${table}":[`);
-    let firstRow = true;
-    try {
-      const client = await _dbPool.connect();
-      try {
-        await client.query("BEGIN");
-        const cursorName = `cur_${table.replace(/[^a-z0-9_]/gi, "_")}`;
-        await client.query(`DECLARE ${cursorName} CURSOR FOR SELECT * FROM "${table}"`);
-
-        while (true) {
-          const { rows } = await client.query(`FETCH ${CURSOR_BATCH} FROM ${cursorName}`);
-          if (rows.length === 0) break;
-          for (const row of rows) {
-            if (!firstRow) write(",");
-            write(JSON.stringify(stripRow(row)));
-            firstRow = false;
-          }
+  async function* backupJson(tables) {
+    const meta = {
+      generatedAt: new Date().toISOString(),
+      database: PG_DATABASE,
+      tables: tables.length,
+      compression: "gzip",
+    };
+    yield `{"_meta":${JSON.stringify(meta)}`;
+    for (const table of tables) {
+      yield `,${JSON.stringify(table)}:[`;
+      await client.query(`DECLARE backup_rows CURSOR FOR SELECT * FROM public."${table}"`);
+      let separator = "";
+      while (true) {
+        const { rows } = await client.query("FETCH 100 FROM backup_rows");
+        if (!rows.length) break;
+        for (const row of rows) {
+          yield separator + JSON.stringify(redactBackupRow(table, row));
+          separator = ",";
         }
-
-        await client.query("COMMIT");
-      } catch (err) {
-        await client.query("ROLLBACK").catch(() => {});
-        console.warn(`[AutoBackup] Skip tabel ${table}:`, err.message);
-      } finally {
-        client.release();
       }
-    } catch (connErr) {
-      console.warn(`[AutoBackup] Koneksi gagal untuk ${table}:`, connErr.message);
+      await client.query("CLOSE backup_rows");
+      yield "]";
     }
-    write("]");
+    yield "}";
   }
 
-  write("}");
-  gzipStream.end();
-  await waitFinish();
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const { rows } = await client.query(
+      "SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public' ORDER BY tablename ASC"
+    );
+    const tables = rows.map((row) => row.tablename).filter(includeBackupTable);
+    await pipeline(
+      Readable.from(backupJson(tables)),
+      zlib.createGzip({ level: 9 }),
+      checksumming,
+      fs.createWriteStream(partialPath, { flags: "wx", mode: 0o600 }),
+    );
+    await client.query("COMMIT");
+    await fs.promises.rename(partialPath, filePath);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    await fs.promises.rm(partialPath, { force: true }).catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 
   const checksum = hashStream.digest("hex");
   const stat = fs.statSync(filePath);
@@ -170,7 +132,7 @@ export async function runBackupJson() {
   console.log(`[AutoBackup] 🔑 SHA-256: ${checksum}`);
 
   // Otomatis bersihkan cadangan lama sehingga server HANYA menyimpan 3 cadangan terbaru
-  pruneOldBackups(3);
+  pruneOldBackups(3, directory);
 
   return { fileName, filePath, size, sizeBytes: stat.size, checksum };
 }
@@ -205,17 +167,17 @@ export async function runBackup() {
  * Otomatis menghapus file backup lama pada folder server/backups.
  * Menjamin maksimal HANYA 3 backup terbaru yang dipertahankan di server disk.
  */
-export function pruneOldBackups(maxKeep = 3) {
+export function pruneOldBackups(maxKeep = 3, directory = BACKUP_DIR) {
   try {
-    if (!fs.existsSync(BACKUP_DIR)) return;
-    const entries = fs.readdirSync(BACKUP_DIR)
+    if (!fs.existsSync(directory)) return;
+    const entries = fs.readdirSync(directory)
       .filter((file) => {
         const lower = file.toLowerCase();
         return (lower.startsWith('backup_') || lower.startsWith('backup-')) &&
                (lower.endsWith('.json.gz') || lower.endsWith('.gz') || lower.endsWith('.json') || lower.endsWith('.sql'));
       })
       .map((file) => {
-        const fp = path.join(BACKUP_DIR, file);
+        const fp = path.join(directory, file);
         try {
           const stat = fs.statSync(fp);
           return { file, fp, mtime: stat.mtime.getTime() };

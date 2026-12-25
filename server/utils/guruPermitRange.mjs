@@ -76,7 +76,7 @@ export function resolvePermitPersonType(code, storedType, teacherMap = {}, staff
 
 /**
  * Validasi dan ekspansi rentang tanggal izin/sakit guru/karyawan secara UTC-safe
- * (bebas pergeseran timezone, tanpa batas maksimal hari, dan tidak pernah 0 hari secara diam-diam).
+ * Perhitungan memakai tanggal kalender UTC agar bebas pergeseran zona waktu.
  */
 export function expandPermitDateRange(startDate, endDate) {
   const isoPattern = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -103,6 +103,7 @@ export function expandPermitDateRange(startDate, endDate) {
   }
 
   const totalDays = Math.floor((end - start) / 86400000) + 1;
+  if (totalDays > 366) throw new Error('Rentang izin maksimal 366 hari.');
 
   const dates = [];
   for (let i = 0; i < totalDays; i++) {

@@ -60,17 +60,17 @@ export const isAllowedOrigin = (origin, allowedOrigins = buildAllowedOrigins()) 
   if (allowedOrigins.has("*")) return true;
   if (allowedOrigins.has(origin)) return true;
 
-  const hostname = url.hostname;
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const ipVersion = isIP(hostname);
 
-  // Izinkan localhost, IP loopback, semua IP address (akses langsung IP di jaringan LAN/sekolah), dan private hostnames
+  // Public IP origins must be explicitly configured.
   if (
     isLocalHostname(hostname) ||
     hostname === 'localhost' ||
     hostname === '127.0.0.1' ||
     hostname === '::1' ||
-    Boolean(isIP(hostname)) ||
-    isPrivateIpv4(hostname) ||
-    isPrivateIpv6(hostname) ||
+    (ipVersion === 4 && isPrivateIpv4(hostname)) ||
+    (ipVersion === 6 && isPrivateIpv6(hostname)) ||
     hostname.endsWith('.local') ||
     hostname.endsWith('.test') ||
     hostname.endsWith('.lan')

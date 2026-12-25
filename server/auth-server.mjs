@@ -1,3 +1,4 @@
+import { includeBackupTable, redactBackupRow } from "./utils/backupRedaction.mjs";
 import { getSchoolName, normalizeSchoolBranding, normalizeSchoolProfile } from '../src/utils/schoolIdentity.js';
 import { SESSION_EXPIRY_MS, readAuthCookie, isCrossOriginCookieWrite } from './utils/authSessionCookie.mjs';
 import { createNisResolver, loadNisResolver } from './utils/studentNis.mjs';
@@ -1931,6 +1932,7 @@ const getRawBody = (req) => new Promise((resolveBody, rejectBody) => {
 });
 
 const send = (req, res, statusCode, payload) => {
+  if (res.headersSent || res.writableEnded) return;
   const headers = getHeaders(req);
   const existingSetCookie = res?.getHeader ? res.getHeader("Set-Cookie") : undefined;
   if (existingSetCookie) {
@@ -4557,9 +4559,6 @@ const server = createServer(async (req, res) => {
         return;
       }
       try {
-        // FIX B-01: Daftar kolom sensitif yang wajib di-strip dari SQL dump.
-        const SENSITIVE_COLUMNS = new Set(['password', 'password_hash', 'hashed_password', 'pin', 'secret', 'api_key']);
-
         let dumpSql = `-- PostgreSQL Database Dump
 -- Generated on ${new Date().toLocaleString("id-ID")}
 -- Application: Kurmon school-system
@@ -4573,7 +4572,7 @@ const server = createServer(async (req, res) => {
           WHERE schemaname = 'public'
           ORDER BY tablename ASC
         `);
-        const tables = tblResult.rows.map(r => r.tablename);
+        const tables = tblResult.rows.map(r => r.tablename).filter(includeBackupTable);
         
         for (const table of tables) {
           dumpSql += `--\n-- Data for table: ${table}\n--\n\n`;
@@ -4584,19 +4583,16 @@ const server = createServer(async (req, res) => {
             const keys = Object.keys(rows[0]);
             
             for (const row of rows) {
+              const safeRow = redactBackupRow(table, row);
               const values = keys.map(k => {
-                // FIX B-01: Strip kolom sensitif — tulis NULL sebagai gantinya
-                if (SENSITIVE_COLUMNS.has(k)) return 'NULL';
-                const val = row[k];
-                if (val === null) return 'NULL';
+                const val = safeRow[k];
+                if (val == null) return table === 'users' && k === 'password' ? "''" : 'NULL';
+                if (val instanceof Date) return `'${val.toISOString()}'`;
                 if (typeof val === 'object') {
                   return `'${JSON.stringify(val).replace(/'/g, "''")}'`;
                 }
                 if (typeof val === 'string') {
                   return `'${val.replace(/'/g, "''")}'`;
-                }
-                if (val instanceof Date) {
-                  return `'${val.toISOString()}'`;
                 }
                 return val;
               });
@@ -4942,21 +4938,11 @@ const server = createServer(async (req, res) => {
 
         const backupData = {};
         const tblResult = await dbPool.query("SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public'");
-        const tables = tblResult.rows.map(r => r.tablename);
-
-        // FIX B-01: Strip kolom sensitif dari backup R2
-        const SENSITIVE_COLS_R2 = new Set(['password', 'password_hash', 'hashed_password', 'pin', 'secret', 'api_key']);
-        const stripSensitiveR2 = (rows) => rows.map(row => {
-          const clean = { ...row };
-          for (const col of SENSITIVE_COLS_R2) { if (col in clean) delete clean[col]; }
-          return clean;
-        });
+        const tables = tblResult.rows.map(r => r.tablename).filter(includeBackupTable);
 
         for (const table of tables) {
-          try {
-            const result = await dbPool.query(`SELECT * FROM ${table}`);
-            backupData[table] = stripSensitiveR2(result.rows);
-          } catch (err) {}
+          const result = await dbPool.query(`SELECT * FROM public."${table}"`);
+          backupData[table] = result.rows.map((row) => redactBackupRow(table, row));
         }
 
         const backupJsonStr = JSON.stringify(backupData, null, 2);
@@ -5523,6 +5509,16 @@ const server = createServer(async (req, res) => {
     }
 
     // === API: MODUL AJAR GURU ===
+    function canManageTeachingContent(session, ownerCode) {
+      const role = String(session?.role || '').trim().toLowerCase();
+      if (!role || role === 'siswa') return false;
+      if (session.isSuperAdmin || session.isAdmin || session.isKurikulum ||
+          ['admin', 'superadmin', 'waka_kurikulum', 'kurikulum', 'sekretaris_kurikulum', 'anggota_kurikulum'].includes(role) ||
+          String(session.division || '').toLowerCase() === 'kurikulum') return true;
+      const code = String(session.code || session.username || session.id || '').trim().toLowerCase();
+      return role === 'guru' && Boolean(code) && code === String(ownerCode || '').trim().toLowerCase();
+    }
+
     if (url.pathname.startsWith("/api/modul-ajar-guru")) {
       if (req.method === "GET") {
         // BUG MODUL AJAR FIX: Endpoint ini sebelumnya tanpa auth check!
@@ -5550,6 +5546,7 @@ const server = createServer(async (req, res) => {
           
           if (body.action === "upload") {
             const { teacher_code, teacher_name, nama_dokumen, file_url, tahun_ajaran, mapel, kelas, semester, deskripsi, kategori } = body;
+            if (!canManageTeachingContent(session, teacher_code)) return send(req, res, 403, { ok: false, error: 'Akses ditolak.' });
             if (!teacher_code || !teacher_name || !nama_dokumen || !file_url || !tahun_ajaran) {
               return send(req, res, 400, { ok: false, error: "Data modul ajar tidak lengkap." });
             }
@@ -5593,19 +5590,7 @@ const server = createServer(async (req, res) => {
             if (docRes.rows.length === 0) {
               return send(req, res, 404, { ok: false, error: "Dokumen modul ajar tidak ditemukan." });
             }
-            const doc = docRes.rows[0];
-            const userCode = String(session?.code || session?.username || session?.id || '').trim().toLowerCase();
-            const docCode = String(doc.teacher_code || '').trim().toLowerCase();
-            const bodyCode = String(body.teacher_code || '').trim().toLowerCase();
-            const userRole = String(session?.role || '').toLowerCase();
-            const userDiv = String(session?.division || '').toLowerCase();
-            const userSubrole = String(session?.subrole || '').toLowerCase();
-            const isKurikulumStaff = Boolean(session?.isSuperAdmin) || Boolean(session?.isAdmin) || Boolean(session?.isKurikulum) ||
-              ['admin', 'superadmin', 'waka_kurikulum', 'kurikulum', 'sekretaris_kurikulum', 'anggota_kurikulum'].includes(userRole) ||
-              (userRole === 'waka' && userDiv === 'kurikulum') || userDiv === 'kurikulum' || userSubrole.includes('kurikulum');
-            const isAuthorized = isKurikulumStaff ||
-                                (userCode && (userCode === docCode || userCode === bodyCode)) ||
-                                (session?.name && String(session.name).trim().toLowerCase() === String(doc.teacher_name || '').trim().toLowerCase());
+            const isAuthorized = canManageTeachingContent(session, docRes.rows[0].teacher_code);
 
             if (!isAuthorized) {
               return send(req, res, 403, { ok: false, error: "Akses ditolak. Anda tidak memiliki izin menghapus dokumen ini." });
@@ -5618,18 +5603,7 @@ const server = createServer(async (req, res) => {
             if (docRes.rows.length === 0) {
               return send(req, res, 404, { ok: false, error: "Dokumen modul ajar tidak ditemukan." });
             }
-            const doc = docRes.rows[0];
-            const userCode = String(session?.code || session?.username || session?.id || '').trim().toLowerCase();
-            const docCode = String(doc.teacher_code || '').trim().toLowerCase();
-            const userRole = String(session?.role || '').toLowerCase();
-            const userDiv = String(session?.division || '').toLowerCase();
-            const userSubrole = String(session?.subrole || '').toLowerCase();
-            const isKurikulumStaff = Boolean(session?.isSuperAdmin) || Boolean(session?.isAdmin) || Boolean(session?.isKurikulum) ||
-              ['admin', 'superadmin', 'waka_kurikulum', 'kurikulum', 'sekretaris_kurikulum', 'anggota_kurikulum'].includes(userRole) ||
-              (userRole === 'waka' && userDiv === 'kurikulum') || userDiv === 'kurikulum' || userSubrole.includes('kurikulum');
-            const isAuthorized = isKurikulumStaff ||
-                                (userCode && (userCode === docCode)) ||
-                                (session?.name && String(session.name).trim().toLowerCase() === String(doc.teacher_name || '').trim().toLowerCase());
+            const isAuthorized = canManageTeachingContent(session, docRes.rows[0].teacher_code);
 
             if (!isAuthorized) {
               return send(req, res, 403, { ok: false, error: "Akses ditolak. Anda tidak memiliki izin mengubah dokumen ini." });
@@ -5733,6 +5707,7 @@ const server = createServer(async (req, res) => {
 
           if (body.action === "upload") {
             const { teacher_code, teacher_name, judul, deskripsi, file_url, nama_dokumen, link_url, tipe, mapel, kelas_target, semester, tahun_ajaran } = body;
+            if (!canManageTeachingContent(session, teacher_code)) return send(req, res, 403, { ok: false, error: 'Akses ditolak.' });
             if (!teacher_code || !teacher_name || !judul) {
               return send(req, res, 400, { ok: false, error: "Data materi ajar tidak lengkap (teacher_code, teacher_name, judul wajib)." });
             }
@@ -5760,8 +5735,10 @@ const server = createServer(async (req, res) => {
                 [teacher_code, teacher_name, judul, deskripsi || null, file_url, nama_dokumen, mapel || null, kelas_target || null, semester || null, tahun_ajaran || null]
               );
             } else if (tipe === 'link') {
-              if (!link_url) {
-                return send(req, res, 400, { ok: false, error: "URL link wajib diisi untuk tipe link." });
+              let protocol;
+              try { protocol = new URL(link_url).protocol; } catch { /* Invalid URL. */ }
+              if (!['https:', 'http:'].includes(protocol)) {
+                return send(req, res, 400, { ok: false, error: 'URL materi harus menggunakan HTTP atau HTTPS.' });
               }
               await dbPool.query(
                 "INSERT INTO materi_ajar (teacher_code, teacher_name, judul, deskripsi, link_url, tipe, mapel, kelas_target, semester, tahun_ajaran) VALUES ($1,$2,$3,$4,$5,'link',$6,$7,$8,$9)",
@@ -5776,19 +5753,7 @@ const server = createServer(async (req, res) => {
             if (docRes.rows.length === 0) {
               return send(req, res, 404, { ok: false, error: "Materi ajar tidak ditemukan." });
             }
-            const doc = docRes.rows[0];
-            const userCode = String(session?.code || session?.username || session?.id || '').trim().toLowerCase();
-            const docCode = String(doc.teacher_code || '').trim().toLowerCase();
-            const bodyCode = String(body.teacher_code || '').trim().toLowerCase();
-            const userRole = String(session?.role || '').toLowerCase();
-            const userDiv = String(session?.division || '').toLowerCase();
-            const userSubrole = String(session?.subrole || '').toLowerCase();
-            const isKurikulumStaff = Boolean(session?.isSuperAdmin) || Boolean(session?.isAdmin) || Boolean(session?.isKurikulum) ||
-              ['admin', 'superadmin', 'waka_kurikulum', 'kurikulum', 'sekretaris_kurikulum', 'anggota_kurikulum'].includes(userRole) ||
-              (userRole === 'waka' && userDiv === 'kurikulum') || userDiv === 'kurikulum' || userSubrole.includes('kurikulum');
-            const isAuthorized = isKurikulumStaff ||
-                                (userCode && (userCode === docCode || userCode === bodyCode)) ||
-                                (session?.name && String(session.name).trim().toLowerCase() === String(doc.teacher_name || '').trim().toLowerCase());
+            const isAuthorized = canManageTeachingContent(session, docRes.rows[0].teacher_code);
 
             if (!isAuthorized) {
               return send(req, res, 403, { ok: false, error: "Akses ditolak. Anda tidak memiliki izin menghapus materi ini." });
@@ -5800,19 +5765,7 @@ const server = createServer(async (req, res) => {
             if (docRes.rows.length === 0) {
               return send(req, res, 404, { ok: false, error: "Materi ajar tidak ditemukan." });
             }
-            const doc = docRes.rows[0];
-            const userCode = String(session?.code || session?.username || session?.id || '').trim().toLowerCase();
-            const docCode = String(doc.teacher_code || '').trim().toLowerCase();
-            const bodyCode = String(body.teacher_code || '').trim().toLowerCase();
-            const userRole = String(session?.role || '').toLowerCase();
-            const userDiv = String(session?.division || '').toLowerCase();
-            const userSubrole = String(session?.subrole || '').toLowerCase();
-            const isKurikulumStaff = Boolean(session?.isSuperAdmin) || Boolean(session?.isAdmin) || Boolean(session?.isKurikulum) ||
-              ['admin', 'superadmin', 'waka_kurikulum', 'kurikulum', 'sekretaris_kurikulum', 'anggota_kurikulum'].includes(userRole) ||
-              (userRole === 'waka' && userDiv === 'kurikulum') || userDiv === 'kurikulum' || userSubrole.includes('kurikulum');
-            const isAuthorized = isKurikulumStaff ||
-                                (userCode && (userCode === docCode || userCode === bodyCode)) ||
-                                (session?.name && String(session.name).trim().toLowerCase() === String(doc.teacher_name || '').trim().toLowerCase());
+            const isAuthorized = canManageTeachingContent(session, docRes.rows[0].teacher_code);
 
             if (!isAuthorized) return send(req, res, 403, { ok: false, error: "Akses ditolak." });
             await dbPool.query(
@@ -6450,42 +6403,14 @@ const server = createServer(async (req, res) => {
         return;
       }
 
-      // FIX S-02: Kolom sensitif di-strip sebelum masuk file backup.
-      // Kolom ini tidak perlu ada di backup JSON/SQL/Excel karena:
-      // - api_key: plaintext key yang sudah di-hash — tidak bisa dipakai langsung
-      // - password: bcrypt hash admin/guru — tidak boleh bocor via file download
-      // - session_data / token: sesi aktif tidak perlu di-backup
-      const BACKUP_SENSITIVE_COLUMNS = new Set([
-        'password', 'api_key', 'token', 'session_data',
-        'secret_key', 'refresh_token', 'access_token',
-      ]);
-
-      const stripSensitiveColumns = (rows) => {
-        if (!Array.isArray(rows) || rows.length === 0) return rows;
-        return rows.map(row => {
-          const safe = {};
-          for (const [k, v] of Object.entries(row)) {
-            if (BACKUP_SENSITIVE_COLUMNS.has(k.toLowerCase())) {
-              safe[k] = '[REDACTED]';
-            } else {
-              safe[k] = v;
-            }
-          }
-          return safe;
-        });
-      };
-
       try {
         const backupData = {};
         const tblResult = await dbPool.query("SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public'");
-        const tables = tblResult.rows.map(r => r.tablename);
+        const tables = tblResult.rows.map(r => r.tablename).filter(includeBackupTable);
 
         for (const table of tables) {
-          try {
-            const result = await dbPool.query(`SELECT * FROM "${table}"`);
-            // Strip kolom sensitif di setiap tabel
-            backupData[table] = stripSensitiveColumns(result.rows);
-          } catch (err) {}
+          const result = await dbPool.query(`SELECT * FROM public."${table}"`);
+          backupData[table] = result.rows.map(row => redactBackupRow(table, row));
         }
 
         const dateStr = getSchoolDate();
@@ -6651,7 +6576,7 @@ const server = createServer(async (req, res) => {
     }
 
     // === JURNAL HARIAN GURU & CATATAN WALIKELAS ===
-    const jurnalCtx = { dbPool, send, sendDatabaseError, requireAuthenticated, getSession, readJsonBody };
+    const jurnalCtx = { dbPool, send, sendDatabaseError, requireAuthenticated, getSession, readJsonBody, logAudit };
     // === ADMINISTRASI GURU & PERANGKAT AJAR ===
     const adminHandled = await handleAdministrasiRoutes(req, res, url, jurnalCtx);
     if (adminHandled !== false) return;
@@ -6700,7 +6625,7 @@ cron.schedule('*/5 * * * *', async () => {
 cron.schedule('0 12 * * *', () => {
   console.log("[CRON] Mengirim Rekap Harian ke Wali Kelas...");
   sendDailyClassSummary().catch(console.error);
-});
+}, { timezone: 'Asia/Jakarta' });
 
 // ==================== TELEGRAM DEVICE STATUS CRON (05:00 WIB & 20:00 WIB) ====================
 cron.schedule('0 5 * * *', async () => {
@@ -6711,7 +6636,7 @@ cron.schedule('0 5 * * *', async () => {
   } catch (e) {
     console.error("[CRON] Gagal kirim status mesin pagi 05:00:", e.message);
   }
-});
+}, { timezone: 'Asia/Jakarta' });
 
 cron.schedule('0 20 * * *', async () => {
   console.log("[CRON] 📟 Mengirim Laporan Status Penutupan Mesin Absensi Malam (20:00 WIB)...");
@@ -6721,7 +6646,7 @@ cron.schedule('0 20 * * *', async () => {
   } catch (e) {
     console.error("[CRON] Gagal kirim status mesin malam 20:00:", e.message);
   }
-});
+}, { timezone: 'Asia/Jakarta' });
 
 // ==================== TELEGRAM MORNING ATTENDANCE REPORT CRON (07:05 WIB) ====================
 cron.schedule('5 7 * * *', async () => {
@@ -6733,7 +6658,7 @@ cron.schedule('5 7 * * *', async () => {
   } catch (e) {
     console.error("[CRON] Gagal mengirim laporan absensi pagi 07:05:", e.message);
   }
-});
+}, { timezone: 'Asia/Jakarta' });
 
 // ==================== TELEGRAM DAILY REPORT CRON ====================
 cron.schedule('0 16 * * *', async () => {
@@ -6811,7 +6736,7 @@ cron.schedule('0 16 * * *', async () => {
   } catch(e) {
     console.error("[CRON] Gagal mengirim laporan harian telegram:", e);
   }
-});
+}, { timezone: 'Asia/Jakarta' });
 
 // ==================== GOOGLE DRIVE BACKUP CRON ====================
 cron.schedule('0 2 * * *', async () => {
@@ -6867,21 +6792,11 @@ cron.schedule('30 2 * * *', async () => {
 
     const backupData = {};
     const tblResult = await dbPool.query("SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname = 'public'");
-    const tables = tblResult.rows.map(r => r.tablename);
-
-    // FIX B-01: Strip kolom sensitif dari CRON R2 backup
-    const R2_CRON_SENSITIVE = new Set(['password', 'password_hash', 'hashed_password', 'pin', 'secret', 'api_key']);
-    const r2CronStrip = (rows) => rows.map(row => {
-      const clean = { ...row };
-      for (const col of R2_CRON_SENSITIVE) { if (col in clean) delete clean[col]; }
-      return clean;
-    });
+    const tables = tblResult.rows.map(r => r.tablename).filter(includeBackupTable);
 
     for (const table of tables) {
-      try {
-        const result = await dbPool.query(`SELECT * FROM ${table}`);
-        backupData[table] = r2CronStrip(result.rows);
-      } catch (err) {}
+      const result = await dbPool.query(`SELECT * FROM public."${table}"`);
+      backupData[table] = result.rows.map((row) => redactBackupRow(table, row));
     }
 
     const backupJsonStr = JSON.stringify(backupData, null, 2);
