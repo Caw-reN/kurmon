@@ -41,7 +41,7 @@ const openDatabase = () => {
  * Menyimpan snapshot database lengkap ke IndexedDB
  * Serta menyimpan ringkasan branding kecil ke localStorage untuk rendering frame 0
  */
-export const saveOfflineSnapshot = async (payload) => {
+export const saveOfflineSnapshot = async (payload, { shell = false } = {}) => {
   if (!payload) return false;
 
   // 1. Simpan metadata branding ringan ke localStorage agar render instan tanpa layout shift
@@ -66,7 +66,7 @@ export const saveOfflineSnapshot = async (payload) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const record = {
-        key: SNAPSHOT_KEY,
+        key: shell ? `${SNAPSHOT_KEY}_shell` : SNAPSHOT_KEY,
         _savedAt: Date.now(),
         payload: payload,
       };
@@ -87,7 +87,7 @@ export const saveOfflineSnapshot = async (payload) => {
     console.warn('Penyimpanan IndexedDB gagal, mencoba fallback ke localStorage:', idbErr);
     try {
       localStorage.setItem(
-        LEGACY_STORAGE_KEY,
+        shell ? `${LEGACY_STORAGE_KEY}_shell` : LEGACY_STORAGE_KEY,
         JSON.stringify({ _savedAt: Date.now(), payload })
       );
       return true;
@@ -101,14 +101,14 @@ export const saveOfflineSnapshot = async (payload) => {
 /**
  * Memuat snapshot database offline (dari IndexedDB dengan fallback ke localStorage)
  */
-export const loadOfflineSnapshot = async () => {
+export const loadOfflineSnapshot = async ({ shell = false } = {}) => {
   // Coba muat dari IndexedDB
   try {
     const db = await openDatabase();
     const entry = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
-      const getReq = store.get(SNAPSHOT_KEY);
+      const getReq = store.get(shell ? `${SNAPSHOT_KEY}_shell` : SNAPSHOT_KEY);
 
       getReq.onsuccess = () => resolve(getReq.result || null);
       getReq.onerror = () => reject(getReq.error);
@@ -136,7 +136,7 @@ export const loadOfflineSnapshot = async () => {
 
   // Fallback ke localStorage legacy
   try {
-    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    const raw = localStorage.getItem(shell ? `${LEGACY_STORAGE_KEY}_shell` : LEGACY_STORAGE_KEY);
     if (raw) {
       const offlineEntry = JSON.parse(raw);
       const savedAt = offlineEntry?._savedAt || 0;
@@ -170,6 +170,7 @@ export const clearOfflineSnapshot = async () => {
     await new Promise((resolve) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).delete(SNAPSHOT_KEY);
+      tx.objectStore(STORE_NAME).delete(`${SNAPSHOT_KEY}_shell`);
       tx.oncomplete = () => {
         db.close();
         resolve(true);
@@ -185,6 +186,7 @@ export const clearOfflineSnapshot = async () => {
 
   try {
     localStorage.removeItem(LEGACY_STORAGE_KEY);
+    localStorage.removeItem(`${LEGACY_STORAGE_KEY}_shell`);
     localStorage.removeItem(BRANDING_CACHE_KEY);
   } catch (err) {
     console.debug?.("Error clearing legacy localStorage keys:", err);

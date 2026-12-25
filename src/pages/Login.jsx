@@ -251,10 +251,12 @@ export default function Login({
 
               <form onSubmit={handleLogin} action="javascript:void(0);" className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-black text-slate-600 uppercase tracking-wider">
+                  <label htmlFor="portal-username" className="mb-1.5 block text-[11px] font-black text-slate-600 uppercase tracking-wider">
                     Username / Kode Guru <span className="text-rose-500 normal-case">*</span>
                   </label>
                   <input
+                    id="portal-username"
+                    autoComplete="username"
                     type="text"
                     required
                     disabled={isLoggingIn}
@@ -267,11 +269,13 @@ export default function Login({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-black text-slate-600 uppercase tracking-wider">
+                  <label htmlFor="portal-password" className="mb-1.5 block text-[11px] font-black text-slate-600 uppercase tracking-wider">
                     Kata Sandi <span className="text-rose-500 normal-case">*</span>
                   </label>
                   <div className="relative">
                     <input
+                      id="portal-password"
+                      autoComplete="current-password"
                       type={showPassword ? "text" : "password"}
                       required
                       disabled={isLoggingIn}

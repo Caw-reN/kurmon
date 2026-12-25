@@ -1,6 +1,7 @@
 import { normalizeSchoolBranding } from './schoolIdentity.js';
 const DEFAULT_TITLE = "KG2 School — Sistem Informasi Akademik";
 const DEFAULT_FAVICON = "/favicon.svg";
+const OPTIONAL_FONTS = new Set(['Lexend', 'Poppins', 'Nunito', 'Caveat']);
 
 const ensureMetaTag = (name) => {
   let tag = document.querySelector(`meta[name="${name}"]`);
@@ -31,14 +32,23 @@ export const applyDocumentBranding = (settings = {}) => {
   if (typeof document === "undefined") return;
 
   settings = normalizeSchoolBranding(settings) || {};
+  const font = String(settings.fontFamily || '').split(',')[0].replace(/['"]/g, '').trim();
+  if (OPTIONAL_FONTS.has(font) && !document.getElementById(`school-font-${font}`)) {
+    const stylesheet = document.createElement('link');
+    stylesheet.id = `school-font-${font}`;
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = `https://fonts.googleapis.com/css2?family=${font}:wght@400;500;600;700;800&display=swap`;
+    document.head.appendChild(stylesheet);
+  }
   const appName = settings.appName || "KG2 School";
   document.title = settings.siteTitle || `${appName} — Sistem Informasi Akademik`;
 
   const favicon = ensureFaviconTag();
   const faviconHref = settings.faviconImage || DEFAULT_FAVICON;
-  const faviconMime = /^data:([^;]+);/.exec(faviconHref)?.[1] || "image/svg+xml";
+  const faviconMime = /^data:([^;]+);/.exec(faviconHref)?.[1];
   favicon.setAttribute("href", faviconHref);
-  favicon.setAttribute("type", faviconMime);
+  if (faviconMime) favicon.setAttribute("type", faviconMime);
+  else favicon.removeAttribute("type");
 
   const isDark = document.documentElement.classList.contains("dark");
   ensureMetaTag("theme-color").setAttribute("content", isDark ? "#09090B" : "#3DAA37");
@@ -71,8 +81,8 @@ export const applyDocumentBranding = (settings = {}) => {
       start_url: "/",
       scope: "/",
       icons: [
-        { src: faviconHref, sizes: "192x192", type: faviconMime, purpose: "any" },
-        { src: faviconHref, sizes: "512x512", type: faviconMime, purpose: "any maskable" },
+        { src: new URL(faviconHref, document.baseURI).href, sizes: "192x192", type: faviconMime, purpose: "any" },
+        { src: new URL(faviconHref, document.baseURI).href, sizes: "512x512", type: faviconMime, purpose: "any maskable" },
       ],
     };
 

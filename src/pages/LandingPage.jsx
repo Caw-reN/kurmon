@@ -9,6 +9,7 @@ import PublicFooter from '../components/layout/PublicFooter.jsx';
 // FE-SEC-B FIX
 import { classifySchoolWeather, isWeatherDetailsFresh } from '../utils/schoolWeather.js';
 import { getSchoolLocation } from '../utils/schoolLocation.js';
+import { getPublicHeroSources } from '../utils/publicBootstrap.js';
 
 
 
@@ -204,8 +205,8 @@ export default function LandingPage() {
   };
 
   useEffect(() => {
-    checkPdfExists();
-  }, []);
+    if (showRulesModal) checkPdfExists();
+  }, [showRulesModal]);
 
   // Scroll-aware navbar: transparent at top, solid when scrolled
   useEffect(() => {
@@ -1107,6 +1108,13 @@ export default function LandingPage() {
     return label.charAt(0).toUpperCase() + label.slice(1);
   };
 
+  const heroSources = getPublicHeroSources(appSettings?.heroImage);
+  const fallbackHero = ({ currentTarget }) => {
+    if (currentTarget.getAttribute('src') === '/hero_illustration.jpg') return;
+    currentTarget.removeAttribute('srcset');
+    currentTarget.src = '/hero_illustration.jpg';
+  };
+
   return (
     <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] dark:bg-[#09090B] overflow-x-hidden font-sans">
 
@@ -1114,16 +1122,12 @@ export default function LandingPage() {
       <div className="hidden md:block absolute top-0 left-0 w-full h-[620px] lg:h-[680px] pointer-events-none z-0 overflow-hidden select-none">
         {/* Background Image Sekolah */}
         <img
-          src={appSettings?.heroImage || '/hero_illustration.jpg'}
+          {...heroSources}
           fetchPriority="high"
           loading="eager"
           className="w-full h-full pointer-events-none opacity-100 transition-all duration-700 object-cover object-center"
           alt="Hero Background"
-          onError={(e) => {
-            if (e.currentTarget.src !== window.location.origin + '/hero_illustration.jpg') {
-              e.currentTarget.src = '/hero_illustration.jpg';
-            }
-          }}
+          onError={fallbackHero}
         />
 
         {/* Scrim warna solid dinamis agar ilustrasi tetap terbaca tanpa gradient. */}
@@ -1516,16 +1520,12 @@ export default function LandingPage() {
         >
           {/* Background Image dari Kustomisasi Web Admin Desktop (Terlihat Jelas seperti di Desktop) */}
           <img 
-            src={appSettings?.heroImage || '/hero_illustration.jpg'} 
+            {...heroSources}
             alt="School Hero Background" 
             fetchPriority="high"
             loading="eager"
             className="absolute inset-0 w-full h-full object-cover object-[center_30%] z-0 pointer-events-none transition-transform duration-700" 
-            onError={(e) => {
-              if (e.currentTarget.src !== window.location.origin + '/hero_illustration.jpg') {
-                e.currentTarget.src = '/hero_illustration.jpg';
-              }
-            }}
+            onError={fallbackHero}
           />
 
           {/* Scrim warna solid dinamis sesuai cuaca pada mobile. */}

@@ -1,9 +1,9 @@
 import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
-import { normalizeSchoolBranding } from '../../src/utils/schoolIdentity.js';
+import { normalizeSchoolBranding, normalizeSchoolProfile } from '../../src/utils/schoolIdentity.js';
 import { isDeepStrictEqual } from 'node:util';
 import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
 import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
-import { getPublicHeroAsset, publicHeroUrl } from '../utils/publicHeroAsset.mjs';
+import { compactPublicSettings, getPublicHeroAsset, optimizePublicImage, publicBrandImageUrl, publicHeroUrl, readPublicBrandImage } from '../utils/publicHeroAsset.mjs';
 
 export async function handleDataRoutes(req, res, url, ctx) {
   const {
@@ -22,22 +22,41 @@ export async function handleDataRoutes(req, res, url, ctx) {
     logAudit
   } = ctx;
 
-  if (req.method === "GET" && url.pathname === "/api/data/public-hero") {
+  const isPublicHero = url.pathname === "/api/data/public-hero";
+  if (req.method === "GET" && (isPublicHero || url.pathname === "/api/data/public-brand-image")) {
     try {
-      const payload = (await readMainPayload()) || {};
-      const asset = getPublicHeroAsset(payload.appSettings?.heroImage);
+      const field = url.searchParams.get('field') ?? '';
+      let image;
+      if (!isPublicHero && field === 'schoolLogo') {
+        const { rows } = await dbPool.query("SELECT value FROM school_profile WHERE key = 'logo_url'");
+        image = rows[0]?.value;
+      } else {
+        const { appSettings = {} } = (await readMainPayload()) || {};
+        image = isPublicHero ? appSettings.heroImage
+          : field === 'settingsSchoolLogo' ? appSettings.schoolProfile?.logo_url
+          : readPublicBrandImage(appSettings, field);
+      }
+      const requestedWidth = Number(url.searchParams.get('w'));
+      const width = isPublicHero
+        ? ([640, 960, 1440].includes(requestedWidth) ? requestedWidth : 0)
+        : field.startsWith('kopSurat') ? 0 : field === 'faviconImage' ? 512 : 256;
+      let asset = getPublicHeroAsset(image);
       if (!asset) {
-        send(req, res, 404, { ok: false, error: "Gambar hero tidak tersedia." });
+        send(req, res, 404, { ok: false, error: "Gambar tidak tersedia." });
         return true;
       }
       if (url.searchParams.get('v') !== asset.version) {
+        const location = isPublicHero
+          ? `${publicHeroUrl(image)}${width ? `&w=${width}` : ''}`
+          : publicBrandImageUrl(image, field);
         res.writeHead(302, {
-          Location: `/api/data/public-hero?v=${asset.version}`,
+          Location: location,
           'Cache-Control': 'no-store',
         });
         res.end();
         return true;
       }
+      asset = await optimizePublicImage(asset, width);
       res.writeHead(200, {
         'Content-Type': asset.contentType,
         'Content-Length': asset.bytes.length,
@@ -56,7 +75,23 @@ export async function handleDataRoutes(req, res, url, ctx) {
 
   if (req.method === "GET" && url.pathname === "/api/data/public") {
     try {
-      const payload = (await readMainPayload()) || {};
+      const view = url.searchParams.get('view');
+      const compact = view === 'shell' || view === 'full';
+      const payload = { ...(await readMainPayload()) };
+      let schoolProfile;
+      if (compact) {
+        const { rows } = await dbPool.query("SELECT key, value FROM school_profile");
+        schoolProfile = normalizeSchoolProfile(Object.fromEntries(rows.map(({ key, value }) => [key, value])));
+        if (schoolProfile.logo_url) schoolProfile.logo_url = publicBrandImageUrl(schoolProfile.logo_url, 'schoolLogo');
+      }
+      if (view === 'shell') {
+        const safe = toPublicPayload({ appSettings: payload.appSettings, featureSettings: payload.featureSettings });
+        send(req, res, 200, {
+          ok: true,
+          payload: { appSettings: compactPublicSettings(safe.appSettings), featureSettings: safe.featureSettings, schoolProfile },
+        });
+        return true;
+      }
       
       // Merge with relational tables (all master data sources)
       try {
@@ -89,7 +124,10 @@ export async function handleDataRoutes(req, res, url, ctx) {
       }
 
       const publicPayload = payload ? toPublicPayload(payload) : null;
-      if (publicPayload?.appSettings?.heroImage) {
+      if (compact && publicPayload) {
+        publicPayload.appSettings = compactPublicSettings(publicPayload.appSettings);
+        publicPayload.schoolProfile = schoolProfile;
+      } else if (publicPayload?.appSettings?.heroImage) {
         publicPayload.appSettings = {
           ...publicPayload.appSettings,
           heroImage: publicHeroUrl(publicPayload.appSettings.heroImage),

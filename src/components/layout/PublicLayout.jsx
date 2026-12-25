@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation, Outlet, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ArrowUpRight } from '../ui/publicIconComponents.js';
-import { subscribeDatabaseSnapshot } from '../../utils/dataSource.js';
+import { getDatabaseSnapshot, setDatabaseSnapshot, subscribeDatabaseSnapshot } from '../../utils/dataSource.js';
+import { loadPublicBootstrap, needsPublicCurriculum } from '../../utils/publicBootstrap.js';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from '../../utils/offlineStorage.js';
 import { loadInitialState } from '../../utils/state.js';
 import HeaderNavbar from './HeaderNavbar.jsx';
 import PublicFooter from './PublicFooter.jsx';
@@ -13,7 +15,7 @@ export default function PublicLayout() {
   const [dataVersion, setDataVersion] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
-  const [schoolProfile, setSchoolProfile] = useState(null);
+  const [curriculumError, setCurriculumError] = useState('');
   const [showPublicHelp, setShowPublicHelp] = useState(false);
 
   const [activeLang, setActiveLang] = useState(() => {
@@ -34,14 +36,32 @@ export default function PublicLayout() {
 
   const t = (idText, enText) => activeLang === 'EN' ? enText : idText;
 
+  const needsCurriculum = needsPublicCurriculum(location.pathname);
+  void dataVersion;
+  const snapshot = getDatabaseSnapshot();
+  const schoolProfile = snapshot.schoolProfile || snapshot.appSettings?.schoolProfile;
+  const curriculumReady = snapshot.publicView === 'full' || Array.isArray(snapshot.schedule);
+
   useEffect(() => {
-    fetch('/api/school-profile')
-      .then(res => res.json())
-      .then(data => {
-        if (data.ok) setSchoolProfile(data.data);
-      })
-      .catch(() => {});
-  }, []);
+    if (!needsCurriculum || curriculumReady) return;
+    let cancelled = false;
+    const load = async () => {
+      setCurriculumError('');
+      try {
+        const payload = await loadPublicBootstrap('full');
+        if (cancelled) return;
+        setDatabaseSnapshot(payload);
+        void saveOfflineSnapshot(payload);
+      } catch {
+        const offline = await loadOfflineSnapshot();
+        if (cancelled) return;
+        if (offline?.payload) setDatabaseSnapshot({ ...offline.payload, publicView: 'full' });
+        else setCurriculumError('Data sekolah belum bisa dimuat.');
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [needsCurriculum, curriculumReady, location.pathname]);
 
   const setIsLoginModalOpen = (open) => {
     // Gunakan window.location.href (hard navigation) bukan React navigate
@@ -184,7 +204,11 @@ export default function PublicLayout() {
 
       {/* MAIN CONTENT AREA */}
       <main className={`flex-1 w-full flex flex-col z-30 ${location.pathname === '/' ? 'px-0 pt-0 pb-0' : 'w-full max-w-[1400px] mx-auto px-4 sm:px-6 md:px-8 pt-[calc(5.5rem+env(safe-area-inset-top,0px))] md:pt-36 pb-28 md:pb-16'}`}>
-        <Outlet context={{ appSettings, featureSettings, setIsLoginModalOpen, setModalViewMode }} />
+        {needsCurriculum && !curriculumReady ? (
+          <p role="status" className="p-6 text-center text-sm text-slate-600">{curriculumError || 'Memuat data sekolah…'}</p>
+        ) : (
+          <Outlet context={{ appSettings, featureSettings, setIsLoginModalOpen, setModalViewMode }} />
+        )}
       </main>
 
       {/* MOBILE BOTTOM ACTION BAR */}

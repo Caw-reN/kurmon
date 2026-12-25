@@ -107,11 +107,13 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname === '/api/data/public-hero',
+            urlPattern: ({ url }) => url.origin === self.location.origin && (
+              url.pathname === '/api/data/public-hero' || url.pathname === '/api/data/public-brand-image'
+            ),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'public-hero-cache',
-              expiration: { maxEntries: 3, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheName: 'public-brand-cache',
+              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [200] },
             },
           },

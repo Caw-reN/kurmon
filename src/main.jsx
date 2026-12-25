@@ -1,6 +1,5 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/plus-jakarta-sans';
 import '@fontsource-variable/plus-jakarta-sans';
 import './index.css';
 import { initThemeController } from './utils/themeController.mjs';

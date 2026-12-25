@@ -14,6 +14,7 @@ import GlobalAlertModal from './components/notifications/GlobalAlertModal.jsx';
 import { saveOfflineSnapshot, loadOfflineSnapshot } from './utils/offlineStorage.js';
 import { useSessionExpiry } from './hooks/useSessionExpiry.js';
 import { clearBrowserSession, readSessionUser as getSession, revokeBrowserSession } from './utils/browserSession.js';
+import { loadPublicBootstrap, needsPublicCurriculum, preloadLandingHero } from './utils/publicBootstrap.js';
 
 // Pre-hydrate snapshot immediately from cache so branding (school name, primary color) is ready synchronously on frame 0
 if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
@@ -54,16 +55,14 @@ if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
 // Preload route chunks in parallel with initial API fetch to prevent loading waterfall & double loader
 if (typeof window !== "undefined") {
   const pathname = window.location.pathname || "";
-  if (pathname.startsWith("/dashboard")) {
-    import("./AdminApp.jsx");
-    import("./pages/DashboardPage.jsx");
-  } else if (pathname === "/" || pathname === "") {
+  if (pathname === "/" || pathname === "") {
     import("./pages/LandingPage.jsx");
   }
 }
 
 // ── Core schedule app (lazy)
 const AdminApp = lazy(() => import("./AdminApp.jsx"));
+const PortalLogin = lazy(() => import("./pages/PortalLogin.jsx"));
 const LandingPage = lazy(() => import("./pages/LandingPage.jsx"));
 const GlobalMaintenancePage = lazy(() => import("./components/maintenance/GlobalMaintenancePage.jsx"));
 
@@ -274,40 +273,26 @@ export default function App() {
 
   useEffect(() => {
     const loadDbData = async () => {
+      const shell = !needsPublicCurriculum(window.location.pathname);
       try {
-        const res = await fetch("/api/data/public");
-        if (!res.ok) throw new Error(`Gagal memuat data dari database (HTTP ${res.status})`);
-        const result = await res.json();
-        if (result.ok && result.payload) {
-          const nextPayload = { ...result.payload, currentUser: null };
-          if (nextPayload.adminUser) delete nextPayload.adminUser.password;
-          if (Array.isArray(nextPayload.teachers)) {
-            nextPayload.teachers = nextPayload.teachers.map((t) => { const s = { ...t }; delete s.password; return s; });
-          }
-          setDatabaseSnapshot(nextPayload);
-          if (nextPayload?.appSettings) {
-            try {
-              useDataStore.getState().setAppSettings((prev) => ({ ...prev, ...nextPayload.appSettings }));
-            } catch (err) {
-              console.warn("Failed to update appSettings from loadDbData:", err);
-            }
-          }
-          // PRELOAD HERO IMAGE FOR LANDING PAGE (LCP OPTIMIZATION)
-          if (nextPayload?.appSettings?.heroImage && !document.getElementById('preload-hero')) {
-            const link = document.createElement('link');
-            link.id = 'preload-hero';
-            link.rel = 'preload';
-            link.as = 'image';
-            link.href = nextPayload.appSettings.heroImage;
-            document.head.appendChild(link);
-          }
-          // Simpan backup offline ke IndexedDB (bebas dari batas kuota 5MB localStorage)
-          saveOfflineSnapshot(nextPayload).catch((e) => {
-            console.warn("Gagal menyimpan backup offline ke IndexedDB", e);
-          });
-        } else {
-          setDatabaseSnapshot({});
+        const payload = await loadPublicBootstrap(shell ? 'shell' : 'full');
+        preloadLandingHero(payload.appSettings?.heroImage);
+        const nextPayload = { ...payload, currentUser: null };
+        if (nextPayload.adminUser) delete nextPayload.adminUser.password;
+        if (Array.isArray(nextPayload.teachers)) {
+          nextPayload.teachers = nextPayload.teachers.map((t) => { const s = { ...t }; delete s.password; return s; });
         }
+        setDatabaseSnapshot(nextPayload);
+        if (nextPayload.appSettings) {
+          try {
+            useDataStore.getState().setAppSettings((prev) => ({ ...prev, ...nextPayload.appSettings }));
+          } catch (err) {
+            console.warn("Failed to update appSettings from loadDbData:", err);
+          }
+        }
+        saveOfflineSnapshot(nextPayload, { shell }).catch((e) => {
+          console.warn("Gagal menyimpan backup offline ke IndexedDB", e);
+        });
         clearLegacyLocalStorage();
         setDbLoaded(true);
       } catch (err) {
@@ -316,18 +301,10 @@ export default function App() {
         
         let recovered = false;
         try {
-          const offlineData = await loadOfflineSnapshot();
+          const offlineData = await loadOfflineSnapshot({ shell }) || (shell ? await loadOfflineSnapshot() : null);
           if (offlineData?.payload) {
             const { payload: parsed, isFresh } = offlineData;
             setDatabaseSnapshot(parsed);
-            if (parsed?.appSettings?.heroImage && !document.getElementById('preload-hero')) {
-              const link = document.createElement('link');
-              link.id = 'preload-hero';
-              link.rel = 'preload';
-              link.as = 'image';
-              link.href = parsed.appSettings.heroImage;
-              document.head.appendChild(link);
-            }
             recovered = true;
             if (isFresh) {
               console.info(`Recovered database snapshot from offline backup (${offlineData.source}, fresh).`);
@@ -444,7 +421,7 @@ export default function App() {
 
           {/* ── Admin & Guru & Karyawan (Schedule App) ── */}
           <Route element={<ProtectedRoute allowedRoles={["admin", "superadmin", "guru", "karyawan", "tu", "waka", "piket", "bk", "kepsek"]} isLoginPage={true} />}>
-            <Route path="/dashboard/*" element={<AdminApp />} />
+            <Route path="/dashboard/*" element={session ? <AdminApp /> : <PortalLogin appSettings={appSettings} />} />
           </Route>
           <Route path="/teacher/*" element={<Navigate to="/dashboard" replace />} />
 

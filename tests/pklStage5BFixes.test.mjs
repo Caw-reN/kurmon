@@ -67,7 +67,9 @@ test('Stage 5B Student, Teacher, and Public PKL fixes remain intact', () => {
   assert.match(validasi, /onRetry=\{fetchLogbooks\}/);
 
   const publicPkl = readFileSync(new URL('../src/pages/monitoring/public/PklLocationsPage.jsx', import.meta.url), 'utf8');
-  assert.match(publicPkl, /map\.invalidateSize\(\)/);
+  const publicMap = readFileSync(new URL('../src/pages/monitoring/public/PklLocationsMap.jsx', import.meta.url), 'utf8');
+  assert.match(publicPkl, /lazy\(\(\) => import\('\.\/PklLocationsMap\.jsx'\)\)/);
+  assert.match(publicMap, /map\.invalidateSize\(\)/);
   assert.doesNotMatch(publicPkl, /uniqueJurusans\.slice\(0,\s*6\)/);
   assert.match(publicPkl, /loadError/);
 });

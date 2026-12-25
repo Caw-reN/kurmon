@@ -67,3 +67,40 @@ test('public data excludes embedded hero bytes while the asset endpoint serves t
   assert.equal(headers.status, 302);
   assert.equal(headers.Location, heroUrl);
 });
+
+test('compact shell skips curriculum queries and serves branding via versioned image URLs', async () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600">${'<rect width="1200" height="600" fill="green"/>'.repeat(100)}</svg>`;
+  const image = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+  const original = {
+    appSettings: { heroImage: image, logoWebUrl: image, logoMobileUrl: image, kopSuratLogo: image },
+    schedule: [{ id: 1 }],
+  };
+  const queries = [];
+  let result;
+  const ctx = {
+    readMainPayload: async () => original,
+    dbPool: { query: async (sql) => { queries.push(sql); return { rows: [] }; } },
+    toPublicPayload: (payload) => ({ ...payload }),
+    send: (_req, _res, _status, body) => { result = body.payload; },
+    sendDatabaseError: (_req, _res, error) => { throw error; },
+  };
+  await handleDataRoutes({ method: 'GET' }, {}, new URL('http://localhost/api/data/public?view=shell'), ctx);
+  assert.equal(queries.length, 1);
+  assert.equal(result.schedule, undefined);
+  assert.match(result.appSettings.kopSuratLogo, /^\/api\/data\/public-brand-image\?field=kopSuratLogo/);
+  assert.equal(result.appSettings.logoWebUrl, result.appSettings.logoMobileUrl);
+  assert.match(result.appSettings.logoWebUrl, /^\/api\/data\/public-brand-image\?/);
+
+  let headers;
+  let bytes;
+  await handleDataRoutes(
+    { method: 'GET' },
+    { writeHead: (_status, h) => { headers = h; }, end: (body) => { bytes = body; } },
+    new URL(`http://localhost${result.appSettings.heroImage}&w=640`),
+    ctx,
+  );
+  assert.equal(headers['Content-Type'], 'image/webp');
+  assert.ok(bytes.length < Buffer.byteLength(svg));
+  await handleDataRoutes({ method: 'GET' }, {}, new URL('http://localhost/api/data/public?view=full'), ctx);
+  assert.deepEqual(result.schedule, original.schedule);
+});
