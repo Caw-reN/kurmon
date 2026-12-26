@@ -89,7 +89,21 @@ let _alertConfig = {
   apiKeyAdded: true,
   attendance: true,
   deviceOffline: true,
+  sqlInjection: true,
+  fileInjection: true,
+  intrusionAlert: true,
+  newBug: true,
+  dataAnomaly: true,
+  adminNewIp: true,
 };
+let _fimProvider = null;
+let _ipSecurityController = null;
+export function registerFileIntegrityMonitor(fim) {
+  _fimProvider = fim;
+}
+export function registerSecurityIpController(controller) {
+  _ipSecurityController = controller;
+}
 let _dbPool = null;
 let _isRunning = false;
 let _pollOffset = 0;
@@ -740,6 +754,21 @@ async function _handleUpdate(update) {
       case '/logs':   await _cmdLogs(chatId, parseInt(args[0]) || 10); break;
       case '/backup': await _cmdBackup(chatId, from); break;
       case '/alerts': await _cmdAlerts(chatId); break;
+      case '/security':
+      case '/keamanan':
+      case '/cekkeamanan':
+        await _cmdSecurityCheck(chatId);
+        break;
+      case '/banned':
+        await _cmdBannedIps(chatId);
+        break;
+      case '/unban':
+        await _cmdUnbanIp(chatId, args[0]);
+        break;
+      case '/kick':
+      case '/logout_paksa':
+        await _cmdKickSession(chatId, args[0]);
+        break;
       case '/stats':  await _cmdStats(chatId); break;
       case '/absen':
       case '/rekap':
@@ -1898,17 +1927,122 @@ async function _cmdAlerts(chatId) {
   try {
     const { rows } = await _dbPool.query(
       `SELECT user_name, action, detail, created_at FROM audit_logs
-       WHERE action IN ('LOGIN_FAILED','BRUTE_FORCE','RESTORE_BACKUP','API_KEY_ADDED','SUSPICIOUS_ACCESS','ACCOUNT_LOCKED')
+       WHERE action IN (
+         'LOGIN_FAILED','FAILED_LOGIN','BRUTE_FORCE','RESTORE_BACKUP','API_KEY_ADDED',
+         'SUSPICIOUS_ACCESS','ACCOUNT_LOCKED','IP_BANNED',
+         'SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+         'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN',
+         'SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION','ADMIN_NEW_IP_LOGIN',
+         'NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG'
+       )
        ORDER BY created_at DESC LIMIT 10`
     );
-    if (rows.length === 0) { await _sendMessage(chatId, '✅ Tidak ada alert keamanan terkini.'); return; }
+    const fimStatus = _fimProvider?.getStatus?.();
+    const fimLine = fimStatus
+      ? `\n\n📂 <b>File Integrity Monitor:</b> ${fimStatus.active ? 'Aktif' : 'Nonaktif'} (${fimStatus.totalFiles} berkas dipantau)`
+      : '';
+    if (rows.length === 0) {
+      await _sendMessage(chatId, `✅ Tidak ada alert keamanan/bug terkini.${fimLine}`, { isHtml: true, reply_markup: BACK_TO_MENU_KEYBOARD });
+      return;
+    }
     const lines = rows.map(r => {
       const t = new Date(r.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-      return `🚨 [${t}]\n   <b>${escapeHtml(r.action)}</b> (${escapeHtml(r.user_name || 'Unknown')})\n   ${escapeHtml((r.detail || '').slice(0, 100))}`;
+      return `🚨 [${t}]\n   <b>${escapeHtml(r.action)}</b> (${escapeHtml(r.user_name || 'Unknown')})\n   ${escapeHtml((r.detail || '').slice(0, 120))}`;
     }).join('\n\n');
-    await _sendMessage(chatId, `🛡️ <b>Alert Keamanan Terkini:</b>\n\n${lines}`, { isHtml: true, reply_markup: BACK_TO_MENU_KEYBOARD });
+    await _sendMessage(chatId, `🛡️ <b>Alert Keamanan &amp; Bug Terkini:</b>\n\n${lines}${fimLine}`, { isHtml: true, reply_markup: BACK_TO_MENU_KEYBOARD });
   } catch (err) {
     await _sendMessage(chatId, `❌ Gagal mengambil alert: ${escapeHtml(err.message)}`, { isHtml: true });
+  }
+}
+
+async function _cmdSecurityCheck(chatId) {
+  try {
+    const scanRes = _fimProvider?.scan?.() || null;
+    const fimBlock = scanRes
+      ? (scanRes.added.length === 0 && scanRes.modified.length === 0 && scanRes.deleted.length === 0
+        ? `✅ <b>Integritas File:</b> Aman (${scanRes.totalFiles} berkas dipantau, 0 sisipan/modifikasi asing)`
+        : `🚨 <b>Anomali Integritas File Terdeteksi!</b>\n• Disisipkan: ${scanRes.added.length}\n• Dimodifikasi: ${scanRes.modified.length}\n• Dihapus: ${scanRes.deleted.length}`)
+      : 'ℹ️ <b>Integritas File:</b> Belum aktif.';
+
+    let count24h = 0;
+    if (_dbPool) {
+      const { rows } = await _dbPool.query(
+        `SELECT COUNT(*)::int AS cnt FROM audit_logs
+         WHERE created_at >= NOW() - INTERVAL '24 hours'
+           AND action IN (
+             'SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+             'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG',
+             'ACCOUNT_LOCKED','IP_BANNED'
+           )`
+      ).catch(() => ({ rows: [{ cnt: 0 }] }));
+      count24h = rows[0]?.cnt || 0;
+    }
+    const bannedCount = _ipSecurityController?.getBannedIps?.()?.length || 0;
+    await _sendMessage(
+      chatId,
+      `🛡️ <b>HASIL PEMERIKSAAN KEAMANAN LIVE</b>\n\n` +
+      `${fimBlock}\n` +
+      `• 🚫 <b>IP Diblokir Aktif:</b> ${bannedCount} IP${bannedCount > 0 ? ' (ketik <code>/banned</code>)' : ''}\n` +
+      `• 🔍 <b>Insiden Keamanan/Bug (24 Jam):</b> ${count24h} kejadian\n` +
+      `• Ketik <code>/alerts</code> untuk melihat 10 kejadian terakhir.`,
+      { isHtml: true, reply_markup: BACK_TO_MENU_KEYBOARD }
+    );
+  } catch (err) {
+    await _sendMessage(chatId, `❌ Gagal menjalankan pemeriksaan keamanan: ${escapeHtml(err.message)}`, { isHtml: true });
+  }
+}
+
+async function _cmdBannedIps(chatId) {
+  const list = _ipSecurityController?.getBannedIps?.() || [];
+  if (list.length === 0) {
+    await _sendMessage(chatId, '✅ Tidak ada alamat IP yang sedang diblokir otomatis.', { isHtml: true, reply_markup: BACK_TO_MENU_KEYBOARD });
+    return;
+  }
+  const lines = list.map((b, i) =>
+    `${i + 1}. <code>${escapeHtml(b.ip)}</code> — ${escapeHtml(b.reason)} (${b.strikes}x, sisa ${b.remainingMinutes} mnt)`
+  ).join('\n');
+  await _sendMessage(
+    chatId,
+    `🚫 <b>Daftar IP Diblokir Otomatis (${list.length})</b>\n\n${lines}\n\nGunakan <code>/unban IP</code> untuk membuka blokir.`,
+    { isHtml: true, reply_markup: BACK_TO_MENU_KEYBOARD }
+  );
+}
+
+async function _cmdUnbanIp(chatId, targetIp) {
+  const ip = String(targetIp || '').trim();
+  if (!ip) {
+    await _sendMessage(chatId, 'ℹ️ Format: <code>/unban 1.2.3.4</code>\nKetik <code>/banned</code> untuk melihat daftar IP terblokir.', { isHtml: true });
+    return;
+  }
+  const removed = _ipSecurityController?.unbanIp?.(ip);
+  if (removed) {
+    await _sendMessage(chatId, `✅ Blokir untuk IP <code>${escapeHtml(ip)}</code> telah dibuka.`, { isHtml: true });
+  } else {
+    await _sendMessage(chatId, `ℹ️ IP <code>${escapeHtml(ip)}</code> tidak ditemukan di daftar blokir aktif.`, { isHtml: true });
+  }
+}
+
+async function _cmdKickSession(chatId, targetUsername) {
+  const uname = String(targetUsername || '').trim();
+  if (!uname) {
+    const active = _ipSecurityController?.listActiveSessionsSummary?.() || [];
+    const sample = active.slice(0, 8).map(s => `• <code>${escapeHtml(s.username)}</code> (${escapeHtml(s.role)})`).join('\n');
+    await _sendMessage(
+      chatId,
+      `ℹ️ Format: <code>/kick username</code>\n\n<b>Sesi Aktif (${active.length}):</b>\n${sample || 'Tidak ada sesi aktif.'}`,
+      { isHtml: true }
+    );
+    return;
+  }
+  if (typeof _ipSecurityController?.revokeSessionsByTarget !== 'function') {
+    await _sendMessage(chatId, '❌ Kontrol sesi belum siap.');
+    return;
+  }
+  const res = await _ipSecurityController.revokeSessionsByTarget({ username: uname });
+  if (res.revokedCount > 0) {
+    await _sendMessage(chatId, `✅ Berhasil memutus paksa <b>${res.revokedCount} sesi</b> milik akun <code>${escapeHtml(uname)}</code>.`, { isHtml: true });
+  } else {
+    await _sendMessage(chatId, `ℹ️ Tidak ditemukan sesi aktif untuk akun <code>${escapeHtml(uname)}</code>.`, { isHtml: true });
   }
 }
 
@@ -1955,6 +2089,10 @@ async function _registerBotCommands() {
       { command: 'kelas', description: 'Daftar seluruh kelas aktif' },
       { command: 'status', description: 'Status kesehatan server & sistem' },
       { command: 'audit', description: 'Audit kesalahan & anomali sistem' },
+      { command: 'security', description: 'Scan integritas file & insiden keamanan live' },
+      { command: 'alerts', description: 'Lihat 10 alert keamanan & bug terbaru' },
+      { command: 'banned', description: 'Daftar IP penyerang yang diblokir otomatis' },
+      { command: 'kick', description: 'Paksa logout sesi aktif akun mencurigakan' },
       { command: 'stats', description: 'Statistik data sistem Kurmon' },
       { command: 'wa', description: 'Status layanan WhatsApp Gateway' },
       { command: 'db', description: 'Info kapasitas & tabel database' },
@@ -3633,13 +3771,22 @@ export async function sendTelegramAlert(type, message, level = 'warning', extraC
   if (!_botToken || !_chatId) return;
   if (_alertConfig[type] === false) return;
 
-  // Rate limiting (bypass untuk attendance atau backup)
+  // Rate limiting (bypass untuk attendance atau backup; dedupe per signature untuk insiden keamanan/bug)
   const bypassRateLimit = ['backupStatus', 'attendance'].includes(type);
   const now = Date.now();
-  const lastSent = _recentAlerts.get(type) || 0;
-  const cooldownMs = type === 'deviceOffline' ? 3 * 60_000 : RATE_LIMIT_MS;
+  const rateKey = extraContext?.dedupeKey ? `${type}:${extraContext.dedupeKey}` : type;
+  const lastSent = _recentAlerts.get(rateKey) || 0;
+  const isSecurityOrBug = ['sqlInjection', 'fileInjection', 'intrusionAlert', 'newBug', 'dataAnomaly', 'adminNewIp'].includes(type);
+  const cooldownMs = type === 'deviceOffline'
+    ? 3 * 60_000
+    : (isSecurityOrBug ? 15_000 : RATE_LIMIT_MS);
   if (!bypassRateLimit && (now - lastSent < cooldownMs)) return;
-  _recentAlerts.set(type, now);
+  _recentAlerts.set(rateKey, now);
+  if (_recentAlerts.size > 200) {
+    for (const [k, ts] of _recentAlerts.entries()) {
+      if (now - ts > 15 * 60_000) _recentAlerts.delete(k);
+    }
+  }
 
   const emoji = { info: 'ℹ️', warning: '⚠️', critical: '🚨' }[level] || '⚠️';
   const header = {
@@ -3652,6 +3799,12 @@ export async function sendTelegramAlert(type, message, level = 'warning', extraC
     attendance:      'LAPORAN KEHADIRAN',
     deviceOffline:   'MESIN ABSENSI OFFLINE / GAGAL SYNC',
     dailyReport:     'RINGKASAN HARIAN APLIKASI',
+    sqlInjection:    'PERINGATAN SERANGAN SQL INJECTION',
+    fileInjection:   'PERINGATAN SISIPAN / MODIFIKASI FILE',
+    intrusionAlert:  'PERINGATAN PERCOBAAN TEMBUS CELAH',
+    newBug:          'DETEKSI BUG / ERROR BARU',
+    dataAnomaly:     'PERINGATAN ANOMALI DATA MASSAL',
+    adminNewIp:      'LOGIN ADMIN DARI IP BARU',
   }[type] || 'NOTIFIKASI SISTEM';
 
   const time = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });

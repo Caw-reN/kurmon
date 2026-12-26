@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
 import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
 import { compactPublicSettings, getPublicHeroAsset, hasCompactBrandImageUrls, optimizePublicImage, publicBrandImageUrl, publicHeroUrl, readPublicBrandImage, restoreCompactBrandSettings } from '../utils/publicHeroAsset.mjs';
+import { detectAdminRoleEscalation, detectMassDeleteAnomaly } from '../utils/securityAlertMonitor.mjs';
 
 const SYSTEM_EDIT_ROLES = new Set([
   'admin', 'superadmin', 'tu', 'tata_usaha', 'kepala_tu', 'staf_tu',
@@ -698,6 +699,52 @@ export async function handleDataRoutes(req, res, url, ctx) {
         throw error;
       } finally {
         client.release();
+      }
+
+      // Deteksi anomali penghapusan data massal & eskalasi role ke Admin sebelum/sesudah simpan
+      if (typeof ctx.dispatchSecurityAlert === 'function' && fullExistingPayload) {
+        const massEntities = [
+          ['siswa', fullExistingPayload.students?.length, payload.students?.length],
+          ['guru', fullExistingPayload.teachers?.length, payload.teachers?.length],
+          ['karyawan', fullExistingPayload.staffs?.length, payload.staffs?.length],
+          ['kelas', fullExistingPayload.classes?.length, payload.classes?.length],
+          ['mapel', fullExistingPayload.subjects?.length, payload.subjects?.length],
+        ];
+        for (const [entity, beforeCount, afterCount] of massEntities) {
+          if (afterCount === undefined) continue;
+          const anomaly = detectMassDeleteAnomaly({ entity, beforeCount, afterCount });
+          if (anomaly) {
+            ctx.dispatchSecurityAlert({
+              type: 'dataAnomaly',
+              action: 'SECURITY_MASS_DELETE',
+              level: 'critical',
+              message: `Penghapusan massal data ${entity} terdeteksi!\nJumlah turun drastis dari ${anomaly.beforeCount} menjadi ${anomaly.afterCount} (-${anomaly.dropped} / -${anomaly.percent}%).`,
+              req,
+              session: _session,
+              detail: `Mass delete ${entity}: ${anomaly.beforeCount} -> ${anomaly.afterCount} (-${anomaly.dropped})`,
+              dedupeKey: `mass_delete:${entity}`,
+            });
+          }
+        }
+        const existingTeacherMap = new Map((fullExistingPayload.teachers || []).map(t => [String(t?.code || t?.nip || t?.id || '').trim().toLowerCase(), t]));
+        const existingStaffMap = new Map((fullExistingPayload.staffs || []).map(s => [String(s?.code || s?.staff_code || s?.nip || s?.id || '').trim().toLowerCase(), s]));
+        const escalated = [
+          ...detectAdminRoleEscalation({ incomingList: payload.teachers, existingMap: existingTeacherMap }),
+          ...detectAdminRoleEscalation({ incomingList: payload.staffs, existingMap: existingStaffMap }),
+        ];
+        if (escalated.length > 0) {
+          const summary = escalated.slice(0, 5).map(e => `${e.name} (${e.previousRole} -> ${e.newRole})`).join(', ');
+          ctx.dispatchSecurityAlert({
+            type: 'dataAnomaly',
+            action: 'SECURITY_ROLE_ESCALATION',
+            level: 'critical',
+            message: `Perubahan hak akses akun menjadi Admin/SuperAdmin terdeteksi!\nAkun: ${summary}`,
+            req,
+            session: _session,
+            detail: `Role escalation to admin: ${summary}`,
+            dedupeKey: `role_escalation:${escalated.map(e => e.id).join(',')}`,
+          });
+        }
       }
 
       // Trigger background sync for modules

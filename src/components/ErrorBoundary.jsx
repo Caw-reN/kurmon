@@ -46,6 +46,19 @@ export default class ErrorBoundary extends React.Component {
 
     this.setState({ errorInfo });
     console.error("[ErrorBoundary] Komponen mengalami crash:", error, errorInfo);
+    try {
+      fetch('/api/monitoring/client-error', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          source: 'ErrorBoundary',
+          message: `${error?.name || 'Error'}: ${errorMsg || 'Unknown React crash'}`.slice(0, 280),
+          route: typeof window !== 'undefined' ? window.location.pathname : '/',
+          stack: String(error?.stack || errorInfo?.componentStack || '').slice(0, 550),
+        }),
+      }).catch(() => {});
+    } catch { /* ignore telemetry failure */ }
   }
 
   handleReload = () => {

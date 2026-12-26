@@ -12,11 +12,17 @@ ARG DEPLOY_COMMIT_DATE
 ENV DEPLOY_COMMIT=$DEPLOY_COMMIT
 ENV DEPLOY_COMMIT_DATE=$DEPLOY_COMMIT_DATE
 
-# Copy backend code
+# Copy backend code and enforce non-root ownership
 COPY . .
+RUN mkdir -p /app/data && chown -R node:node /app
+
+USER node
 
 # Expose backend port
 EXPOSE 4174
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:4174/api/version >/dev/null 2>&1 || exit 1
 
 # Start the auth-server
 CMD ["npm", "run", "auth:server"]

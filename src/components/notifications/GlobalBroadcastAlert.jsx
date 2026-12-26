@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AlertTriangle, AlertOctagon, Info, CheckCircle2, X } from '../ui/publicIconComponents.js';
+import { useSwipeToDismiss } from '../../hooks/useSwipeToDismiss.js';
 
 export default function GlobalBroadcastAlert({ broadcastAlert, currentUser }) {
   const [isDismissed, setIsDismissed] = useState(false);
@@ -28,6 +29,18 @@ export default function GlobalBroadcastAlert({ broadcastAlert, currentUser }) {
     }
   }, [alertId]);
 
+  const handleDismiss = () => {
+    setIsDismissed(true);
+    try {
+      sessionStorage.setItem(`broadcast_alert_dismissed_${alertId}`, 'true');
+    } catch {}
+  };
+
+  const { swipeHandlers, swipeStyle } = useSwipeToDismiss({
+    onDismiss: handleDismiss,
+    enabled: dismissible,
+  });
+
   if (!isActive || !message.trim() || isDismissed) {
     return null;
   }
@@ -47,13 +60,6 @@ export default function GlobalBroadcastAlert({ broadcastAlert, currentUser }) {
       return null;
     }
   }
-
-  const handleDismiss = () => {
-    setIsDismissed(true);
-    try {
-      sessionStorage.setItem(`broadcast_alert_dismissed_${alertId}`, 'true');
-    } catch {}
-  };
 
   // Color schemes conforming to strict pastel & UI compliance
   const THEMES = {
@@ -97,7 +103,9 @@ export default function GlobalBroadcastAlert({ broadcastAlert, currentUser }) {
   return (
     <div className="w-full px-3 sm:px-6 pt-2 pb-1 shrink-0 z-30 animate-in fade-in slide-in-from-top-2 duration-300">
       <div 
-        className={`w-full max-w-7xl mx-auto rounded-[var(--ui-radius-small,0.75rem)] border px-3 sm:px-4 py-2.5 sm:py-3 shadow-xs flex items-center justify-between gap-3 ${currentTheme.bg}`}
+        {...swipeHandlers}
+        style={swipeStyle}
+        className={`w-full max-w-7xl mx-auto rounded-[var(--ui-radius-small,0.75rem)] border px-3 sm:px-4 py-2.5 sm:py-3 shadow-xs flex items-center justify-between gap-3 touch-pan-y ${currentTheme.bg}`}
       >
         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
           {/* Icon */}

@@ -59,6 +59,33 @@ window.addEventListener('vite:preloadError', () => {
   window.location.reload();
 });
 
+const reportedClientBugs = new Set();
+const reportClientBug = (source, message, stack = '') => {
+  const cleanMsg = String(message || '').trim();
+  if (!cleanMsg) return;
+  const route = window.location?.pathname || '/';
+  const key = `${source}:${route}:${cleanMsg.slice(0, 100)}`;
+  if (reportedClientBugs.has(key) || reportedClientBugs.size > 15) return;
+  reportedClientBugs.add(key);
+  fetch('/api/monitoring/client-error', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    keepalive: true,
+    body: JSON.stringify({
+      source,
+      message: cleanMsg.slice(0, 280),
+      route,
+      stack: String(stack || '').slice(0, 550),
+    }),
+  }).catch(() => {});
+};
+
+window.addEventListener('error', (event) => {
+  const msg = String(event?.message || event?.error?.message || '');
+  if (!msg || msg.includes('ResizeObserver loop')) return;
+  reportClientBug('window.error', msg, event?.error?.stack || `${event?.filename || ''}:${event?.lineno || ''}`);
+});
+
 window.addEventListener('unhandledrejection', (event) => {
   const msg = String(event?.reason?.message || '');
   console.error("Unhandled Rejection:", msg, event.reason);
@@ -72,6 +99,10 @@ window.addEventListener('unhandledrejection', (event) => {
     } else {
       console.error("PREVENTED INFINITE RELOAD LOOP FROM UNHANDLED REJECTION");
     }
+    return;
+  }
+  if (msg && !msg.includes('AbortError') && !msg.includes('Failed to fetch')) {
+    reportClientBug('unhandledrejection', msg, event?.reason?.stack || '');
   }
 });
 

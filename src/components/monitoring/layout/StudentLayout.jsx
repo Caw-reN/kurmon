@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, Suspense, useCallback } from 'react';
 import { useNavigate, NavLink, Outlet, useLocation, Navigate } from 'react-router-dom';
 import useAuthStore from '../../../store/monitoring/authStore';
 import useFiturStore from '../../../store/monitoring/fiturStore';
@@ -11,6 +11,7 @@ import DashboardPrayerSchedule from '../../common/DashboardPrayerSchedule.jsx';
 import { resolveDashboardCalendarNote } from '../../../utils/dashboardCalendarStatus.js';
 import { buildStudentNotifications } from '../../../utils/studentNotifications.js';
 import { getSchoolDate } from '../../../utils/schoolDate.js';
+import { PullToRefreshIndicator, RouteContentSkeleton } from '../../mobile/PullToRefreshBar.jsx';
 
 /**
  * StudentLayout.jsx — 100% Matched with User Reference Screenshot
@@ -139,6 +140,12 @@ const StudentLayout = () => {
 
   // Profile Modal State
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const studentMainRef = useRef(null);
+  const handleStudentPullRefresh = useCallback(async () => {
+    setRefreshTick((t) => t + 1);
+    window.dispatchEvent(new CustomEvent('kurmon:pull-refresh'));
+  }, []);
 
   // Password Prompt Modal State
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -279,7 +286,8 @@ const StudentLayout = () => {
       </aside>
 
       <div className="relative flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
-        <main className="relative flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
+        <main ref={studentMainRef} className="relative flex-1 overflow-y-auto bg-[var(--ui-bg-page,#eef2f7)]">
+        <PullToRefreshIndicator scrollRef={studentMainRef} onRefresh={handleStudentPullRefresh} />
         <header className={isHome
           ? 'flex items-center justify-end px-4 pt-3 pb-0 md:absolute md:right-6 md:top-6 md:z-10 md:px-0 md:pt-0'
           : 'hidden md:flex md:min-h-14 md:items-center md:justify-end md:border-b md:border-[var(--ui-border-soft)] md:bg-white md:px-6 md:py-2'}>
@@ -373,7 +381,9 @@ const StudentLayout = () => {
 
         {/* Page Content Viewport with Comfortable Mobile Top & Side Margins */}
           <div className="min-h-full w-full p-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:p-5 md:p-6">
-            {isCurrentRouteAllowed ? <Outlet /> : <Navigate to="/student" replace />}
+            <Suspense fallback={<RouteContentSkeleton />}>
+              {isCurrentRouteAllowed ? <Outlet key={refreshTick} /> : <Navigate to="/student" replace />}
+            </Suspense>
           </div>
         </main>
 

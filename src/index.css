@@ -2097,8 +2097,22 @@ html.dark .text-\[\#777777\] {
   color: #A1A1AA !important;
 }
 
-html.dark .border-\[\#e5e5e5\] {
+html.dark .border-\[\#e5e5e5\],
+html.dark .border-\[\#dde3d9\] {
   border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .landing-mobile-curve {
+  fill: #09090B !important;
+}
+
+html.dark .landing-mobile-shell {
+  background-color: #09090B !important;
+}
+
+html.dark footer.landing-footer {
+  background-color: #0C0C0F !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html.dark .bg-slate-100,

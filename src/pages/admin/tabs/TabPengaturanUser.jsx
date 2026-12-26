@@ -188,6 +188,10 @@ export default function TabPengaturanUser(props) {
     let guru = 0;
     let tu = 0;
     let karyawan = 0;
+    let defaultPasswordCount = 0;
+    let defaultGuruCount = 0;
+    let defaultStaffCount = 0;
+    let changedPasswordCount = 0;
 
     allUsers.forEach(u => {
       if (u.role === 'kepsek') kepsek++;
@@ -195,10 +199,55 @@ export default function TabPengaturanUser(props) {
       else if (u.role === 'tu' || u.subrole?.includes('tu') || u.subrole === 'bendahara') tu++;
       else if (u._source === 'staffs' || u.role === 'karyawan') karyawan++;
       else guru++;
+
+      if (u.hasChangedPassword) {
+        changedPasswordCount++;
+      } else {
+        defaultPasswordCount++;
+        if (u._source === 'staffs') defaultStaffCount++;
+        else defaultGuruCount++;
+      }
     });
 
-    return { admin, kepsek, waka, guru, tu, karyawan, total: allUsers.length + 1 };
+    const totalManaged = allUsers.length;
+    const safePercent = totalManaged > 0 ? Math.round((changedPasswordCount / totalManaged) * 100) : 100;
+
+    return {
+      admin,
+      kepsek,
+      waka,
+      guru,
+      tu,
+      karyawan,
+      total: allUsers.length + 1,
+      defaultPasswordCount,
+      defaultGuruCount,
+      defaultStaffCount,
+      changedPasswordCount,
+      safePercent,
+    };
   }, [allUsers]);
+
+  const [copiedDefaultList, setCopiedDefaultList] = useState(false);
+
+  const handleCopyDefaultPasswordUsers = async () => {
+    const list = allUsers.filter((u) => !u.hasChangedPassword);
+    if (list.length === 0) {
+      showNotification('Semua akun sudah mengganti sandi default.', 'success');
+      return;
+    }
+    const header = `Daftar Akun Belum Ganti Password Default (${list.length} akun):`;
+    const lines = list.map((u, idx) => `${idx + 1}. [${u.code}] ${u.name} (${u._source === 'staffs' ? 'Staf' : 'Guru'})`);
+    const text = [header, ...lines].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedDefaultList(true);
+      showNotification(`Daftar ${list.length} akun sandi default disalin ke clipboard.`, 'success');
+      window.setTimeout(() => setCopiedDefaultList(false), 2500);
+    } catch {
+      showNotification('Gagal menyalin daftar ke clipboard.', 'error');
+    }
+  };
 
   // Handle Toggle Status (Disable/Enable Account)
   const handleToggleStatus = async (user) => {
@@ -459,6 +508,75 @@ export default function TabPengaturanUser(props) {
           </div>
 
         </div>
+      </div>
+
+      {/* SECURITY MONITOR: AKUN DENGAN PASSWORD DEFAULT */}
+      <div
+        className={`rounded-[var(--ui-radius-card)] border p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+          stats.defaultPasswordCount > 0
+            ? 'bg-amber-50/75 border-amber-200/80'
+            : 'bg-emerald-50/75 border-emerald-200/80'
+        }`}
+      >
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-[var(--ui-radius-small)] flex items-center justify-center shrink-0 ${
+              stats.defaultPasswordCount > 0
+                ? 'bg-amber-100 text-amber-700'
+                : 'bg-emerald-100 text-emerald-700'
+            }`}
+          >
+            {stats.defaultPasswordCount > 0 ? <KeyRound size={17} /> : <CheckCircle2 size={17} />}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs sm:text-sm font-black text-slate-900 leading-tight">
+                {stats.defaultPasswordCount > 0
+                  ? `${stats.defaultPasswordCount} Akun Masih Menggunakan Sandi Default`
+                  : 'Seluruh Akun Guru & Staf Sudah Mengganti Sandi'}
+              </p>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-[var(--ui-radius-small)] text-[10px] font-black border ${
+                  stats.defaultPasswordCount > 0
+                    ? 'bg-amber-100/80 text-amber-800 border-amber-300/70'
+                    : 'bg-emerald-100/80 text-emerald-800 border-emerald-300/70'
+                }`}
+              >
+                {stats.safePercent}% Aman
+              </span>
+            </div>
+            <p className="text-[11px] font-semibold text-slate-600 mt-0.5">
+              {stats.defaultPasswordCount > 0
+                ? `${stats.defaultGuruCount} Guru dan ${stats.defaultStaffCount} Staf belum mengganti sandi bawaan. Ingatkan pengguna untuk memperbarui sandi demi keamanan akun.`
+                : `${stats.changedPasswordCount} akun aktif terverifikasi menggunakan sandi pribadi.`}
+            </p>
+          </div>
+        </div>
+
+        {stats.defaultPasswordCount > 0 && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant={filterPasswordStatus === 'default' ? 'primary' : 'outline'}
+              onClick={() => setFilterPasswordStatus((prev) => (prev === 'default' ? 'semua' : 'default'))}
+              className="text-xs font-bold gap-1.5"
+            >
+              <KeyRound size={13} />
+              <span>{filterPasswordStatus === 'default' ? 'Tampilkan Semua' : 'Filter Sandi Default'}</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleCopyDefaultPasswordUsers}
+              className="text-xs font-bold gap-1.5 bg-white"
+            >
+              {copiedDefaultList ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copiedDefaultList ? 'Tersalin' : 'Salin Daftar'}</span>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* USER LIST DATATABLE */}

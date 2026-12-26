@@ -13,7 +13,7 @@ import { safeLog, safeWarn, safeError, maskSensitiveData } from "./utils/logger.
 import { handlePklRoutes } from "./routes/pkl.mjs";
 import { handleBkRoutes, initBkTables } from "./routes/bk.mjs";
 import { handleHikvisionRoutes, autoLinkHikvisionStudents, autoLinkHikvisionTeachersAndStaffs } from "./routes/hikvision.mjs";
-import { handlePushRoutes, initializeWebPush, checkAndSendTeacherScheduleReminders } from "./routes/push.mjs";
+import { handlePushRoutes, initializeWebPush, checkAndSendTeacherScheduleReminders, sendPushNotification } from "./routes/push.mjs";
 import { handleKedisiplinanRoutes } from "./routes/kedisiplinan.mjs";
 import { handleDataRoutes } from "./routes/data.mjs";
 import { handleAuthRoutes } from "./routes/auth.mjs";
@@ -25,7 +25,23 @@ import { handleBackupRoutes } from "./routes/backup.mjs";
 import { handleStudentRoutes } from "./routes/students.mjs";
 import { handleTeacherRoutes } from "./routes/teachers.mjs";
 import { handleStaffRoutes } from "./routes/staffs.mjs";
-import { initTelegramBot, handleTelegramBotRoutes, sendTelegramAlert, reloadTelegramBotConfig } from "./telegram-bot.mjs";
+import { initTelegramBot, handleTelegramBotRoutes, sendTelegramAlert, reloadTelegramBotConfig, registerFileIntegrityMonitor, registerSecurityIpController } from "./telegram-bot.mjs";
+import {
+  createFileIntegrityMonitor,
+  detectPathOrScannerProbe,
+  evaluateUnauthorizedAccess,
+  getBannedIps,
+  getRecentSecurityEvents,
+  inspectBodyThreats,
+  isIpBanned,
+  loadBannedIpsFromDb,
+  migratePlaintextPasswordsToPbkdf2,
+  recordAttackStrike,
+  recordSecurityEvent,
+  saveBannedIpsToDb,
+  shouldAlertUniqueBug,
+  unbanIp,
+} from "./utils/securityAlertMonitor.mjs";
 import { generateStudentCardToken, verifyStudentCardToken } from "./utils/studentCardSecurity.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
@@ -45,7 +61,7 @@ import { google } from "googleapis";
 import { getSharedDriveBackupTarget, uploadBackupToSharedDrive } from './utils/gdriveBackup.mjs';
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { buildAllowedOrigins, resolveCorsOrigin } from "./cors.mjs";
-import { normalizeAdminUser, normalizeTeachers, verifyPassword } from "../src/utils/auth.js";
+import { hashPassword, normalizeAdminUser, normalizeTeachers, verifyPassword } from "../src/utils/auth.js";
 import { HikvisionAPI, decryptPassword, encryptPassword, hikDispatcher } from "./hikvision-api.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1895,6 +1911,125 @@ const createSession = async (role, extra = {}) => {
 
 
 
+const getRequestIp = (req) =>
+  req?.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req?.socket?.remoteAddress || 'unknown';
+
+const _criticalPushCooldown = new Map();
+const dispatchSecurityAlert = ({ type, action, level = 'critical', message, req = null, session = null, detail = '', dedupeKey = '', stack = null }) => {
+  const ip = req ? getRequestIp(req) : 'server';
+  const method = req?.method || 'SYSTEM';
+  const pathname = req?.__pathname || req?.url || 'system';
+  const userLabel = session ? `${session.username || session.id || 'user'} (${session.role || 'unknown'})` : 'Guest/Anonim';
+  recordSecurityEvent({ type, action, level, ip, method, path: pathname, user: userLabel, detail: detail || message });
+  if (dbPool && action) {
+    logAudit(
+      dbPool,
+      session ? { id: session.id || session.username || 'unknown', name: session.name || session.username || 'User', role: session.role || 'unknown' } : { id: ip, name: `IP-${ip}`, role: 'security' },
+      req,
+      action,
+      'security',
+      `${detail || message} [IP: ${ip}] [${method} ${pathname}]`.slice(0, 500)
+    ).catch(() => {});
+  }
+  const finalDedupeKey = dedupeKey || `${action}:${ip}:${pathname}`;
+  sendTelegramAlert(type, message, level, {
+    method,
+    path: pathname,
+    ip,
+    user: userLabel,
+    ...(stack ? { stack } : {}),
+    dedupeKey: finalDedupeKey,
+  }).catch(() => {});
+
+  // Fallback Web Push ke SuperAdmin saat insiden kritis (cadangan jika Telegram belum aktif/gangguan)
+  if (level === 'critical' && dbPool) {
+    const now = Date.now();
+    const lastPush = _criticalPushCooldown.get(finalDedupeKey) || 0;
+    if (now - lastPush > 60_000) {
+      _criticalPushCooldown.set(finalDedupeKey, now);
+      if (_criticalPushCooldown.size > 150) {
+        for (const [k, ts] of _criticalPushCooldown.entries()) {
+          if (now - ts > 15 * 60_000) _criticalPushCooldown.delete(k);
+        }
+      }
+      sendPushNotification(dbPool, 'role:admin', {
+        title: `Peringatan Keamanan: ${action || type}`,
+        body: `${String(message || detail).replace(/\s+/g, ' ').slice(0, 140)} (IP: ${ip})`,
+        url: '/dashboard',
+        tag: `sec-${action || type}`,
+      }).catch(() => {});
+    }
+  }
+};
+
+const applyAttackStrikeAndMaybeBan = ({ ip, rule, pathname, req, session }) => {
+  const strike = recordAttackStrike({
+    ip,
+    rule,
+    pathname,
+    allowLoopbackBan: process.env.ALLOW_LOOPBACK_AUTOBAN === '1',
+  });
+  if (strike.newlyBanned) {
+    saveBannedIpsToDb(dbPool).catch(() => {});
+    dispatchSecurityAlert({
+      type: 'intrusionAlert',
+      action: 'SECURITY_IP_AUTOBAN',
+      level: 'critical',
+      message: `IP Penyerang ${ip} DIBLOKIR OTOMATIS selama 45 menit setelah ${strike.strikes}x serangan beruntun (${strike.rules.join(', ')}).`,
+      req,
+      session,
+      detail: `Auto-ban 45m (${strike.strikes} strikes): ${strike.rules.join(', ')}`,
+      dedupeKey: `autoban:${ip}`,
+    });
+  }
+  return strike;
+};
+
+const listActiveSessionsSummary = () => {
+  const now = Date.now();
+  const list = [];
+  for (const [, session] of sessions.entries()) {
+    if (!session || !Number.isFinite(session.createdAt) || session.createdAt + SESSION_EXPIRY_MS <= now) continue;
+    list.push({
+      sessionId: session.sessionId || '',
+      username: session.username || session.id || '',
+      name: session.name || session.username || 'Pengguna',
+      role: session.role || 'unknown',
+      createdAt: new Date(session.createdAt).toISOString(),
+    });
+  }
+  return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+};
+
+const revokeSessionsByTarget = async ({ username = '', sessionId = '', allOthers = false, excludeToken = '' } = {}) => {
+  const targetUser = String(username || '').trim().toLowerCase();
+  const targetSid = String(sessionId || '').trim();
+  const tokensToDelete = [];
+  for (const [token, session] of sessions.entries()) {
+    if (excludeToken && token === excludeToken) continue;
+    if (allOthers) {
+      tokensToDelete.push(token);
+      continue;
+    }
+    if (targetSid && session?.sessionId === targetSid) {
+      tokensToDelete.push(token);
+      continue;
+    }
+    if (targetUser) {
+      const sUser = String(session?.username || '').trim().toLowerCase();
+      const sId = String(session?.id || '').trim().toLowerCase();
+      if (sUser === targetUser || sId === targetUser) {
+        tokensToDelete.push(token);
+      }
+    }
+  }
+  for (const token of tokensToDelete) {
+    sessions.delete(token);
+    await deleteSessionFromDb(token);
+  }
+  return { revokedCount: tokensToDelete.length };
+};
+
 const readJsonBody = (req, maxBytes = MAX_JSON_BODY_BYTES) => new Promise((resolveBody, rejectBody) => {
   const isGzip = (req.headers["content-encoding"] || "").toLowerCase().includes("gzip");
   let stream = req;
@@ -1914,7 +2049,39 @@ const readJsonBody = (req, maxBytes = MAX_JSON_BODY_BYTES) => new Promise((resol
   stream.on("end", () => {
     if (!raw) return resolveBody({});
     try {
-      resolveBody(JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      const pathname = req.__pathname || '';
+      if (pathname !== '/api/monitoring/client-error') {
+        const threat = inspectBodyThreats(parsed, pathname);
+        if (threat) {
+          const session = getSession(req);
+          const action = threat.category === 'sqlInjection' ? 'SECURITY_SQLI_DETECTED' : 'SECURITY_FILE_INJECTION';
+          const label = threat.category === 'sqlInjection' ? 'Percobaan SQL Injection di payload' : 'Sisipan file / payload berbahaya';
+          dispatchSecurityAlert({
+            type: threat.category,
+            action,
+            level: 'critical',
+            message: `${label} terdeteksi & diblokir!\nRule: ${threat.rule}\nField: ${threat.field || 'body'}\nCuplikan: ${threat.snippet}`,
+            req,
+            session,
+            detail: `${threat.rule} (${threat.field || 'body'}): ${threat.snippet}`,
+            dedupeKey: `${threat.rule}:${getRequestIp(req)}:${pathname}`,
+          });
+          applyAttackStrikeAndMaybeBan({ ip: getRequestIp(req), rule: threat.rule, pathname, req, session });
+          if (req.__res && !req.__res.headersSent && !req.__res.writableEnded) {
+            send(req, req.__res, 403, {
+              ok: false,
+              error: "Permintaan ditolak karena terdeteksi pola keamanan berbahaya.",
+              code: threat.rule,
+            });
+          }
+          const secErr = new Error("Permintaan ditolak karena terdeteksi pola keamanan berbahaya.");
+          secErr.statusCode = 403;
+          secErr.isSecurityBlock = true;
+          return rejectBody(secErr);
+        }
+      }
+      resolveBody(parsed);
     } catch (error) {
       rejectBody(error);
     }
@@ -1938,6 +2105,48 @@ const getRawBody = (req) => new Promise((resolveBody, rejectBody) => {
 
 const send = (req, res, statusCode, payload) => {
   if (res.headersSent || res.writableEnded) return;
+  try {
+    const pathname = req?.__pathname || req?.url || '';
+    if (statusCode === 401 || statusCode === 403) {
+      const session = getSession(req);
+      const alert = evaluateUnauthorizedAccess({
+        ip: getRequestIp(req),
+        pathname,
+        method: req?.method || 'GET',
+        statusCode,
+        session,
+      });
+      if (alert) {
+        dispatchSecurityAlert({
+          type: alert.category,
+          action: 'SECURITY_INTRUSION',
+          level: alert.level,
+          message: alert.message,
+          req,
+          session,
+          detail: `${alert.rule}: ${alert.message}`,
+          dedupeKey: `${alert.rule}:${getRequestIp(req)}:${pathname}`,
+        });
+      }
+    } else if (statusCode >= 500 && !req?.__bugAlertSent) {
+      req.__bugAlertSent = true;
+      const errText = String(payload?.error || payload?.message || `HTTP ${statusCode}`);
+      const sig = `be:${req?.method}:${pathname}:${errText.slice(0, 80)}`;
+      if (shouldAlertUniqueBug(sig)) {
+        const session = getSession(req);
+        dispatchSecurityAlert({
+          type: 'newBug',
+          action: 'NEW_SERVER_BUG',
+          level: 'warning',
+          message: `Bug / Error Backend Baru (HTTP ${statusCode})\nPesan: ${errText.slice(0, 200)}`,
+          req,
+          session,
+          detail: `HTTP ${statusCode}: ${errText}`,
+          dedupeKey: sig,
+        });
+      }
+    }
+  } catch { /* Never block response */ }
   const headers = getHeaders(req);
   const existingSetCookie = res?.getHeader ? res.getHeader("Set-Cookie") : undefined;
   if (existingSetCookie) {
@@ -2103,19 +2312,40 @@ const getHikvisionConfig = async () => {
 };
 
 const sendDatabaseError = (req, res, err) => {
+  if (err?.isSecurityBlock) {
+    if (!res.headersSent && !res.writableEnded) {
+      send(req, res, 403, { ok: false, error: err.message || "Permintaan ditolak karena terdeteksi pola keamanan berbahaya." });
+    }
+    return;
+  }
   const statusCode = err?.statusCode || (!dbPool ? 503 : 500);
   const errMsg = getDatabaseErrorMessage(err);
   
   if (statusCode >= 500) {
-    // Fire & forget alert
-    import('./telegram-bot.mjs').then(({ sendTelegramAlert }) => {
-      sendTelegramAlert('serverError', `Terjadi kegagalan proses pada sisi backend.`, 'warning', {
-        method: req.method,
-        path: req.url,
-        ip: req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || 'unknown',
-        user: req.user ? req.user.username || req.user.role : 'Guest',
-        stack: err?.stack || String(err)
-      }).catch(() => {});
+    req.__bugAlertSent = true;
+    const session = getSession(req);
+    const sig = `be:${req.method}:${req.__pathname || req.url}:${String(err?.message || errMsg).slice(0, 80)}`;
+    if (shouldAlertUniqueBug(sig)) {
+      dispatchSecurityAlert({
+        type: 'newBug',
+        action: 'NEW_SERVER_BUG',
+        level: 'warning',
+        message: `Bug / Error Backend Baru (HTTP ${statusCode})\nPesan: ${String(err?.message || errMsg).slice(0, 220)}`,
+        req,
+        session,
+        detail: `HTTP ${statusCode}: ${err?.message || errMsg}`,
+        dedupeKey: sig,
+        stack: err?.stack || String(err),
+      });
+    }
+    // Pertahankan juga kompatibilitas toggle serverError
+    sendTelegramAlert('serverError', `Terjadi kegagalan proses pada sisi backend.`, 'warning', {
+      method: req.method,
+      path: req.url,
+      ip: getRequestIp(req),
+      user: session ? `${session.username || session.id} (${session.role})` : 'Guest',
+      stack: err?.stack || String(err),
+      dedupeKey: sig,
     }).catch(() => {});
   }
 
@@ -2176,6 +2406,46 @@ const server = createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  req.__res = res;
+  req.__pathname = url.pathname;
+
+  // Auto-Ban IP Check (kecuali SuperAdmin membuka /api/security/unban-ip)
+  const clientReqIp = getRequestIp(req);
+  const activeBan = isIpBanned(clientReqIp);
+  if (activeBan && !(url.pathname === '/api/security/unban-ip' && isAdminRole(getSession(req)?.role))) {
+    const remainingMin = Math.max(1, Math.ceil((activeBan.expiresAt - Date.now()) / 60_000));
+    return send(req, res, 403, {
+      ok: false,
+      error: `Alamat IP Anda diblokir sementara (${remainingMin} menit tersisa) karena aktivitas serangan terdeteksi.`,
+      code: 'IP_AUTO_BANNED',
+    });
+  }
+
+  // Real-time URL/Query Threat Guard (SQLi, Path Traversal, Scanner / Webshell Probe)
+  const urlThreat = detectPathOrScannerProbe(req.url || "/", url.pathname);
+  if (urlThreat) {
+    const session = getSession(req);
+    const action = urlThreat.category === 'sqlInjection' ? 'SECURITY_SQLI_DETECTED' : 'SECURITY_PROBE_DETECTED';
+    const label = urlThreat.category === 'sqlInjection'
+      ? 'Serangan SQL Injection pada URL/Query terdeteksi & diblokir!'
+      : 'Percobaan pemindaian celah / path traversal terdeteksi & diblokir!';
+    dispatchSecurityAlert({
+      type: urlThreat.category,
+      action,
+      level: 'critical',
+      message: `${label}\nRule: ${urlThreat.rule}\nTarget: ${urlThreat.snippet}`,
+      req,
+      session,
+      detail: `${urlThreat.rule}: ${urlThreat.snippet}`,
+      dedupeKey: `${urlThreat.rule}:${clientReqIp}:${url.pathname}`,
+    });
+    applyAttackStrikeAndMaybeBan({ ip: clientReqIp, rule: urlThreat.rule, pathname: url.pathname, req, session });
+    return send(req, res, 403, {
+      ok: false,
+      error: "Permintaan ditolak karena terdeteksi pola keamanan berbahaya.",
+      code: urlThreat.rule,
+    });
+  }
 
   if (url.pathname.startsWith('/api/') && isCrossOriginCookieWrite(req)) {
     return send(req, res, 403, { ok: false, error: "Permintaan dengan sesi cookie harus berasal dari situs yang sama." });
@@ -2193,6 +2463,125 @@ const server = createServer(async (req, res) => {
   }
 
   try {
+      // ── Frontend Crash / New Bug Reporter ───────────────────────────────
+      if (req.method === 'POST' && url.pathname === '/api/monitoring/client-error') {
+        try {
+          const body = await readJsonBody(req, 32_000);
+          const msg = String(body?.message || '').trim().slice(0, 300);
+          if (!msg) return send(req, res, 400, { ok: false, error: 'Pesan error kosong.' });
+          const route = String(body?.route || '/').trim().slice(0, 160);
+          const stack = String(body?.stack || body?.componentStack || '').trim().slice(0, 600);
+          const source = String(body?.source || 'ErrorBoundary').trim().slice(0, 40);
+          const sig = `fe:${route}:${msg.slice(0, 100)}`;
+          if (shouldAlertUniqueBug(sig)) {
+            const session = getSession(req);
+            dispatchSecurityAlert({
+              type: 'newBug',
+              action: 'FRONTEND_RUNTIME_BUG',
+              level: 'warning',
+              message: `Bug Frontend Baru (${source})\nHalaman: ${route}\nError: ${msg}`,
+              req,
+              session,
+              detail: `${source} @ ${route}: ${msg}`,
+              dedupeKey: sig,
+              stack: stack || null,
+            });
+          }
+          return send(req, res, 200, { ok: true });
+        } catch (err) {
+          if (err?.isSecurityBlock) return;
+          return send(req, res, 400, { ok: false, error: 'Payload laporan error tidak valid.' });
+        }
+      }
+
+      // ── Admin Security & File Integrity Summary ─────────────────────────
+      if (req.method === 'GET' && url.pathname === '/api/security/alerts-summary') {
+        if (!requireAdmin(req, res)) return;
+        const forceScan = url.searchParams.get('scan') === '1';
+        const fim = forceScan && global._kurmonFim ? global._kurmonFim.scan() : (global._kurmonFim?.getStatus?.() || null);
+        let auditEvents = [];
+        let incidentCount24h = 0;
+        if (dbPool) {
+          const [eventsRes, countRes] = await Promise.all([
+            dbPool.query(
+              `SELECT user_name, action, detail, created_at FROM audit_logs
+               WHERE action IN (
+                 'SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+                 'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN',
+                 'SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION','ADMIN_NEW_IP_LOGIN',
+                 'NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG','ACCOUNT_LOCKED','IP_BANNED'
+               )
+               ORDER BY created_at DESC LIMIT 30`
+            ).catch(() => ({ rows: [] })),
+            dbPool.query(
+              `SELECT COUNT(*)::int AS cnt FROM audit_logs
+               WHERE created_at >= NOW() - INTERVAL '24 hours'
+                 AND action IN (
+                   'SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+                   'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN',
+                   'SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION','ADMIN_NEW_IP_LOGIN',
+                   'NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG','ACCOUNT_LOCKED','IP_BANNED'
+                 )`
+            ).catch(() => ({ rows: [{ cnt: 0 }] })),
+          ]);
+          auditEvents = eventsRes.rows;
+          incidentCount24h = countRes.rows[0]?.cnt || 0;
+        }
+        return send(req, res, 200, {
+          ok: true,
+          fim,
+          bannedIps: getBannedIps(),
+          activeSessions: listActiveSessionsSummary().slice(0, 50),
+          incidentCount24h,
+          recentMemoryEvents: getRecentSecurityEvents(20),
+          auditEvents,
+        });
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/security/unban-ip') {
+        const adminSession = requireAdmin(req, res);
+        if (!adminSession) return;
+        const body = await readJsonBody(req, 8_000);
+        const targetIp = String(body?.ip || '').trim();
+        if (!targetIp) return send(req, res, 400, { ok: false, error: 'Alamat IP wajib diisi.' });
+        const removed = unbanIp(targetIp);
+        if (removed) {
+          saveBannedIpsToDb(dbPool).catch(() => {});
+          if (dbPool) {
+            logAudit(dbPool, adminSession, req, 'SECURITY_IP_UNBAN', 'security', `SuperAdmin membuka blokir IP ${targetIp}`).catch(() => {});
+          }
+        }
+        return send(req, res, 200, { ok: true, removed, bannedIps: getBannedIps() });
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/security/revoke-sessions') {
+        const adminSession = requireAdmin(req, res);
+        if (!adminSession) return;
+        const body = await readJsonBody(req, 8_000);
+        const currentToken = getBearerToken(req);
+        const targetUsername = String(body?.username || '').trim();
+        const targetSessionId = String(body?.sessionId || '').trim();
+        const allOthers = body?.allOthers === true;
+        if (!allOthers && !targetUsername && !targetSessionId) {
+          return send(req, res, 400, { ok: false, error: 'Target sesi (username, sessionId, atau allOthers) wajib ditentukan.' });
+        }
+        const result = await revokeSessionsByTarget({
+          username: targetUsername,
+          sessionId: targetSessionId,
+          allOthers,
+          excludeToken: allOthers ? currentToken : '',
+        });
+        if (dbPool && result.revokedCount > 0) {
+          const targetDesc = allOthers ? 'semua sesi lain' : (targetUsername || targetSessionId);
+          logAudit(dbPool, adminSession, req, 'SECURITY_SESSION_KICK', 'security', `SuperAdmin memutus paksa ${result.revokedCount} sesi (${targetDesc})`).catch(() => {});
+        }
+        return send(req, res, 200, {
+          ok: true,
+          revokedCount: result.revokedCount,
+          activeSessions: listActiveSessionsSummary().slice(0, 50),
+        });
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/health') {
         try {
           if (!dbPool) throw new Error('Database belum terhubung');
@@ -4265,7 +4654,7 @@ const server = createServer(async (req, res) => {
 
 
 
-    const ctx = { dbPool, send, sendDatabaseError, requireAuthenticated, requireAdmin, requireAdminOrTu, getSession, readJsonBody, getRawBody, readMainPayload, isMonitoringAdmin, isAdminRole, createDatabaseUnavailableError, syncAllUsersToModules, toPublicPayload, sanitizePayload, verifyPassword, createSession, ensureDatabaseReadable, normalizeServerRole, dbStatus, sessions, saveSessions, saveSessionToDb, getBearerToken, logAudit, deleteSessionFromDb, safeLog, safeWarn, safeError, maskSensitiveData };
+    const ctx = { dbPool, send, sendDatabaseError, requireAuthenticated, requireAdmin, requireAdminOrTu, getSession, readJsonBody, getRawBody, readMainPayload, isMonitoringAdmin, isAdminRole, createDatabaseUnavailableError, syncAllUsersToModules, toPublicPayload, sanitizePayload, verifyPassword, createSession, ensureDatabaseReadable, normalizeServerRole, dbStatus, sessions, saveSessions, saveSessionToDb, getBearerToken, logAudit, deleteSessionFromDb, safeLog, safeWarn, safeError, maskSensitiveData, dispatchSecurityAlert };
     
     if (url.pathname.startsWith("/api/data")) {
         const handled = await handleDataRoutes(req, res, url, ctx);
@@ -6751,6 +7140,27 @@ cron.schedule('0 16 * * *', async () => {
       console.warn("[CRON] Gagal membaca log Hikvision untuk laporan Telegram:", hikErr.message);
     }
     
+    let secBlockedToday = 0;
+    let bugsToday = 0;
+    try {
+      const [secRes, bugRes] = await Promise.all([
+        dbPool.query(
+          `SELECT COUNT(*)::int AS cnt FROM audit_logs
+           WHERE created_at >= NOW() - INTERVAL '24 hours'
+             AND action IN ('SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION','SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN','SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION')`
+        ),
+        dbPool.query(
+          `SELECT COUNT(*)::int AS cnt FROM audit_logs
+           WHERE created_at >= NOW() - INTERVAL '24 hours'
+             AND action IN ('NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG')`
+        ),
+      ]);
+      secBlockedToday = secRes.rows[0]?.cnt || 0;
+      bugsToday = bugRes.rows[0]?.cnt || 0;
+    } catch {}
+    const fimFilesCount = global._kurmonFim?.getStatus?.()?.totalFiles || 0;
+    const bannedCountNow = getBannedIps().length;
+
     let reportText = `📊 <b>LAPORAN HARIAN SISTEM</b>\n\n`;
     reportText += `📅 <b>Tanggal:</b> ${new Date().toLocaleDateString('id-ID', {timeZone: 'Asia/Jakarta'})}\n\n`;
     reportText += `🔹 <b>Total Login Hari Ini:</b> ${loginStats.rows[0]?.cnt || 0} pengguna\n\n`;
@@ -6761,8 +7171,14 @@ cron.schedule('0 16 * * *', async () => {
     reportText += `• Izin: <b>${izins}</b> surat\n`;
     reportText += `• Sakit: <b>${sakits}</b> surat\n`;
     reportText += `• Alpa / Tanpa Keterangan: <b>${alpas}</b> siswa\n\n`;
+
+    reportText += `🛡️ <b>Keamanan &amp; Stabilitas (24 Jam):</b>\n`;
+    reportText += `• Serangan/Anomali Diblokir: <b>${secBlockedToday}</b> kejadian\n`;
+    reportText += `• IP Diblokir Aktif: <b>${bannedCountNow}</b> IP\n`;
+    reportText += `• Bug Baru Terdeteksi: <b>${bugsToday}</b> kejadian\n`;
+    reportText += `• Integritas File (FIM): <b>${fimFilesCount}</b> berkas dipantau\n\n`;
     
-    reportText += `<i>Sistem beroperasi dengan normal dan aman.</i>`;
+    reportText += `<i>${secBlockedToday > 0 || bugsToday > 0 ? 'Gunakan /alerts atau /security untuk rincian insiden.' : 'Sistem beroperasi dengan normal dan aman.'}</i>`;
     
     await sendTelegramAlert('dailyReport', reportText, 'info');
   } catch(e) {
@@ -6871,6 +7287,62 @@ server.listen(PORT, AUTH_BIND_HOST, async () => {
     await initBkTables(dbPool);
     // Initialize Telegram Bot monitoring
     initTelegramBot(dbPool).catch(err => console.warn('[TelegramBot] Init error:', err.message));
+    // Start File Integrity Monitor (deteksi sisipan / modifikasi file tak terduga di server)
+    if (process.env.DISABLE_FIM !== '1') {
+      const fim = createFileIntegrityMonitor({
+        rootDir,
+        dirs: ['server', 'scripts', 'public', 'dist'],
+        extraFiles: ['package.json', '.env'],
+        intervalMs: 5 * 60_000,
+        onAnomaly: (result) => {
+          const parts = [];
+          if (result.added.length > 0) parts.push(`File BARU disisipkan (${result.added.length}): ${result.added.slice(0, 8).join(', ')}`);
+          if (result.modified.length > 0) parts.push(`File DIMODIFIKASI (${result.modified.length}): ${result.modified.slice(0, 8).join(', ')}`);
+          if (result.deleted.length > 0) parts.push(`File DIHAPUS (${result.deleted.length}): ${result.deleted.slice(0, 8).join(', ')}`);
+          if (result.suspicious.length > 0) {
+            parts.push(`Indikasi berbahaya: ${result.suspicious.slice(0, 5).map(s => `${s.file} (${s.reason})`).join(', ')}`);
+          }
+          dispatchSecurityAlert({
+            type: 'fileInjection',
+            action: 'SECURITY_FILE_TAMPER',
+            level: 'critical',
+            message: `Perubahan / sisipan file server terdeteksi di luar deploy resmi!\n\n${parts.join('\n')}`,
+            detail: parts.join(' | '),
+            dedupeKey: `fim:${result.added.join(',')}:${result.modified.join(',')}`,
+          });
+        },
+      });
+      const initial = fim.start();
+      global._kurmonFim = fim;
+      registerFileIntegrityMonitor(fim);
+      console.log(`[FIM] File Integrity Monitor aktif (${initial.totalFiles} berkas dipantau setiap 5 menit).`);
+    }
+    registerSecurityIpController({
+      getBannedIps,
+      unbanIp: (targetIp) => {
+        const removed = unbanIp(targetIp);
+        if (removed) saveBannedIpsToDb(dbPool).catch(() => {});
+        return removed;
+      },
+      revokeSessionsByTarget,
+      listActiveSessionsSummary,
+    });
+
+    // Muat kembali daftar IP yang masih dalam masa blokir otomatis sebelum restart
+    loadBannedIpsFromDb(dbPool)
+      .then((count) => {
+        if (count > 0) console.log(`[Security] Memuat ${count} IP terblokir aktif dari database.`);
+      })
+      .catch(() => {});
+
+    // Migrasi otomatis sandi plaintext lama (mis. '123') ke hash PBKDF2 tanpa mengubah status isDefaultPassword
+    migratePlaintextPasswordsToPbkdf2(dbPool, hashPassword)
+      .then((res) => {
+        if (res.total > 0) {
+          console.log(`[SecurityMigration] Berhasil mengamankan ${res.total} sandi plaintext ke PBKDF2 (guru: ${res.teachers}, staf: ${res.staffs}, siswa: ${res.students}).`);
+        }
+      })
+      .catch(() => {});
     // Set database pool untuk auto-backup JSON
     const { setBackupDbPool } = await import('./auto-backup.mjs');
     setBackupDbPool(dbPool);

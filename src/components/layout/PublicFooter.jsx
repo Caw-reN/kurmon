@@ -53,7 +53,7 @@ export default function PublicFooter({
     null;
 
   return (
-    <footer className="hidden md:block w-full bg-[#f6f8f5] dark:bg-[#0C0C0F] py-12 lg:py-14 select-none relative z-10 text-left print:hidden">
+    <footer className="landing-footer hidden md:block w-full bg-[#f6f8f5] dark:bg-[#0C0C0F] border-t border-slate-200/70 dark:border-white/10 py-12 lg:py-14 select-none relative z-10 text-left print:hidden">
       <div className="max-w-[1400px] mx-auto px-6 md:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-10">
           
@@ -169,7 +169,7 @@ export default function PublicFooter({
         </div>
 
         {/* Bottom Copyright Row */}
-        <div className="w-full border-t border-[#dde3d9] mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-slate-500">
+        <div className="w-full border-t border-[#dde3d9] dark:border-white/10 mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-slate-500 dark:text-zinc-400">
           <p>
             {(() => {
               const ft = (appSettings?.footerText || "").trim();

@@ -2,10 +2,13 @@ import { Button } from '../../../components/ui.jsx';
 import { Info, AlertCircle, CheckCircle2, X } from '../../ui/publicIconComponents.js';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../ui/dialog.jsx';
-;
-
+import { useSwipeToDismiss } from '../../../hooks/useSwipeToDismiss.js';
 
 export function GlobalAdminUI({ notification, setNotification, confirmDialog, setConfirmDialog }) {
+  const { swipeHandlers, swipeStyle } = useSwipeToDismiss({
+    onDismiss: () => setNotification(""),
+    enabled: Boolean(notification),
+  });
   return (
     <>
       {notification && (() => {
@@ -34,7 +37,10 @@ export function GlobalAdminUI({ notification, setNotification, confirmDialog, se
           .replace(/(✅|⚠️|❌|🗑️|✏️|🚀|⚙️|🔄|💾|👥|🏫|📅)/gu, "")
           .trim();
         return (
-          <div className={cn("fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[99999] flex items-center gap-3 px-3.5 py-2.5 rounded-[var(--ui-radius-card,1rem)] border shadow-md sm:max-w-md bg-white", "animate-in slide-in-from-bottom-3 fade-in duration-200",
+          <div
+            {...swipeHandlers}
+            style={swipeStyle}
+            className={cn("fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[99999] flex items-center gap-3 px-3.5 py-2.5 rounded-[var(--ui-radius-card,1rem)] border shadow-md sm:max-w-md bg-white touch-pan-y", "animate-in slide-in-from-bottom-3 fade-in duration-200",
             colorClass
           )}>
             <div className="w-8 h-8 rounded-lg bg-white/80 border border-slate-200/60 p-0.5 shrink-0 flex items-center justify-center overflow-hidden shadow-2xs">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Share, PlusSquare, Smartphone } from './ui/publicIconComponents.js';
 import { Button } from './ui.jsx';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss.js';
 
 export default function PwaInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -87,10 +88,19 @@ export default function PwaInstallPrompt() {
     localStorage.setItem('pwa_prompt_dismissed', Date.now().toString());
   };
 
+  const { swipeHandlers, swipeStyle } = useSwipeToDismiss({
+    onDismiss: handleDismiss,
+    enabled: showPrompt && !showIOSGuide,
+  });
+
   if (isStandalone || !showPrompt) return null;
 
   return (
-    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-[110] animate-in slide-in-from-bottom-6 fade-in duration-300">
+    <div
+      {...swipeHandlers}
+      style={swipeStyle}
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-[110] touch-pan-y animate-in slide-in-from-bottom-6 fade-in duration-300"
+    >
       <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-[var(--ui-radius-card)] p-4 shadow-xl text-slate-800 flex flex-col gap-3 relative">
         
         {/* Tombol Tutup Silang */}

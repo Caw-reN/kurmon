@@ -1255,7 +1255,7 @@ function JurnalModal({
         </div>
 
         {/* MOBILE TABS (Hidden on Desktop) */}
-        <div className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 mx-3 mt-3">
+        <div className="lg:hidden flex items-center gap-2 overflow-x-auto snap-x snap-mandatory no-scrollbar shrink-0 mx-3 mt-3">
           <Button 
             variant={mobileTab === 'materi' ? 'primary' : 'ghost'}
             onClick={() => setMobileTab('materi')} 
@@ -4139,6 +4139,19 @@ export default function JurnalHarianGuru({ classes = [], teachers = [], schedule
           appSettings={appSettings}
           schoolProfile={schoolProfile}
         />
+      )}
+
+      {/* Contextual Mobile FAB: Isi Jurnal Bebas */}
+      {!activeModal && !isExportSemesterOpen && (
+        <button
+          type="button"
+          onClick={openAddManual}
+          aria-label="Isi jurnal mengajar"
+          title="Isi Jurnal Bebas"
+          className="md:hidden fixed bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] right-4 z-[80] w-13 h-13 rounded-full bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] text-white shadow-lg border border-white/25 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+        >
+          <Plus size={22} strokeWidth={2.5} />
+        </button>
       )}
 
       {/* Toast */}

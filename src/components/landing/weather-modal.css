@@ -77,6 +77,9 @@
 
 html.dark .weather-dialog { background: #111114; color: #f4f4f5; }
 html.dark .weather-dialog .weather-header { background: #111114 !important; color: #f4f4f5 !important; border-bottom-color: rgba(255,255,255,0.06); }
+html.dark .weather-overview { background: linear-gradient(135deg, #0d211b 0%, #0f172a 100%); color: #ecfdf5; border: 1px solid rgba(52, 211, 153, 0.22); }
+html.dark .weather-overview-night { background: linear-gradient(135deg, #0f172a 0%, #172554 100%); color: #f0fdfa; border: 1px solid rgba(148, 163, 184, 0.22); }
+html.dark .weather-overview .weather-mode { background: rgba(255, 255, 255, 0.12); color: #ecfdf5; }
 html.dark .weather-eyebrow,
 html.dark .weather-metrics dt,
 html.dark .weather-metrics dd span,
@@ -92,6 +95,8 @@ html.dark .weather-close,
 html.dark .weather-notification,
 html.dark .weather-options button,
 html.dark .weather-footer button { background: #18181c; color: #f4f4f5; }
+html.dark .weather-close:hover,
+html.dark .weather-footer button:hover { background: #27272c; color: #ffffff; }
 html.dark .weather-options button[aria-pressed="true"] { background: rgba(61, 170, 55, 0.22); color: #86efac; }
 html.dark .weather-bmkg { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.25); }
 html.dark .weather-bmkg h3 { color: #6ee7b7; }

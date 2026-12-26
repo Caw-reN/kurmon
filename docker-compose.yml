@@ -13,6 +13,11 @@ services:
     ports:
       # Hanya diexpose ke localhost VPS untuk keamanan
       - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-postgres} -d ${PG_DATABASE:-school_system_db}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
   backend:
     build: 
@@ -24,7 +29,8 @@ services:
     container_name: kurmon_backend
     restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       - PG_HOST=db
       - PG_PORT=5432
@@ -35,15 +41,20 @@ services:
       - NODE_ENV=production
       - TZ=Asia/Jakarta
     volumes:
-      # Mount direktori server agar perubahan kode (git pull) langsung aktif di container
-      - ./server:/app/server
+      # Mount direktori server secara READ-ONLY agar proses runtime tidak bisa menyisipkan/mengubah file kode
+      - ./server:/app/server:ro
       # Mount direktori data agar file yang digenerate backend tersimpan
       - ./data:/app/data
-      # Mount .env agar semua variabel (AUTH_ALLOWED_ORIGINS, DEFAULT_ADMIN_PASSWORD, dll) terbaca backend
+      # Mount .env secara READ-ONLY agar variabel lingkungan terbaca aman
       - ./.env:/app/.env:ro
     ports:
       # Hanya diexpose ke localhost VPS untuk keamanan
       - "127.0.0.1:4174:4174"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4174/api/version >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   frontend:
     build:

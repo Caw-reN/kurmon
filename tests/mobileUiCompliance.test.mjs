@@ -37,3 +37,65 @@ test('PublicLayout reserves bottom clearance above fixed mobile action bar for h
   const src = fs.readFileSync('src/components/layout/PublicLayout.jsx', 'utf8');
   assert.match(src, /mb-28 md:mb-8/);
 });
+
+test('Mobile native-feel enhancements (bottom-sheet drag, swipe-to-dismiss, pull-to-refresh, skeleton, FAB) are wired safely', () => {
+  const modalSrc = fs.readFileSync('src/components/ui.jsx', 'utf8');
+  assert.match(modalSrc, /useBottomSheetDrag/);
+  assert.match(modalSrc, /touch-none/);
+
+  const toastSrc = fs.readFileSync('src/components/admin/layout/GlobalAdminUI.jsx', 'utf8');
+  assert.match(toastSrc, /useSwipeToDismiss/);
+
+  const broadcastSrc = fs.readFileSync('src/components/notifications/GlobalBroadcastAlert.jsx', 'utf8');
+  assert.match(broadcastSrc, /useSwipeToDismiss/);
+
+  const pwaSrc = fs.readFileSync('src/components/PwaInstallPrompt.jsx', 'utf8');
+  assert.match(pwaSrc, /useSwipeToDismiss/);
+
+  const adminAppSrc = fs.readFileSync('src/AdminApp.jsx', 'utf8');
+  assert.match(adminAppSrc, /PullToRefreshIndicator/);
+  assert.match(adminAppSrc, /RouteContentSkeleton/);
+
+  const studentLayoutSrc = fs.readFileSync('src/components/monitoring/layout/StudentLayout.jsx', 'utf8');
+  assert.match(studentLayoutSrc, /PullToRefreshIndicator/);
+  assert.match(studentLayoutSrc, /RouteContentSkeleton/);
+
+  for (const fabFile of [
+    'src/pages/admin/tabs/MyAttendancePage.jsx',
+    'src/pages/kedisiplinan/JurnalHarianGuru.jsx',
+    'src/pages/monitoring/student/Logbook.jsx',
+  ]) {
+    const src = fs.readFileSync(fabFile, 'utf8');
+    assert.match(src, /bottom-\[calc\(4\.85rem\+env\(safe-area-inset-bottom,0px\)\)\]/, `${fabFile} FAB must clear mobile bottom nav`);
+  }
+});
+
+test('Landing dark mode, compact weather notice, offline banner, and default-password monitor are properly wired', () => {
+  const landingSrc = fs.readFileSync('src/pages/LandingPage.jsx', 'utf8');
+  assert.match(landingSrc, /useSwipeToDismiss/);
+  assert.match(landingSrc, /landing-mobile-curve/);
+  assert.match(landingSrc, /landing-mobile-shell/);
+  assert.match(landingSrc, /ThemeToggleButton/);
+  assert.match(landingSrc, /variant="hero"/);
+  assert.match(landingSrc, /variant="surface"/);
+
+  const weatherCss = fs.readFileSync('src/components/landing/weather-modal.css', 'utf8');
+  assert.match(weatherCss, /html\.dark \.weather-overview\s*\{/);
+
+  const indexCss = fs.readFileSync('src/index.css', 'utf8');
+  assert.match(indexCss, /html\.dark \.landing-mobile-curve/);
+  assert.match(indexCss, /html\.dark \.landing-mobile-shell/);
+  assert.match(indexCss, /html\.dark footer\.landing-footer/);
+
+  const appSrc = fs.readFileSync('src/App.jsx', 'utf8');
+  assert.match(appSrc, /<OfflineStatusBanner\s*\/>/);
+
+  const offlineSrc = fs.readFileSync('src/components/mobile/OfflineStatusBanner.jsx', 'utf8');
+  assert.match(offlineSrc, /useSwipeToDismiss/);
+  assert.match(offlineSrc, /addEventListener\('offline'/);
+  assert.match(offlineSrc, /addEventListener\('online'/);
+
+  const userTabSrc = fs.readFileSync('src/pages/admin/tabs/TabPengaturanUser.jsx', 'utf8');
+  assert.match(userTabSrc, /Akun Masih Menggunakan Sandi Default/);
+  assert.match(userTabSrc, /Filter Sandi Default/);
+});

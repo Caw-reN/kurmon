@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Lock, CheckCircle2, Clock, Calendar, XCircle, FileText, Loader2, RefreshCw, ClipboardList, PenLine, AlertCircle, Trash2 } from '../../../components/ui/publicIconComponents.js';
+import { Lock, CheckCircle2, Clock, Calendar, XCircle, FileText, Loader2, RefreshCw, ClipboardList, PenLine, AlertCircle, Trash2, Plus } from '../../../components/ui/publicIconComponents.js';
 import PageHeader from '../../../components/monitoring/ui/PageHeader.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
 import useFiturStore from '../../../store/monitoring/fiturStore';
@@ -588,6 +588,23 @@ const Logbook = () => {
             </div>
           )}
         </div>
+      )}
+
+      {/* Contextual Mobile FAB: Tulis Jurnal Baru saat melihat Riwayat */}
+      {activeSubTab === 'history' && (
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSubTab('write');
+            setEditingEntry(null);
+            setSubmitDone(false);
+          }}
+          aria-label="Tulis jurnal PKL"
+          title="Tulis Jurnal PKL"
+          className="md:hidden fixed bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] right-4 z-[80] w-13 h-13 rounded-full bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] text-white shadow-lg border border-white/25 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+        >
+          <Plus size={22} strokeWidth={2.5} />
+        </button>
       )}
 
       {/* Toast Notification */}

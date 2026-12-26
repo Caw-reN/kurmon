@@ -404,7 +404,34 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         const isValid = await verifyPassword(password, payload.adminUser.password);
         if (isValid) {
           if (!await ensureDatabaseReadable(req, res)) return true;
-          try { await dbPool.query("INSERT INTO login_logs (username, role, ip) VALUES ($1, $2, $3)", [username, 'admin', req.socket?.remoteAddress || '']); } catch {}
+          const loginIp = clientIp || req.socket?.remoteAddress || 'unknown';
+          try {
+            const [knownIpRes, totalAdminLoginsRes] = await Promise.all([
+              dbPool.query(
+                "SELECT 1 FROM login_logs WHERE LOWER(username) = $1 AND ip = $2 AND created_at >= NOW() - INTERVAL '30 days' LIMIT 1",
+                [username, loginIp]
+              ),
+              dbPool.query(
+                "SELECT COUNT(*)::int AS cnt FROM login_logs WHERE LOWER(username) = $1",
+                [username]
+              ),
+            ]);
+            const hasHistory = (totalAdminLoginsRes.rows[0]?.cnt || 0) > 0;
+            const isKnownIp = knownIpRes.rows.length > 0;
+            if (hasHistory && !isKnownIp && typeof ctx.dispatchSecurityAlert === 'function') {
+              ctx.dispatchSecurityAlert({
+                type: 'adminNewIp',
+                action: 'ADMIN_NEW_IP_LOGIN',
+                level: 'warning',
+                message: `Akun Admin (${username}) baru saja masuk dari alamat IP baru yang belum pernah tercatat dalam 30 hari terakhir.\nIP: ${loginIp}\nPerangkat: ${String(req.headers?.['user-agent'] || 'Unknown').slice(0, 120)}`,
+                req,
+                session: { id: username, username, name: payload.adminUser.name || 'Admin', role: 'admin' },
+                detail: `Admin login dari IP baru: ${loginIp}`,
+                dedupeKey: `admin_new_ip:${username}:${loginIp}`,
+              });
+            }
+          } catch {}
+          try { await dbPool.query("INSERT INTO login_logs (username, role, ip) VALUES ($1, $2, $3)", [username, 'admin', loginIp]); } catch {}
           await logAudit(dbPool, { id: username, name: payload.adminUser.name || "Admin", role: "admin" }, req, "LOGIN", "session", "Admin berhasil masuk ke sistem");
           
           import('../telegram-bot.mjs').then(({ sendTelegramAlert }) => {

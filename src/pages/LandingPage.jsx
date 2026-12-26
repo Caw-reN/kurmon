@@ -6,6 +6,8 @@ import { X, Search, ChevronLeft, ChevronRight, Info } from '../components/ui/pub
 import { PublicHelpModal } from '../components/landing/LandingModals.jsx';
 import HeaderNavbar from '../components/layout/HeaderNavbar.jsx';
 import PublicFooter from '../components/layout/PublicFooter.jsx';
+import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
+import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss.js';
 // FE-SEC-B FIX
 import { classifySchoolWeather, isWeatherDetailsFresh } from '../utils/schoolWeather.js';
 import { getSchoolLocation } from '../utils/schoolLocation.js';
@@ -40,24 +42,67 @@ const ICON_MAP = {
 };
 const PUBLIC_SERVICE_FEATURES = { denah: 'publicDenah', materi: 'teacherSyllabus', kalender: 'publicCalendar' };
 
-const WeatherNotice = ({ condition, details, location, onOpen, onDismiss }) => {
+const WeatherNotice = ({ condition, details, location, onOpen, onDismiss, variant = 'surface' }) => {
+  const swipe = useSwipeToDismiss({ onDismiss, threshold: 64 });
   const Icon = condition === 'badai' ? CloudLightning : condition === 'hujan_lebat' ? CloudRain : CloudDrizzle;
-  const title = condition === 'badai' ? 'Prakiraan hujan petir' : `Prakiraan ${details.intensityLabel?.toLowerCase() || 'hujan'}`;
-  const metaParts = [
-    details.sourceLabel || 'Open-Meteo',
-    details.precipitation != null ? `${details.precipitation} mm/15 menit` : null,
-    details.lastUpdated ? `${details.lastUpdated} WIB` : null,
-  ].filter(Boolean);
+  const shortLabel = condition === 'badai'
+    ? 'Hujan petir'
+    : (details.intensityLabel || 'Potensi hujan');
+  const rainRate = details.precipitation != null && Number(details.precipitation) > 0
+    ? `${details.precipitation} mm`
+    : null;
+  const isHero = variant === 'hero';
+
   return (
-    <div role="status" className="flex w-full items-start gap-3 rounded-[var(--ui-radius-card)] border border-sky-200 bg-sky-50 p-3.5 text-slate-800 shadow-sm">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-small)] bg-sky-100 text-sky-700"><Icon size={19} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold leading-tight">{title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-slate-600">Prakiraan cuaca menunjukkan potensi hujan di sekitar {location}. Periksa kondisi di lokasi sebelum beraktivitas.</p>
-        <p className="mt-1 text-[11px] text-slate-500">{metaParts.join(' · ')}</p>
-        <button type="button" onClick={onOpen} className="mt-2 text-xs font-bold text-sky-800 underline underline-offset-2">Lihat detail cuaca</button>
-      </div>
-      <button type="button" onClick={onDismiss} className="shrink-0 rounded-[var(--ui-radius-small)] p-1.5 text-slate-500 hover:bg-sky-100" aria-label="Tutup informasi cuaca"><X size={16} /></button>
+    <div
+      role="status"
+      {...swipe.handlers}
+      style={swipe.style}
+      className={`inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-[11px] leading-none shadow-xs transition-all ${
+        isHero
+          ? 'bg-slate-950/55 hover:bg-slate-950/70 border border-sky-300/30 text-sky-50 backdrop-blur-md'
+          : 'w-full justify-between bg-sky-50/95 dark:bg-sky-950/45 border border-sky-200/80 dark:border-sky-400/25 text-sky-950 dark:text-sky-100'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-w-0 flex-1 items-center gap-1.5 bg-transparent border-none p-0 text-left cursor-pointer text-inherit"
+        title={`Prakiraan cuaca di sekitar ${location} — klik untuk detail`}
+      >
+        <span
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+            isHero
+              ? 'bg-sky-400/20 text-sky-300'
+              : 'bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300'
+          }`}
+        >
+          <Icon size={12} />
+        </span>
+        <span className="truncate font-bold">
+          {shortLabel}
+          {rainRate ? ` · ${rainRate}` : ''}
+        </span>
+        <span
+          className={`shrink-0 text-[10px] font-extrabold underline underline-offset-2 ${
+            isHero ? 'text-sky-300' : 'text-sky-700 dark:text-sky-300'
+          }`}
+        >
+          Detail
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={onDismiss}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-none bg-transparent cursor-pointer transition-colors ${
+          isHero
+            ? 'text-sky-200/80 hover:bg-white/15 hover:text-white'
+            : 'text-sky-700/70 dark:text-sky-200/70 hover:bg-sky-200/60 dark:hover:bg-sky-400/20'
+        }`}
+        aria-label="Tutup informasi cuaca"
+      >
+        <X size={12} />
+      </button>
     </div>
   );
 };
@@ -1489,6 +1534,8 @@ export default function LandingPage() {
             <div className="w-10 sm:w-12 h-12 -mt-1 bg-sky-400/20 blur-[1px] [clip-path:polygon(30%_0%,70%_0%,100%_100%,0%_100%)] animate-pulse" />
           </div>
         </div>
+        {/* Smooth bottom blend into obsidian dark surface in dark mode */}
+        <div className="hidden dark:block absolute bottom-0 inset-x-0 h-36 bg-gradient-to-t from-[#09090B] via-[#09090B]/70 to-transparent pointer-events-none z-20" />
       </div>
       {/* Animasi CSS (keyframes) telah dipindahkan ke index.css agar tidak memicu
           style recalculation tiap render — lihat bagian "LANDING PAGE — ANIMASI LANGIT" di akhir index.css */}
@@ -1512,7 +1559,7 @@ export default function LandingPage() {
       </div>
 
       {/* MOBILE APP LANDING VIEW (Scrollable App Screen) */}
-      <div className="md:hidden flex flex-col min-h-screen w-full bg-white overflow-y-auto select-none relative font-sans">
+      <div className="landing-mobile-shell md:hidden flex flex-col min-h-screen w-full bg-white dark:bg-[#09090B] overflow-y-auto select-none relative font-sans">
         
         {/* 1. AREA HEADER (ATAS - BACKGROUND GAMBAR SEKOLAH DARI KUSTOMISASI ADMIN WEB) */}
         <div 
@@ -1883,29 +1930,35 @@ export default function LandingPage() {
               <span className="truncate">{locationDisplayName}</span>
             </div>
 
-            {/* 2. WEATHER PILL */}
-            <button
-              type="button"
-              onClick={() => setIsWeatherModalOpen(true)}
-              className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 hover:bg-black/65 active:scale-95 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-black tracking-wide shadow-sm cursor-pointer transition-all duration-300 min-w-0 max-w-[54%]"
-              title="Lihat prakiraan cuaca sekitar sekolah"
-            >
-              {weatherCondition === 'malam' && <Moon size={11} className="text-amber-200 shrink-0" />}
-              {weatherCondition === 'badai' && <CloudLightning size={11} className="text-amber-300 animate-pulse shrink-0" />}
-              {weatherCondition === 'hujan_lebat' && <CloudRain size={11} className="text-sky-300 animate-bounce shrink-0" />}
-              {weatherCondition === 'hujan_ringan' && <CloudDrizzle size={11} className="text-sky-200 shrink-0" />}
-              {weatherCondition === 'terik' && <Sun size={11} className="text-amber-400 animate-spin shrink-0" style={{ animationDuration: '10s' }} />}
-              {weatherCondition === 'berawan' && <CloudSun size={11} className="text-slate-300 shrink-0" />}
-              {weatherCondition === 'cerah' && <SunMedium size={11} className="text-amber-300 shrink-0" />}
-              <span className="truncate">
-                {isWeatherFresh && weatherTemp != null ? `${weatherTemp}°C ` : ''}{weatherDisplayLabel}
-              </span>
-              <span
-                className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded leading-tight shrink-0 ${manualWeather ? 'bg-amber-500/85 text-white' : 'bg-emerald-500/85 text-white'}`}
+            {/* 2. WEATHER PILL & DARK MODE TOGGLE */}
+            <div className="pointer-events-auto flex items-center gap-1.5 min-w-0 max-w-[58%]">
+              <button
+                type="button"
+                onClick={() => setIsWeatherModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 hover:bg-black/65 active:scale-95 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-black tracking-wide shadow-sm cursor-pointer transition-all duration-300 min-w-0"
+                title="Lihat prakiraan cuaca sekitar sekolah"
               >
-                {manualWeather ? 'Simulasi' : 'Live'}
-              </span>
-            </button>
+                {weatherCondition === 'malam' && <Moon size={11} className="text-amber-200 shrink-0" />}
+                {weatherCondition === 'badai' && <CloudLightning size={11} className="text-amber-300 animate-pulse shrink-0" />}
+                {weatherCondition === 'hujan_lebat' && <CloudRain size={11} className="text-sky-300 animate-bounce shrink-0" />}
+                {weatherCondition === 'hujan_ringan' && <CloudDrizzle size={11} className="text-sky-200 shrink-0" />}
+                {weatherCondition === 'terik' && <Sun size={11} className="text-amber-400 animate-spin shrink-0" style={{ animationDuration: '10s' }} />}
+                {weatherCondition === 'berawan' && <CloudSun size={11} className="text-slate-300 shrink-0" />}
+                {weatherCondition === 'cerah' && <SunMedium size={11} className="text-amber-300 shrink-0" />}
+                <span className="truncate">
+                  {isWeatherFresh && weatherTemp != null ? `${weatherTemp}°C ` : ''}{weatherDisplayLabel}
+                </span>
+                <span
+                  className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded leading-tight shrink-0 ${manualWeather ? 'bg-amber-500/85 text-white' : 'bg-emerald-500/85 text-white'}`}
+                >
+                  {manualWeather ? 'Simulasi' : 'Live'}
+                </span>
+              </button>
+              <ThemeToggleButton
+                size={13}
+                className="!w-7 !h-7 !rounded-full !bg-black/45 hover:!bg-black/65 !border-white/20 !text-white backdrop-blur-md shadow-sm shrink-0"
+              />
+            </div>
           </div>
 
           {/* Logo Sekolah di Tengah Header (Bersih & Elegan tanpa Tertutup Badge) */}
@@ -1922,7 +1975,7 @@ export default function LandingPage() {
             <svg 
               viewBox="0 0 100 36" 
               preserveAspectRatio="none" 
-              className="w-full h-12 sm:h-14 fill-white block"
+              className="landing-mobile-curve w-full h-12 sm:h-14 fill-white dark:fill-[#09090B] block"
               style={{ shapeRendering: 'geometricPrecision' }}
             >
               <path d="M 0,36 C 25,-4 75,-4 100,36 L 100,46 L 0,46 Z" />
@@ -1932,7 +1985,7 @@ export default function LandingPage() {
         </div>
 
                   {/* 2. AREA KONTEN: LAYANAN PUBLIK, PROGRAM KEAHLIAN & MITRA KERJASAMA (Posisi Putih Lebih Naik ke Atas) */}
-        <div className="relative w-full flex-1 bg-white px-5 pt-1 sm:pt-1.5 pb-[115px] flex flex-col items-center z-30 -mt-[2px]">
+        <div className="landing-mobile-shell relative w-full flex-1 bg-white dark:bg-[#09090B] px-5 pt-1 sm:pt-1.5 pb-[115px] flex flex-col items-center z-30 -mt-[2px]">
           
           <div className="w-full max-w-md mx-auto flex flex-col items-center">
             
@@ -1953,7 +2006,16 @@ export default function LandingPage() {
 
             {/* 8 Items Layanan: 2 Baris x 4 Kolom dengan Flex justify-between Sejajar Tombol Aksi */}
             {isRainyWeather && !isRainAlertDismissed && (
-              <div className="w-full mb-4"><WeatherNotice condition={liveWeather} details={weatherDetails} location={locationDisplayName} onOpen={() => setIsWeatherModalOpen(true)} onDismiss={() => setIsRainAlertDismissed(true)} /></div>
+              <div className="w-full mb-3">
+                <WeatherNotice
+                  variant="surface"
+                  condition={liveWeather}
+                  details={weatherDetails}
+                  location={locationDisplayName}
+                  onOpen={() => setIsWeatherModalOpen(true)}
+                  onDismiss={() => setIsRainAlertDismissed(true)}
+                />
+              </div>
             )}
             {(() => {
               const gridServices = [
@@ -2079,7 +2141,7 @@ export default function LandingPage() {
             </div>
 
             {/* 4. TELAH DIPERCAYA & BEKERJASAMA DENGAN (MITRA KERJASAMA CARD - SPACIOUS) */}
-            <div className="w-full bg-white rounded-2xl sm:rounded-3xl py-5 px-5 sm:py-6 sm:px-6 shadow-xs border border-slate-100 flex flex-col items-center mt-6 sm:mt-7">
+            <div className="w-full bg-white dark:bg-[#111114] rounded-2xl sm:rounded-3xl py-5 px-5 sm:py-6 sm:px-6 shadow-xs border border-slate-100 dark:border-white/10 flex flex-col items-center mt-6 sm:mt-7">
               <span className="text-[9.5px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest text-center mb-4">
                 Telah Dipercaya & Bekerjasama Dengan
               </span>
@@ -2089,13 +2151,15 @@ export default function LandingPage() {
                   {mitraList.map((mitra, idx) => (
                     <div 
                       key={idx} 
-                      className="h-7 sm:h-8 flex items-center justify-center shrink-0 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all duration-300 cursor-pointer"
+                      className="h-7 sm:h-8 flex items-center justify-center shrink-0 grayscale dark:grayscale-0 opacity-50 dark:opacity-90 hover:grayscale-0 hover:opacity-100 transition-all duration-300 cursor-pointer"
                       title={mitra.name}
                     >
                       {mitra.image ? (
-                        <img src={mitra.image} alt={mitra.name} className="max-h-full max-w-[90px] object-contain" />
+                        <div className="h-full flex items-center justify-center dark:bg-white/95 dark:rounded-lg dark:px-2 dark:py-0.5">
+                          <img src={mitra.image} alt={mitra.name} className="max-h-full max-w-[90px] object-contain" />
+                        </div>
                       ) : (
-                        <span className="text-xs font-black text-slate-600 tracking-tight">{mitra.name}</span>
+                        <span className="text-xs font-black text-slate-600 dark:text-zinc-300 tracking-tight">{mitra.name}</span>
                       )}
                     </div>
                   ))}
@@ -2172,7 +2236,16 @@ export default function LandingPage() {
             </p>
 
             {isRainyWeather && !isRainAlertDismissed && (
-              <div className="max-w-[540px] mb-6"><WeatherNotice condition={liveWeather} details={weatherDetails} location={locationDisplayName} onOpen={() => setIsWeatherModalOpen(true)} onDismiss={() => setIsRainAlertDismissed(true)} /></div>
+              <div className="mb-4">
+                <WeatherNotice
+                  variant="hero"
+                  condition={liveWeather}
+                  details={weatherDetails}
+                  location={locationDisplayName}
+                  onOpen={() => setIsWeatherModalOpen(true)}
+                  onDismiss={() => setIsRainAlertDismissed(true)}
+                />
+              </div>
             )}
 
             {/* Two Action Buttons */}
@@ -2195,7 +2268,7 @@ export default function LandingPage() {
                     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }
                 }}
-                className="h-11 px-6 rounded-xl bg-white/90 hover:bg-white text-slate-900 border border-white/60 text-sm font-bold flex items-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer backdrop-blur-md"
+                className="h-11 px-6 rounded-xl bg-white/90 dark:bg-zinc-900/85 hover:bg-white dark:hover:bg-zinc-800 text-slate-900 dark:text-zinc-100 border border-white/60 dark:border-white/15 text-sm font-bold flex items-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer backdrop-blur-md"
               >
                 <span>{t("Lihat Layanan", "Explore Services")}</span>
                 
@@ -2349,16 +2422,18 @@ export default function LandingPage() {
               </span>
               <div className="h-4 w-px bg-slate-200 shrink-0" />
               <div className="relative flex-1 overflow-hidden flex py-0.5">
-                <div className="absolute left-0 top-0 w-3 h-full bg-white z-10 pointer-events-none"></div>
-                <div className="absolute right-0 top-0 w-3 h-full bg-white z-10 pointer-events-none"></div>
+                <div className="absolute left-0 top-0 w-6 h-full bg-gradient-to-r from-white dark:from-[#111114] to-transparent z-10 pointer-events-none"></div>
+                <div className="absolute right-0 top-0 w-6 h-full bg-gradient-to-l from-white dark:from-[#111114] to-transparent z-10 pointer-events-none"></div>
 
                 <div className="flex w-max animate-marquee gap-8 lg:gap-12 items-center px-4 hover:[animation-play-state:paused]">
                   {[...appSettings.mitraKerjasama, ...appSettings.mitraKerjasama, ...appSettings.mitraKerjasama, ...appSettings.mitraKerjasama].map((mitra, idx) => (
-                    <div key={`${mitra.id ||'m'}-${idx}`} className="w-[70px] lg:w-[90px] h-[30px] lg:h-[35px] flex items-center justify-center shrink-0 group grayscale opacity-45 hover:grayscale-0 hover:opacity-100 transition-all duration-300 cursor-pointer">
+                    <div key={`${mitra.id ||'m'}-${idx}`} className="w-[78px] lg:w-[96px] h-[32px] lg:h-[36px] flex items-center justify-center shrink-0 group grayscale dark:grayscale-0 opacity-45 dark:opacity-90 hover:grayscale-0 hover:opacity-100 transition-all duration-300 cursor-pointer">
                       {mitra.image ? (
-                        <img src={mitra.image} alt={mitra.name} loading="lazy" className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" title={mitra.name} />
+                        <div className="h-full w-full flex items-center justify-center dark:bg-white/95 dark:rounded-lg dark:px-2 dark:py-0.5">
+                          <img src={mitra.image} alt={mitra.name} loading="lazy" className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform" title={mitra.name} />
+                        </div>
                       ) : (
-                        <span className="text-[10.5px] font-black text-slate-700 tracking-tight text-center">{mitra.name}</span>
+                        <span className="text-[10.5px] font-black text-slate-700 dark:text-zinc-300 tracking-tight text-center">{mitra.name}</span>
                       )}
                     </div>
                   ))}
@@ -2411,8 +2486,8 @@ export default function LandingPage() {
         lang={activeLang}
       />
 
-            {/* Mobile Bottom Action Bar (Satu-satunya Bar Tombol Aksi di Bawah - Full Putih Bersih) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[40] bg-white px-5 pt-3 pb-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+1rem))] select-none">
+            {/* Mobile Bottom Action Bar (Satu-satunya Bar Tombol Aksi di Bawah - Adaptif Light & Dark Mode) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[40] bg-white dark:bg-[#0D0D11] border-t border-slate-100/80 dark:border-white/10 px-5 pt-3 pb-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+1rem))] select-none">
         <div className="w-full max-w-md mx-auto flex items-center gap-3">
           {/* Tombol Pertama: Masuk Sekarang (Mengikuti warna tombol primer dari setingan admin) */}
           <button
@@ -2634,9 +2709,11 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
                 }}
               >
                 <div 
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-2xs transition-all"
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-2xs transition-all ${
+                    isActive ? 'bg-white dark:bg-zinc-900' : ''
+                  }`}
                   style={{
-                    backgroundColor: isActive ? '#ffffff' : hexToRgba(step.color, 0.08),
+                    backgroundColor: isActive ? undefined : hexToRgba(step.color, 0.08),
                     border: `1px solid ${hexToRgba(step.color, isActive ? 0.25 : 0.12)}`
                   }}
                 >
@@ -2647,8 +2724,10 @@ const PublicGuideModal = ({ isOpen, onClose, primaryColor, navigate, setIsLoginM
                   />
                 </div>
                 <span 
-                  className="text-[11px] font-black tracking-tight leading-none text-center truncate w-full"
-                  style={{ color: isActive ? step.color : '#475569' }}
+                  className={`text-[11px] font-black tracking-tight leading-none text-center truncate w-full ${
+                    isActive ? '' : 'text-slate-600 dark:text-zinc-300'
+                  }`}
+                  style={isActive ? { color: step.color } : undefined}
                 >
                   {step.tabLabel}
                 </span>

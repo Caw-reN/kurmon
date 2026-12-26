@@ -37,6 +37,8 @@ const BulkEditModal = lazy(() => import('./components/admin/BulkEditModal.jsx'))
 const DefaultPasswordModal = lazy(() => import('./components/admin/DefaultPasswordModal.jsx'));
 import { GlobalAdminUI } from "./components/admin/layout/GlobalAdminUI.jsx";
 import { SidebarNavItem, Modal } from './components/ui.jsx';
+import { PullToRefreshIndicator, RouteContentSkeleton } from './components/mobile/PullToRefreshBar.jsx';
+import { loadFromServer } from './utils/persistence.js';
 import { logTabAccess } from './utils/auditLogger.js';
 
 
@@ -4704,6 +4706,19 @@ export default function App() {
       <AdminHeader onOpenMobileMenu={() => setIsMobileMenuOpen(true)} toggleSidebar={toggleSidebar} isSidebarCollapsed={isSidebarCollapsed} onOpenProfile={() => { setFormData({ name: currentUser?.name || "", username: currentUser?.username || "", password: "", confirmPassword: "" }); setModalConfig({ isOpen: true, type: "profile_edit", action: "edit", data: null }); }} currentUser={currentUser} activeRoleLabel={activeRoleLabel} appSettings={appSettings} workspaceGuide={workspaceGuide} onOpenGuide={() => setShowGuideModal(true)} activeTab={activeTab} dashboardMessages={dashboardMessages} schedule={schedule} handleLogout={handleLogout} />
 
       <div ref={mainContentRef} className={`app-content flex-1 overflow-y-auto px-4 sm:px-5 md:px-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-6 ${activeTab === 'dashboard' ? 'pt-[calc(1rem+env(safe-area-inset-top,0px))] sm:pt-4' : 'pt-1.5 sm:pt-3'} custom-scrollbar relative flex flex-col min-w-0 print:overflow-visible print:p-0`}>
+        <PullToRefreshIndicator
+          scrollRef={mainContentRef}
+          onRefresh={async () => {
+            try {
+              const fresh = await loadFromServer({ view: 'dashboard' });
+              if (fresh) applyDatabasePayload(fresh);
+              window.dispatchEvent(new CustomEvent('kurmon:pull-refresh'));
+              showNotification('Data berhasil disegarkan.', 'success');
+            } catch {
+              showNotification('Gagal menyegarkan data dari server.', 'warning');
+            }
+          }}
+        />
         <div className="flex-1 flex flex-col w-full min-w-0">
 
           {databaseHydrated ? (
@@ -4711,26 +4726,7 @@ export default function App() {
               <AdminContentRouter context={tabProps} checkIsAllowed={checkIsAllowed} />
             </div>
           ) : (
-            <div className="flex-1 flex flex-col w-full min-w-0 gap-5 animate-pulse mt-1">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-slate-200 rounded-[var(--ui-radius-card)]" />
-                <div className="flex-1 flex flex-col gap-2">
-                  <div className="h-5 w-48 bg-slate-200 rounded" />
-                  <div className="h-3 w-64 bg-slate-100 rounded" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[1, 2, 3, 4].map(i => (
-                  <div key={i} className="h-24 bg-slate-100 rounded-[var(--ui-radius-card)] border border-slate-200/50" />
-                ))}
-              </div>
-              <div className="flex-1 min-h-[400px] w-full bg-slate-50/80 rounded-[var(--ui-radius-card)] border border-slate-200/50 p-4">
-                <div className="h-10 w-full bg-slate-200/60 rounded-[var(--ui-radius-small)] mb-4" />
-                {[1, 2, 3, 4, 5].map(i => (
-                  <div key={i} className="h-12 w-full bg-slate-100/80 rounded-[var(--ui-radius-small)] mb-2" />
-                ))}
-              </div>
-            </div>
+            <RouteContentSkeleton />
           )}
 
           {workspaceGuide && <Modal isOpen={showGuideModal} onClose={() => setShowGuideModal(false)} maxWidth="max-w-4xl" title="Petunjuk Penggunaan">

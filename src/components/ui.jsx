@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { X, Clock } from './ui/publicIconComponents.js';
 import SharedButton from './monitoring/ui/Button.jsx';
 import { CustomSelect } from './CustomSelect.jsx';
+import { useBottomSheetDrag } from '../hooks/useBottomSheetDrag.js';
 
 
 export const UISelect = ({ value, onChange, children, className = '', required, disabled, placeholder = 'Pilih...', prefix = '', ariaLabel }) => {
@@ -49,6 +50,8 @@ export const UISelect = ({ value, onChange, children, className = '', required, 
 };
 // Modal — wraps shadcn Dialog / Responsive Bottom Sheet on mobile
 export const Modal = ({ isOpen, onClose, title, children, maxWidth = "max-w-xl", scrollable = true }) => {
+  const { dragHandlers, sheetStyle } = useBottomSheetDrag({ onClose });
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -67,19 +70,29 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = "max-w-xl",
       <div className="absolute inset-0" onClick={onClose} />
       <div 
         data-slot="dialog-content" 
+        role="dialog"
+        aria-modal="true"
+        style={sheetStyle}
         className={cn(
           "bg-white w-full rounded-t-3xl sm:rounded-[var(--ui-radius-card)] shadow-[var(--ui-shadow-modal)] overflow-hidden flex flex-col relative z-10 border-t sm:border border-[var(--ui-border-muted)] animate-in slide-in-from-bottom-6 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-250", 
           maxWidth,
           "max-h-[92dvh] sm:max-h-[85dvh]"
         )}
       >
-        {/* Mobile Top Drag Handle */}
-        <div className="w-full flex justify-center pt-2.5 pb-1 sm:hidden shrink-0">
+        {/* Mobile Top Drag Handle (drag down to close) */}
+        <div
+          {...dragHandlers}
+          className="w-full flex justify-center pt-2.5 pb-1.5 sm:hidden shrink-0 touch-none cursor-grab active:cursor-grabbing"
+          aria-label="Tarik ke bawah untuk menutup"
+        >
           <div className="w-12 h-1.5 rounded-full bg-slate-300/80" />
         </div>
 
         {title ? (
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-[var(--ui-border-muted)] shrink-0">
+          <div
+            {...dragHandlers}
+            className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-[var(--ui-border-muted)] shrink-0 touch-pan-x sm:touch-auto"
+          >
             <h3 className="text-sm font-bold text-slate-800 tracking-tight min-w-0 line-clamp-2 break-words leading-snug">
               {title}
             </h3>

@@ -351,7 +351,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               <div className="flex flex-col text-left min-w-0">
                 <div className="flex items-baseline min-w-0">
                   <span 
-                    className="text-base lg:text-lg font-black tracking-tight leading-none text-slate-900 truncate"
+                    className="text-base lg:text-lg font-black tracking-tight leading-none text-slate-900 dark:text-zinc-100 truncate"
                   >
                     {appName}
                   </span>
@@ -360,7 +360,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                   </span>
                 </div>
                 <span 
-                  className="text-[8.5px] lg:text-[9px] font-black uppercase tracking-[0.14em] sm:tracking-[0.18em] mt-0.5 leading-none font-mono text-slate-500 truncate max-w-full"
+                  className="text-[8.5px] lg:text-[9px] font-black uppercase tracking-[0.14em] sm:tracking-[0.18em] mt-0.5 leading-none font-mono text-slate-500 dark:text-zinc-400 truncate max-w-full"
                 >
                   {appSettings?.logoSmallText || t("SISTEM INFORMASI AKADEMIK", "ACADEMIC INFORMATION SYSTEM")}
                 </span>
@@ -376,7 +376,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                       key={item.id}
                       type="button"
                       onClick={(e) => handleMenuItemClick(item, e)}
-                      className="text-xs font-bold text-slate-700 transition-colors cursor-pointer bg-transparent border-none p-0 hover:text-[var(--ui-primary)] flex items-center gap-1"
+                      className="text-xs font-bold text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer bg-transparent border-none p-0 hover:text-[var(--ui-primary)] dark:hover:text-emerald-400 flex items-center gap-1"
                     >
                       <span>{item.label}</span>
                       {item.type === 'external' && <ExternalLink size={11} className="text-slate-400" />}
@@ -390,19 +390,19 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                 <button
                   type="button"
                   onClick={weatherWidget.onOpenModal}
-                  className={`h-8 ${weatherWidget.temp != null ? 'px-2.5 gap-1.5' : 'w-8'} rounded-lg bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0`}
+                  className={`h-8 ${weatherWidget.temp != null ? 'px-2.5 gap-1.5' : 'w-8'} rounded-lg bg-slate-100/90 dark:bg-white/10 hover:bg-slate-200/80 dark:hover:bg-white/15 border border-slate-200/80 dark:border-white/10 flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0`}
                   title={weatherWidget.title || "Info Cuaca Sekolah"}
                   aria-label={weatherWidget.title || "Info Cuaca Sekolah"}
                 >
-                  {weatherWidget.condition === 'malam' && <Moon size={15} className="text-indigo-500 shrink-0" />}
-                  {weatherWidget.condition === 'badai' && <CloudLightning size={15} className="text-amber-500 shrink-0" />}
-                  {weatherWidget.condition === 'hujan_lebat' && <CloudRain size={15} className="text-sky-600 shrink-0" />}
-                  {weatherWidget.condition === 'hujan_ringan' && <CloudDrizzle size={15} className="text-sky-500 shrink-0" />}
-                  {weatherWidget.condition === 'terik' && <Sun size={15} className="text-amber-500 shrink-0" />}
-                  {weatherWidget.condition === 'berawan' && <CloudSun size={15} className="text-amber-500 shrink-0" />}
-                  {(!weatherWidget.condition || weatherWidget.condition === 'cerah') && <SunMedium size={15} className="text-amber-500 shrink-0" />}
+                  {weatherWidget.condition === 'malam' && <Moon size={15} className="text-indigo-500 dark:text-indigo-300 shrink-0" />}
+                  {weatherWidget.condition === 'badai' && <CloudLightning size={15} className="text-amber-500 dark:text-amber-300 shrink-0" />}
+                  {weatherWidget.condition === 'hujan_lebat' && <CloudRain size={15} className="text-sky-600 dark:text-sky-300 shrink-0" />}
+                  {weatherWidget.condition === 'hujan_ringan' && <CloudDrizzle size={15} className="text-sky-500 dark:text-sky-300 shrink-0" />}
+                  {weatherWidget.condition === 'terik' && <Sun size={15} className="text-amber-500 dark:text-amber-300 shrink-0" />}
+                  {weatherWidget.condition === 'berawan' && <CloudSun size={15} className="text-amber-500 dark:text-amber-300 shrink-0" />}
+                  {(!weatherWidget.condition || weatherWidget.condition === 'cerah') && <SunMedium size={15} className="text-amber-500 dark:text-amber-300 shrink-0" />}
                   {weatherWidget.temp != null && (
-                    <span className="text-xs font-extrabold text-slate-700 tabular-nums leading-none">
+                    <span className="text-xs font-extrabold text-slate-700 dark:text-zinc-100 tabular-nums leading-none">
                       {weatherWidget.temp}°C
                     </span>
                   )}
@@ -413,7 +413,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               {showLangSwitch && (
                 <div 
                   className={`h-8 inline-flex items-center p-0.5 rounded-lg shadow-2xs transition-all duration-300 ${
-                    scrolled ? 'bg-slate-100/60 border border-slate-200/60' : 'bg-slate-100/90 border border-slate-200/90'
+                    scrolled ? 'bg-slate-100/60 dark:bg-white/10 border border-slate-200/60 dark:border-white/10' : 'bg-slate-100/90 dark:bg-white/10 border border-slate-200/90 dark:border-white/10'
                   }`}
                 >
                   <button
@@ -421,8 +421,8 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                     onClick={() => setActiveLang('ID')}
                     className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all cursor-pointer border-none ${
                       activeLang === 'ID'
-                        ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
-                        : 'bg-transparent text-slate-500 hover:text-slate-900 font-semibold'
+                        ? 'bg-white dark:bg-[#27272C] text-slate-900 dark:text-white shadow-2xs font-extrabold'
+                        : 'bg-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white font-semibold'
                     }`}
                     title="Bahasa Indonesia"
                   >
@@ -434,8 +434,8 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
                     onClick={() => setActiveLang('EN')}
                     className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-all cursor-pointer border-none ${
                       activeLang === 'EN'
-                        ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
-                        : 'bg-transparent text-slate-500 hover:text-slate-900 font-semibold'
+                        ? 'bg-white dark:bg-[#27272C] text-slate-900 dark:text-white shadow-2xs font-extrabold'
+                        : 'bg-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white font-semibold'
                     }`}
                     title="English"
                   >

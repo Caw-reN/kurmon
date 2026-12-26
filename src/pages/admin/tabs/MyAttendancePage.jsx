@@ -4,10 +4,11 @@ import { useAppStore } from '../../../store/useAppStore.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import AttendanceStatusBadge from '../../../components/monitoring/ui/AttendanceStatusBadge.jsx';
 import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.jsx';
-import { 
-  ChevronLeft, ChevronRight, Clock, MinusCircle, Fingerprint, X, FileText, HeartPulse, Building2, 
-  Calendar, Upload, Trash2, CheckCircle2, AlertCircle 
+import {
+  ChevronLeft, ChevronRight, Clock, MinusCircle, Fingerprint, X, FileText, HeartPulse, Building2,
+  Calendar, Upload, Trash2, CheckCircle2, AlertCircle, Plus
 } from '../../../components/ui/publicIconComponents.js';
+import { useBottomSheetDrag } from '../../../hooks/useBottomSheetDrag.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { drawKopSurat, getPrimaryColorRgb } from '../../../utils/pdfHelpers.js';
 
@@ -305,6 +306,7 @@ export default function MyAttendancePage({ setActiveTab }) {
     setFormFileName('');
     setFormPreview(null);
   };
+  const { dragHandlers: sheetDragHandlers, sheetStyle: mobileSheetStyle } = useBottomSheetDrag({ onClose: closeForm });
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -1049,21 +1051,37 @@ export default function MyAttendancePage({ setActiveTab }) {
           >
             <div 
               ref={mobileFormRef}
+              style={mobileSheetStyle}
               className="w-full bg-white rounded-t-[26px] border-t border-slate-200/80 shadow-[0_-14px_35px_rgba(0,0,0,0.18)] overflow-hidden flex flex-col max-h-[88dvh] animate-in slide-in-from-bottom duration-300"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Drag Handle Bar halus di bagian paling atas */}
+              {/* Drag Handle Bar halus di bagian paling atas (tarik ke bawah untuk tutup) */}
               <div 
-                className="w-full pt-3 pb-1 flex justify-center cursor-pointer bg-white active:bg-slate-50 shrink-0"
+                {...sheetDragHandlers}
+                className="w-full pt-3 pb-1.5 flex justify-center cursor-grab active:cursor-grabbing bg-white active:bg-slate-50 shrink-0 touch-none"
                 onClick={closeForm}
+                aria-label="Tarik ke bawah untuk menutup"
               >
-                <div className="w-10 h-1 rounded-full bg-slate-300" />
+                <div className="w-11 h-1.5 rounded-full bg-slate-300" />
               </div>
 
               {renderFormContent(false)}
             </div>
           </div>
         </>
+      )}
+
+      {/* Contextual Mobile FAB: Ajukan Izin / Sakit */}
+      {!showForm && myData && (
+        <button
+          type="button"
+          onClick={() => openForm(new Date().getDate())}
+          aria-label="Ajukan izin atau sakit"
+          title="Ajukan Izin / Sakit"
+          className="md:hidden fixed bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] right-4 z-[80] w-13 h-13 rounded-full bg-[var(--ui-primary)] hover:bg-[var(--ui-primary-hover)] text-white shadow-lg border border-white/25 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+        >
+          <Plus size={22} strokeWidth={2.5} />
+        </button>
       )}
 
       {/* No data */}
