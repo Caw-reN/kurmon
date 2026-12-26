@@ -3,7 +3,22 @@ import { normalizeSchoolBranding, normalizeSchoolProfile } from '../../src/utils
 import { isDeepStrictEqual } from 'node:util';
 import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
 import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
-import { compactPublicSettings, getPublicHeroAsset, optimizePublicImage, publicBrandImageUrl, publicHeroUrl, readPublicBrandImage } from '../utils/publicHeroAsset.mjs';
+import { compactPublicSettings, getPublicHeroAsset, hasCompactBrandImageUrls, optimizePublicImage, publicBrandImageUrl, publicHeroUrl, readPublicBrandImage, restoreCompactBrandSettings } from '../utils/publicHeroAsset.mjs';
+
+const SYSTEM_EDIT_ROLES = new Set([
+  'admin', 'superadmin', 'tu', 'tata_usaha', 'kepala_tu', 'staf_tu',
+  'waka', 'kepsek', 'sekretaris_tu', 'bendahara',
+  'kesiswaan', 'kurikulum', 'hubin', 'sarpras', 'humas',
+]);
+
+const sessionRole = (session) => String(session?.role || '').trim().toLowerCase();
+
+function canSaveSystemData(session, normalizedRole) {
+  const rawRole = sessionRole(session);
+  const subrole = String(session?.subrole || '').trim().toLowerCase();
+  return SYSTEM_EDIT_ROLES.has(normalizedRole) || rawRole.startsWith('waka') ||
+    subrole.startsWith('waka') || normalizedRole.startsWith('custom_') || rawRole.startsWith('custom_');
+}
 
 export async function handleDataRoutes(req, res, url, ctx) {
   const {
@@ -39,7 +54,10 @@ export async function handleDataRoutes(req, res, url, ctx) {
       const requestedWidth = Number(url.searchParams.get('w'));
       const width = isPublicHero
         ? ([640, 960, 1440].includes(requestedWidth) ? requestedWidth : 0)
-        : field.startsWith('kopSurat') ? 0 : field === 'faviconImage' ? 512 : 256;
+        : field.startsWith('kopSurat') ? 0
+        : field === 'faviconImage' ? 96
+        : /^(logo(?:Url|WebUrl|MobileUrl)|schoolLogo|settingsSchoolLogo)$/.test(field) ? 128
+        : 256;
       let asset = getPublicHeroAsset(image);
       if (!asset) {
         send(req, res, 404, { ok: false, error: "Gambar tidak tersedia." });
@@ -142,9 +160,21 @@ export async function handleDataRoutes(req, res, url, ctx) {
   }
 
   if (req.method === "GET" && url.pathname === "/api/data/load") {
-    if (!requireAuthenticated(req, res)) return true;
+    const session = requireAuthenticated(req, res);
+    if (!session) return true;
+    const role = sessionRole(session);
+    if (role === 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Data internal sekolah hanya tersedia untuk petugas.' });
+      return true;
+    }
     try {
-      const payload = (await readMainPayload()) || {};
+      const payload = { ...(await readMainPayload()) };
+      if (!['admin', 'superadmin', 'super_admin'].includes(role)) {
+        delete payload.passwordResetRequests;
+      }
+      if (url.searchParams.get('view') === 'dashboard') {
+        payload.appSettings = compactPublicSettings(payload.appSettings);
+      }
       if (payload) {
         if (!payload.syllabuses && Array.isArray(payload.teacher_syllabus)) {
           payload.syllabuses = payload.teacher_syllabus;
@@ -230,7 +260,12 @@ export async function handleDataRoutes(req, res, url, ctx) {
   // T-02 FIX: Endpoint paginasi khusus untuk data siswa agar /api/data/load lebih ringan
   // Mendukung: ?page=1&limit=100&search=keyword&kelas=XII-RPL-1
   if (req.method === "GET" && url.pathname === "/api/data/students") {
-    if (!requireAuthenticated(req, res)) return true;
+    const session = requireAuthenticated(req, res);
+    if (!session) return true;
+    if (sessionRole(session) === 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Daftar siswa hanya tersedia untuk petugas.' });
+      return true;
+    }
     try {
       const page = Number(url.searchParams.get('page') || 1);
       const limit = Number(url.searchParams.get('limit') || 100);
@@ -298,22 +333,9 @@ export async function handleDataRoutes(req, res, url, ctx) {
     // rolePermissions, featureSettings, dll). Hanya admin/waka/TU yang boleh mengakses.
     // Sebelumnya hanya ada requireAuthenticated → guru biasa bisa privilege escalation.
     const _session = getSession(req);
-    const _rawRole = String(_session?.role || '').toLowerCase().trim();
-    const _rawSubrole = String(_session?.subrole || '').toLowerCase().trim();
-    const _rawDivision = String(_session?.division || '').toLowerCase().trim();
+    const _rawRole = sessionRole(_session);
     const _role = normalizeServerRole ? normalizeServerRole(_rawRole) : _rawRole;
-    const isWaka =
-      _role === 'waka' ||
-      _rawRole.startsWith('waka') ||
-      _rawSubrole.startsWith('waka') ||
-      ['kesiswaan', 'kurikulum', 'hubin', 'sarpras', 'humas'].includes(_role);
-    const isCustom = _role.startsWith('custom_') || _rawRole.startsWith('custom_');
-    const DATA_SAVE_ALLOWED_ROLES = [
-      'admin', 'superadmin', 'tu', 'tata_usaha', 'kepala_tu', 'staf_tu',
-      'waka', 'kepsek', 'sekretaris_tu', 'bendahara',
-      'kesiswaan', 'kurikulum', 'hubin', 'sarpras', 'humas'
-    ];
-    if (!DATA_SAVE_ALLOWED_ROLES.includes(_role) && !isWaka && !isCustom) {
+    if (!canSaveSystemData(_session, _role)) {
       send(req, res, 403, {
         ok: false,
         error: 'Hanya admin, waka, atau TU yang dapat menyimpan data sistem.'
@@ -356,6 +378,9 @@ export async function handleDataRoutes(req, res, url, ctx) {
       try {
         const existingPayload = await readMainPayload();
         if (existingPayload) {
+          if (hasCompactBrandImageUrls(payload.appSettings) && existingPayload.appSettings) {
+            restoreCompactBrandSettings(payload.appSettings, existingPayload.appSettings);
+          }
           if (!['admin', 'superadmin'].includes(_role)) {
             payload.adminUser = existingPayload.adminUser;
             payload.rolePermissions = existingPayload.rolePermissions;
@@ -642,12 +667,23 @@ export async function handleDataRoutes(req, res, url, ctx) {
         // Save the rest of the config back to app_data
         // Partial saves (such as teacher imports) must preserve unrelated settings.
         if (!Object.hasOwn(body.payload ?? {}, 'adminUser') || !['admin', 'superadmin'].includes(_role)) delete restPayload.adminUser;
-        if (!['admin', 'superadmin'].includes(_role)) delete restPayload.rolePermissions;
-        const dataString = JSON.stringify(restPayload);
-        if (Object.hasOwn(restPayload, 'schedule') || Object.hasOwn(restPayload, 'timeSlots')) {
+        if (!['admin', 'superadmin'].includes(_role)) {
+          delete restPayload.rolePermissions;
+          delete restPayload.passwordResetRequests;
+        }
+        const savesSchedule = Object.hasOwn(restPayload, 'schedule') || Object.hasOwn(restPayload, 'timeSlots');
+        const keepsCompactAssets = hasCompactBrandImageUrls(restPayload.appSettings);
+        if (savesSchedule) {
           await client.query("SELECT pg_advisory_xact_lock(hashtext('kurmon-kbm-schedule'))");
+        }
+        if (savesSchedule || keepsCompactAssets) {
           const previous = await client.query("SELECT data FROM app_data WHERE store_key = 'main_store' FOR UPDATE");
-          await saveKbmScheduleVersion(client, parseStoredData(previous.rows[0]?.data), restPayload);
+          const stored = parseStoredData(previous.rows[0]?.data);
+          if (keepsCompactAssets && stored?.appSettings) {
+            // Dashboard URLs refer to the existing image. A new upload or an empty value is saved normally.
+            restoreCompactBrandSettings(restPayload.appSettings, stored.appSettings);
+          }
+          if (savesSchedule) await saveKbmScheduleVersion(client, stored, restPayload);
         }
         await client.query(`
           INSERT INTO app_data (store_key, data) VALUES ('main_store', $1)
@@ -655,7 +691,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
             (app_data.data::jsonb - ARRAY['majors','classes','rooms','subjects','teachers','students','staffs'])
             || EXCLUDED.data::jsonb
           )::text, updated_at = CURRENT_TIMESTAMP
-        `, [dataString]);
+        `, [JSON.stringify(restPayload)]);
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK');

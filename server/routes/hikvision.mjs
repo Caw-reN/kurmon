@@ -432,6 +432,7 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
               AND NOT EXISTS (SELECT 1 FROM hikvision_students h_chk WHERE h_chk.nis = l.employee_id AND (h_chk.name ILIKE '%admin%' OR h_chk.name = 'NGADMIN'))
             WHERE CAST(l.timestamp AS DATE) = $1
               AND (ms.id IS NOT NULL OR mst.id IS NOT NULL OR msf.id IS NOT NULL)
+              AND (mst.id IS NOT NULL OR msf.id IS NOT NULL OR l.event_type ~ '^[0-9]+-(38|75|104)$')
             ORDER BY COALESCE(ms.payload->>'nis', hs.nis, l.employee_id), l.timestamp ASC
           `, [todayJkt]),
           // Staff logs: dedicated query
@@ -1519,6 +1520,9 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
     if (req.method === "GET" && url.pathname === "/api/hikvision/guru-permits") {
       const session = requireAuthenticated(req, res);
       if (!session) return;
+      if (String(session?.role || '').trim().toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Data perizinan guru dan karyawan hanya tersedia untuk petugas sekolah." });
+      }
       try {
         const personType = url.searchParams.get("person_type") || "all"; // guru | karyawan | all
         const month = url.searchParams.get("month");
@@ -1720,20 +1724,23 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           if (recRes.rows.length === 0) {
             return send(req, res, 404, { ok: false, error: "Data perizinan tidak ditemukan." });
           }
-          const rec = recRes.rows[0];
-          const pType = String(rec.person_type || 'guru').toLowerCase();
-
-          if (pType === 'karyawan') {
-            if (!canApproveKaryawan) {
-              return send(req, res, 403, { ok: false, error: "Akses ditolak: Persetujuan (ACC) surat izin/sakit karyawan adalah wewenang Bagian Tata Usaha (TU)." });
-            }
-          } else {
-            if (!canApproveGuru) {
-              return send(req, res, 403, { ok: false, error: "Akses ditolak: Persetujuan (ACC) surat izin/sakit guru adalah wewenang Bagian Kurikulum." });
+          for (const rec of recRes.rows) {
+            const pType = String(rec.person_type || 'guru').toLowerCase();
+            if (pType === 'karyawan') {
+              if (!canApproveKaryawan) {
+                return send(req, res, 403, { ok: false, error: "Akses ditolak: Persetujuan (ACC) surat izin/sakit karyawan adalah wewenang Bagian Tata Usaha (TU)." });
+              }
+            } else {
+              if (!canApproveGuru) {
+                return send(req, res, 403, { ok: false, error: "Akses ditolak: Persetujuan (ACC) surat izin/sakit guru adalah wewenang Bagian Kurikulum." });
+              }
             }
           }
+          const hasKaryawan = recRes.rows.some(r => String(r.person_type || 'guru').toLowerCase() === 'karyawan');
+          const hasGuru = recRes.rows.some(r => String(r.person_type || 'guru').toLowerCase() !== 'karyawan');
+          const pType = hasKaryawan && !hasGuru ? 'karyawan' : 'guru';
 
-          const roleTag = pType === 'karyawan' ? 'Tata Usaha' : 'Kurikulum';
+          const roleTag = hasKaryawan && hasGuru ? 'Admin' : (pType === 'karyawan' ? 'Tata Usaha' : 'Kurikulum');
           const approverName = `${session.name || session.username || 'Petugas'} (${roleTag})`;
 
           await dbPool.query(
@@ -1752,20 +1759,23 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           if (recRes.rows.length === 0) {
             return send(req, res, 404, { ok: false, error: "Data perizinan tidak ditemukan." });
           }
-          const rec = recRes.rows[0];
-          const pType = String(rec.person_type || 'guru').toLowerCase();
-
-          if (pType === 'karyawan') {
-            if (!canApproveKaryawan) {
-              return send(req, res, 403, { ok: false, error: "Akses ditolak: Penolakan surat izin/sakit karyawan adalah wewenang Bagian Tata Usaha (TU)." });
-            }
-          } else {
-            if (!canApproveGuru) {
-              return send(req, res, 403, { ok: false, error: "Akses ditolak: Penolakan surat izin/sakit guru adalah wewenang Bagian Kurikulum." });
+          for (const rec of recRes.rows) {
+            const pType = String(rec.person_type || 'guru').toLowerCase();
+            if (pType === 'karyawan') {
+              if (!canApproveKaryawan) {
+                return send(req, res, 403, { ok: false, error: "Akses ditolak: Penolakan surat izin/sakit karyawan adalah wewenang Bagian Tata Usaha (TU)." });
+              }
+            } else {
+              if (!canApproveGuru) {
+                return send(req, res, 403, { ok: false, error: "Akses ditolak: Penolakan surat izin/sakit guru adalah wewenang Bagian Kurikulum." });
+              }
             }
           }
+          const hasKaryawan = recRes.rows.some(r => String(r.person_type || 'guru').toLowerCase() === 'karyawan');
+          const hasGuru = recRes.rows.some(r => String(r.person_type || 'guru').toLowerCase() !== 'karyawan');
+          const pType = hasKaryawan && !hasGuru ? 'karyawan' : 'guru';
 
-          const roleTag = pType === 'karyawan' ? 'Tata Usaha' : 'Kurikulum';
+          const roleTag = hasKaryawan && hasGuru ? 'Admin' : (pType === 'karyawan' ? 'Tata Usaha' : 'Kurikulum');
           const approverName = `${session.name || session.username || 'Petugas'} (${roleTag})`;
 
           await dbPool.query(
@@ -1784,14 +1794,15 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           if (recRes.rows.length === 0) {
             return send(req, res, 404, { ok: false, error: "Data perizinan tidak ditemukan." });
           }
-          const rec = recRes.rows[0];
-          const pType = String(rec.person_type || 'guru').toLowerCase();
-          const hasPerm = pType === 'karyawan' ? canApproveKaryawan : canApproveGuru;
-          const isOwn = String(rec.teacher_code) === String(session.code || session.id);
-
-          if (!hasPerm && !isOwn) {
-            return send(req, res, 403, { ok: false, error: "Akses ditolak untuk mengedit data ini." });
+          for (const rec of recRes.rows) {
+            const pType = String(rec.person_type || 'guru').toLowerCase();
+            const hasPerm = pType === 'karyawan' ? canApproveKaryawan : canApproveGuru;
+            const isOwn = String(rec.teacher_code) === String(session.code || session.id);
+            if (!hasPerm && !isOwn) {
+              return send(req, res, 403, { ok: false, error: "Akses ditolak untuk mengedit data ini." });
+            }
           }
+          const rec = recRes.rows[0];
 
           const newStatus = body.status || rec.status;
           const newNote = body.note !== undefined ? body.note : rec.note;
@@ -1834,6 +1845,16 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           }
           if (!canApproveGuru && !canApproveKaryawan && !isSuperAdmin) {
             return send(req, res, 403, { ok: false, error: "Akses ditolak untuk menghapus data izin/sakit." });
+          }
+          const recRes = await dbPool.query("SELECT record_id, person_type FROM guru_attendance_records WHERE record_id = ANY($1::text[])", [ids]);
+          for (const rec of recRes.rows) {
+            const pType = String(rec.person_type || 'guru').toLowerCase();
+            if (pType === 'karyawan' && !canApproveKaryawan && !isSuperAdmin) {
+              return send(req, res, 403, { ok: false, error: "Akses ditolak: Penghapusan data izin karyawan adalah wewenang Bagian Tata Usaha (TU)." });
+            }
+            if (pType !== 'karyawan' && !canApproveGuru && !isSuperAdmin) {
+              return send(req, res, 403, { ok: false, error: "Akses ditolak: Penghapusan data izin guru adalah wewenang Bagian Kurikulum." });
+            }
           }
           await dbPool.query("DELETE FROM guru_attendance_records WHERE record_id = ANY($1::text[])", [ids]);
           try {

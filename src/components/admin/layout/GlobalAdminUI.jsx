@@ -63,7 +63,11 @@ export function GlobalAdminUI({ notification, setNotification, confirmDialog, se
           if (!open) setConfirmDialog({ isOpen: false, message: "", onConfirm: null });
         }}
       >
-        <DialogContent showCloseButton={false} className="max-w-sm gap-0 p-0 overflow-hidden rounded-[var(--ui-radius-card,1.25rem)]">
+        <DialogContent
+          showCloseButton={false}
+          onClose={() => setConfirmDialog({ isOpen: false, message: "", onConfirm: null })}
+          className="max-w-sm gap-0 p-0 overflow-hidden rounded-[var(--ui-radius-card,1.25rem)]"
+        >
           <div className="p-6 flex flex-col items-center text-center gap-3">
             <div className="w-20 h-20 flex items-center justify-center shrink-0 mb-1">
               <img

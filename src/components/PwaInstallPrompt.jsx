@@ -43,7 +43,10 @@ export default function PwaInstallPrompt() {
     // Untuk iOS Safari, tampilkan prompt setelah delay jika belum terpasang
     if (isIosDevice && !checkStandalone) {
       const timer = setTimeout(() => setShowPrompt(true), 3500);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      };
     }
 
     // Tangkap jika aplikasi berhasil dipasang
@@ -87,7 +90,7 @@ export default function PwaInstallPrompt() {
   if (isStandalone || !showPrompt) return null;
 
   return (
-    <div className="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-50 animate-in slide-in-from-bottom-6 fade-in duration-300">
+    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-[110] animate-in slide-in-from-bottom-6 fade-in duration-300">
       <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-[var(--ui-radius-card)] p-4 shadow-xl text-slate-800 flex flex-col gap-3 relative">
         
         {/* Tombol Tutup Silang */}

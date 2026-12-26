@@ -819,11 +819,30 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
 
       let yPos = 12;
 
+      const resolvePdfImageDataUrl = async (src) => {
+        if (!src || typeof src !== 'string') return '';
+        if (src.startsWith('data:image/')) return src;
+        if (!src.startsWith('/') && !src.startsWith('http://') && !src.startsWith('https://')) return '';
+        try {
+          const resp = await fetch(src);
+          if (!resp.ok) return '';
+          const blob = await resp.blob();
+          return await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(blob);
+          });
+        } catch {
+          return '';
+        }
+      };
+
       // ─── KOP SURAT RESMI SESUAI SETTING ADMIN ───
       let kopImageDrawn = false;
       if (appSettings.useKopSuratGambar && appSettings.kopSuratGambar) {
         try {
-          const imgStr = String(appSettings.kopSuratGambar);
+          const imgStr = await resolvePdfImageDataUrl(String(appSettings.kopSuratGambar));
           if (imgStr.startsWith('data:image/')) {
             let format = 'PNG';
             if (imgStr.includes('data:image/jpeg') || imgStr.includes('data:image/jpg')) {
@@ -846,7 +865,8 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
       }
 
       if (!kopImageDrawn) {
-        const logoData = appSettings.kopSuratLogo || profileObj.logo_url || appSettings.logoUrl;
+        const rawLogoData = appSettings.kopSuratLogo || profileObj.logo_url || appSettings.logoUrl;
+        const logoData = await resolvePdfImageDataUrl(rawLogoData);
         if (logoData && typeof logoData === 'string' && logoData.startsWith('data:image/')) {
           try {
             const format = logoData.includes('data:image/jpeg') || logoData.includes('data:image/jpg') ? 'JPEG' : 'PNG';
@@ -1241,7 +1261,7 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
     <div className="flex flex-col gap-4 sm:gap-5 w-full pb-10">
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm font-bold text-xs flex items-center gap-2 ${
+        <div className={`fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] right-4 z-[160] max-w-[calc(100vw-2rem)] px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm font-bold text-xs flex items-center gap-2 ${
           toast.type === 'error' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
         }`}>
           {toast.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}

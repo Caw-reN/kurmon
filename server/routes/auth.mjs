@@ -536,12 +536,40 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       let isTeacherValid = false;
       let userCode = "";
 
+      const verifyTeacherOrStaffPassword = async (cand, cCode, rawPassword) => {
+        if (cand.password && cand.password !== "0" && await verifyPassword(rawPassword, cand.password)) {
+          return true;
+        }
+        // Akun yang sudah mengganti sandi tidak boleh memakai fallback sandi default
+        if (cand.hasChangedPassword === true || cand.passwordChangedAt) {
+          return false;
+        }
+        const trimmedPass = String(rawPassword || "").trim().toLowerCase();
+        if (!trimmedPass) return false;
+        const defaultCandidates = Array.from(new Set([
+          String(cCode || "").trim().toLowerCase(),
+          cand.nip ? String(cand.nip).trim().toLowerCase() : "",
+          "123",
+          "123456",
+          "guru",
+          "guru123",
+        ].filter(Boolean)));
+        if (!defaultCandidates.includes(trimmedPass)) return false;
+        // Akun lama tanpa sandi tersimpan (mis. staf/kepsek yang belum pernah set sandi)
+        if (!cand.password || cand.password === "0") return true;
+        // Hanya izinkan sandi default jika sandi tersimpan di DB memang masih nilai default
+        for (const def of defaultCandidates) {
+          if (await verifyPassword(def, cand.password)) return true;
+        }
+        return false;
+      };
+
       // 1. Coba verifikasi kredensial pada kandidat guru
       for (const cand of candidateTeachers) {
         const cCode = String(cand.code || cand.id || "").trim();
         if (!cCode) continue;
 
-        const valid = Boolean(cand.password) && await verifyPassword(password, cand.password);
+        const valid = await verifyTeacherOrStaffPassword(cand, cCode, password);
 
         if (valid) {
           teacher = cand;
@@ -558,7 +586,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           const cCode = String(cand.code || cand.staff_code || cand.id || "").trim();
           if (!cCode) continue;
 
-          const valid = Boolean(cand.password) && await verifyPassword(password, cand.password);
+          const valid = await verifyTeacherOrStaffPassword(cand, cCode, password);
 
           if (valid) {
             teacher = cand;

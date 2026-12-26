@@ -75,6 +75,23 @@ export default function AdminSidebar({
   onOpenProfile
 }) {
   const isCollapsed = isSidebarCollapsed && !isMobileMenuOpen;
+  const [isDesktopViewport, setIsDesktopViewport] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+    return window.matchMedia('(min-width: 1024px)').matches;
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e) => setIsDesktopViewport(e.matches);
+    setIsDesktopViewport(mq.matches);
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener?.(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener?.(onChange);
+    };
+  }, []);
+  const shouldRenderSidebar = isDesktopViewport || isMobileMenuOpen;
   const fallbackScrollRef = useRef(null);
   const fallbackScrollPos = useRef(0);
   const refToUse = sidebarScrollRef || fallbackScrollRef;
@@ -86,6 +103,7 @@ export default function AdminSidebar({
 
   // Deteksi apakah guru/staf aktif benar-benar ditugaskan sebagai pembimbing PKL
   useEffect(() => {
+    if (!shouldRenderSidebar) return;
     const roleStr = String(currentUser?.role || activeUserRole || '').toLowerCase().trim();
     const isMentorCandidate = ['guru', 'teacher', 'pembimbing', 'waka', 'walikelas', 'walas'].includes(roleStr);
     const teacherIds = new Set(
@@ -128,7 +146,7 @@ export default function AdminSidebar({
     return () => {
       cancelled = true;
     };
-  }, [currentUser?.role, currentUser?.code, currentUser?.id, currentUser?.username, currentUser?.sessionId, activeUserRole]);
+  }, [shouldRenderSidebar, currentUser?.role, currentUser?.code, currentUser?.id, currentUser?.username, currentUser?.sessionId, activeUserRole]);
 
   const isMac = useMemo(() => {
     return typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -560,23 +578,18 @@ export default function AdminSidebar({
             className={cn("text-slate-400 group-hover:text-slate-600 transition-transform duration-200 shrink-0", isOpen ? "rotate-0" : "-rotate-90")}
           />
         </button>
-        <div
-          className="overflow-hidden transition-[max-height,opacity,margin] duration-300 ease-in-out ml-2.5 pl-2 border-l border-slate-200/80 flex flex-col gap-0.5 sidebar-submenus relative"
-          style={{
-            maxHeight: isOpen ? "1000px" : "0px",
-            opacity: isOpen ? 1 : 0,
-            pointerEvents: isOpen ? "auto" : "none",
-            marginTop: isOpen ? "2px" : "0px",
-            marginBottom: isOpen ? "2px" : "0px",
-          }}
-        >
-          {React.Children.map(children, (child) => {
-            if (React.isValidElement(child)) {
-              return React.cloneElement(child, { isSubMenu: true });
-            }
-            return child;
-          })}
-        </div>
+        {isOpen && (
+          <div
+            className="overflow-hidden transition-[max-height,opacity,margin] duration-300 ease-in-out ml-2.5 pl-2 border-l border-slate-200/80 flex flex-col gap-0.5 sidebar-submenus relative my-0.5"
+          >
+            {React.Children.map(children, (child) => {
+              if (React.isValidElement(child)) {
+                return React.cloneElement(child, { isSubMenu: true });
+              }
+              return child;
+            })}
+          </div>
+        )}
       </div>
     );
   };
@@ -891,6 +904,10 @@ export default function AdminSidebar({
       </>
     );
   };
+
+  if (!shouldRenderSidebar) {
+    return null;
+  }
 
   return (
     <aside

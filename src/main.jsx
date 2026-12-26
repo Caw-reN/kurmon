@@ -6,7 +6,8 @@ import { initThemeController } from './utils/themeController.mjs';
 import App from './App.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
-import { hydrateBrowserSession, parseBrowserSession, SESSION_STORAGE_KEY } from './utils/browserSession.js';
+import { hydrateBrowserSession, parseBrowserSession, readSessionUser, SESSION_STORAGE_KEY } from './utils/browserSession.js';
+import { loadPublicBootstrap, needsPublicCurriculum } from './utils/publicBootstrap.js';
 
 initThemeController();
 
@@ -75,7 +76,15 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 
+// Mulai fetch public shell/curriculum paralel dengan hydrateBrowserSession agar tidak terjadi waterfall serial
+void loadPublicBootstrap(needsPublicCurriculum(window.location.pathname) ? 'full' : 'shell').catch(() => {});
+
 hydrateBrowserSession().finally(() => {
+  const session = readSessionUser();
+  if (session?.sessionId && session.role !== 'siswa' && /^\/dashboard(?:\/|$)/.test(window.location.pathname)) {
+    void import('./AdminApp.jsx').catch(() => {});
+    void import('./pages/DashboardPage.jsx').catch(() => {});
+  }
   window.dispatchEvent(new Event('session-updated'));
   window.addEventListener('storage', event => {
     if (event.key !== SESSION_STORAGE_KEY) return;

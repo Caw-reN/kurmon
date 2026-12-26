@@ -75,8 +75,10 @@ export const saveToServerNow = async (payload, sessionId = "") => {
   return result;
 };
 
-export const loadFromServer = async (sessionId = "") => {
-  const endpoint = sessionId ? "/api/data/load" : "/api/data/public";
+export const loadFromServer = async (sessionId = "", { dashboard = false } = {}) => {
+  const endpoint = sessionId
+    ? `/api/data/load${dashboard ? '?view=dashboard' : ''}`
+    : "/api/data/public";
   const res = await fetch(endpoint, {
     credentials: "same-origin",
     headers: {

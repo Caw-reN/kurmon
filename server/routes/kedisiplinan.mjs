@@ -424,6 +424,14 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
             conditions.push("(k.pelapor_nama IS NULL OR k.pelapor_nama != 'Mesin Hikvision')");
           }
           let params = [];
+          if (role === 'siswa') {
+            const myNis = String(session?.id || session?.username || '').trim();
+            if (!myNis) {
+              return send(req, res, 403, { ok: false, error: "Identitas siswa tidak valid." });
+            }
+            params.push(myNis);
+            conditions.push(`k.siswa_nis = $${params.length}`);
+          }
           
           const bulan = queryParams.get("bulan");
           if (bulan && /^\d{4}-\d{2}$/.test(bulan)) {
@@ -447,8 +455,8 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
           // B3-SEC-A: Cap limit hingga 50.000 jika diminta untuk rekapitulasi massal (default 5000)
           const rawLimit  = parseInt(queryParams.get('limit')  || '5000', 10);
           const rawOffset = parseInt(queryParams.get('offset') || '0',    10);
-          const maxAllowedLimit = (rawLimit > 5000) ? 50000 : 5000;
-          const limit  = Math.min(isNaN(rawLimit)  || rawLimit  < 1 ? 5000 : rawLimit, maxAllowedLimit);
+          const maxAllowedLimit = role === 'siswa' ? 200 : ((rawLimit > 5000) ? 50000 : 5000);
+          const limit  = Math.min(isNaN(rawLimit)  || rawLimit  < 1 ? (role === 'siswa' ? 200 : 5000) : rawLimit, maxAllowedLimit);
           const offset = isNaN(rawOffset) || rawOffset < 0 ? 0 : rawOffset;
 
           const whereClause = conditions.length > 0 ? " WHERE " + conditions.join(" AND ") : "";
@@ -601,10 +609,16 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
           } else {
              // Handle insert & update with potential Google Drive file uploads
              if (roleStr === 'siswa') {
-               const myNis = session?.id || session?.username;
-               if (body.siswa_nis && String(body.siswa_nis) !== String(myNis)) {
+               const myNis = String(session?.id || session?.username || '').trim();
+               if (!myNis || (body.siswa_nis && String(body.siswa_nis).trim() !== myNis)) {
                  return send(req, res, 403, { ok: false, error: "Siswa hanya dapat mengajukan perizinan untuk akun diri sendiri." });
                }
+               body.siswa_nis = myNis;
+               const normalizedStatus = String(body.status || '').trim();
+               if (!['Sakit', 'Izin'].includes(normalizedStatus)) {
+                 return send(req, res, 400, { ok: false, error: "Siswa hanya dapat mengajukan status Sakit atau Izin." });
+               }
+               body.status = normalizedStatus;
              }
 
              let gdriveUrl = body.gdrive_url || null;
@@ -627,6 +641,9 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
                 const approvedById = isDirectApproved ? session?.id : null;
                 const approvedByName = isDirectApproved ? (session?.name || 'Sistem') : null;
 
+                const conflictWhere = isDirectApproved
+                  ? ''
+                  : ` WHERE COALESCE(kedisiplinan_absensi.approval_status, 'approved') != 'approved'`;
                 const insertRes = await dbPool.query(`
                   INSERT INTO kedisiplinan_absensi 
                   (siswa_nis, tanggal, status, keterangan, pelapor_id, pelapor_nama, approval_status, approved_by_id, approved_by_name, gdrive_url) 
@@ -641,6 +658,7 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
                     approved_by_id = EXCLUDED.approved_by_id,
                     approved_by_name = EXCLUDED.approved_by_name,
                     gdrive_url = COALESCE(EXCLUDED.gdrive_url, kedisiplinan_absensi.gdrive_url)
+                  ${conflictWhere}
                   RETURNING id
                 `, [
                   body.siswa_nis, 
@@ -654,6 +672,9 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
                   approvedByName,
                   gdriveUrl
                 ]);
+                if (insertRes.rows.length === 0) {
+                  return send(req, res, 409, { ok: false, error: "Data presensi pada tanggal tersebut sudah disetujui dan tidak dapat ditimpa." });
+                }
                 finalId = insertRes.rows[0].id;
                 if (global._matrixCache) global._matrixCache = {};
              }

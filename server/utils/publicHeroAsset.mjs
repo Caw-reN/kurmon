@@ -24,6 +24,8 @@ export async function optimizePublicImage(asset, width) {
 }
 
 const brandingField = /^(logo(?:Url|WebUrl|MobileUrl)|kopSurat(?:Logo|Gambar)|faviconImage|partnerImage[1-9]\d*|serviceIconImage[1-8])$/;
+const PUBLIC_HERO_URL_RE = /^\/api\/data\/public-hero\?v=[a-f0-9]{16}$/;
+const PUBLIC_BRAND_URL_RE = /^\/api\/data\/public-brand-image\?field=([^&]+)&v=[a-f0-9]{16}$/;
 
 export function publicBrandImageUrl(image, field) {
   if (typeof image !== 'string' || !image.startsWith('data:')) return image;
@@ -32,9 +34,60 @@ export function publicBrandImageUrl(image, field) {
 }
 
 export function readPublicBrandImage(settings, field) {
+  if (!settings || typeof settings !== 'object') return undefined;
+  if (field === 'settingsSchoolLogo') return settings.schoolProfile?.logo_url;
   if (brandingField.test(field)) return settings[field];
   const partner = /^partner\.(\d{1,3})$/.exec(field);
   return partner ? settings.mitraKerjasama?.[Number(partner[1])]?.image : undefined;
+}
+
+export function hasCompactBrandImageUrls(settings) {
+  if (!settings || typeof settings !== 'object') return false;
+  if (PUBLIC_HERO_URL_RE.test(settings.heroImage ?? '')) return true;
+  if (PUBLIC_BRAND_URL_RE.test(settings.schoolProfile?.logo_url ?? '')) return true;
+  for (const [field, value] of Object.entries(settings)) {
+    if (brandingField.test(field) && PUBLIC_BRAND_URL_RE.test(value ?? '')) return true;
+  }
+  if (Array.isArray(settings.mitraKerjasama)) {
+    for (const partner of settings.mitraKerjasama) {
+      if (PUBLIC_BRAND_URL_RE.test(partner?.image ?? '')) return true;
+    }
+  }
+  return false;
+}
+
+export function restoreCompactBrandSettings(incoming, stored) {
+  if (!incoming || typeof incoming !== 'object' || !stored || typeof stored !== 'object') return incoming;
+  const resolveBrandValue = (value, fallback) => {
+    const match = PUBLIC_BRAND_URL_RE.exec(value ?? '');
+    if (!match) return value;
+    const field = decodeURIComponent(match[1]);
+    return readPublicBrandImage(stored, field) ?? fallback ?? '';
+  };
+  if (PUBLIC_HERO_URL_RE.test(incoming.heroImage ?? '')) {
+    incoming.heroImage = stored.heroImage ?? '';
+  }
+  for (const [field, value] of Object.entries(incoming)) {
+    if (brandingField.test(field) && PUBLIC_BRAND_URL_RE.test(value ?? '')) {
+      incoming[field] = resolveBrandValue(value, stored[field]);
+    }
+  }
+  if (incoming.schoolProfile && PUBLIC_BRAND_URL_RE.test(incoming.schoolProfile.logo_url ?? '')) {
+    incoming.schoolProfile = {
+      ...incoming.schoolProfile,
+      logo_url: resolveBrandValue(incoming.schoolProfile.logo_url, stored.schoolProfile?.logo_url),
+    };
+  }
+  if (Array.isArray(incoming.mitraKerjasama)) {
+    incoming.mitraKerjasama = incoming.mitraKerjasama.map((partner, index) => {
+      if (!partner || !PUBLIC_BRAND_URL_RE.test(partner.image ?? '')) return partner;
+      return {
+        ...partner,
+        image: resolveBrandValue(partner.image, stored.mitraKerjasama?.[index]?.image),
+      };
+    });
+  }
+  return incoming;
 }
 
 export function compactPublicSettings(settings = {}) {

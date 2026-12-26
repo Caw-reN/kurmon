@@ -326,7 +326,7 @@ export default function KeteranganMasalAbsensi({ sessionId: propToken, username:
       
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-[var(--ui-radius-card)] shadow-md border text-sm font-bold flex items-center gap-2.5 transition-all animate-in slide-in-from-bottom-3 ${
+        <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 right-4 sm:right-5 max-w-[calc(100vw-2rem)] z-[160] px-4 py-3 rounded-[var(--ui-radius-card)] shadow-md border text-sm font-bold flex items-center gap-2.5 transition-all animate-in slide-in-from-bottom-3 ${
           toast.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
         }`}>
           {toast.type === 'error' ? <AlertCircle size={17} className="text-rose-600" /> : <CheckCircle2 size={17} className="text-emerald-600" />}

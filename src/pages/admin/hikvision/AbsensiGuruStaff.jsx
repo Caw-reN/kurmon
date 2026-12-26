@@ -2034,8 +2034,8 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
       {/* ── MODAL EDIT SURAT IZIN ── */}
       {editItem && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-[var(--ui-radius-card)] shadow-lg max-w-md w-full overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200 flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+          <div className="bg-white rounded-[var(--ui-radius-card)] shadow-lg max-w-md w-full max-h-[90dvh] overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200 flex flex-col">
+            <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-sm font-black text-slate-800">Edit Data Surat Izin / Sakit</h3>
                 <p className="text-[10px] text-slate-400 font-medium">
@@ -2052,7 +2052,7 @@ export default function AbsensiGuruStaff({ personType = 'guru' }) {
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="p-5 space-y-3.5 text-xs">
+            <form onSubmit={handleEditSubmit} className="p-5 space-y-3.5 text-xs overflow-y-auto flex-1 min-h-0">
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">Status</label>
                 <div className="flex flex-wrap gap-1.5">

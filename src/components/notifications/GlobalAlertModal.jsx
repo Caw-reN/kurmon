@@ -21,16 +21,17 @@ export default function GlobalAlertModal({ broadcastAlert, currentUser }) {
     // Filter target audience
     if (target !== 'all') {
       const userRole = String(currentUser?.role || '').toLowerCase();
+      const isAdminUser = ['admin', 'superadmin', 'super_admin'].includes(userRole);
       const isWalas = Boolean(currentUser?.isWalas || currentUser?.walasClass);
-      if (target === 'guru' && userRole !== 'guru' && userRole !== 'teacher' && userRole !== 'admin') {
+      if (target === 'guru' && userRole !== 'guru' && userRole !== 'teacher' && !isAdminUser) {
         setIsOpen(false);
         return;
       }
-      if (target === 'siswa' && userRole !== 'siswa' && userRole !== 'student' && userRole !== 'admin') {
+      if (target === 'siswa' && userRole !== 'siswa' && userRole !== 'student' && !isAdminUser) {
         setIsOpen(false);
         return;
       }
-      if (target === 'walas' && !isWalas && userRole !== 'admin') {
+      if (target === 'walas' && !isWalas && !isAdminUser) {
         setIsOpen(false);
         return;
       }

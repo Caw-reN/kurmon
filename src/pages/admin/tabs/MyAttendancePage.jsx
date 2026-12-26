@@ -613,7 +613,7 @@ export default function MyAttendancePage({ setActiveTab }) {
           </div>
 
           {/* FOOTER ACTIONS */}
-          <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-slate-100 p-3.5 sm:p-4 flex items-center gap-2.5 shrink-0">
+          <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-slate-100 px-3.5 pt-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] sm:p-4 flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={closeForm}
@@ -1042,14 +1042,14 @@ export default function MyAttendancePage({ setActiveTab }) {
 
           {/* DI MOBILE: BOTTOM SHEET YANG MUNCUL DARI BAWAH (DI ATAS TABBAR) */}
           <div 
-            className="sm:hidden fixed inset-0 z-[95] bg-slate-950/45 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-200"
+            className="sm:hidden fixed inset-0 z-[150] bg-slate-950/45 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-200"
             onClick={(e) => { if (e.target === e.currentTarget) closeForm(); }}
             role="dialog"
             aria-modal="true"
           >
             <div 
               ref={mobileFormRef}
-              className="w-full bg-white rounded-t-[26px] border-t border-slate-200/80 shadow-[0_-14px_35px_rgba(0,0,0,0.18)] overflow-hidden flex flex-col max-h-[86vh] mb-[calc(56px+env(safe-area-inset-bottom,0px))] animate-in slide-in-from-bottom duration-300"
+              className="w-full bg-white rounded-t-[26px] border-t border-slate-200/80 shadow-[0_-14px_35px_rgba(0,0,0,0.18)] overflow-hidden flex flex-col max-h-[88dvh] animate-in slide-in-from-bottom duration-300"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Drag Handle Bar halus di bagian paling atas */}

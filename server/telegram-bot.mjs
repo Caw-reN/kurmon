@@ -3104,6 +3104,7 @@ async function _cmdAbsenPerKelas(chatId, classQuery, dateInfo = null) {
       `SELECT employee_id, MIN(timestamp) as first_tap
        FROM hikvision_logs
        WHERE employee_id = ANY($1) AND timestamp::date = $2::date
+         AND event_type ~ '^[0-9]+-(38|75|104)$'
        GROUP BY employee_id`,
       [searchNisList, today]
     ).catch(() => ({ rows: [] })),
@@ -3746,6 +3747,7 @@ export async function sendDailyMorningAttendanceReport(targetChatId = null, date
         SELECT employee_id, person_type, timestamp
         FROM hikvision_logs
         WHERE timestamp::date = $1::date
+          AND (person_type != 'siswa' OR event_type ~ '^[0-9]+-(38|75|104)$')
         ORDER BY timestamp ASC
       `, [today]).catch(() => ({ rows: [] })),
       _dbPool.query(`

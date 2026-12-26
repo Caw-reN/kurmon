@@ -212,7 +212,7 @@ export default function JadwalPiket({ teachers: propTeachers = [], canEdit: canE
     <div className="flex flex-col gap-4 animate-in fade-in duration-300">
       
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm border flex items-center gap-3 transition-all ${
+        <div className={`fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] right-4 z-[160] max-w-[calc(100vw-2rem)] px-4 py-3 rounded-[var(--ui-radius-small)] shadow-sm border flex items-center gap-3 transition-all ${
           toast.type ==="success" ?"bg-emerald-50 border-emerald-200 text-emerald-800" :"bg-rose-50 border-rose-200 text-rose-800"
         }`}>
           {toast.type ==="success" ? <CheckCircle2 size={20} className="text-emerald-500"/> : <AlertTriangle size={20} className="text-rose-500"/>}

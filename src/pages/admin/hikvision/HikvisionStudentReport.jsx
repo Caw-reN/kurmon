@@ -3217,39 +3217,6 @@ export default function HikvisionStudentReport({ classes = [], students = [], is
               </div>
             </div>
           )}
-          {/* Modal Preview Surat / Foto */}
-          {showPermissionPreviewModal && (
-            <Modal isOpen={true} onClose={() => setShowPermissionPreviewModal(false)} title="Lihat Surat / Bukti" maxWidth="max-w-md">
-              <div className="p-2 flex flex-col gap-4">
-                <div className="bg-slate-900/90 rounded-[var(--ui-radius-card)] p-4 min-h-[250px] flex flex-col items-center justify-center relative overflow-hidden border border-slate-700">
-                  {(permissionForm.gdriveUrl && !permissionForm.gdriveUrl.startsWith('data:image/')) ? (
-                    <div className="text-center">
-                      <p className="text-sm font-bold text-white mb-3">Dokumen tersimpan di Google Drive</p>
-                      <a href={permissionForm.gdriveUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-[var(--ui-radius-small)] shadow-sm transition-colors">
-                        <ExternalLink size={16} /> Buka Link Foto/Surat
-                      </a>
-                    </div>
-                  ) : permissionForm.gdriveUrl?.startsWith('data:image/') ? (
-                    <img src={permissionForm.gdriveUrl} alt="Bukti" className="max-h-[380px] w-auto max-w-full object-contain rounded-[var(--ui-radius-small)] shadow-xs border border-slate-700" />
-                  ) : (
-                    <p className="text-slate-400 font-medium text-sm">Tidak ada foto.</p>
-                  )}
-                </div>
-
-                <div className="flex justify-between items-center gap-3 pt-4 border-t border-slate-100">
-                  <Button type="button" variant="outline" className="text-xs text-rose-600 hover:bg-rose-50 border-rose-200" onClick={() => {
-                    setPermissionForm({...permissionForm, replaceImage: true, gdriveUrl: null});
-                    setShowPermissionPreviewModal(false);
-                  }}>
-                    Ganti Foto/Berkas
-                  </Button>
-                  <Button type="button" onClick={() => setShowPermissionPreviewModal(false)}>
-                    Tutup
-                  </Button>
-                </div>
-              </div>
-            </Modal>
-          )}
       {/* Modal Detail Siswa Bulanan (Revamped: 7-Kolom Kalender & Riwayat Harian) */}
       {selectedStudentDetail && (() => {
         // Kalender 7-kolom (Senin s/d Minggu)

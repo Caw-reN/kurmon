@@ -188,7 +188,7 @@ export function useAdminDatabaseSync({
     const hydrateFullDatabase = async (retries = 4) => {
       databaseHydrationFailedRef.current = false;
       try {
-        const payload = await loadFromServer(sessionId);
+        const payload = await loadFromServer(sessionId, { dashboard: true });
         if (cancelled) return;
         if (payload) {
           const fullPayload = { ...payload, currentUser: null };

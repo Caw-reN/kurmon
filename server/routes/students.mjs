@@ -4,10 +4,20 @@ export async function handleStudentRoutes(req, res, url, ctx) {
   const { dbPool, send, requireAuthenticated, readJsonBody, normalizeServerRole, sendDatabaseError } = ctx;
 
   if (url.pathname === '/api/students' && req.method === 'GET') {
-    if (!requireAuthenticated(req, res)) return true;
+    const session = requireAuthenticated(req, res);
+    if (!session) return true;
+    if (String(session.role || '').trim().toLowerCase() === 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Daftar siswa hanya tersedia untuk petugas.' });
+      return true;
+    }
     try {
-      const page = parseInt(url.searchParams.get('page') || '1', 10);
-      const limit = parseInt(url.searchParams.get('limit') || '50', 10);
+      const page = Number(url.searchParams.get('page') || 1);
+      const limit = Number(url.searchParams.get('limit') || 50);
+      if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) ||
+          limit < 1 || limit > 500 || !Number.isSafeInteger((page - 1) * limit)) {
+        send(req, res, 400, { ok: false, error: 'Page harus positif dan limit antara 1–500.' });
+        return true;
+      }
       const search = url.searchParams.get('search') || '';
       const offset = (page - 1) * limit;
 
@@ -199,6 +209,26 @@ export async function handleStudentRoutes(req, res, url, ctx) {
       }
 
       const cleanNis = String(nis).trim();
+      const role = String(session?.role || '').trim().toLowerCase();
+      if (role === 'siswa') {
+        const myNis = String(session?.id || session?.username || '').trim();
+        if (!myNis || myNis.toLowerCase() !== cleanNis.toLowerCase()) {
+          send(req, res, 403, { ok: false, error: 'Siswa hanya dapat memperbarui foto profil milik sendiri.' });
+          return true;
+        }
+      }
+      if (photo !== undefined && photo !== null && photo !== '') {
+        if (typeof photo !== 'string' || photo.length > 2_000_000) {
+          send(req, res, 400, { ok: false, error: 'Format atau ukuran foto tidak valid (maksimal 2MB).' });
+          return true;
+        }
+        const trimmedPhoto = photo.trim();
+        if (!trimmedPhoto.startsWith('data:image/') && !trimmedPhoto.startsWith('/') && !/^https?:\/\//i.test(trimmedPhoto)) {
+          send(req, res, 400, { ok: false, error: 'Foto harus berupa gambar atau URL yang valid.' });
+          return true;
+        }
+      }
+
       const normalizedId = cleanNis.toLowerCase();
 
       // Update in mst_students

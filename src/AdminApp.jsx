@@ -653,10 +653,11 @@ export default function App() {
     }
   }, [activeTab, attendanceModeValue]);
   const attendanceQrPayload = useMemo(() => buildAttendanceQrPayload(attendanceSettings), [attendanceSettings]);
+  const needsAttendanceQr = activeTab === "absensiguru" || activeTab === "pengaturan_absensi" || activeTab === "absensi" || activeTab === "pengaturan";
   useEffect(() => {
     let isMounted = true;
-    if (!attendanceQrPayload) {
-      setAttendanceQrDataUrl("");
+    if (!attendanceQrPayload || !needsAttendanceQr) {
+      if (!attendanceQrPayload) setAttendanceQrDataUrl("");
       return undefined;
     }
     const generateQrCode = async () => {
@@ -678,7 +679,7 @@ export default function App() {
     return () => {
       isMounted = false;
     };
-  }, [attendanceQrPayload]);
+  }, [attendanceQrPayload, needsAttendanceQr]);
   useEffect(() => {
     setAttendanceQrInput("");
     setAttendancePhoto({
@@ -1718,11 +1719,18 @@ export default function App() {
       setSubjects(nextSubjects);
     }
   }, [subjects, teachingLoads, schedule, syllabuses]);
+  const notificationTimerRef = useRef(null);
   const showNotification = (msg, type = "info") => {
     let finalMsg = msg;
-    if (type === "error") finalMsg = "[ERROR] " + msg; else if (type === "success") finalMsg = "[SUCCESS] " + msg;
+    if (type === "error") finalMsg = "[ERROR] " + msg;
+    else if (type === "success") finalMsg = "[SUCCESS] " + msg;
+    else if (type === "warning") finalMsg = "[WARNING] " + msg;
     setNotification(finalMsg);
-    setTimeout(() => setNotification(""), 3500);
+    if (notificationTimerRef.current) clearTimeout(notificationTimerRef.current);
+    notificationTimerRef.current = setTimeout(() => {
+      setNotification("");
+      notificationTimerRef.current = null;
+    }, 3500);
   };
   const {
     databaseHydrated,
@@ -4783,58 +4791,78 @@ export default function App() {
     {/* ================= MODALS ================= */}
 
     {/* Modal Auto-Generate Waktu */}
-    <Suspense fallback={null}>
-      <SystemModals modalConfig={modalConfig} closeModal={closeModal} formData={formData} setFormData={setFormData} isSavingModal={isSavingModal} selectedDaySetting={selectedDaySetting} handleGenerateSlots={handleGenerateSlots} handleSave={handleSave} footerInfoModal={footerInfoModal} closeFooterInfo={closeFooterInfo} currentUser={currentUser} showNotification={showNotification} adminUser={adminUser} teachers={teachers} staffs={staffs} />
-    </Suspense>
+    {(modalConfig.isOpen || footerInfoModal.isOpen) && (
+      <Suspense fallback={null}>
+        <SystemModals modalConfig={modalConfig} closeModal={closeModal} formData={formData} setFormData={setFormData} isSavingModal={isSavingModal} selectedDaySetting={selectedDaySetting} handleGenerateSlots={handleGenerateSlots} handleSave={handleSave} footerInfoModal={footerInfoModal} closeFooterInfo={closeFooterInfo} currentUser={currentUser} showNotification={showNotification} adminUser={adminUser} teachers={teachers} staffs={staffs} />
+      </Suspense>
+    )}
 
 
 
-    <Suspense fallback={null}>
-      <BulkImportModal isOpen={modalConfig.isOpen && modalConfig.type === "bulk"} onClose={closeModal} activeTab={activeTab} fileInputRef={fileInputRef} handleFileUpload={handleFileUpload} previewData={bulkImportPreview} handlePreviewImport={handlePreviewImport} handleProcessImport={handleProcessImport} downloadMasterTemplate={activeTab === "generate" || activeTab === "jadwal" ? downloadScheduleTemplate : downloadMasterTemplate} openImportGuide={activeTab === "akademik" ? openAcademicCalendarGuide : activeTab === "silabus" || activeTab === "silabusguru" || activeTab === "modul_ajar" ? openTeacherGuide : openImportGuide} bulkText={bulkText} setBulkText={handleBulkTextChange} exportAllDataToExcel={exportAllDataToExcel} />
-    </Suspense>
+    {(modalConfig.isOpen && modalConfig.type === "bulk") && (
+      <Suspense fallback={null}>
+        <BulkImportModal isOpen={modalConfig.isOpen && modalConfig.type === "bulk"} onClose={closeModal} activeTab={activeTab} fileInputRef={fileInputRef} handleFileUpload={handleFileUpload} previewData={bulkImportPreview} handlePreviewImport={handlePreviewImport} handleProcessImport={handleProcessImport} downloadMasterTemplate={activeTab === "generate" || activeTab === "jadwal" ? downloadScheduleTemplate : downloadMasterTemplate} openImportGuide={activeTab === "akademik" ? openAcademicCalendarGuide : activeTab === "silabus" || activeTab === "silabusguru" || activeTab === "modul_ajar" ? openTeacherGuide : openImportGuide} bulkText={bulkText} setBulkText={handleBulkTextChange} exportAllDataToExcel={exportAllDataToExcel} />
+      </Suspense>
+    )}
 
-    <Suspense fallback={null}>
-      <ImportGuideModal isOpen={isImportGuideOpen} onClose={() => setIsImportGuideOpen(false)} />
-    </Suspense>
-    <Suspense fallback={null}>
-      <AcademicCalendarGuideModal isOpen={isAcademicCalendarGuideOpen} onClose={() => setIsAcademicCalendarGuideOpen(false)} />
-    </Suspense>
-    <Suspense fallback={null}>
-      <TeacherSyllabusGuideModal isOpen={isSyllabusGuideOpen} onClose={() => setIsSyllabusGuideOpen(false)} />
-    </Suspense>
+    {isImportGuideOpen && (
+      <Suspense fallback={null}>
+        <ImportGuideModal isOpen={isImportGuideOpen} onClose={() => setIsImportGuideOpen(false)} />
+      </Suspense>
+    )}
+    {isAcademicCalendarGuideOpen && (
+      <Suspense fallback={null}>
+        <AcademicCalendarGuideModal isOpen={isAcademicCalendarGuideOpen} onClose={() => setIsAcademicCalendarGuideOpen(false)} />
+      </Suspense>
+    )}
+    {isSyllabusGuideOpen && (
+      <Suspense fallback={null}>
+        <TeacherSyllabusGuideModal isOpen={isSyllabusGuideOpen} onClose={() => setIsSyllabusGuideOpen(false)} />
+      </Suspense>
+    )}
 
 
-    <Suspense fallback={null}>
-      <TeacherCompetencyModal isOpen={modalConfig.isOpen && modalConfig.type === "ketersediaan_mapel"} onClose={closeModal} teacher={modalConfig.data} subjects={subjects} teacherAvailability={teacherAvailability} setTeacherAvailability={setTeacherAvailability} />
-    </Suspense>
-    <Suspense fallback={null}>
-      <SyllabusBatchModal isOpen={modalConfig.isOpen && modalConfig.type === "silabus_batch"} onClose={closeModal} subjects={subjects} teachers={teachers} formData={formData} setFormData={setFormData} onSubmit={handleSyllabusBatchSave} />
-    </Suspense>
+    {(modalConfig.isOpen && modalConfig.type === "ketersediaan_mapel") && (
+      <Suspense fallback={null}>
+        <TeacherCompetencyModal isOpen={modalConfig.isOpen && modalConfig.type === "ketersediaan_mapel"} onClose={closeModal} teacher={modalConfig.data} subjects={subjects} teacherAvailability={teacherAvailability} setTeacherAvailability={setTeacherAvailability} />
+      </Suspense>
+    )}
+    {(modalConfig.isOpen && modalConfig.type === "silabus_batch") && (
+      <Suspense fallback={null}>
+        <SyllabusBatchModal isOpen={modalConfig.isOpen && modalConfig.type === "silabus_batch"} onClose={closeModal} subjects={subjects} teachers={teachers} formData={formData} setFormData={setFormData} onSubmit={handleSyllabusBatchSave} />
+      </Suspense>
+    )}
 
-    <Suspense fallback={null}>
-      <CrudModals academicCalendar={academicCalendar} modalConfig={modalConfig} closeModal={closeModal} handleSave={handleSave} formData={formData} setFormData={setFormData} classes={classes} majors={majors} teachers={teachers} subjects={subjects} currentUser={currentUser} isSavingModal={isSavingModal} GRADES={GRADES} isAllLike={isAllLike} isSuperAdminRole={isSuperAdminRole} appSettings={appSettings} rooms={rooms} parseCsvList={parseCsvList} serializeCsvList={serializeCsvList} days={days} selectedDaySetting={selectedDaySetting} teacherAvailability={teacherAvailability} csvValuesIntersect={csvValuesIntersect} setBulkConflictMode={setBulkConflictMode} bulkConflictMode={bulkConflictMode} setBulkLoadGrades={setBulkLoadGrades} bulkLoadGrades={bulkLoadGrades} setBulkLoadMajors={setBulkLoadMajors} bulkLoadMajors={bulkLoadMajors} handleBulkAddLoads={handleBulkAddLoads} calendarCategories={calendarCategories} syllabuses={syllabuses} sameText={sameText} syllabusCategories={syllabusCategories} />
-    </Suspense>
-    <Suspense fallback={null}>
-      <BulkEditModal 
-        isOpen={modalConfig.isOpen && modalConfig.type === "bulk_edit"} 
-        onClose={closeModal} 
-        tabKey={modalConfig.data?.tabKey || activeTab} 
-        selectedIds={modalConfig.data?.ids || selectedRows[modalConfig.data?.tabKey || activeTab] || []} 
-        students={students} setStudents={setStudents} 
-        classes={classes} setClasses={setClasses} 
-        teachers={teachers} setTeachers={setTeachers} 
-        staffs={staffs} setStaffs={setStaffs} 
-        majors={majors} setMajors={setMajors} 
-        subjects={subjects} setSubjects={setSubjects} 
-        rooms={rooms} setRooms={setRooms} 
-        saveDatabaseNow={saveDatabaseNow} 
-        showNotification={showNotification} 
-        updateSelectionForTab={updateSelectionForTab} 
-      />
-    </Suspense>
-    <Suspense fallback={null}>
-      <DefaultPasswordModal currentUser={currentUser} setCurrentUser={setCurrentUser} showNotification={showNotification} />
-    </Suspense>
+    {modalConfig.isOpen && (
+      <Suspense fallback={null}>
+        <CrudModals academicCalendar={academicCalendar} modalConfig={modalConfig} closeModal={closeModal} handleSave={handleSave} formData={formData} setFormData={setFormData} classes={classes} majors={majors} teachers={teachers} subjects={subjects} currentUser={currentUser} isSavingModal={isSavingModal} GRADES={GRADES} isAllLike={isAllLike} isSuperAdminRole={isSuperAdminRole} appSettings={appSettings} rooms={rooms} parseCsvList={parseCsvList} serializeCsvList={serializeCsvList} days={days} selectedDaySetting={selectedDaySetting} teacherAvailability={teacherAvailability} csvValuesIntersect={csvValuesIntersect} setBulkConflictMode={setBulkConflictMode} bulkConflictMode={bulkConflictMode} setBulkLoadGrades={setBulkLoadGrades} bulkLoadGrades={bulkLoadGrades} setBulkLoadMajors={setBulkLoadMajors} bulkLoadMajors={bulkLoadMajors} handleBulkAddLoads={handleBulkAddLoads} calendarCategories={calendarCategories} syllabuses={syllabuses} sameText={sameText} syllabusCategories={syllabusCategories} />
+      </Suspense>
+    )}
+    {(modalConfig.isOpen && modalConfig.type === "bulk_edit") && (
+      <Suspense fallback={null}>
+        <BulkEditModal
+          isOpen={modalConfig.isOpen && modalConfig.type === "bulk_edit"}
+          onClose={closeModal}
+          tabKey={modalConfig.data?.tabKey || activeTab}
+          selectedIds={modalConfig.data?.ids || selectedRows[modalConfig.data?.tabKey || activeTab] || []}
+          students={students} setStudents={setStudents}
+          classes={classes} setClasses={setClasses}
+          teachers={teachers} setTeachers={setTeachers}
+          staffs={staffs} setStaffs={setStaffs}
+          majors={majors} setMajors={setMajors}
+          subjects={subjects} setSubjects={setSubjects}
+          rooms={rooms} setRooms={setRooms}
+          saveDatabaseNow={saveDatabaseNow}
+          showNotification={showNotification}
+          updateSelectionForTab={updateSelectionForTab}
+        />
+      </Suspense>
+    )}
+    {(currentUser.isDefaultPassword === true && currentUser.hasChangedPassword !== true) && (
+      <Suspense fallback={null}>
+        <DefaultPasswordModal currentUser={currentUser} setCurrentUser={setCurrentUser} showNotification={showNotification} />
+      </Suspense>
+    )}
     <GlobalAdminUI 
       notification={notification} setNotification={setNotification} 
       confirmDialog={confirmDialog} setConfirmDialog={setConfirmDialog} 

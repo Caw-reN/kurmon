@@ -688,10 +688,10 @@ async function sendDailyClassSummary() {
       const nisList = sRows.map(s => s.nis);
 
       // ── FIX BUG-03: Batch-query BOTH tables for all students at once ──
-      // Gunakan nama kolom yang benar: siswa_nis (bukan user_id)
+      // Gunakan nama kolom yang benar: siswa_nis (bukan user_id), filter biometrik siswa (38/75/104, tolak RFID 1)
       const [hikRes, manualRes] = await Promise.all([
         dbPool.query(
-          "SELECT DISTINCT employee_id FROM hikvision_logs WHERE employee_id = ANY($1) AND timestamp::date = $2::date",
+          "SELECT DISTINCT employee_id FROM hikvision_logs WHERE employee_id = ANY($1) AND (timestamp AT TIME ZONE 'Asia/Jakarta')::date = $2::date AND event_type ~ '^[0-9]+-(38|75|104)$'",
           [nisList, today]
         ),
         dbPool.query(
@@ -708,10 +708,15 @@ async function sendDailyClassSummary() {
 
       for (const s of sRows) {
         const nisStr = String(s.nis);
-        if (hadirSet.has(nisStr)) {
+        if (manualMap.has(nisStr)) {
+          const manualStatus = String(manualMap.get(nisStr) || '');
+          if (['hadir', 'terlambat'].includes(manualStatus.toLowerCase())) {
+            hadir++;
+          } else {
+            tidakHadirNames.push(`${s.name} (${manualStatus})`);
+          }
+        } else if (hadirSet.has(nisStr)) {
           hadir++;
-        } else if (manualMap.has(nisStr)) {
-          tidakHadirNames.push(`${s.name} (${manualMap.get(nisStr)})`);
         } else {
           tidakHadirNames.push(`${s.name} (Alpa)`);
         }
@@ -3228,9 +3233,12 @@ const server = createServer(async (req, res) => {
       }
       try {
         const todayJktDate = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-        global._dashLogsCache = global._dashLogsCache || { time: 0, data: null, date: null };
-        if (global._dashLogsCache.date === todayJktDate && Date.now() - global._dashLogsCache.time < 30000 && global._dashLogsCache.data) {
-          return send(req, res, 200, global._dashLogsCache.data);
+        const dashLogsScope = (session.role === "admin" || session.role === "superadmin") ? "admin" : "staff";
+        const dashLogsCacheKey = `${todayJktDate}:${dashLogsScope}`;
+        global._dashLogsCacheByScope = global._dashLogsCacheByScope || {};
+        const cachedDashEntry = global._dashLogsCacheByScope[dashLogsCacheKey];
+        if (cachedDashEntry && Date.now() - cachedDashEntry.time < 30000 && cachedDashEntry.data) {
+          return send(req, res, 200, cachedDashEntry.data);
         }
         let loginLogs = [];
         let teacherAbsenceLogs = [];
@@ -3494,6 +3502,7 @@ const server = createServer(async (req, res) => {
               SELECT l.employee_id as nis, 'terlambat' as status, l.timestamp as created_at
               FROM hikvision_logs l
               WHERE l.timestamp::date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+                AND l.event_type ~ '^[0-9]+-(38|75|104)$'
                 AND l.employee_id !~* '^k'
                 AND l.employee_id !~* '^[0-9]{1,3}$'
                 AND CAST(l.timestamp AS TIME) > $1::time
@@ -4087,9 +4096,7 @@ const server = createServer(async (req, res) => {
             totalModulAjar
           }
         };
-        global._dashLogsCache.date = todayJktDate;
-        global._dashLogsCache.time = Date.now();
-        global._dashLogsCache.data = responseData;
+        global._dashLogsCacheByScope[dashLogsCacheKey] = { time: Date.now(), data: responseData };
         return send(req, res, 200, responseData);
       } catch (err) {
         return sendDatabaseError(req, res, err);
@@ -5362,14 +5369,35 @@ const server = createServer(async (req, res) => {
 
     // === API: SISWA KELUAR (PENDATAAN KELUAR & SISTEM RESTORE) ===
     if (url.pathname.startsWith("/api/siswa-keluar")) {
-      if (!requireAuthenticated(req, res)) return;
+      const skSession = requireAuthenticated(req, res);
+      if (!skSession) return;
+      if (String(skSession?.role || '').trim().toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Data siswa keluar hanya tersedia untuk petugas sekolah." });
+      }
       if (req.method === "GET") {
         try {
           const [activeRes, trashRes] = await Promise.all([
             dbPool.query("SELECT * FROM siswa_keluar WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 2000"),
             dbPool.query("SELECT * FROM siswa_keluar WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 1000")
           ]);
-          send(req, res, 200, { ok: true, data: activeRes.rows, trash: trashRes.rows });
+          const stripSensitiveStudentPayload = (row) => {
+            if (!row || !row.student_payload) return row;
+            const payload = typeof row.student_payload === 'string'
+              ? (() => { try { return JSON.parse(row.student_payload); } catch { return null; } })()
+              : { ...row.student_payload };
+            if (payload && typeof payload === 'object') {
+              delete payload.password;
+              delete payload.passwordChangedAt;
+              delete payload.mustChangePassword;
+              return { ...row, student_payload: payload };
+            }
+            return row;
+          };
+          send(req, res, 200, {
+            ok: true,
+            data: activeRes.rows.map(stripSensitiveStudentPayload),
+            trash: trashRes.rows.map(stripSensitiveStudentPayload)
+          });
         } catch (err) { sendDatabaseError(req, res, err); }
         return;
       }
@@ -6668,7 +6696,7 @@ cron.schedule('0 16 * * *', async () => {
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
     
     const loginStats = await dbPool.query(`SELECT COUNT(*) as cnt FROM audit_logs WHERE action='LOGIN' AND created_at >= CURRENT_DATE`);
-    const studentAbsensi = await dbPool.query(`SELECT status, COUNT(*) as cnt FROM kedisiplinan_absensi WHERE tanggal = $1 GROUP BY status`, [today]);
+    const studentAbsensi = await dbPool.query(`SELECT status, COUNT(*) as cnt FROM kedisiplinan_absensi WHERE tanggal = $1 AND COALESCE(approval_status, 'approved') = 'approved' GROUP BY status`, [today]);
     
     let hadirs = 0, telats = 0, izins = 0, sakits = 0, alpas = 0;
     for (const r of studentAbsensi.rows) {
@@ -6695,12 +6723,16 @@ cron.schedule('0 16 * * *', async () => {
           SELECT COUNT(DISTINCT employee_id) as cnt 
           FROM hikvision_logs 
           WHERE timestamp::date = $1::date
+            AND person_type = 'siswa'
+            AND event_type ~ '^[0-9]+-(38|75|104)$'
         `, [today]),
         dbPool.query(`
           SELECT COUNT(*) as cnt FROM (
             SELECT employee_id, MIN(timestamp) as first_tap
             FROM hikvision_logs 
             WHERE timestamp::date = $1::date 
+              AND person_type = 'siswa'
+              AND event_type ~ '^[0-9]+-(38|75|104)$'
             GROUP BY employee_id
             HAVING TO_CHAR(MIN(timestamp), 'HH24:MI') > $2
           ) sub

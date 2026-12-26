@@ -499,6 +499,10 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
   if (url.pathname.startsWith('/api/kesiswaan/catatan-walikelas')) {
     if (!requireAuthenticated(req, res)) return;
     const session = getSession(req);
+    if (String(session?.role || '').trim().toLowerCase() === 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Catatan wali kelas hanya tersedia untuk guru dan petugas sekolah.' });
+      return;
+    }
 
     try {
       // GET — ambil catatan (filter by siswa, kelas, teacher)
@@ -694,10 +698,10 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         return siswaByNis.get(lower) || null;
       };
 
-      // 3. Ambil data absensi manual (sakit/izin/alpa/terlambat/dispen)
+      // 3. Ambil data absensi manual resmi (hanya approved/otomatis yang menimpa scan fisik)
       const { rows: absensiManual } = await dbPool.query(
         `SELECT siswa_nis, status, keterangan FROM kedisiplinan_absensi 
-         WHERE tanggal::date = $1::date AND COALESCE(approval_status, 'approved') != 'rejected'`,
+         WHERE tanggal::date = $1::date AND COALESCE(approval_status, 'approved') IN ('approved', 'otomatis')`,
         [filterDate]
       );
       const absensiMap = {};
@@ -705,11 +709,12 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         absensiMap[String(a.siswa_nis).trim().toLowerCase()] = { status: a.status, keterangan: a.keterangan }; 
       });
 
-      // 4. Ambil log Hikvision hari tersebut
+      // 4. Ambil log Hikvision hari tersebut (hanya biometrik resmi siswa: 38, 75, 104 — tolak RFID minor 1)
       const { rows: logsOnDate } = await dbPool.query(
         `SELECT l.employee_id, TO_CHAR(l.timestamp, 'YYYY-MM-DD HH24:MI:SS') as time_str
          FROM hikvision_logs l
          WHERE l.timestamp::date = $1::date
+           AND l.event_type ~ '^[0-9]+-(38|75|104)$'
          ORDER BY l.timestamp ASC`,
         [filterDate]
       );
@@ -725,16 +730,43 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         }
       });
 
-      // 5. Ambil aturan waktu batas keterlambatan
+      // 5. Ambil aturan waktu batas keterlambatan, tutup masuk, dan status hari libur kalender akademik
       let masukLate = "07:15:00";
+      let masukClose = "09:30:00";
+      let isHolidayForClass = false;
+      let holidayLabel = "Hari Libur";
       try {
-        const confRes = await dbPool.query("SELECT data FROM app_data WHERE store_key = 'hikvision_attendance_config'");
+        const [confRes, mainRes] = await Promise.all([
+          dbPool.query("SELECT data FROM app_data WHERE store_key = 'hikvision_attendance_config'"),
+          dbPool.query("SELECT data FROM app_data WHERE store_key = 'main_store'")
+        ]);
         if (confRes.rowCount > 0 && confRes.rows[0].data) {
           const conf = typeof confRes.rows[0].data === 'string' ? JSON.parse(confRes.rows[0].data) : confRes.rows[0].data;
           const sLate = conf.siswa?.masuk_late || conf.masuk_late || "07:15";
+          const sClose = conf.siswa?.masuk_end || conf.siswa?.terlambat_end || conf.masuk_close || "09:30";
           masukLate = (sLate.length === 5 ? sLate + ":00" : sLate);
+          masukClose = (sClose.length === 5 ? sClose + ":00" : sClose);
+        }
+        if (mainRes.rowCount > 0 && mainRes.rows[0].data) {
+          const mainStore = parseStoredData(mainRes.rows[0].data);
+          const dayStatus = getAcademicDayStatus(
+            filterDate,
+            mainStore?.academicCalendar || [],
+            mainStore?.calendarCategories || [],
+            { className: filterKelas }
+          );
+          if (dayStatus?.isHoliday) {
+            isHolidayForClass = true;
+            holidayLabel = dayStatus.holidayTitle || dayStatus.label || "Hari Libur";
+          }
         }
       } catch (_) {}
+
+      const todayWibDate = getSchoolDate();
+      const nowWibTime = new Date().toLocaleTimeString('en-GB', {
+        timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+      });
+      const beforeMasukClose = filterDate === todayWibDate && nowWibTime <= masukClose;
 
       // 6. Bangun status per siswa
       const result = siswaList.map(siswa => {
@@ -742,8 +774,8 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         const manual = absensiMap[nis.toLowerCase()];
         const logs = studentLogs[nis] || [];
         
-        let statusKehadiran = 'Alpa';
-        let keterangan = 'Tidak ada rekaman absensi';
+        let statusKehadiran = isHolidayForClass ? 'Libur' : (beforeMasukClose ? 'Belum Absen' : 'Alpa');
+        let keterangan = isHolidayForClass ? holidayLabel : (beforeMasukClose ? 'Menunggu batas waktu presensi masuk' : 'Tidak ada rekaman absensi');
         let isLate = false;
         let scanTime = '';
 

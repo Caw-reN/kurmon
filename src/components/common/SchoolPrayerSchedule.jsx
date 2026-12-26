@@ -17,6 +17,28 @@ const schoolClock = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
+const prayerScheduleCache = new Map();
+
+function fetchTodayPrayerSchedule(date) {
+  if (!prayerScheduleCache.has(date)) {
+    const request = fetch('/api/settings/school-prayer-times?day=today', { cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Prayer timetable unavailable');
+        const { data } = await response.json();
+        if (data?.date !== date || !data.times) {
+          throw new Error('Unexpected prayer timetable');
+        }
+        return data;
+      })
+      .catch(err => {
+        prayerScheduleCache.delete(date);
+        throw err;
+      });
+    prayerScheduleCache.set(date, request);
+  }
+  return prayerScheduleCache.get(date);
+}
+
 export function useTodayPrayerSchedule(reminderKey, options = {}) {
   const { enabled = true } = options || {};
   const [now, setNow] = useState(() => new Date());
@@ -43,20 +65,15 @@ export function useTodayPrayerSchedule(reminderKey, options = {}) {
 
   useEffect(() => {
     if (!enabled) return undefined;
-    const controller = new AbortController();
-    fetch('/api/settings/school-prayer-times?day=today', { signal: controller.signal, cache: 'no-store' })
-      .then(async response => {
-        if (!response.ok) throw new Error('Prayer timetable unavailable');
-        const { data } = await response.json();
-        if (data?.date !== date || !data.times) {
-          throw new Error('Unexpected prayer timetable');
-        }
-        if (!controller.signal.aborted) setResult({ date, data });
+    let cancelled = false;
+    fetchTodayPrayerSchedule(date)
+      .then(data => {
+        if (!cancelled) setResult({ date, data });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setResult({ date, error: true });
+        if (!cancelled) setResult({ date, error: true });
       });
-    return () => controller.abort();
+    return () => { cancelled = true; };
   }, [date, attempt, enabled]);
 
   const schedule = result?.date === date ? result : null;
@@ -111,6 +128,7 @@ export function useTodayPrayerSchedule(reminderKey, options = {}) {
     reminderError,
     toggleReminder,
     retry: () => {
+      prayerScheduleCache.delete(date);
       setResult(null);
       setAttempt(n => n + 1);
     },

@@ -9,6 +9,7 @@ import { handleSettingsRoutes } from '../server/routes/settings.mjs';
 
 process.env.CARD_SECRET_KEY ||= 'audit-only-test-key';
 const { handleDataRoutes } = await import('../server/routes/data.mjs');
+const { handleStudentRoutes } = await import('../server/routes/students.mjs');
 
 test('ordinary staff cannot synchronize credentials of other accounts', async () => {
   for (const role of ['karyawan', 'staff', 'guru', 'siswa']) {
@@ -471,6 +472,41 @@ test('invalid student pagination is rejected before querying the database', asyn
       send: (_req, _res, code) => { status = code; },
     });
     assert.equal(status, 400, query);
+  }
+});
+
+test('student sessions cannot load internal master snapshots or student directories', async () => {
+  for (const [path, handle] of [
+    ['/api/data/load', handleDataRoutes],
+    ['/api/data/students', handleDataRoutes],
+    ['/api/students', handleStudentRoutes],
+  ]) {
+    let status;
+    await handle({ method: 'GET' }, {}, new URL(`http://localhost${path}`), {
+      requireAuthenticated: () => ({ role: 'siswa' }),
+      readMainPayload: () => assert.fail('Student request must not load the main snapshot'),
+      dbPool: { query: () => assert.fail('Student request must not query the student directory') },
+      send: (_req, _res, code) => { status = code; },
+    });
+    assert.equal(status, 403);
+  }
+});
+
+test('reset queue is only returned in administrator snapshots', async () => {
+  const heroImage = 'data:image/png;base64,YQ==';
+  const fixture = { passwordResetRequests: [{ id: 'qa' }], appSettings: { heroImage } };
+  for (const role of ['admin', 'guru', 'hubin']) {
+    let payload;
+    await handleDataRoutes({ method: 'GET' }, {}, new URL('http://localhost/api/data/load?view=dashboard'), {
+      requireAuthenticated: () => ({ role }),
+      readMainPayload: async () => fixture,
+      dbPool: { query: async () => ({ rows: [] }) },
+      sanitizePayload: (value) => value,
+      send: (_req, _res, status, body) => { assert.equal(status, 200); payload = body.payload; },
+      sendDatabaseError: () => assert.fail('Snapshot must load'),
+    });
+    assert.equal(Object.hasOwn(payload, 'passwordResetRequests'), role === 'admin');
+    assert.match(payload.appSettings.heroImage, /^\/api\/data\/public-hero\?v=/);
   }
 });
 
