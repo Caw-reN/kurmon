@@ -98,4 +98,25 @@ test('Landing dark mode, compact weather notice, offline banner, and default-pas
   const userTabSrc = fs.readFileSync('src/pages/admin/tabs/TabPengaturanUser.jsx', 'utf8');
   assert.match(userTabSrc, /Akun Masih Menggunakan Sandi Default/);
   assert.match(userTabSrc, /Filter Sandi Default/);
+  assert.match(userTabSrc, /forceChangeDefaultPassword/);
+
+  const pwaToastSrc = fs.readFileSync('src/components/mobile/PwaUpdateToast.jsx', 'utf8');
+  assert.match(pwaToastSrc, /kurmon:pwa-update-available/);
+  assert.match(pwaToastSrc, /useSwipeToDismiss/);
+  assert.match(appSrc, /<PwaUpdateToast\s*\/>/);
+
+  const loginSrc = fs.readFileSync('src/pages/Login.jsx', 'utf8');
+  assert.match(loginSrc, /ThemeToggleButton/);
+  assert.match(loginSrc, /dark:bg-\[#09090B\]/);
+
+  const cmdSrc = fs.readFileSync('src/components/admin/CommandPaletteModal.jsx', 'utf8');
+  assert.match(cmdSrc, /MENU_REGISTRY/);
+  assert.match(cmdSrc, /role="dialog"/);
+
+  const validasiSrc = fs.readFileSync('src/pages/ValidasiSiswa.jsx', 'utf8');
+  assert.match(validasiSrc, /\/api\/pkl\/surat-pengantar\/verify/);
+  assert.match(validasiSrc, /dark:bg-\[#09090B\]/);
+
+  const kepsekSrc = fs.readFileSync('src/components/admin/KepsekExecutiveDashboard.jsx', 'utf8');
+  assert.match(kepsekSrc, /DeferredViewportMount/);
 });

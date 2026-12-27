@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, EyeOff, Eye, ArrowRight, RefreshCw, CheckCircle2 } from '../components/ui/publicIconComponents.js';
 import { Button } from '../components/ui.jsx';
 import { CustomSelect } from '../components/CustomSelect.jsx';
+import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
 import { useDataStore } from '../store/useDataStore.js';
 import { getDatabaseSnapshot } from '../utils/dataSource.js';
 
@@ -89,14 +90,17 @@ export default function Login({
     }
   };
 
-  const inputClass = "w-full border border-[var(--ui-border-soft,#e5e5e5)] bg-[var(--ui-surface-muted,#f7f7f7)] py-2.5 px-3.5 text-sm font-medium text-[var(--ui-text,#4b4b4b)] placeholder:text-[#afafaf] transition-colors focus:outline-none focus:bg-white focus:border-[var(--ui-primary,#58cc02)] hover:border-[#d4d4d4] rounded-lg";
+  const inputClass = "w-full border border-[var(--ui-border-soft,#e5e5e5)] dark:border-white/10 bg-[var(--ui-surface-muted,#f7f7f7)] dark:bg-[#18181C] py-2.5 px-3.5 text-sm font-medium text-[var(--ui-text,#4b4b4b)] dark:text-zinc-100 placeholder:text-[#afafaf] dark:placeholder:text-zinc-500 transition-colors focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[var(--ui-primary,#58cc02)] hover:border-[#d4d4d4] dark:hover:border-white/20 rounded-lg";
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col justify-center items-center p-5 sm:p-8 relative bg-white text-[#4b4b4b] font-sans overflow-hidden"
+      className="min-h-screen w-full flex flex-col justify-center items-center p-5 sm:p-8 relative bg-white dark:bg-[#09090B] text-[#4b4b4b] dark:text-zinc-100 font-sans overflow-hidden transition-colors"
       style={uiTheme}
     >
-      <div className="w-full max-w-[380px] bg-white rounded-xl p-6 sm:p-8 flex flex-col relative z-10">
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggleButton size={16} className="w-9 h-9 rounded-xl shadow-xs" />
+      </div>
+      <div className="w-full max-w-[380px] bg-white dark:bg-[#111114] dark:border dark:border-white/10 rounded-xl p-6 sm:p-8 flex flex-col relative z-10 shadow-none dark:shadow-xl">
 
         {/* Logo */}
         <div className="flex justify-center mb-5">
@@ -114,10 +118,10 @@ export default function Login({
 
           {/* Title */}
           <div className="text-center mb-7">
-            <h1 className="text-2xl font-bold text-[#4b4b4b] mb-1.5 tracking-tight">
+            <h1 className="text-2xl font-bold text-[#4b4b4b] dark:text-zinc-100 mb-1.5 tracking-tight">
               {viewMode === "forgot" ? "Lupa Kata Sandi" : "Masuk ke Akun"}
             </h1>
-            <p className="text-sm text-[#777777] font-medium">
+            <p className="text-sm text-[#777777] dark:text-zinc-400 font-medium">
               {viewMode === "forgot"
                 ? "Minta reset kata sandi ke Administrator"
                 : <span>Portal akademik <span className="text-[var(--ui-primary,#58cc02)] font-bold">{effectiveAppSettings.appName || "KG2 School"}</span></span>
@@ -204,7 +208,7 @@ export default function Login({
                     Verifikasi Captcha <span className="text-rose-500 normal-case">*</span>
                   </label>
                   <div className="flex gap-2 items-stretch">
-                    <div className="bg-[var(--ui-surface-muted)] border border-[var(--ui-border-soft)] h-10 flex items-center justify-center text-[12px] font-black text-slate-700 select-none rounded-[var(--ui-radius-control)] w-24 shrink-0 text-center shadow-[var(--ui-shadow-control)]">
+                    <div className="bg-[var(--ui-surface-muted)] dark:bg-[#18181C] border border-[var(--ui-border-soft)] dark:border-white/10 h-10 flex items-center justify-center text-[12px] font-black text-slate-700 dark:text-zinc-100 select-none rounded-[var(--ui-radius-control)] w-24 shrink-0 text-center shadow-[var(--ui-shadow-control)]">
                       {captcha.question || "Memuat..."}
                     </div>
                     <input
@@ -305,7 +309,7 @@ export default function Login({
                         onChange={e => setRememberMe(e.target.checked)}
                         className="peer absolute h-5 w-5 cursor-pointer opacity-0"
                       />
-                      <div className={`print-keep-border flex h-5 w-5 items-center justify-center rounded-[6px] border transition-all ${rememberMe ? 'border-[var(--ui-primary)] bg-[var(--ui-primary)]' : 'border-slate-300 bg-white group-hover:border-[var(--ui-primary)]'}`}>
+                      <div className={`print-keep-border flex h-5 w-5 items-center justify-center rounded-[6px] border transition-all ${rememberMe ? 'border-[var(--ui-primary)] bg-[var(--ui-primary)]' : 'border-slate-300 dark:border-white/20 bg-white dark:bg-[#18181C] group-hover:border-[var(--ui-primary)]'}`}>
                         {rememberMe && (
                           <svg className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -347,7 +351,7 @@ export default function Login({
           )}
 
           {/* Footer links */}
-          <div className="mt-7 text-center text-xs font-medium text-[#777777] space-y-1.5">
+          <div className="mt-7 text-center text-xs font-medium text-[#777777] dark:text-zinc-400 space-y-1.5">
             <Link to="/" className="block text-[var(--ui-primary,#58cc02)] hover:underline font-bold">
               ← Kembali ke Beranda
             </Link>

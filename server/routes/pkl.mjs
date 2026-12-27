@@ -808,6 +808,64 @@ export async function handlePklRoutes(req, res, url, ctx) {
       } catch (err) { sendDatabaseError(req, res, err); }
       return;
     }
+    if (req.method === "GET" && url.pathname === "/api/pkl/surat-pengantar/verify") {
+      try {
+        const nomor = String(url.searchParams.get("nomor") || "").trim();
+        if (!nomor || nomor.length < 3 || nomor.length > 100) {
+          return send(req, res, 400, { ok: false, error: "Nomor surat pengantar tidak valid." });
+        }
+        const { rows } = await dbPool.query(
+          `SELECT s.id, s.nomor_surat, s.status, s.created_at,
+                  COALESCE(l.nama_perusahaan, s.pt_name_temp) AS nama_perusahaan,
+                  l.alamat AS pt_address
+           FROM pkl_surat_pengantar s
+           LEFT JOIN pkl_locations l ON s.location_id = l.id
+           WHERE LOWER(TRIM(COALESCE(s.nomor_surat, ''))) = LOWER(TRIM($1))
+             AND COALESCE(s.status, 'pending') IN ('acc_hubin', 'stempel', 'selesai', 'approved')
+           ORDER BY s.id DESC
+           LIMIT 1`,
+          [nomor]
+        );
+        if (!rows.length) {
+          return send(req, res, 404, {
+            ok: false,
+            error: "Nomor surat pengantar PKL tidak ditemukan atau belum disetujui resmi oleh HUBIN.",
+          });
+        }
+        const surat = rows[0];
+        const membersRes = await dbPool.query(
+          "SELECT kelas FROM pkl_surat_pengantar_students WHERE surat_id = $1",
+          [surat.id]
+        );
+        const kelasSet = Array.from(
+          new Set(membersRes.rows.map((m) => String(m.kelas || "").trim()).filter(Boolean))
+        );
+        const statusLabels = {
+          acc_hubin: "Disetujui HUBIN",
+          stempel: "Disetujui & Terstempel Resmi",
+          selesai: "Terverifikasi & Selesai",
+          approved: "Disetujui Resmi",
+        };
+        send(req, res, 200, {
+          ok: true,
+          verified: true,
+          surat: {
+            nomor_surat: surat.nomor_surat,
+            status: surat.status,
+            status_label: statusLabels[surat.status] || "Disetujui Resmi",
+            nama_perusahaan: surat.nama_perusahaan || "Mitra Industri PKL",
+            alamat_perusahaan: surat.pt_address || null,
+            jumlah_siswa: membersRes.rows.length,
+            kelas_list: kelasSet,
+            created_at: surat.created_at,
+          },
+        });
+      } catch (err) {
+        sendDatabaseError(req, res, err);
+      }
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/api/pkl/surat-pengantar") {
       const session = requireAuthenticated(req, res);
       if (!session) return;

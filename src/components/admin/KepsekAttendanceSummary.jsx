@@ -6,6 +6,7 @@ import {
   selectedDateRange,
 } from '../../utils/monthlyAttendancePdf.mjs';
 import { getSchoolDate } from '../../utils/schoolDate.js';
+import { Printer } from '../ui/publicIconComponents.js';
 import { CustomSelect } from '../CustomSelect.jsx';
 
 const GROUPS = [
@@ -87,7 +88,7 @@ function AttendanceMetrics({ sessionId, type, startDate, endDate }) {
   );
 }
 
-export default function KepsekAttendanceSummary({ sessionId }) {
+export default function KepsekAttendanceSummary({ sessionId, onOpenReport }) {
   const today = getSchoolDate();
   const currentMonth = today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
@@ -120,6 +121,17 @@ export default function KepsekAttendanceSummary({ sessionId }) {
             }}
             className="rounded-[var(--ui-radius-control)] border border-slate-200 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-800"
           />
+          {typeof onOpenReport === 'function' && (
+            <button
+              type="button"
+              onClick={() => onOpenReport(type)}
+              className="inline-flex items-center gap-1.5 rounded-[var(--ui-radius-control)] bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold shadow-xs transition-colors border-none cursor-pointer active:scale-95"
+              title="Buka & cetak rekap absensi bulanan lengkap"
+            >
+              <Printer size={13} />
+              <span>Rekap / Cetak</span>
+            </button>
+          )}
         </div>
       </div>
       <AttendanceMetrics

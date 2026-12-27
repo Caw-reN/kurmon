@@ -35,6 +35,7 @@ const SystemModals = lazy(() => import('./components/admin/SystemModals.jsx'));
 const CrudModals = lazy(() => import('./components/admin/CrudModals.jsx'));
 const BulkEditModal = lazy(() => import('./components/admin/BulkEditModal.jsx'));
 const DefaultPasswordModal = lazy(() => import('./components/admin/DefaultPasswordModal.jsx'));
+const CommandPaletteModal = lazy(() => import('./components/admin/CommandPaletteModal.jsx'));
 import { GlobalAdminUI } from "./components/admin/layout/GlobalAdminUI.jsx";
 import { SidebarNavItem, Modal } from './components/ui.jsx';
 import { PullToRefreshIndicator, RouteContentSkeleton } from './components/mobile/PullToRefreshBar.jsx';
@@ -410,6 +411,18 @@ export default function App() {
     return loadInitialState("activeTab", "dashboard");
   });
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+
+  useEffect(() => {
+    const handleGlobalShortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && String(event.key || '').toLowerCase() === 'k') {
+        event.preventDefault();
+        setShowCommandPalette((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalShortcut);
+  }, []);
   const [tablePage, setTablePage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [isBackingUp, setIsBackingUp] = useState(false);
@@ -4703,7 +4716,7 @@ export default function App() {
 
     {/* Main Layout Area */}
     <main className="flex-1 flex flex-col min-w-0 h-screen h-[100dvh] overflow-hidden print:overflow-visible print:block relative z-0 bg-background">
-      <AdminHeader onOpenMobileMenu={() => setIsMobileMenuOpen(true)} toggleSidebar={toggleSidebar} isSidebarCollapsed={isSidebarCollapsed} onOpenProfile={() => { setFormData({ name: currentUser?.name || "", username: currentUser?.username || "", password: "", confirmPassword: "" }); setModalConfig({ isOpen: true, type: "profile_edit", action: "edit", data: null }); }} currentUser={currentUser} activeRoleLabel={activeRoleLabel} appSettings={appSettings} workspaceGuide={workspaceGuide} onOpenGuide={() => setShowGuideModal(true)} activeTab={activeTab} dashboardMessages={dashboardMessages} schedule={schedule} handleLogout={handleLogout} />
+      <AdminHeader onOpenMobileMenu={() => setIsMobileMenuOpen(true)} toggleSidebar={toggleSidebar} isSidebarCollapsed={isSidebarCollapsed} onOpenProfile={() => { setFormData({ name: currentUser?.name || "", username: currentUser?.username || "", password: "", confirmPassword: "" }); setModalConfig({ isOpen: true, type: "profile_edit", action: "edit", data: null }); }} onOpenCommandPalette={() => setShowCommandPalette(true)} currentUser={currentUser} activeRoleLabel={activeRoleLabel} appSettings={appSettings} workspaceGuide={workspaceGuide} onOpenGuide={() => setShowGuideModal(true)} activeTab={activeTab} dashboardMessages={dashboardMessages} schedule={schedule} handleLogout={handleLogout} />
 
       <div ref={mainContentRef} className={`app-content flex-1 overflow-y-auto px-4 sm:px-5 md:px-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-6 ${activeTab === 'dashboard' ? 'pt-[calc(1rem+env(safe-area-inset-top,0px))] sm:pt-4' : 'pt-1.5 sm:pt-3'} custom-scrollbar relative flex flex-col min-w-0 print:overflow-visible print:p-0`}>
         <PullToRefreshIndicator
@@ -4851,6 +4864,20 @@ export default function App() {
           saveDatabaseNow={saveDatabaseNow}
           showNotification={showNotification}
           updateSelectionForTab={updateSelectionForTab}
+        />
+      </Suspense>
+    )}
+    {showCommandPalette && (
+      <Suspense fallback={null}>
+        <CommandPaletteModal
+          isOpen={showCommandPalette}
+          onClose={() => setShowCommandPalette(false)}
+          onSelectTab={(tabId) => setActiveTab(tabId)}
+          checkIsAllowed={checkIsAllowed}
+          teachers={teachers}
+          staffs={staffs}
+          students={students}
+          classes={classes}
         />
       </Suspense>
     )}

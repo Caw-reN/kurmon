@@ -128,13 +128,106 @@ export async function runBackupJson({ directory = BACKUP_DIR } = {}) {
   const stat = fs.statSync(filePath);
   const size = formatBytes(stat.size);
 
-  console.log(`[AutoBackup] ✅ Backup selesai: ${fileName} (${size})`);
+  // Verifikasi restore dry-run otomatis sebelum menghapus backup lama
+  let dryRun;
+  try {
+    dryRun = await verifyBackupArchive(filePath, checksum);
+  } catch (verifyErr) {
+    console.error(`[AutoBackup] ❌ Verifikasi dry-run gagal untuk ${fileName}:`, verifyErr.message);
+    await fs.promises.rm(filePath, { force: true }).catch(() => {});
+    throw new Error(`Backup korup saat verifikasi dry-run: ${verifyErr.message}`);
+  }
+
+  console.log(`[AutoBackup] ✅ Backup selesai & terverifikasi dry-run: ${fileName} (${size}, ${dryRun.tableCount} tabel, ${dryRun.totalRows} baris)`);
   console.log(`[AutoBackup] 🔑 SHA-256: ${checksum}`);
 
   // Otomatis bersihkan cadangan lama sehingga server HANYA menyimpan 3 cadangan terbaru
   pruneOldBackups(3, directory);
 
-  return { fileName, filePath, size, sizeBytes: stat.size, checksum };
+  return { fileName, filePath, size, sizeBytes: stat.size, checksum, dryRun };
+}
+
+/**
+ * Verifikasi integritas arsip backup `.json.gz` (Restore Dry-Run):
+ * 1. Hitung ulang SHA-256 dan cocokkan dengan expectedChecksum (jika diberikan).
+ * 2. Dekompresi stream GZIP dan pastikan payload JSON dapat di-parse utuh.
+ * 3. Validasi struktur `_meta`, array setiap tabel, serta pastikan tidak ada tabel sensitif bocor.
+ *
+ * @param {string} filePath
+ * @param {string|null} expectedChecksum
+ * @returns {Promise<{ ok: true, checksum: string, tableCount: number, totalRows: number, database: string, generatedAt: string }>}
+ */
+export async function verifyBackupArchive(filePath, expectedChecksum = null) {
+  if (!filePath || !fs.existsSync(filePath)) {
+    throw new Error("Berkas arsip backup tidak ditemukan.");
+  }
+
+  const hash = crypto.createHash("sha256");
+  const chunks = [];
+  const hashTap = new Transform({
+    transform(chunk, _encoding, callback) {
+      hash.update(chunk);
+      callback(null, chunk);
+    },
+  });
+  const gunzip = zlib.createGunzip();
+
+  await pipeline(
+    fs.createReadStream(filePath),
+    hashTap,
+    gunzip,
+    new Transform({
+      transform(chunk, _encoding, callback) {
+        chunks.push(chunk);
+        callback();
+      },
+    })
+  );
+
+  const actualChecksum = hash.digest("hex");
+  if (expectedChecksum && actualChecksum !== expectedChecksum) {
+    throw new Error(`SHA-256 tidak cocok (ekspektasi ${expectedChecksum.slice(0, 12)}, aktual ${actualChecksum.slice(0, 12)})`);
+  }
+
+  const rawJson = Buffer.concat(chunks).toString("utf8");
+  let parsed;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch (err) {
+    throw new Error(`Struktur JSON tidak valid setelah gunzip: ${err.message}`);
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Root JSON backup harus berupa objek.");
+  }
+  if (!parsed._meta || typeof parsed._meta !== "object" || !parsed._meta.generatedAt) {
+    throw new Error("Metadata _meta pada arsip backup tidak lengkap.");
+  }
+
+  const tableNames = Object.keys(parsed).filter((key) => key !== "_meta");
+  let totalRows = 0;
+  for (const tableName of tableNames) {
+    if (!includeBackupTable(tableName)) {
+      throw new Error(`Tabel sensitif terlarang terdeteksi di arsip backup: ${tableName}`);
+    }
+    if (!Array.isArray(parsed[tableName])) {
+      throw new Error(`Data tabel ${tableName} bukan array yang valid.`);
+    }
+    totalRows += parsed[tableName].length;
+  }
+
+  if (typeof parsed._meta.tables === "number" && parsed._meta.tables !== tableNames.length) {
+    throw new Error(`Jumlah tabel tidak konsisten (meta=${parsed._meta.tables}, aktual=${tableNames.length}).`);
+  }
+
+  return {
+    ok: true,
+    checksum: actualChecksum,
+    tableCount: tableNames.length,
+    totalRows,
+    database: String(parsed._meta.database || ""),
+    generatedAt: String(parsed._meta.generatedAt || ""),
+  };
 }
 
 /**
@@ -295,10 +388,24 @@ export async function runAutoBackup() {
   let result;
   try {
     result = await runBackupJson();
-    await audit('LOCAL_BACKUP', `Backup lokal berhasil: ${result.fileName} (${result.size}).`);
+    const dryInfo = result.dryRun
+      ? ` | Dry-run OK (${result.dryRun.tableCount} tabel, ${result.dryRun.totalRows} baris)`
+      : '';
+    await audit('LOCAL_BACKUP', `Backup lokal berhasil: ${result.fileName} (${result.size})${dryInfo}.`);
   } catch (error) {
     console.error('[AutoBackup] Backup lokal gagal:', error.message);
     await audit('LOCAL_BACKUP_ERROR', `Backup lokal gagal: ${error.message}`);
+    try {
+      const creds = await getTelegramCredentials(_dbPool);
+      if (creds?.botToken && creds?.chatId) {
+        const text = `<b>[ALERT BACKUP KURMON]</b>\nBackup otomatis gagal atau arsip korup saat verifikasi dry-run.\nDetail: <code>${String(error.message || '').replace(/[<>&]/g, '')}</code>`;
+        await fetch(`https://api.telegram.org/bot${creds.botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: creds.chatId, text, parse_mode: 'HTML' }),
+        }).catch(() => {});
+      }
+    } catch { /* abaikan error notif */ }
     return;
   }
 
@@ -347,5 +454,14 @@ function startCron() {
   console.log("[AutoBackup] ✅ Cron scheduler aktif (cek setiap jam, retensi max 3 backup, kirim berkas ke Telegram).");
 }
 
-startCron();
+export function stopBackupCron() {
+  if (_cronJob) {
+    _cronJob.stop();
+    _cronJob = null;
+  }
+}
+
+if (!process.env.NODE_TEST_CONTEXT && !process.execArgv.includes("--test")) {
+  startCron();
+}
 

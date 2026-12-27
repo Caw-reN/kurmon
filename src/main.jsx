@@ -22,14 +22,16 @@ if (typeof window !== 'undefined') {
   };
 }
 
-// Register Service Worker for PWA with auto-update
+// Register Service Worker for PWA with user-friendly update toast
 const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
-    console.log('[PWA] Versi baru tersedia, memperbarui cache...');
-    updateSW(true).then(() => {
-      window.location.reload(true);
-    });
+    console.log('[PWA] Versi baru tersedia, menunggu konfirmasi muat ulang pengguna...');
+    window.__kurmonPwaUpdateReady = true;
+    window.__kurmonApplyPwaUpdate = async () => {
+      await updateSW(true);
+    };
+    window.dispatchEvent(new CustomEvent('kurmon:pwa-update-available'));
   },
   onOfflineReady() {
     console.log('[PWA] Aplikasi siap offline');

@@ -98,17 +98,17 @@ export default function KalenderPage() {
 
   const primaryColor = appSettings.primaryColor || 'var(--ui-primary, #064e3b)';
 
-  // -- TONES CONFIGURATION (Konsisten dengan tema kustomisasi web) --
+  // -- TONES CONFIGURATION (Konsisten dengan tema kustomisasi web & dark mode) --
   const categoryTones = {
-    blue: { text: "text-indigo-700", bg: "bg-indigo-50", border: "border-indigo-200", dot: "bg-indigo-500" },
-    emerald: { text: "text-[var(--ui-primary,#059669)]", bg: "bg-[var(--ui-primary,#059669)]/10", border: "border-[var(--ui-primary,#059669)]/20", dot: "bg-[var(--ui-primary,#059669)]" },
-    green: { text: "text-[var(--ui-primary,#059669)]", bg: "bg-[var(--ui-primary,#059669)]/10", border: "border-[var(--ui-primary,#059669)]/20", dot: "bg-[var(--ui-primary,#059669)]" },
-    red: { text: "text-rose-700", bg: "bg-rose-50", border: "border-rose-200", dot: "bg-rose-500" },
-    rose: { text: "text-rose-700", bg: "bg-rose-50", border: "border-rose-200", dot: "bg-rose-500" },
-    amber: { text: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200", dot: "bg-amber-500" },
-    orange: { text: "text-orange-700", bg: "bg-orange-50", border: "border-orange-200", dot: "bg-orange-500" },
-    purple: { text: "text-purple-700", bg: "bg-purple-50", border: "border-purple-200", dot: "bg-purple-500" },
-    slate: { text: "text-slate-700", bg: "bg-slate-50", border: "border-slate-200", dot: "bg-slate-500" },
+    blue: { text: "text-indigo-700 dark:text-indigo-300", bg: "bg-indigo-50 dark:bg-indigo-500/15", border: "border-indigo-200 dark:border-indigo-500/30", dot: "bg-indigo-500" },
+    emerald: { text: "text-[var(--ui-primary,#059669)] dark:text-emerald-300", bg: "bg-[var(--ui-primary,#059669)]/10 dark:bg-emerald-500/15", border: "border-[var(--ui-primary,#059669)]/20 dark:border-emerald-500/30", dot: "bg-[var(--ui-primary,#059669)]" },
+    green: { text: "text-[var(--ui-primary,#059669)] dark:text-emerald-300", bg: "bg-[var(--ui-primary,#059669)]/10 dark:bg-emerald-500/15", border: "border-[var(--ui-primary,#059669)]/20 dark:border-emerald-500/30", dot: "bg-[var(--ui-primary,#059669)]" },
+    red: { text: "text-rose-700 dark:text-rose-300", bg: "bg-rose-50 dark:bg-rose-500/15", border: "border-rose-200 dark:border-rose-500/30", dot: "bg-rose-500" },
+    rose: { text: "text-rose-700 dark:text-rose-300", bg: "bg-rose-50 dark:bg-rose-500/15", border: "border-rose-200 dark:border-rose-500/30", dot: "bg-rose-500" },
+    amber: { text: "text-amber-700 dark:text-amber-300", bg: "bg-amber-50 dark:bg-amber-500/15", border: "border-amber-200 dark:border-amber-500/30", dot: "bg-amber-500" },
+    orange: { text: "text-orange-700 dark:text-orange-300", bg: "bg-orange-50 dark:bg-orange-500/15", border: "border-orange-200 dark:border-orange-500/30", dot: "bg-orange-500" },
+    purple: { text: "text-purple-700 dark:text-purple-300", bg: "bg-purple-50 dark:bg-purple-500/15", border: "border-purple-200 dark:border-purple-500/30", dot: "bg-purple-500" },
+    slate: { text: "text-slate-700 dark:text-zinc-300", bg: "bg-slate-50 dark:bg-white/5", border: "border-slate-200 dark:border-white/10", dot: "bg-slate-500" },
   };
   const getTone = (color) => categoryTones[color] || categoryTones.slate;
 

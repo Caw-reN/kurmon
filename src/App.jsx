@@ -12,6 +12,7 @@ import PermissionPromptModal from './components/PermissionPromptModal.jsx';
 import GlobalBroadcastAlert from './components/notifications/GlobalBroadcastAlert.jsx';
 import GlobalAlertModal from './components/notifications/GlobalAlertModal.jsx';
 import OfflineStatusBanner from './components/mobile/OfflineStatusBanner.jsx';
+import PwaUpdateToast from './components/mobile/PwaUpdateToast.jsx';
 import { saveOfflineSnapshot, loadOfflineSnapshot } from './utils/offlineStorage.js';
 import { useSessionExpiry } from './hooks/useSessionExpiry.js';
 import { clearBrowserSession, readSessionUser as getSession, revokeBrowserSession } from './utils/browserSession.js';
@@ -394,8 +395,9 @@ export default function App() {
             </div>
           )}
 
-          {/* Status Koneksi Offline / Online Global (Mobile & PWA) */}
+          {/* Status Koneksi Offline / Online & Pembaruan PWA Global */}
           <OfflineStatusBanner />
+          <PwaUpdateToast />
 
           {/* Global Broadcast Alert Banner & Popup Modal dari Admin */}
           <GlobalBroadcastAlert broadcastAlert={appSettings?.broadcastAlert} currentUser={session} />

@@ -6,7 +6,7 @@ import { Clock, MessageSquare,
   BookOpen, DoorOpen, Calendar, FileSpreadsheet, CalendarDays,
   CheckCircle2, Briefcase, Wand2, FileText, Settings,
   MonitorSmartphone, UserCog, User, HardDrive, KeyRound,
-  HelpCircle, Bell, LogOut, Wrench, Activity, ClipboardList, Trophy, UserMinus, Shield, ShieldCheck, ChevronDown
+  HelpCircle, Bell, LogOut, Wrench, Activity, ClipboardList, Trophy, UserMinus, Shield, ShieldCheck, ChevronDown, Search
 } from'../ui/publicIconComponents.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { isSuperAdminRole } from '../../utils/constants.js';
@@ -315,7 +315,7 @@ const getTabIcon = (tabId) => {
   return icons[tabId] || LayoutDashboard;
 };
 
-const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollapsed, onOpenProfile, currentUser, activeRoleLabel, appSettings, workspaceGuide, onOpenGuide, activeTab, dashboardMessages, schedule, handleLogout }) => {
+const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollapsed, onOpenProfile, onOpenCommandPalette, currentUser, activeRoleLabel, appSettings, workspaceGuide, onOpenGuide, activeTab, dashboardMessages, schedule, handleLogout }) => {
   const IconComponent = getTabIcon(activeTab);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const notifBtnRef = useRef(null);
@@ -558,6 +558,28 @@ const GlobalHeaderPortals = ({ onOpenMobileMenu, toggleSidebar, isSidebarCollaps
             <HelpCircle size={14} />
             <span className="hidden sm:inline">Panduan</span>
           </Button>
+        )}
+
+        {/* Global Quick Search / Command Palette Trigger (Ctrl+K) */}
+        {typeof onOpenCommandPalette === 'function' && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className={cn(
+              "inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer shadow-2xs active:scale-95",
+              isPrimaryHeader
+                ? "bg-slate-100 sm:bg-white/15 hover:bg-slate-200 sm:hover:bg-white/25 text-slate-700 sm:text-white border border-slate-200/90 sm:border-white/25"
+                : "bg-slate-100/90 dark:bg-[#18181C] hover:bg-slate-200/80 dark:hover:bg-[#222228] text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-white/10"
+            )}
+            title="Pencarian Cepat (Ctrl+K)"
+            aria-label="Pencarian Cepat"
+          >
+            <Search size={14} className="shrink-0" />
+            <span className="hidden xl:inline text-[11px] font-semibold opacity-90">Cari cepat…</span>
+            <kbd className="hidden xl:inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-mono font-bold bg-black/10 dark:bg-white/10 leading-none">
+              Ctrl K
+            </kbd>
+          </button>
         )}
 
         {/* Jadwal Salat Hari Ini (Popover Ringkas di Header) */}

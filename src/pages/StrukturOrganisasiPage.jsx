@@ -83,6 +83,12 @@ const orgChartCss = `
   .org-tree > ul::before {
     display: none;
   }
+  html.dark .org-tree li::before,
+  html.dark .org-tree li::after,
+  html.dark .org-tree li:last-child::before,
+  html.dark .org-tree ul::before {
+    border-color: rgba(255, 255, 255, 0.2);
+  }
 `;
 
 const OrgNode = ({ node, primaryColor }) => {
@@ -97,20 +103,20 @@ const OrgNode = ({ node, primaryColor }) => {
   return (
     <li>
       {/* Node Card */}
-      <div className={`${cardWidth} bg-white border-none rounded-[var(--ui-radius-small)] ${cardPadding} shadow-sm hover:shadow-sm hover:-translate-y-1 transition-all duration-300 relative z-10 flex flex-col items-center text-center mx-auto`}>
-        <div className={`rounded-[var(--ui-radius-small)] shadow-sm flex items-center justify-center overflow-hidden bg-slate-50 transition-transform duration-300 hover:scale-105 ${avatarSize}`} style={{ borderColor: primaryColor }}>
+      <div className={`${cardWidth} bg-white dark:bg-[#111114] border border-transparent dark:border-white/10 rounded-[var(--ui-radius-small)] ${cardPadding} shadow-sm hover:shadow-sm hover:-translate-y-1 transition-all duration-300 relative z-10 flex flex-col items-center text-center mx-auto`}>
+        <div className={`rounded-[var(--ui-radius-small)] shadow-sm flex items-center justify-center overflow-hidden bg-slate-50 dark:bg-[#18181C] transition-transform duration-300 hover:scale-105 ${avatarSize}`} style={{ borderColor: primaryColor }}>
            {node.photoUrl ? (
              <img src={node.photoUrl} alt={node.name} className="w-full h-full object-cover" />
            ) : (
-             <User size={16} className="text-slate-400" />
+             <User size={16} className="text-slate-400 dark:text-zinc-400" />
            )}
         </div>
-        <h3 className={`${nameSize} font-bold text-slate-800 mb-1 leading-tight line-clamp-2`}>{node.name ||"Nama Belum Diatur"}</h3>
-        <div className={`rounded-[var(--ui-radius-small)] bg-slate-100/80 font-bold shadow-inner text-center tracking-wide leading-tight ${roleSize}`} style={{ color: primaryColor }}>
+        <h3 className={`${nameSize} font-bold text-slate-800 dark:text-zinc-100 mb-1 leading-tight line-clamp-2`}>{node.name ||"Nama Belum Diatur"}</h3>
+        <div className={`rounded-[var(--ui-radius-small)] bg-slate-100/80 dark:bg-white/10 font-bold shadow-inner text-center tracking-wide leading-tight ${roleSize}`} style={{ color: primaryColor }}>
           {node.position ||"Jabatan"}
         </div>
         {node.description && (
-          <p className={`${descSize} text-slate-500 font-medium leading-tight mt-0.5 opacity-90 line-clamp-2`}>{node.description}</p>
+          <p className={`${descSize} text-slate-500 dark:text-zinc-400 font-medium leading-tight mt-0.5 opacity-90 line-clamp-2`}>{node.description}</p>
         )}
       </div>
 

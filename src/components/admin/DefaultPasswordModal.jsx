@@ -1,8 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldAlert, Eye, EyeOff, X } from '../ui/publicIconComponents.js';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ShieldAlert, Eye, EyeOff, X, Lock } from '../ui/publicIconComponents.js';
 import { writeSessionUser } from '../../utils/adminHelpers.js';
+import { useAppStore } from '../../store/useAppStore.js';
+import { useDataStore } from '../../store/useDataStore.js';
+
+function evaluatePasswordStrength(pw, minLen = 6) {
+  if (!pw) return { score: 0, label: '', color: 'bg-slate-200 dark:bg-zinc-700', textColor: 'text-slate-400' };
+  let score = 0;
+  if (pw.length >= minLen) score += 1;
+  if (pw.length >= Math.max(minLen + 3, 10)) score += 1;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) score += 1;
+  else if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += 0.5;
+
+  if (score < 2) {
+    return { score: 1, label: 'Lemah', color: 'bg-rose-500', textColor: 'text-rose-600 dark:text-rose-400' };
+  }
+  if (score < 3.2) {
+    return { score: 2, label: 'Sedang', color: 'bg-amber-500', textColor: 'text-amber-600 dark:text-amber-400' };
+  }
+  return { score: 3, label: 'Kuat', color: 'bg-emerald-500', textColor: 'text-emerald-600 dark:text-emerald-400' };
+}
 
 export default function DefaultPasswordModal({ currentUser, setCurrentUser, showNotification }) {
+  const appSettingsA = useAppStore((state) => state.appSettings);
+  const appSettingsB = useDataStore((state) => state.appSettings);
+  const forceChangePolicy = Boolean(
+    appSettingsA?.forceChangeDefaultPassword ?? appSettingsB?.forceChangeDefaultPassword
+  );
   const isAdminAccount = ['admin', 'superadmin'].includes(String(currentUser?.role || '').toLowerCase());
   const minimumLength = isAdminAccount ? 15 : 6;
   const [oldPassword, setOldPassword] = useState('');
@@ -45,14 +70,16 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
   );
 
   // Strictly ONLY show if user has default password, has NOT changed password, and has NOT marked changed
+  const isEnforced = Boolean(isAdminAccount || currentUser?.mustChangePassword || forceChangePolicy);
   const isDefaultPassword = Boolean(
     currentUser &&
     currentUser.isDefaultPassword === true &&
     currentUser.hasChangedPassword !== true &&
-    (isAdminAccount || currentUser.mustChangePassword || !isChangedInStorage)
+    (isEnforced || !isChangedInStorage)
   );
+  const strength = useMemo(() => evaluatePasswordStrength(newPassword, minimumLength), [newPassword, minimumLength]);
 
-  if (!isDefaultPassword || (isDismissed && !isAdminAccount && !currentUser.mustChangePassword)) return null;
+  if (!isDefaultPassword || (isDismissed && !isEnforced)) return null;
 
   const handleDismiss = () => {
     setIsDismissed(true);
@@ -147,33 +174,37 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
 
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="bg-white rounded-[var(--ui-radius-card)] shadow-2xl border border-slate-100/80 w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden transform transition-all animate-in zoom-in-95 duration-200">
+      <div className="bg-white dark:bg-[#111114] rounded-[var(--ui-radius-card)] shadow-2xl border border-slate-100/80 dark:border-white/10 w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden transform transition-all animate-in zoom-in-95 duration-200">
         
         {/* Dynamic Theme Banner Header */}
-        <div className="bg-white px-5 py-6 sm:px-8 sm:py-8 text-slate-800 text-center relative shrink-0 border-b border-slate-100/60">
-          {!isAdminAccount && !currentUser.mustChangePassword && <button
+        <div className="bg-white dark:bg-[#111114] px-5 py-6 sm:px-8 sm:py-8 text-slate-800 dark:text-zinc-100 text-center relative shrink-0 border-b border-slate-100/60 dark:border-white/10">
+          {!isEnforced && <button
             type="button"
             onClick={handleDismiss}
             title="Nanti Saja"
-            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition-all cursor-pointer"
+            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-50 dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/15 text-slate-400 hover:text-slate-600 dark:text-zinc-300 flex items-center justify-center transition-all cursor-pointer"
           >
             <X size={16} />
           </button>}
           
           <div className="flex flex-col items-center justify-center relative z-10">
-            <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-50 mb-4 shadow-sm border border-slate-100">
-              <ShieldAlert size={28} className="text-slate-700" />
+            <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-50 dark:bg-white/5 mb-4 shadow-sm border border-slate-100 dark:border-white/10">
+              {isEnforced ? <Lock size={26} className="text-amber-600 dark:text-amber-400" /> : <ShieldAlert size={28} className="text-slate-700 dark:text-zinc-200" />}
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">Ubah Kata Sandi</h2>
-            <p className="text-sm font-medium text-slate-500 mt-2 max-w-sm mx-auto leading-relaxed">
-              Silakan perbarui kata sandi bawaan Anda ke kata sandi yang lebih aman untuk melindungi akun Anda.
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-zinc-100">
+              {isEnforced ? 'Wajib Ubah Kata Sandi' : 'Ubah Kata Sandi'}
+            </h2>
+            <p className="text-sm font-medium text-slate-500 dark:text-zinc-400 mt-2 max-w-sm mx-auto leading-relaxed">
+              {isEnforced
+                ? 'Kebijakan keamanan sekolah mewajibkan penggantian kata sandi bawaan sebelum melanjutkan aktivitas.'
+                : 'Silakan perbarui kata sandi bawaan Anda ke kata sandi yang lebih aman untuk melindungi akun Anda.'}
             </p>
           </div>
         </div>
 
         {/* Content Body */}
-        <div className="p-5 sm:p-8 space-y-5 overflow-y-auto custom-scrollbar bg-white">
+        <div className="p-5 sm:p-8 space-y-5 overflow-y-auto custom-scrollbar bg-white dark:bg-[#111114]">
 
           {errorMessage && (
             <div className="bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-[var(--ui-radius-small)] text-xs font-bold animate-in shake duration-200 flex items-center gap-2">
@@ -213,6 +244,24 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
                   {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
+              {newPassword && (
+                <div className="mt-2 space-y-1">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[1, 2, 3].map((step) => (
+                      <div
+                        key={step}
+                        className={`h-1.5 rounded-full transition-colors ${
+                          strength.score >= step ? strength.color : 'bg-slate-200 dark:bg-zinc-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-semibold">
+                    <span className="text-slate-400 dark:text-zinc-500">Kekuatan sandi</span>
+                    <span className={strength.textColor}>{strength.label}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -237,13 +286,31 @@ export default function DefaultPasswordModal({ currentUser, setCurrentUser, show
                   {showConfirmPw ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
+              {newPassword && (
+                <div className="mt-2 space-y-1">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[1, 2, 3].map((step) => (
+                      <div
+                        key={step}
+                        className={`h-1.5 rounded-full transition-colors ${
+                          strength.score >= step ? strength.color : 'bg-slate-200 dark:bg-zinc-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-semibold">
+                    <span className="text-slate-400 dark:text-zinc-500">Kekuatan sandi</span>
+                    <span className={strength.textColor}>{strength.label}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="pt-4 flex flex-col sm:flex-row gap-3">
-              {!isAdminAccount && !currentUser.mustChangePassword && <button
+              {!isEnforced && <button
                 type="button"
                 onClick={handleDismiss}
-                className="w-full sm:w-auto px-5 py-3 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 font-bold rounded-2xl transition-all text-sm flex items-center justify-center gap-2 cursor-pointer border border-slate-200"
+                className="w-full sm:w-auto px-5 py-3 bg-white dark:bg-[#18181C] hover:bg-slate-50 dark:hover:bg-white/10 active:scale-95 text-slate-600 dark:text-zinc-300 font-bold rounded-2xl transition-all text-sm flex items-center justify-center gap-2 cursor-pointer border border-slate-200 dark:border-white/10"
               >
                 <span>Nanti Saja</span>
               </button>}

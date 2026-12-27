@@ -2,10 +2,11 @@ import { useState, useMemo, useEffect } from 'react';
 import { Button, Modal, UISelect } from '../../../components/ui.jsx';
 import { PaginationControls } from '../../../components/ui/PaginationControls.jsx';
 import { useAppStore } from '../../../store/useAppStore.js';
+import { useDataStore } from '../../../store/useDataStore.js';
 import { 
   Users, ShieldCheck, Key, History, Shield, Edit2, Search, Activity, Trash2, CheckCircle2, Building2, 
   BookOpen, Briefcase, GraduationCap, Copy, Check, KeyRound, AlertTriangle, LayoutDashboard,
-  ArrowUp, ArrowDown, ArrowUpDown
+  ArrowUp, ArrowDown, ArrowUpDown, Lock
 } from '../../../components/ui/publicIconComponents.js';
 import { PageHeader } from '../../../components/monitoring/ui/index.js';
 import { hashPassword } from '../../../utils/auth.js';
@@ -229,6 +230,33 @@ export default function TabPengaturanUser(props) {
   }, [allUsers]);
 
   const [copiedDefaultList, setCopiedDefaultList] = useState(false);
+  const [togglingForcePolicy, setTogglingForcePolicy] = useState(false);
+  const forceChangeDefaultPassword = Boolean(appSettings?.forceChangeDefaultPassword);
+
+  const handleToggleForceDefaultPassword = async () => {
+    if (togglingForcePolicy) return;
+    const nextValue = !forceChangeDefaultPassword;
+    setTogglingForcePolicy(true);
+    try {
+      const nextAppSettings = { ...(appSettings || {}), forceChangeDefaultPassword: nextValue };
+      await saveDatabaseNow?.(
+        { appSettings: nextAppSettings },
+        nextValue ? 'Mengaktifkan wajib ganti sandi default saat login' : 'Menonaktifkan wajib ganti sandi default saat login'
+      );
+      useDataStore.getState().setAppSettings?.(nextAppSettings);
+      useAppStore.getState().setAppSettings?.(nextAppSettings);
+      showNotification?.(
+        nextValue
+          ? 'Kebijakan aktif: akun sandi default wajib mengganti sandi saat login berikutnya.'
+          : 'Kebijakan wajib ganti sandi default dinonaktifkan (pengguna bisa memilih Nanti Saja).',
+        'success'
+      );
+    } catch {
+      showNotification?.('Gagal memperbarui kebijakan ganti sandi default.', 'error');
+    } finally {
+      setTogglingForcePolicy(false);
+    }
+  };
 
   const handleCopyDefaultPasswordUsers = async () => {
     const list = allUsers.filter((u) => !u.hasChangedPassword);
@@ -564,6 +592,18 @@ export default function TabPengaturanUser(props) {
             >
               <KeyRound size={13} />
               <span>{filterPasswordStatus === 'default' ? 'Tampilkan Semua' : 'Filter Sandi Default'}</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={forceChangeDefaultPassword ? 'primary' : 'outline'}
+              disabled={togglingForcePolicy}
+              onClick={handleToggleForceDefaultPassword}
+              className="text-xs font-bold gap-1.5"
+              title="Wajibkan semua akun bersandi default untuk mengganti sandi saat login"
+            >
+              <Lock size={13} />
+              <span>{forceChangeDefaultPassword ? 'Wajib Ganti: Aktif' : 'Wajibkan Ganti Sandi'}</span>
             </Button>
             <Button
               type="button"

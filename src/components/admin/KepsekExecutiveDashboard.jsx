@@ -22,6 +22,7 @@ import DashboardPrayerSchedule from '../common/DashboardPrayerSchedule.jsx';
 const LiveUserActivityLog = lazy(() => import('./LiveUserActivityLog.jsx'));
 const UserLoginSessionTracker = lazy(() => import('./UserLoginSessionTracker.jsx'));
 const AttendanceTrendChartCard = lazy(() => import('./AttendanceTrendChartCard.jsx'));
+import DeferredViewportMount from '../common/DeferredViewportMount.jsx';
 
 const MiniDonutRing = ({ data = [] }) => {
   const radius = 30;
@@ -837,7 +838,17 @@ export default function KepsekExecutiveDashboard({
 
       {activeDashboardTab === 'ringkasan' && (
         <>
-          <KepsekAttendanceSummary sessionId={sessionId} />
+          <KepsekAttendanceSummary
+            sessionId={sessionId}
+            onOpenReport={(groupType) => {
+              const targetTab = groupType === 'guru'
+                ? 'hikvision_report_guru'
+                : groupType === 'karyawan'
+                  ? 'hikvision_report_karyawan'
+                  : 'hikvision_report_siswa';
+              gotoTab(targetTab);
+            }}
+          />
           {/* ═══════════════ 7 KPI PILLARS DI PALING ATAS ═══════════════ */}
           <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-2.5">
         {[
@@ -856,15 +867,17 @@ export default function KepsekExecutiveDashboard({
       {/* ═══════════════ BARIS 1: 3 BOX SEIMBANG & FULL HEIGHT ═══════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         
-        {/* Box 1 (5 Kolom): Grafik Tren Live & Jam Kehadiran */}
+        {/* Box 1 (5 Kolom): Grafik Tren Live & Jam Kehadiran (viewport-deferred agar Recharts 376 kB tidak memblokir render awal) */}
         <div className="lg:col-span-5 flex flex-col h-full">
-          <Suspense fallback={<div className="h-64 rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white animate-pulse" />}>
-            <AttendanceTrendChartCard
-              dashLogs={dashLogs}
-              siswaStats={siswaStats}
-              guruStats={guruStats}
-            />
-          </Suspense>
+          <DeferredViewportMount minHeightClass="min-h-[256px]">
+            <Suspense fallback={<div className="h-64 rounded-[var(--ui-radius-card)] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#111114] animate-pulse" />}>
+              <AttendanceTrendChartCard
+                dashLogs={dashLogs}
+                siswaStats={siswaStats}
+                guruStats={guruStats}
+              />
+            </Suspense>
+          </DeferredViewportMount>
         </div>
 
         {/* Box 2 (4 Kolom): Persentase Donut + Presensi Live */}
