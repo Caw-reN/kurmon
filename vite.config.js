@@ -223,8 +223,9 @@ export default defineConfig({
           if (id.includes('node_modules/dompurify') || id.includes('node_modules/purify')) return 'dompurify';
           // QR code
           if (id.includes('node_modules/qrcode')) return 'qrcode';
-          // Recharts & D3 charting — isolated cacheable chunk loaded only when chart enters viewport
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts-recharts';
+          // Recharts & D3 sengaja TIDAK diberi manual chunk: grup manual Rolldown ikut menarik dependensi
+          // bersama (termasuk React core) ke chunk grafik sehingga 370 KB grafik di-preload di semua halaman.
+          // Biarkan Rolldown memecahnya otomatis bersama komponen grafik yang di-lazy-load.
           // AdminApp, maps (leaflet/react-leaflet), and dashboard charts/logs are lazy-loaded via React.lazy()
           // — let Rolldown split them automatically so shared app/runtime helpers are never hoisted into heavy chunks
           // and preloaded on public pages.

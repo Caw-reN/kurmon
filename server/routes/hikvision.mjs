@@ -24,6 +24,21 @@ import {
   savePermitCustomCategories
 } from '../utils/guruPermitRange.mjs';
 
+const sanitizePermitAttachment = (rawAttachment) => {
+  if (rawAttachment === undefined || rawAttachment === null) return { ok: true, value: null };
+  if (typeof rawAttachment !== 'string') {
+    return { ok: false, error: "Lampiran tidak valid. Gunakan gambar (JPG/PNG/WebP) atau tautan resmi Google Drive." };
+  }
+  const trimmed = rawAttachment.trim();
+  if (!trimmed) return { ok: true, value: null };
+  const isValidDrive = /^https:\/\/(?:drive|docs)\.google\.com\//i.test(trimmed);
+  const isValidRaster = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(trimmed) && trimmed.length <= 3_000_000;
+  if (!isValidDrive && !isValidRaster) {
+    return { ok: false, error: "Lampiran tidak valid. Gunakan gambar (JPG/PNG/WebP) atau tautan resmi Google Drive." };
+  }
+  return { ok: true, value: trimmed };
+};
+
 export async function autoLinkHikvisionStudents(dbPool) {
   if (!dbPool) return;
   try {
@@ -1433,17 +1448,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const roleTag = personType === 'karyawan' ? 'Tata Usaha' : 'Kurikulum';
         const approvedById = isApproverForThisType ? (session.id || 'admin') : null;
         const approvedByName = isApproverForThisType ? `${session.name || session.username || 'Admin'} (${roleTag})` : null;
-        const rawAttachment = body.gdrive_url || body.fileData || null;
-        let gdriveUrl = null;
-        if (typeof rawAttachment === 'string' && rawAttachment.trim()) {
-          const trimmedAtt = rawAttachment.trim();
-          const isValidDrive = /^https:\/\/(?:drive|docs)\.google\.com\//i.test(trimmedAtt);
-          const isValidRaster = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(trimmedAtt) && trimmedAtt.length <= 3_000_000;
-          if (!isValidDrive && !isValidRaster) {
-            return send(req, res, 400, { ok: false, error: "Lampiran tidak valid. Gunakan gambar (JPG/PNG/WebP) atau tautan resmi Google Drive." });
-          }
-          gdriveUrl = trimmedAtt;
+        const attachmentCheck = sanitizePermitAttachment(body.gdrive_url || body.fileData || null);
+        if (!attachmentCheck.ok) {
+          return send(req, res, 400, { ok: false, error: attachmentCheck.error });
         }
+        const gdriveUrl = attachmentCheck.value;
 
         // 1. Lindungi record yang sudah disetujui agar non-approver tidak bisa menghapusnya
         if (!isApproverForThisType) {
@@ -1848,7 +1857,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
           const newStatus = body.status || rec.status;
           const newNote = body.note !== undefined ? body.note : rec.note;
-          const newGdrive = body.gdrive_url || body.fileData || rec.gdrive_url;
+          let newGdrive = rec.gdrive_url;
+          if (body.gdrive_url || body.fileData) {
+            const attachmentCheck = sanitizePermitAttachment(body.gdrive_url || body.fileData);
+            if (!attachmentCheck.ok) {
+              return send(req, res, 400, { ok: false, error: attachmentCheck.error });
+            }
+            newGdrive = attachmentCheck.value || rec.gdrive_url;
+          }
 
           await dbPool.query(
             `UPDATE guru_attendance_records 
@@ -2008,7 +2024,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         }
 
         const isApproverForThisType = personType === 'karyawan' ? canApproveKaryawan : canApproveGuru;
-        const gdriveUrl = gdrive_url || fileData || null;
+        const attachmentCheck = sanitizePermitAttachment(gdrive_url || fileData || null);
+        if (!attachmentCheck.ok) {
+          return send(req, res, 400, { ok: false, error: attachmentCheck.error });
+        }
+        const gdriveUrl = attachmentCheck.value;
         const approvalStatus = isApproverForThisType ? 'approved' : 'pending';
         const roleTag = personType === 'karyawan' ? 'Tata Usaha' : 'Kurikulum';
         const approvedById = isApproverForThisType ? (session.id || 'admin') : null;

@@ -35,10 +35,16 @@ const isPrivateIpv6 = (hostname) => {
 const isLocalHostname = (hostname) => hostname === "localhost" || hostname.endsWith(".localhost");
 
 export const buildAllowedOrigins = ({ env = process.env, frontendPort = 6677 } = {}) => {
+  const isProd = String(env?.NODE_ENV || "").trim().toLowerCase() === "production";
+  const devDefaults = isProd
+    ? []
+    : [
+        `http://localhost:${frontendPort}`,
+        `http://127.0.0.1:${frontendPort}`,
+        `http://[::1]:${frontendPort}`,
+      ];
   const allowedOrigins = new Set([
-    `http://localhost:${frontendPort}`,
-    `http://127.0.0.1:${frontendPort}`,
-    `http://[::1]:${frontendPort}`,
+    ...devDefaults,
     ...splitOriginList(env.AUTH_ALLOWED_ORIGINS),
     ...splitOriginList(env.AUTH_ALLOWED_ORIGIN),
   ]);
@@ -46,7 +52,7 @@ export const buildAllowedOrigins = ({ env = process.env, frontendPort = 6677 } =
   return allowedOrigins;
 };
 
-export const isAllowedOrigin = (origin, allowedOrigins = buildAllowedOrigins()) => {
+export const isAllowedOrigin = (origin, allowedOrigins = buildAllowedOrigins(), { env = process.env } = {}) => {
   if (!origin) return false;
 
   let url;
@@ -59,6 +65,12 @@ export const isAllowedOrigin = (origin, allowedOrigins = buildAllowedOrigins()) 
   if (!["http:", "https:"].includes(url.protocol)) return false;
   if (allowedOrigins.has("*")) return true;
   if (allowedOrigins.has(origin)) return true;
+
+  // In production, cross-origin access must be explicitly configured in AUTH_ALLOWED_ORIGINS.
+  // Same-origin browser requests do not need CORS headers.
+  if (String(env?.NODE_ENV || "").trim().toLowerCase() === "production") {
+    return false;
+  }
 
   const hostname = url.hostname.replace(/^\[|\]$/g, '');
   const ipVersion = isIP(hostname);
@@ -81,5 +93,5 @@ export const isAllowedOrigin = (origin, allowedOrigins = buildAllowedOrigins()) 
   return false;
 };
 
-export const resolveCorsOrigin = (origin, allowedOrigins = buildAllowedOrigins()) =>
-  isAllowedOrigin(origin, allowedOrigins) ? origin : "";
+export const resolveCorsOrigin = (origin, allowedOrigins = buildAllowedOrigins(), options = undefined) =>
+  isAllowedOrigin(origin, allowedOrigins, options) ? origin : "";

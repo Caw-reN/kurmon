@@ -1,4 +1,4 @@
-import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
+import { collectAccountsRequiringRevocation, preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 import { normalizeSchoolBranding, normalizeSchoolProfile } from '../../src/utils/schoolIdentity.js';
 import { isDeepStrictEqual } from 'node:util';
 import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
@@ -577,6 +577,8 @@ export async function handleDataRoutes(req, res, url, ctx) {
           }
         };
 
+        const pendingSessionRevocations = new Set();
+
         const saveTeachers = async (items) => {
           if (!Array.isArray(items) || items.length === 0) return;
           const existingRes = await client.query("SELECT id, payload FROM mst_teachers");
@@ -602,6 +604,13 @@ export async function handleDataRoutes(req, res, url, ctx) {
           if (incomingIds.length > 0) {
             const placeholders = incomingIds.map((_, i) => `$${i + 1}`).join(', ');
             await client.query(`DELETE FROM mst_teachers WHERE LOWER(id) NOT IN (${placeholders})`, incomingIds);
+          }
+          for (const target of collectAccountsRequiringRevocation(
+            dbMap,
+            items,
+            (item) => String(item.code || item.nip || item.id || '').trim().toLowerCase()
+          )) {
+            pendingSessionRevocations.add(target);
           }
         };
 
@@ -630,6 +639,13 @@ export async function handleDataRoutes(req, res, url, ctx) {
           if (incomingIds.length > 0) {
             const placeholders = incomingIds.map((_, i) => `$${i + 1}`).join(', ');
             await client.query(`DELETE FROM mst_staffs WHERE LOWER(id) NOT IN (${placeholders})`, incomingIds);
+          }
+          for (const target of collectAccountsRequiringRevocation(
+            dbMap,
+            items,
+            (item) => String(item.code || item.staff_code || item.nip || item.id || '').trim().toLowerCase()
+          )) {
+            pendingSessionRevocations.add(target);
           }
         };
 
@@ -674,6 +690,14 @@ export async function handleDataRoutes(req, res, url, ctx) {
                ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
               [normalizedId, JSON.stringify(item)]
             );
+          }
+          for (const target of collectAccountsRequiringRevocation(
+            dbMap,
+            items,
+            (item) => String(item.nis || item.code || item.id || '').trim().toLowerCase(),
+            { revokeMissing: false }
+          )) {
+            pendingSessionRevocations.add(target);
           }
         };
 
@@ -720,6 +744,11 @@ export async function handleDataRoutes(req, res, url, ctx) {
           )::text, updated_at = CURRENT_TIMESTAMP
         `, [JSON.stringify(restPayload)]);
         await client.query('COMMIT');
+        if (typeof ctx.revokeSessionsByTarget === 'function' && pendingSessionRevocations.size > 0) {
+          for (const target of pendingSessionRevocations) {
+            await ctx.revokeSessionsByTarget({ username: target }).catch(() => {});
+          }
+        }
       } catch (error) {
         await client.query('ROLLBACK');
         throw error;

@@ -158,7 +158,7 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
         const entries = body?.entries;
         if (!Array.isArray(entries) || !entries.length || entries.length > 20 ||
             entries.some(entry => !validLateEntry(entry)) || new Set(entries.map(entry => entry.mapel.trim().toLowerCase())).size !== 1) {
-          return send(req, res, 400, { ok: false, error: 'Pilih 1?20 sesi lampau untuk mapel yang sama dan lengkapi setiap isian.' });
+          return send(req, res, 400, { ok: false, error: 'Pilih 1–20 sesi lampau untuk mapel yang sama dan lengkapi setiap isian.' });
         }
         const dates = entries.map(entry => entry.tanggal).sort();
         if (!getKbmPeriodDates(dates[0], dates.at(-1)).length) return send(req, res, 400, { ok: false, error: 'Rentang sesi maksimal 31 hari.' });

@@ -1,4 +1,4 @@
-import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
+import { collectAccountsRequiringRevocation, preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 export async function handleTeacherRoutes(req, res, url, ctx) {
   const { dbPool, send, requireAuthenticated, readJsonBody, normalizeServerRole, sendDatabaseError } = ctx;
 
@@ -177,6 +177,16 @@ export async function handleTeacherRoutes(req, res, url, ctx) {
         }
 
         await client.query('COMMIT');
+        if (typeof ctx.revokeSessionsByTarget === 'function') {
+          const targetsToRevoke = collectAccountsRequiringRevocation(
+            existingAccounts,
+            uniqueItems.map((entry) => entry.val),
+            (item) => String(item.code || '').trim().toLowerCase()
+          );
+          for (const target of targetsToRevoke) {
+            await ctx.revokeSessionsByTarget({ username: target }).catch(() => {});
+          }
+        }
         send(req, res, 200, { ok: true, message: 'Data guru berhasil disimpan' });
       } catch (e) {
         await client.query('ROLLBACK');

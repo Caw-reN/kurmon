@@ -1431,25 +1431,49 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       }
 
       if (success) {
-        // SEC-HARDEN: Cabut semua sesi lain milik user ini (case-insensitive id & username) agar sesi lama/terbajak langsung invalid
+        // SEC-HARDEN: Rotasi token sesi aktif & cabut semua sesi lain milik user ini agar sesi lama/terbajak langsung invalid
         try {
           const currentToken = typeof getBearerToken === 'function' ? getBearerToken(req) : null;
           const targetUserLower = String(session.username || '').trim().toLowerCase();
           const targetIdLower = String(session.id || '').trim().toLowerCase();
+          let activeToken = currentToken;
           if (currentToken && sessions?.has(currentToken)) {
             const activeSession = sessions.get(currentToken);
-            Object.assign(activeSession, { isDefaultPassword: false, hasChangedPassword: true, mustChangePassword: false });
-            await ctx.saveSessionToDb?.(currentToken, activeSession);
+            const updatedSessionData = {
+              ...activeSession,
+              createdAt: Date.now(),
+              isDefaultPassword: false,
+              hasChangedPassword: true,
+              mustChangePassword: false,
+            };
+            if (typeof createSession === 'function' && res?.setHeader) {
+              const replacement = await createSession(updatedSessionData.role || session.role, updatedSessionData);
+              if (replacement && sessions.has(replacement)) {
+                const rotated = sessions.get(replacement);
+                setAuthCookie(replacement, rotated?.createdAt);
+                sessions.delete(currentToken);
+                if (typeof ctx.deleteSessionFromDb === 'function') {
+                  await ctx.deleteSessionFromDb(currentToken);
+                }
+                activeToken = replacement;
+              } else {
+                Object.assign(activeSession, updatedSessionData);
+                await ctx.saveSessionToDb?.(currentToken, activeSession);
+              }
+            } else {
+              Object.assign(activeSession, updatedSessionData);
+              await ctx.saveSessionToDb?.(currentToken, activeSession);
+            }
           }
           if (typeof ctx.revokeSessionsByTarget === 'function') {
-            if (targetUserLower) await ctx.revokeSessionsByTarget({ username: targetUserLower, excludeToken: currentToken || '' });
-            if (targetIdLower && targetIdLower !== targetUserLower) await ctx.revokeSessionsByTarget({ username: targetIdLower, excludeToken: currentToken || '' });
+            if (targetUserLower) await ctx.revokeSessionsByTarget({ username: targetUserLower, excludeToken: activeToken || '' });
+            if (targetIdLower && targetIdLower !== targetUserLower) await ctx.revokeSessionsByTarget({ username: targetIdLower, excludeToken: activeToken || '' });
           }
           if (dbPool) {
-            if (currentToken) {
+            if (activeToken) {
               await dbPool.query(
                 `DELETE FROM app_sessions WHERE (LOWER(user_id) = $1 OR LOWER(username) = $1 OR LOWER(user_id) = $2 OR LOWER(username) = $2) AND token != $3`,
-                [targetUserLower, targetIdLower || targetUserLower, currentToken]
+                [targetUserLower, targetIdLower || targetUserLower, activeToken]
               );
             } else {
               await dbPool.query(
@@ -1460,7 +1484,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           }
           if (sessions && typeof sessions.entries === 'function') {
             for (const [sToken, sData] of sessions.entries()) {
-              if (sToken === currentToken) continue;
+              if (sToken === activeToken) continue;
               const sUser = String(sData?.username || '').trim().toLowerCase();
               const sId = String(sData?.id || '').trim().toLowerCase();
               if (
@@ -1472,7 +1496,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
             }
           }
         } catch (revokeErr) {
-          console.warn("[Auth] Gagal mencabut sesi lama saat ubah password:", revokeErr?.message);
+          console.warn("[Auth] Gagal merotasi/mencabut sesi lama saat ubah password:", revokeErr?.message);
         }
 
         send(req, res, 200, { ok: true, message: "Kata sandi Anda berhasil diperbarui!", isDefaultPassword: false, hasChangedPassword: true });
@@ -1793,28 +1817,15 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     return true;
   }
 
-  // ── TWO-FACTOR AUTHENTICATION (2FA / OTP) [OPTIONAL & MODULAR] ──
+  // ── TWO-FACTOR AUTHENTICATION (2FA / OTP) — BELUM DITEGAKKAN DI ALUR LOGIN ──
   if (req.method === "GET" && url.pathname === "/api/auth/2fa/status") {
     const session = requireAuthenticated(req, res);
     if (!session) return true;
-    try {
-      if (!dbPool) throw createDatabaseUnavailableError();
-      // MINOR-A FIX: DDL tidak perlu di setiap request — tabel dibuat saat startup.
-      // CREATE TABLE IF NOT EXISTS dipindahkan ke initializeTables() di auth-server.mjs.
-      const { rows } = await dbPool.query(
-        "SELECT is_enabled, method, phone_number FROM user_two_factor_auth WHERE user_id = $1",
-        [session.username || session.id]
-      );
-      const statusData = rows.length > 0 ? rows[0] : { is_enabled: false, method: 'whatsapp', phone_number: null };
-      send(req, res, 200, { ok: true, data: statusData });
-    } catch (err) {
-      // Jika tabel belum ada (misal: first deploy), kembalikan default aman
-      if (err.code === '42P01') {
-        send(req, res, 200, { ok: true, data: { is_enabled: false, method: 'whatsapp', phone_number: null } });
-      } else {
-        sendDatabaseError(req, res, err);
-      }
-    }
+    // SEC-HARDEN: Jangan laporkan 2FA sebagai aktif sebelum tantangan OTP/TOTP benar-benar ditegakkan di /api/auth/login.
+    send(req, res, 200, {
+      ok: true,
+      data: { is_enabled: false, supported: false, method: 'disabled', phone_number: null }
+    });
     return true;
   }
 
@@ -1826,31 +1837,11 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       send(req, res, 403, { ok: false, error: "Fitur 2FA saat ini hanya tersedia untuk peran Administrator." });
       return true;
     }
-    try {
-      if (!dbPool) throw createDatabaseUnavailableError();
-      const body = await readJsonBody(req);
-      const isEnabled = Boolean(body.enabled);
-      const phoneNumber = body.phoneNumber ? String(body.phoneNumber).trim() : null;
-      const method = body.method === 'totp' ? 'totp' : 'whatsapp';
-
-      await dbPool.query(`
-        INSERT INTO user_two_factor_auth (user_id, is_enabled, method, phone_number, updated_at)
-        VALUES ($1, $2, $3, $4, NOW())
-        ON CONFLICT (user_id) DO UPDATE SET
-          is_enabled = EXCLUDED.is_enabled,
-          method = EXCLUDED.method,
-          phone_number = COALESCE(EXCLUDED.phone_number, user_two_factor_auth.phone_number),
-          updated_at = NOW()
-      `, [session.username || session.id, isEnabled, method, phoneNumber]);
-
-      send(req, res, 200, {
-        ok: true,
-        message: isEnabled ? "Autentikasi dua langkah (2FA) berhasil diaktifkan." : "Autentikasi dua langkah (2FA) berhasil dinonaktifkan.",
-        enabled: isEnabled
-      });
-    } catch (err) {
-      sendDatabaseError(req, res, err);
-    }
+    send(req, res, 501, {
+      ok: false,
+      supported: false,
+      error: "Fitur autentikasi dua langkah (2FA) belum diaktifkan pada alur login server."
+    });
     return true;
   }
 
