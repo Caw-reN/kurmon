@@ -71,6 +71,10 @@ export async function handleAdministrasiRoutes(req, res, url, ctx) {
   if (url.pathname.startsWith('/api/administrasi-guru') || url.pathname.startsWith('/api/modul-ajar-guru')) {
     if (!requireAuthenticated(req, res)) return true;
     const session = getSession(req);
+    if (String(session?.role || '').trim().toLowerCase() === 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Akses administrasi guru ditolak untuk akun siswa.' });
+      return true;
+    }
 
     if (req.method === 'GET' && url.pathname.includes('/file/')) {
       try {
@@ -172,12 +176,32 @@ export async function handleAdministrasiRoutes(req, res, url, ctx) {
 
           await dbPool.query(updateQuery, params);
         } else {
-          // Insert
+          // Insert — validasi ketat berkas PDF (cegah Stored XSS & upload non-PDF)
+          const fileUrl = String(body.file_url || '').trim();
+          const mimeMatch = fileUrl.match(/^data:application\/pdf;base64,/i);
+          if (!mimeMatch) {
+            send(req, res, 400, { ok: false, error: 'Hanya berkas PDF (data:application/pdf;base64,...) yang diizinkan.' });
+            return true;
+          }
+          const b64Part = fileUrl.slice(mimeMatch[0].length).trim();
+          if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64Part)) {
+            send(req, res, 400, { ok: false, error: 'Format Base64 PDF tidak valid.' });
+            return true;
+          }
+          const headerBuf = Buffer.from(b64Part.slice(0, 16), 'base64');
+          if (!headerBuf.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
+            send(req, res, 400, { ok: false, error: 'Signature berkas bukan PDF yang sah.' });
+            return true;
+          }
+          if (Math.round((b64Part.length * 3) / 4) > 5 * 1024 * 1024) {
+            send(req, res, 400, { ok: false, error: 'Ukuran berkas melebihi batas maksimal 5MB.' });
+            return true;
+          }
           await dbPool.query(`
             INSERT INTO modul_ajar_guru (teacher_code, teacher_name, nama_dokumen, file_url, tahun_ajaran, mapel, kelas, semester, deskripsi, kategori)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
           `, [
-            teacherCode, teacherName, body.nama_dokumen || '', body.file_url || '', body.tahun_ajaran || '', body.mapel || '', body.kelas || '', body.semester || '', body.deskripsi || '', body.kategori || 'Modul Ajar'
+            teacherCode, teacherName, body.nama_dokumen || '', fileUrl, body.tahun_ajaran || '', body.mapel || '', body.kelas || '', body.semester || '', body.deskripsi || '', body.kategori || 'Modul Ajar'
           ]);
         }
         

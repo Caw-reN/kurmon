@@ -42,6 +42,7 @@ import {
   shouldAlertUniqueBug,
   unbanIp,
 } from "./utils/securityAlertMonitor.mjs";
+import { getClientIp as getTrustedClientIp } from "./utils/clientIp.mjs";
 import { generateStudentCardToken, verifyStudentCardToken } from "./utils/studentCardSecurity.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
@@ -1911,8 +1912,7 @@ const createSession = async (role, extra = {}) => {
 
 
 
-const getRequestIp = (req) =>
-  req?.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req?.socket?.remoteAddress || 'unknown';
+const getRequestIp = (req) => getTrustedClientIp(req);
 
 const _criticalPushCooldown = new Map();
 const dispatchSecurityAlert = ({ type, action, level = 'critical', message, req = null, session = null, detail = '', dedupeKey = '', stack = null }) => {
@@ -2032,21 +2032,51 @@ const revokeSessionsByTarget = async ({ username = '', sessionId = '', allOthers
 
 const readJsonBody = (req, maxBytes = MAX_JSON_BODY_BYTES) => new Promise((resolveBody, rejectBody) => {
   const isGzip = (req.headers["content-encoding"] || "").toLowerCase().includes("gzip");
+  let gunzip = null;
   let stream = req;
+  let aborted = false;
+  let rawCompressedBytes = 0;
+  let totalBytes = 0;
+  const chunks = [];
+
+  const fail = (err) => {
+    if (aborted) return;
+    aborted = true;
+    if (gunzip) {
+      try { req.unpipe(gunzip); } catch {}
+      try { gunzip.destroy(); } catch {}
+    }
+    try { req.destroy(); } catch {}
+    rejectBody(err);
+  };
+
   if (isGzip) {
-    const gunzip = zlib.createGunzip();
+    gunzip = zlib.createGunzip({ maxOutputLength: maxBytes + 1 });
+    req.on("data", (compressedChunk) => {
+      if (aborted) return;
+      rawCompressedBytes += compressedChunk.length;
+      if (rawCompressedBytes > maxBytes) {
+        fail(new Error("Payload terkompresi terlalu besar."));
+      }
+    });
     req.pipe(gunzip);
     stream = gunzip;
   }
-  let raw = "";
+
   stream.on("data", (chunk) => {
-    raw += chunk;
-    if (raw.length > maxBytes) {
-      rejectBody(new Error("Payload terlalu besar."));
-      req.destroy();
+    if (aborted) return;
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.length;
+    if (totalBytes > maxBytes) {
+      fail(new Error("Payload terlalu besar."));
+      return;
     }
+    chunks.push(buf);
   });
+
   stream.on("end", () => {
+    if (aborted) return;
+    const raw = chunks.length > 0 ? Buffer.concat(chunks, totalBytes).toString("utf8") : "";
     if (!raw) return resolveBody({});
     try {
       const parsed = JSON.parse(raw);
@@ -2086,8 +2116,15 @@ const readJsonBody = (req, maxBytes = MAX_JSON_BODY_BYTES) => new Promise((resol
       rejectBody(error);
     }
   });
-  stream.on("error", rejectBody);
-  req.on("error", rejectBody);
+
+  stream.on("error", (err) => {
+    if (err?.code === "ERR_BUFFER_OUT_OF_BOUNDS" || /maxOutputLength/i.test(String(err?.message || ""))) {
+      fail(new Error("Payload terlalu besar."));
+      return;
+    }
+    fail(err);
+  });
+  req.on("error", fail);
 });
 
 const getRawBody = (req) => new Promise((resolveBody, rejectBody) => {
@@ -2463,10 +2500,31 @@ const server = createServer(async (req, res) => {
   }
 
   try {
-      // ── Frontend Crash / New Bug Reporter ───────────────────────────────
+      // ── Frontend Crash / New Bug Reporter (Rate-limited per IP & global) ──
       if (req.method === 'POST' && url.pathname === '/api/monitoring/client-error') {
         try {
-          const body = await readJsonBody(req, 32_000);
+          const nowMs = Date.now();
+          const reporterIp = getRequestIp(req);
+          global._clientErrorIpBuckets = global._clientErrorIpBuckets || new Map();
+          global._clientErrorGlobalBucket = global._clientErrorGlobalBucket || { count: 0, windowStart: nowMs };
+          const ipBucket = global._clientErrorIpBuckets.get(reporterIp) || { count: 0, windowStart: nowMs };
+          if (nowMs - ipBucket.windowStart > 60_000) {
+            ipBucket.count = 0;
+            ipBucket.windowStart = nowMs;
+          }
+          if (nowMs - global._clientErrorGlobalBucket.windowStart > 3600_000) {
+            global._clientErrorGlobalBucket.count = 0;
+            global._clientErrorGlobalBucket.windowStart = nowMs;
+          }
+          if (ipBucket.count >= 5 || global._clientErrorGlobalBucket.count >= 30) {
+            return send(req, res, 429, { ok: false, error: 'Batas pelaporan error tercapai.' });
+          }
+          ipBucket.count += 1;
+          global._clientErrorIpBuckets.set(reporterIp, ipBucket);
+          if (global._clientErrorIpBuckets.size > 1000) global._clientErrorIpBuckets.clear();
+          global._clientErrorGlobalBucket.count += 1;
+
+          const body = await readJsonBody(req, 16_000);
           const msg = String(body?.message || '').trim().slice(0, 300);
           if (!msg) return send(req, res, 400, { ok: false, error: 'Pesan error kosong.' });
           const route = String(body?.route || '/').trim().slice(0, 160);
@@ -2709,10 +2767,22 @@ const server = createServer(async (req, res) => {
           
           const student = students.find(s => String(s.nis) === String(targetNis));
           if (student) {
-            const safeStudent = { ...student };
-            delete safeStudent.password;
-            // Sertakan token resmi yang terenkripsi
-            safeStudent.card_token = generateStudentCardToken(safeStudent.nis);
+            if (student.isActive === false || String(student.status || '').trim().toLowerCase() === 'nonaktif') {
+              return send(req, res, 404, { ok: false, message: "Kartu pelajar ini sudah tidak aktif." });
+            }
+            // Kembalikan hanya allowlist kolom publik kartu pelajar (tidak mengekspos wa_ortu/nik/nisn/alamat)
+            const safeStudent = {
+              nis: student.nis || '',
+              name: student.name || student.namaSiswa || student.nama || '',
+              namaSiswa: student.namaSiswa || student.name || student.nama || '',
+              class_name: student.class_name || student.kelas || '',
+              kelas: student.kelas || student.class_name || '',
+              major: student.major || student.jurusan || '',
+              jurusan: student.jurusan || student.major || '',
+              ttl: student.ttl || '',
+              photo: student.photo || '',
+              status: student.status || 'aktif',
+            };
             send(req, res, 200, { 
               ok: true, 
               student: safeStudent, 
@@ -2738,6 +2808,13 @@ const server = createServer(async (req, res) => {
         if (!session) return;
         const nis = url.searchParams.get("nis");
         if (!nis) return send(req, res, 400, { ok: false, error: "NIS wajib diisi" });
+        const callerRole = normalizeServerRole(session.role);
+        if (callerRole === 'siswa') {
+          const ownNis = String(session.username || session.id || '').trim().toLowerCase();
+          if (!ownNis || ownNis !== String(nis).trim().toLowerCase()) {
+            return send(req, res, 403, { ok: false, error: "Siswa hanya dapat membuat token kartu pelajar miliknya sendiri." });
+          }
+        }
         // Verifikasi bahwa siswa dengan NIS ini benar-benar ada di database
         try {
           const exists = await dbPool.query(
@@ -4654,7 +4731,7 @@ const server = createServer(async (req, res) => {
 
 
 
-    const ctx = { dbPool, send, sendDatabaseError, requireAuthenticated, requireAdmin, requireAdminOrTu, getSession, readJsonBody, getRawBody, readMainPayload, isMonitoringAdmin, isAdminRole, createDatabaseUnavailableError, syncAllUsersToModules, toPublicPayload, sanitizePayload, verifyPassword, createSession, ensureDatabaseReadable, normalizeServerRole, dbStatus, sessions, saveSessions, saveSessionToDb, getBearerToken, logAudit, deleteSessionFromDb, safeLog, safeWarn, safeError, maskSensitiveData, dispatchSecurityAlert };
+    const ctx = { dbPool, send, sendDatabaseError, requireAuthenticated, requireAdmin, requireAdminOrTu, getSession, readJsonBody, getRawBody, readMainPayload, isMonitoringAdmin, isAdminRole, createDatabaseUnavailableError, syncAllUsersToModules, toPublicPayload, sanitizePayload, verifyPassword, createSession, ensureDatabaseReadable, normalizeServerRole, dbStatus, sessions, saveSessions, saveSessionToDb, getBearerToken, logAudit, deleteSessionFromDb, revokeSessionsByTarget, isLoginRateLimited, safeLog, safeWarn, safeError, maskSensitiveData, dispatchSecurityAlert };
     
     if (url.pathname.startsWith("/api/data")) {
         const handled = await handleDataRoutes(req, res, url, ctx);
@@ -4806,12 +4883,14 @@ const server = createServer(async (req, res) => {
             return;
           }
 
-          const action = String(body.action || 'ACTIVITY').toUpperCase().slice(0, 50);
+          const ALLOWED_CLIENT_AUDIT_ACTIONS = new Set(['ACTIVITY', 'NAVIGASI', 'DOWNLOAD', 'EXPORT', 'VIEW', 'TAB_ACCESS', 'PRINT']);
+          const rawAction = String(body.action || 'ACTIVITY').trim().toUpperCase().slice(0, 50);
+          const action = ALLOWED_CLIENT_AUDIT_ACTIONS.has(rawAction) ? rawAction : 'ACTIVITY';
           const detail = String(body.detail || '').slice(0, 1000);
           if (!detail) { send(req, res, 200, { ok: true }); return; }
           const targetType = String(body.targetType || 'APP').slice(0, 50);
           const targetId = String(body.targetId || '').slice(0, 200);
-          const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '';
+          const ip = getRequestIp(req);
           await dbPool.query(
             `INSERT INTO audit_logs (user_id, user_name, user_role, action, detail, target_type, target_id, ip_address)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -5837,6 +5916,11 @@ const server = createServer(async (req, res) => {
               await client.query("DELETE FROM users WHERE username = $1", [nis]);
               
               await client.query("COMMIT");
+              // Cabut semua sesi aktif milik siswa yang dimutasi keluar
+              await revokeSessionsByTarget({ username: String(nis) }).catch(() => {});
+              if (studentTargetId && String(studentTargetId) !== String(nis)) {
+                await revokeSessionsByTarget({ username: String(studentTargetId) }).catch(() => {});
+              }
               send(req, res, 200, { ok: true, message: "Siswa berhasil dimutasi keluar." });
             } catch (e) {
               await client.query("ROLLBACK");
@@ -5938,19 +6022,40 @@ const server = createServer(async (req, res) => {
 
     if (url.pathname.startsWith("/api/modul-ajar-guru")) {
       if (req.method === "GET") {
-        // BUG MODUL AJAR FIX: Endpoint ini sebelumnya tanpa auth check!
-        // Siapapun bisa mengakses daftar dokumen modul ajar semua guru tanpa login.
-        if (!requireAuthenticated(req, res)) return;
+        const session = requireAuthenticated(req, res);
+        if (!session) return;
+        const callerRole = normalizeServerRole(session.role);
+        if (callerRole === 'siswa') {
+          return send(req, res, 403, { ok: false, error: "Akses perangkat ajar guru ditolak untuk akun siswa." });
+        }
         try {
+          const isCurriculumStaff = Boolean(
+            session.isSuperAdmin || session.isAdmin || session.isKurikulum ||
+            ['admin', 'superadmin', 'kepsek', 'waka_kurikulum', 'kurikulum', 'sekretaris_kurikulum', 'anggota_kurikulum'].includes(callerRole) ||
+            String(session.division || '').toLowerCase() === 'kurikulum'
+          );
+          const ownTeacherCode = String(session.code || session.username || session.id || '').trim();
           const fileMatch = url.pathname.match(/^\/api\/modul-ajar-guru\/file\/(\d+)$/);
           const singleFileId = fileMatch ? fileMatch[1] : url.searchParams.get("file_id");
           if (singleFileId) {
-            const { rows: fileRows } = await dbPool.query("SELECT id, nama_dokumen, file_url FROM modul_ajar_guru WHERE id = $1 LIMIT 1", [singleFileId]);
+            const parsedId = Number(singleFileId);
+            if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+              return send(req, res, 400, { ok: false, error: "ID file tidak valid." });
+            }
+            const { rows: fileRows } = await dbPool.query(
+              "SELECT id, nama_dokumen, file_url FROM modul_ajar_guru WHERE id = $1" + (isCurriculumStaff ? "" : " AND LOWER(TRIM(teacher_code)) = LOWER(TRIM($2))") + " LIMIT 1",
+              isCurriculumStaff ? [parsedId] : [parsedId, ownTeacherCode]
+            );
             if (fileRows.length === 0) return send(req, res, 404, { ok: false, error: "File tidak ditemukan" });
             return send(req, res, 200, { ok: true, file_url: fileRows[0].file_url });
           }
 
-          const { rows } = await dbPool.query("SELECT * FROM modul_ajar_guru ORDER BY uploaded_at DESC LIMIT 2000");
+          const { rows } = await dbPool.query(
+            isCurriculumStaff
+              ? "SELECT id, teacher_code, teacher_name, nama_dokumen, 'lazy' as file_url, tahun_ajaran, uploaded_at, mapel, kelas, semester, deskripsi, kategori FROM modul_ajar_guru ORDER BY uploaded_at DESC LIMIT 2000"
+              : "SELECT id, teacher_code, teacher_name, nama_dokumen, 'lazy' as file_url, tahun_ajaran, uploaded_at, mapel, kelas, semester, deskripsi, kategori FROM modul_ajar_guru WHERE LOWER(TRIM(teacher_code)) = LOWER(TRIM($1)) ORDER BY uploaded_at DESC LIMIT 2000",
+            isCurriculumStaff ? [] : [ownTeacherCode]
+          );
           send(req, res, 200, { ok: true, data: rows });
         } catch (err) { sendDatabaseError(req, res, err); }
         return;
@@ -5991,8 +6096,13 @@ const server = createServer(async (req, res) => {
               return send(req, res, 400, { ok: false, error: `Tipe konten berkas (${mimeType}) tidak didukung. Hanya berkas PDF yang diperbolehkan.` });
             }
 
-            // 3. File size limit check (approx 5MB base64 content limit)
-            const approxBytes = Math.round((file_url.length * 3) / 4);
+            // 3. Magic-bytes PDF & size limit check (max 5MB decoded)
+            const b64Part = String(file_url.slice(mimeMatch[0].length) || '').trim();
+            const pdfHeaderBuf = Buffer.from(b64Part.slice(0, 16), 'base64');
+            if (!pdfHeaderBuf.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
+              return send(req, res, 400, { ok: false, error: "Isi berkas bukan dokumen PDF yang valid." });
+            }
+            const approxBytes = Math.round((b64Part.length * 3) / 4);
             if (approxBytes > 5 * 1024 * 1024) {
               return send(req, res, 400, { ok: false, error: "Ukuran berkas melebihi batas maksimal 5MB." });
             }
@@ -6079,18 +6189,15 @@ const server = createServer(async (req, res) => {
             )
           `);
 
-          // Optimasi query: Jangan unduh base64 file_url yang sangat besar saat mengambil daftar materi!
-          // Hal ini membuat pemuatan awal instan (sub-50ms) daripada puluhan detik.
-          const includeFiles = url.searchParams.get("include_files") === "true";
-          const queryStr = includeFiles
-            ? "SELECT id, teacher_code, teacher_name, judul, deskripsi, file_url, nama_dokumen, link_url, tipe, mapel, kelas_target, semester, tahun_ajaran, uploaded_at FROM materi_ajar ORDER BY uploaded_at DESC"
-            : `SELECT 
-                id, teacher_code, teacher_name, judul, deskripsi, 
-                CASE WHEN file_url IS NOT NULL AND file_url != '' THEN true ELSE false END as has_file,
-                ROUND((LENGTH(COALESCE(file_url, '')) * 3.0 / 4.0)) as file_size_bytes,
-                nama_dokumen, link_url, tipe, mapel, kelas_target, semester, tahun_ajaran, uploaded_at 
-               FROM materi_ajar 
-               ORDER BY uploaded_at DESC`;
+          // Selalu kembalikan metadata saja dengan batas baris (berkas diambil lazy per-ID lewat /api/materi-ajar/:id/file)
+          const queryStr = `SELECT
+              id, teacher_code, teacher_name, judul, deskripsi,
+              CASE WHEN file_url IS NOT NULL AND file_url != '' THEN true ELSE false END as has_file,
+              ROUND((LENGTH(COALESCE(file_url, '')) * 3.0 / 4.0)) as file_size_bytes,
+              nama_dokumen, link_url, tipe, mapel, kelas_target, semester, tahun_ajaran, uploaded_at
+             FROM materi_ajar
+             ORDER BY uploaded_at DESC
+             LIMIT 500`;
 
           const { rows } = await dbPool.query(queryStr);
           send(req, res, 200, { ok: true, data: rows });

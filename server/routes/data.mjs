@@ -385,6 +385,12 @@ export async function handleDataRoutes(req, res, url, ctx) {
           if (!['admin', 'superadmin'].includes(_role)) {
             payload.adminUser = existingPayload.adminUser;
             payload.rolePermissions = existingPayload.rolePermissions;
+            payload.featureSettings = existingPayload.featureSettings;
+            if (payload.appSettings && existingPayload.appSettings) {
+              payload.appSettings.maintenance = existingPayload.appSettings.maintenance;
+              payload.appSettings.broadcastAlert = existingPayload.appSettings.broadcastAlert;
+              payload.appSettings.forceChangeDefaultPassword = existingPayload.appSettings.forceChangeDefaultPassword;
+            }
           }
           // Sandi dan status sandi admin dikelola hanya oleh endpoint perubahan sandi.
           if (payload.adminUser) {
@@ -645,7 +651,21 @@ export async function handleDataRoutes(req, res, url, ctx) {
             if (!normalizedId) continue;
             if (exitedNisSet.has(normalizedId)) continue; // Skip mutated out students!
             const existingPayload = dbMap.get(normalizedId);
-            preserveNewerPassword(item, existingPayload);
+            if (!['admin', 'superadmin'].includes(_role)) {
+              if (existingPayload) {
+                item.password = existingPayload.password;
+                item.hasChangedPassword = existingPayload.hasChangedPassword;
+                item.passwordChangedAt = existingPayload.passwordChangedAt;
+                item.mustChangePassword = existingPayload.mustChangePassword;
+              } else {
+                delete item.password;
+                delete item.hasChangedPassword;
+                delete item.passwordChangedAt;
+                delete item.mustChangePassword;
+              }
+            } else {
+              preserveNewerPassword(item, existingPayload);
+            }
             if (!item.photo && existingPayload?.photo) {
               item.photo = existingPayload.photo;
             }
@@ -671,6 +691,12 @@ export async function handleDataRoutes(req, res, url, ctx) {
         if (!['admin', 'superadmin'].includes(_role)) {
           delete restPayload.rolePermissions;
           delete restPayload.passwordResetRequests;
+          delete restPayload.featureSettings;
+          if (restPayload.appSettings && fullExistingPayload?.appSettings) {
+            restPayload.appSettings.maintenance = fullExistingPayload.appSettings.maintenance;
+            restPayload.appSettings.broadcastAlert = fullExistingPayload.appSettings.broadcastAlert;
+            restPayload.appSettings.forceChangeDefaultPassword = fullExistingPayload.appSettings.forceChangeDefaultPassword;
+          }
         }
         const savesSchedule = Object.hasOwn(restPayload, 'schedule') || Object.hasOwn(restPayload, 'timeSlots');
         const keepsCompactAssets = hasCompactBrandImageUrls(restPayload.appSettings);

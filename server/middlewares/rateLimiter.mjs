@@ -1,6 +1,7 @@
 // SEC-09 FIX: Rate limiter dengan PostgreSQL-backed persistence untuk blocked IPs.
 // In-memory Map digunakan sebagai cache cepat (L1). Blocked IPs disimpan ke DB (L2)
 // agar tidak hilang saat server restart. Fallback graceful ke in-memory jika DB tidak tersedia.
+import { getClientIp } from '../utils/clientIp.mjs';
 
 const requestCounts = new Map();
 const BLOCKED_IPS = new Map();
@@ -147,23 +148,7 @@ setInterval(() => {
   }
 }, RATE_LIMIT_WINDOW_MS).unref();
 
-/**
- * Ambil IP nyata klien dengan aman.
- * TIDAK percaya X-Forwarded-For secara buta — hanya pakai jika
- * env TRUST_PROXY=true (misal di balik Nginx/Caddy).
- */
-function getClientIp(req) {
-  if (process.env.TRUST_PROXY === 'true') {
-    const forwarded = req.headers['x-forwarded-for'];
-    if (forwarded) {
-      // Ambil IP paling kiri (client), bukan IP proxy
-      const first = forwarded.split(',')[0].trim();
-      if (first && first !== 'unknown') return first;
-    }
-  }
-  // Fallback ke koneksi TCP langsung (tidak bisa di-spoof)
-  return req.socket?.remoteAddress || req.connection?.remoteAddress || 'unknown';
-}
+// IP helper diimpor dari ../utils/clientIp.mjs (anti-spoofing X-Forwarded-For)
 
 /**
  * Rate limiter umum — memeriksa apakah IP klien melebihi batas request.

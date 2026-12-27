@@ -1,6 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 import { hashPassword } from "../../src/utils/auth.js";
 import { authCookieHeader, readAuthCookie } from '../utils/authSessionCookie.mjs';
+import { getClientIp } from '../utils/clientIp.mjs';
 
 const activeCaptchas = new Map();
 const loginAttempts = new Map();     // keyed by username
@@ -27,18 +29,7 @@ const checkForgotPasswordRateLimit = (req) => {
   return { allowed: true };
 };
 
-// S3 FIX: Hanya percaya X-Forwarded-For jika TRUST_PROXY=true (di balik Nginx/Caddy)
-// Jika tidak, gunakan IP TCP langsung yang tidak bisa di-spoof.
-const getClientIp = (req) => {
-  if (process.env.TRUST_PROXY === 'true') {
-    const forwarded = req.headers['x-forwarded-for'];
-    if (forwarded) {
-      const first = String(forwarded).split(',')[0].trim();
-      if (first && first !== 'unknown') return first;
-    }
-  }
-  return req.socket?.remoteAddress || req.connection?.remoteAddress || 'unknown';
-};
+// IP helper diimpor dari ../utils/clientIp.mjs (anti-spoofing X-Forwarded-For)
 
 // Cleanup memory leak prevention
 // BUG-02/04 FIX: Hanya hapus entry yang sudah pernah dikunci (lockUntil > 0) DAN
@@ -136,7 +127,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
   }
 
   if (req.method === "GET" && url.pathname === "/api/auth/captcha") {
-    const id = Math.random().toString(36).substring(2, 9);
+    const id = randomBytes(16).toString("hex");
     // FIX BUG-08: Captcha lebih kompleks (angka puluhan dan variasi operator)
     const num1 = Math.floor(Math.random() * 90) + 10;
     const num2 = Math.floor(Math.random() * 10) + 1;
@@ -146,15 +137,19 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     if (op === '+') answer = num1 + num2;
     else if (op === '-') answer = num1 - num2;
     else answer = num1 * num2;
-    activeCaptchas.set(id, { answer: String(answer), expires: Date.now() + 5 * 60 * 1000 });
-    
-    // Cleanup expired captchas
+    // Cleanup expired captchas and cap map size to prevent memory growth
     const now = Date.now();
     for (const [key, val] of activeCaptchas.entries()) {
       if (val.expires < now) {
         activeCaptchas.delete(key);
       }
     }
+    while (activeCaptchas.size >= 2000) {
+      const oldestKey = activeCaptchas.keys().next().value;
+      if (!oldestKey) break;
+      activeCaptchas.delete(oldestKey);
+    }
+    activeCaptchas.set(id, { answer: String(answer), expires: now + 5 * 60 * 1000 });
     
     send(req, res, 200, { ok: true, id, question: `${num1} ${op} ${num2} = ?` });
     return true;
@@ -251,7 +246,14 @@ export async function handleAuthRoutes(req, res, url, ctx) {
   }
 
   if (req.method === "POST" && url.pathname === "/api/auth/login") {
-    const body = await readJsonBody(req);
+    if (typeof ctx.isLoginRateLimited === 'function' && ctx.isLoginRateLimited(req)) {
+      send(req, res, 429, {
+        ok: false,
+        error: 'Terlalu banyak percobaan login dari perangkat Anda. Coba lagi dalam 15 menit.'
+      });
+      return true;
+    }
+    const body = await readJsonBody(req, 16_000);
     const username = String(body.username || "").trim().toLowerCase();
     const password = String(body.password || "");
     // Hanya log di non-production untuk menghindari username terekspos di log produksi
@@ -492,9 +494,10 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         if (id && id === u) return true;
         if (usr && usr === u) return true;
 
-        // 2. Direct Role / Subrole exact match
-        if (role && role === u) return true;
-        if (subrole && subrole === u) return true;
+        // 2. Direct Subrole exact match (tolak kata role generik seperti 'guru'/'karyawan'/'waka' agar tidak bisa menebak akun massal)
+        const BROAD_GENERIC_ROLES = new Set(['guru', 'karyawan', 'staf', 'staff', 'waka', 'siswa', 'user']);
+        if (role && role === u && !BROAD_GENERIC_ROLES.has(u)) return true;
+        if (subrole && subrole === u && !BROAD_GENERIC_ROLES.has(u)) return true;
 
         // 3. Alias login untuk Kesiswaan
         if (u === 'kesiswaan' || u === 'waka_kesiswaan') {
@@ -573,20 +576,20 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         }
         const trimmedPass = String(rawPassword || "").trim().toLowerCase();
         if (!trimmedPass) return false;
-        const defaultCandidates = Array.from(new Set([
-          String(cCode || "").trim().toLowerCase(),
-          cand.nip ? String(cand.nip).trim().toLowerCase() : "",
-          "123",
-          "123456",
-          "guru",
-          "guru123",
-        ].filter(Boolean)));
-        if (!defaultCandidates.includes(trimmedPass)) return false;
-        // Akun lama tanpa sandi tersimpan (mis. staf/kepsek yang belum pernah set sandi)
-        if (!cand.password || cand.password === "0") return true;
-        // Hanya izinkan sandi default jika sandi tersimpan di DB memang masih nilai default
-        for (const def of defaultCandidates) {
-          if (await verifyPassword(def, cand.password)) return true;
+        const ownCode = String(cCode || "").trim().toLowerCase();
+        // 1. Akun lama tanpa sandi tersimpan (kosong / "0"): izinkan kode sendiri, NIP, atau "123"
+        if (!cand.password || cand.password === "0") {
+          const legacyInitialCandidates = Array.from(new Set([
+            ownCode,
+            cand.nip ? String(cand.nip).trim().toLowerCase() : "",
+            "123",
+          ].filter(Boolean)));
+          return legacyInitialCandidates.includes(trimmedPass);
+        }
+        // 2. Akun lama yang sandi tersimpannya masih literal "123": izinkan login dengan kode guru miliknya sendiri
+        // (TIDAK pernah mengizinkan "123" membypass akun yang sandi tersimpannya adalah NIP atau sandi kustom)
+        if (ownCode && trimmedPass === ownCode && await verifyPassword("123", cand.password)) {
+          return true;
         }
         return false;
       };
@@ -834,6 +837,10 @@ export async function handleAuthRoutes(req, res, url, ctx) {
                   studentDetail = p || {};
                 }
               } catch (e) {}
+              if (studentDetail.isActive === false || String(studentDetail.status || '').toLowerCase() === 'nonaktif') {
+                send(req, res, 403, { ok: false, error: 'Akun siswa ini sedang dinonaktifkan. Hubungi Tata Usaha atau Admin.' });
+                return true;
+              }
             }
             const token = await createSession(role, {
               id: dbUser.id, username: dbUser.username, name: dbUser.name,
@@ -1003,7 +1010,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     }
     try {
       if (!dbPool) throw createDatabaseUnavailableError();
-      const body = await readJsonBody(req);
+      const body = await readJsonBody(req, 16_000);
       const username = String(body.username || "").trim().toLowerCase();
       const whatsapp = String(body.whatsapp || "").replace(/[^0-9]/g, "").replace(/^0/, "62").replace(/^(\+62)/, "62");
 
@@ -1073,7 +1080,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     }
     try {
       if (!dbPool) throw createDatabaseUnavailableError();
-      const body = await readJsonBody(req);
+      const body = await readJsonBody(req, 16_000);
       
       // Verify Captcha
       const captchaId = String(body.captchaId || "").trim();
@@ -1184,7 +1191,7 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       const newPassword = String(body.newPassword || "");
       const role = String(session.role || "").trim().toLowerCase();
       const isAdminAccount = role === "admin" || role === "superadmin";
-      const verificationKey = isAdminAccount ? (getBearerToken?.(req) || `${session.username}:${getClientIp(req)}`) : null;
+      const verificationKey = getBearerToken?.(req) || `${session.username}:${getClientIp(req)}`;
       const verificationState = verificationKey ? passwordChangeFailures.get(verificationKey) : null;
       if (verificationState?.lockUntil > Date.now()) {
         send(req, res, 429, { ok: false, message: 'Terlalu banyak percobaan sandi saat ini. Coba lagi dalam 15 menit.' });
@@ -1199,8 +1206,11 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         return true;
       }
 
-      if (isAdminAccount && !oldPassword) {
-        send(req, res, 200, { ok: false, message: "Masukkan kata sandi saat ini untuk mengubah sandi admin." });
+      const requiresOldPassword = isAdminAccount || (session.hasChangedPassword === true && !session.isDefaultPassword && !session.mustChangePassword);
+      if (requiresOldPassword && !oldPassword) {
+        send(req, res, 200, { ok: false, message: isAdminAccount
+          ? "Masukkan kata sandi saat ini untuk mengubah sandi admin."
+          : "Masukkan kata sandi lama Anda untuk memverifikasi perubahan sandi." });
         return true;
       }
 
@@ -1421,30 +1431,42 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       }
 
       if (success) {
-        // SEC-HARDEN: Cabut semua sesi lain milik user ini agar sesi lama/terbajak langsung invalid
+        // SEC-HARDEN: Cabut semua sesi lain milik user ini (case-insensitive id & username) agar sesi lama/terbajak langsung invalid
         try {
           const currentToken = typeof getBearerToken === 'function' ? getBearerToken(req) : null;
+          const targetUserLower = String(session.username || '').trim().toLowerCase();
+          const targetIdLower = String(session.id || '').trim().toLowerCase();
           if (currentToken && sessions?.has(currentToken)) {
             const activeSession = sessions.get(currentToken);
             Object.assign(activeSession, { isDefaultPassword: false, hasChangedPassword: true, mustChangePassword: false });
             await ctx.saveSessionToDb?.(currentToken, activeSession);
           }
+          if (typeof ctx.revokeSessionsByTarget === 'function') {
+            if (targetUserLower) await ctx.revokeSessionsByTarget({ username: targetUserLower, excludeToken: currentToken || '' });
+            if (targetIdLower && targetIdLower !== targetUserLower) await ctx.revokeSessionsByTarget({ username: targetIdLower, excludeToken: currentToken || '' });
+          }
           if (dbPool) {
             if (currentToken) {
               await dbPool.query(
-                `DELETE FROM app_sessions WHERE (user_id = $1 OR username = $1) AND token != $2`,
-                [session.username, currentToken]
+                `DELETE FROM app_sessions WHERE (LOWER(user_id) = $1 OR LOWER(username) = $1 OR LOWER(user_id) = $2 OR LOWER(username) = $2) AND token != $3`,
+                [targetUserLower, targetIdLower || targetUserLower, currentToken]
               );
             } else {
               await dbPool.query(
-                `DELETE FROM app_sessions WHERE user_id = $1 OR username = $1`,
-                [session.username]
+                `DELETE FROM app_sessions WHERE LOWER(user_id) = $1 OR LOWER(username) = $1 OR LOWER(user_id) = $2 OR LOWER(username) = $2`,
+                [targetUserLower, targetIdLower || targetUserLower]
               );
             }
           }
           if (sessions && typeof sessions.entries === 'function') {
             for (const [sToken, sData] of sessions.entries()) {
-              if ((sData?.username === session.username || sData?.user_id === session.username) && sToken !== currentToken) {
+              if (sToken === currentToken) continue;
+              const sUser = String(sData?.username || '').trim().toLowerCase();
+              const sId = String(sData?.id || '').trim().toLowerCase();
+              if (
+                (targetUserLower && (sUser === targetUserLower || sId === targetUserLower)) ||
+                (targetIdLower && (sUser === targetIdLower || sId === targetIdLower))
+              ) {
                 sessions.delete(sToken);
               }
             }
@@ -1700,6 +1722,9 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           WHERE id = $4
         `, [hash, JSON.stringify(hasChanged), nowIso, row.id]);
         await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'teacher', `Admin mereset kata sandi Guru ${targetName} (${row.id})`);
+        for (const alias of new Set([row.id, p.code, p.nip, p.username, userId].filter(Boolean))) {
+          await ctx.revokeSessionsByTarget?.({ username: String(alias) }).catch(() => {});
+        }
       } else if (cat === 'karyawan') {
         const stRes = await dbPool.query("SELECT id, payload FROM mst_staffs WHERE id = $1 OR payload->>'code' = $1 OR payload->>'staff_code' = $1", [String(userId)]);
         if (stRes.rows.length === 0) {
@@ -1722,6 +1747,9 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           WHERE id = $4
         `, [hash, JSON.stringify(hasChanged), nowIso, row.id]);
         await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'staff', `Admin mereset kata sandi Karyawan/Staf ${targetName} (${row.id})`);
+        for (const alias of new Set([row.id, p.code, p.staff_code, p.nip, p.username, userId].filter(Boolean))) {
+          await ctx.revokeSessionsByTarget?.({ username: String(alias) }).catch(() => {});
+        }
       } else if (cat === 'siswa') {
         const sRes = await dbPool.query("SELECT id, payload FROM mst_students WHERE id = $1 OR payload->>'nis' = $1", [String(userId)]);
         if (sRes.rows.length === 0) {
@@ -1744,6 +1772,9 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           WHERE id = $4
         `, [hash, JSON.stringify(hasChanged), nowIso, row.id]);
         await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'student', `Admin mereset kata sandi Siswa ${targetName} (NIS: ${p.nis})`);
+        for (const alias of new Set([row.id, p.nis, p.code, userId].filter(Boolean))) {
+          await ctx.revokeSessionsByTarget?.({ username: String(alias) }).catch(() => {});
+        }
       } else {
         send(req, res, 400, { ok: false, error: 'Kategori akun tidak dikenal.' });
         return true;

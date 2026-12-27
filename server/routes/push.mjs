@@ -458,10 +458,41 @@ export async function handlePushRoutes(req, res, url, ctx) {
       if (!subscription || !subscription.endpoint || !subscription.keys) {
         return send(req, res, 400, { ok: false, error: "Langganan tidak valid" });
       }
+      // Validasi ketat endpoint Web Push (cegah blind SSRF ke host/port internal)
+      let parsedEndpoint;
+      try {
+        parsedEndpoint = new URL(String(subscription.endpoint).trim());
+      } catch {
+        return send(req, res, 400, { ok: false, error: "URL endpoint push tidak valid." });
+      }
+      const allowedPushSuffixes = [
+        'fcm.googleapis.com',
+        'android.googleapis.com',
+        'updates.push.services.mozilla.com',
+        'web.push.apple.com',
+        'notify.windows.com',
+        'push.services.mozilla.com',
+      ];
+      const hostLower = parsedEndpoint.hostname.toLowerCase();
+      const isTrustedPushHost = allowedPushSuffixes.some(
+        (suffix) => hostLower === suffix || hostLower.endsWith(`.${suffix}`)
+      );
+      if (parsedEndpoint.protocol !== 'https:' || (parsedEndpoint.port && parsedEndpoint.port !== '443') || !isTrustedPushHost) {
+        return send(req, res, 400, { ok: false, error: "Endpoint Web Push harus berasal dari layanan push browser resmi." });
+      }
 
       // Simpan dengan identifier utama (kode guru / username / NIS / ID)
       const userId = session.code || session.username || session.nis || session.id;
       const userRole = session.role || 'user';
+
+      // Batasi maksimal 10 perangkat aktif per pengguna agar tidak bisa diamplifikasi
+      await dbPool.query(
+        `DELETE FROM push_subscriptions
+         WHERE user_id = $1 AND endpoint <> $2 AND endpoint NOT IN (
+           SELECT endpoint FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 9
+         )`,
+        [String(userId), parsedEndpoint.toString()]
+      );
 
       await dbPool.query(
         `INSERT INTO push_subscriptions (user_id, user_role, endpoint, p256dh, auth) 
@@ -471,7 +502,7 @@ export async function handlePushRoutes(req, res, url, ctx) {
         [
           String(userId),
           userRole,
-          subscription.endpoint,
+          parsedEndpoint.toString(),
           subscription.keys.p256dh,
           subscription.keys.auth
         ]

@@ -64,11 +64,24 @@ export const hashPassword = async (value) => {
   return `${PBKDF2_PREFIX}${PBKDF2_ITERATIONS}:${saltHex}:${toHex(derivedBits)}`;
 };
 
+const constantTimeEqual = (a, b) => {
+  const strA = String(a ?? "");
+  const strB = String(b ?? "");
+  const bufA = textEncoder.encode(strA);
+  const bufB = textEncoder.encode(strB);
+  const maxLen = Math.max(bufA.length, bufB.length);
+  let diff = bufA.length ^ bufB.length;
+  for (let i = 0; i < maxLen; i += 1) {
+    diff |= (bufA[i] || 0) ^ (bufB[i] || 0);
+  }
+  return diff === 0;
+};
+
 const verifyLegacyPassword = async (plain, stored) => {
   const cryptoObj = getCrypto();
   if (!cryptoObj || !cryptoObj.subtle) return false;
   const digest = await cryptoObj.subtle.digest("SHA-256", textEncoder.encode(String(plain ?? "")));
-  return `${LEGACY_SHA256_PREFIX}${toHex(digest)}` === stored;
+  return constantTimeEqual(`${LEGACY_SHA256_PREFIX}${toHex(digest)}`, stored);
 };
 
 const verifyPbkdf2Password = async (plain, stored) => {
@@ -83,7 +96,7 @@ const verifyPbkdf2Password = async (plain, stored) => {
     key,
     256
   );
-  return toHex(derivedBits) === hashHex;
+  return constantTimeEqual(toHex(derivedBits), hashHex);
 };
 
 export const verifyPassword = async (plain, stored) => {
@@ -109,7 +122,7 @@ export const verifyPassword = async (plain, stored) => {
     console.error("Password verification failed:", error);
     return false;
   }
-  return String(plain ?? "") === safeStored;
+  return constantTimeEqual(String(plain ?? ""), safeStored);
 };
 
 export const normalizeAdminUser = async (adminUser) => {

@@ -716,11 +716,13 @@ export default function DashboardBPBK({ students = [], classes = [], teachers = 
       downloadLetterPDF(letter);
       return;
     }
+    const escapeHtmlTitle = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const safeTitle = `${escapeHtmlTitle(letter.letter_type || 'Surat BK')} - ${escapeHtmlTitle(letter.student_name || 'Siswa')}`;
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${letter.letter_type || 'Surat BK'} - ${letter.student_name || 'Siswa'}</title>
+          <title>${safeTitle}</title>
           <style>
             @page { size: A4; margin: 15mm 15mm; }
             * { box-sizing: border-box; }

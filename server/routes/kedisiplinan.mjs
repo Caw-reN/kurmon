@@ -77,10 +77,15 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
             }
             const payload = JSON.parse(rows[0].data);
             const pdfBuffer = Buffer.from(payload.base64, 'base64');
+            const rawName = String(payload.fileName || 'peraturan_sekolah.pdf').replace(/[\r\n"]/g, '');
+            const cleanName = rawName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
+            const safePdfName = cleanName.toLowerCase().endsWith('.pdf') ? cleanName : 'peraturan_sekolah.pdf';
             res.writeHead(200, {
               "Content-Type": "application/pdf",
-              "Content-Disposition": `inline; filename="${payload.fileName || 'peraturan_sekolah.pdf'}"`,
-              "Content-Length": pdfBuffer.length
+              "Content-Disposition": `inline; filename="${safePdfName}"`,
+              "Content-Length": pdfBuffer.length,
+              "X-Content-Type-Options": "nosniff",
+              "Content-Security-Policy": "sandbox"
             });
             res.end(pdfBuffer);
           } catch (e) {
@@ -104,15 +109,24 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
             send(req, res, 400, { ok: false, error: "Hanya file PDF yang diizinkan." });
             return;
           }
-          const base64Data = body.fileData.split(';base64,').pop();
+          const base64Data = String(body.fileData.split(';base64,').pop() || '').trim();
+          const pdfHead = Buffer.from(base64Data.slice(0, 16), 'base64');
+          if (!pdfHead.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
+            send(req, res, 400, { ok: false, error: "Isi berkas bukan PDF yang sah." });
+            return;
+          }
           const fileSizeBytes = Math.round(base64Data.length * 3 / 4);
           if (fileSizeBytes > 10 * 1024 * 1024) { // max 10 MB
             send(req, res, 400, { ok: false, error: "Ukuran file maksimal 10MB." });
             return;
           }
+          const sanitizedUploadName = String(body.fileName || "peraturan_sekolah.pdf")
+            .replace(/[\r\n"]/g, '')
+            .replace(/[^a-zA-Z0-9._-]/g, '_')
+            .slice(0, 100);
           const payload = {
             base64: base64Data,
-            fileName: body.fileName || "peraturan_sekolah.pdf"
+            fileName: sanitizedUploadName.toLowerCase().endsWith('.pdf') ? sanitizedUploadName : 'peraturan_sekolah.pdf'
           };
 
           await dbPool.query(`
@@ -621,11 +635,38 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
                body.status = normalizedStatus;
              }
 
-             let gdriveUrl = body.gdrive_url || null;
-             
-             // Initial save with base64 fallback
-             if (body.fileData && !gdriveUrl) {
-               gdriveUrl = body.fileData;
+             let gdriveUrl = null;
+             if (typeof body.gdrive_url === 'string' && body.gdrive_url.trim()) {
+               const trimmedDriveUrl = body.gdrive_url.trim();
+               if (!/^https:\/\/(?:drive|docs)\.google\.com\//i.test(trimmedDriveUrl)) {
+                 return send(req, res, 400, { ok: false, error: "Tautan dokumen hanya mengizinkan URL resmi Google Drive." });
+               }
+               gdriveUrl = trimmedDriveUrl;
+             }
+
+             let validatedUpload = null;
+             if (body.fileData) {
+               const rawFileData = String(body.fileData).trim();
+               const imgMatch = rawFileData.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/i);
+               if (!imgMatch) {
+                 return send(req, res, 400, { ok: false, error: "Lampiran bukti izin harus berupa gambar JPG, PNG, atau WebP." });
+               }
+               const mimeType = imgMatch[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : imgMatch[1].toLowerCase();
+               const b64Payload = imgMatch[2];
+               const decodedBuf = Buffer.from(b64Payload, 'base64');
+               if (decodedBuf.length > 2.5 * 1024 * 1024) {
+                 return send(req, res, 400, { ok: false, error: "Ukuran gambar lampiran maksimal 2.5MB." });
+               }
+               const isJpeg = decodedBuf[0] === 0xff && decodedBuf[1] === 0xd8 && decodedBuf[2] === 0xff;
+               const isPng = decodedBuf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+               const isWebp = decodedBuf.subarray(0, 4).toString('ascii') === 'RIFF' && decodedBuf.subarray(8, 12).toString('ascii') === 'WEBP';
+               if (!isJpeg && !isPng && !isWebp) {
+                 return send(req, res, 400, { ok: false, error: "Signature berkas gambar tidak valid." });
+               }
+               const ext = isPng ? 'png' : isWebp ? 'webp' : 'jpg';
+               const safeBaseName = String(body.fileName || `bukti_${Date.now()}`).replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.[^.]+$/, '').slice(0, 80) || `bukti_${Date.now()}`;
+               validatedUpload = { buffer: decodedBuf, mimeType, safeFileName: `${safeBaseName}.${ext}` };
+               if (!gdriveUrl) gdriveUrl = rawFileData;
              }
 
              let finalId = body.id;
@@ -683,8 +724,8 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
                 checkAndApplyAutoSpAndPoints(dbPool, body.siswa_nis).catch(e => console.error("Auto SP error:", e));
               }
 
-             // Background GDrive Upload
-             if (body.fileData && body.fileName) {
+             // Background GDrive Upload (hanya setelah validasi MIME & magic-bytes lolos)
+             if (validatedUpload) {
                (async () => {
                  try {
                    const { rows: driveRows } = await dbPool.query("SELECT api_key, extra_config FROM api_keys WHERE service_name = 'google_drive' AND is_active = true LIMIT 1");
@@ -721,15 +762,13 @@ export async function handleKedisiplinanRoutes(req, res, url, ctx) {
                      const classId = await getOrCreateFolder(drive, className, majorId);
                      const studentFolderId = await getOrCreateFolder(drive, name, classId);
 
-                     const base64Data = body.fileData.split(';base64,').pop();
-                     const buffer = Buffer.from(base64Data, 'base64');
                      const bufferStream = new Readable();
-                     bufferStream.push(buffer);
+                     bufferStream.push(validatedUpload.buffer);
                      bufferStream.push(null);
 
                      const uploadRes = await drive.files.create({
-                       requestBody: { name: body.fileName, parents: [studentFolderId] },
-                       media: { mimeType: 'image/jpeg', body: bufferStream },
+                       requestBody: { name: validatedUpload.safeFileName, parents: [studentFolderId] },
+                       media: { mimeType: validatedUpload.mimeType, body: bufferStream },
                        fields: 'id, webViewLink',
                        supportsAllDrives: true
                      });

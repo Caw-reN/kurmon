@@ -3,7 +3,12 @@ export async function handleTeacherRoutes(req, res, url, ctx) {
   const { dbPool, send, requireAuthenticated, readJsonBody, normalizeServerRole, sendDatabaseError } = ctx;
 
   if (url.pathname === '/api/teachers' && req.method === 'GET') {
-    if (!requireAuthenticated(req, res)) return true;
+    const session = requireAuthenticated(req, res);
+    if (!session) return true;
+    if (normalizeServerRole(session.role) === 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Akses daftar guru ditolak untuk akun siswa.' });
+      return true;
+    }
     try {
       const page  = Math.max(1, parseInt(url.searchParams.get('page')  || '1',  10));
       // B3-SEC-D FIX: Cap limit dan offset agar tidak bisa menyebabkan DoS

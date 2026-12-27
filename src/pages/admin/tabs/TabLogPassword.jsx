@@ -294,25 +294,32 @@ export default function TabLogPassword(props) {
       return;
     }
 
+    const escapeCsvCell = (value) => {
+      const raw = String(value ?? '');
+      const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
     const headers = ['No', 'Identitas/Kode', 'Nama', 'Kategori', 'Role/Kelas', 'Status Password', 'Waktu Terakhir Ganti'];
     const rows = data.map((u, i) => [
       i + 1,
-      `"${u.code || ''}"`,
-      `"${u.name || ''}"`,
-      `"${u.category || ''}"`,
-      `"${u.extraInfo || u.role || ''}"`,
-      `"${u.hasChangedPassword ? 'Sudah Ganti' : 'Perlu Ganti Sandi'}"`,
-      `"${u.passwordChangedAt ? new Date(u.passwordChangedAt).toLocaleString('id-ID') : '-'}"`
+      escapeCsvCell(u.code || ''),
+      escapeCsvCell(u.name || ''),
+      escapeCsvCell(u.category || ''),
+      escapeCsvCell(u.extraInfo || u.role || ''),
+      escapeCsvCell(u.hasChangedPassword ? 'Sudah Ganti' : 'Perlu Ganti Sandi'),
+      escapeCsvCell(u.passwordChangedAt ? new Date(u.passwordChangedAt).toLocaleString('id-ID') : '-')
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvString = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows.map(e => e.join(','))].join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', blobUrl);
     link.setAttribute('download', `log_status_password_${getSchoolDate()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
     if (showNotification) showNotification('Daftar status password berhasil diekspor ke CSV.', 'success');
   };
 

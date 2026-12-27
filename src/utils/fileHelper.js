@@ -3,30 +3,70 @@
  * Utility functions for handling file conversion, download, previews, and smart client-side compression.
  */
 
+const SAFE_BLOB_MIME_ALLOWLIST = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/webp',
+  'image/gif',
+  'text/plain',
+  'text/csv',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/octet-stream',
+]);
+
+const isSafeDownloadUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('blob:') || trimmed.startsWith('/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Converts a Base64 Data URL or raw Base64 to a native Blob URL.
- * This is useful for previewing large files (like PDFs) in iframes without URL length limits.
- * 
+ * Enforces an explicit safe MIME allowlist to prevent same-origin XSS via active HTML/XML/SVG blobs.
+ *
  * @param {string} base64Data - Base64 Data URL or raw Base64 string
- * @returns {string} The Blob URL or the original string as fallback
+ * @param {string} [forcedType] - Optional explicit safe MIME type override (e.g. 'application/pdf')
+ * @returns {string} Safe Blob URL or safe HTTP/relative URL, or empty string if rejected
  */
-export const base64ToBlobUrl = (base64Data) => {
-  if (!base64Data) return base64Data;
-  let dataStr = base64Data;
-  
-  // If it's pure base64 without data URI scheme, default to application/pdf
-  if (typeof dataStr === 'string' && !dataStr.startsWith('data:') && !dataStr.startsWith('http') && !dataStr.startsWith('/') && !dataStr.startsWith('blob:')) {
-    dataStr = 'data:application/pdf;base64,' + dataStr.trim();
-  }
+export const base64ToBlobUrl = (base64Data, forcedType = null) => {
+  if (!base64Data || typeof base64Data !== 'string') return '';
+  let dataStr = base64Data.trim();
 
-  if (typeof dataStr !== 'string' || !dataStr.startsWith('data:')) {
+  // Allow already-safe relative / HTTP(S) / blob URLs directly
+  if (dataStr.startsWith('blob:') || dataStr.startsWith('/') || /^https?:\/\//i.test(dataStr)) {
     return dataStr;
   }
-  
+
+  // If it's pure base64 without data URI scheme, default to forcedType or application/pdf
+  if (!dataStr.startsWith('data:')) {
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(dataStr)) return '';
+    const defaultMime = forcedType && SAFE_BLOB_MIME_ALLOWLIST.has(String(forcedType).toLowerCase())
+      ? String(forcedType).toLowerCase()
+      : 'application/pdf';
+    dataStr = `data:${defaultMime};base64,${dataStr.replace(/\s+/g, '')}`;
+  }
+
   try {
     const parts = dataStr.split(';base64,');
-    if (parts.length !== 2) return dataStr;
-    const contentType = parts[0].split(':')[1] || 'application/octet-stream';
+    if (parts.length !== 2) return '';
+    const rawMime = (parts[0].split(':')[1] || '').trim().toLowerCase();
+    const resolvedForced = forcedType ? String(forcedType).trim().toLowerCase() : null;
+    const candidateMime = resolvedForced && SAFE_BLOB_MIME_ALLOWLIST.has(resolvedForced)
+      ? resolvedForced
+      : rawMime;
+    const contentType = SAFE_BLOB_MIME_ALLOWLIST.has(candidateMime)
+      ? candidateMime
+      : 'application/octet-stream';
     const raw = window.atob(parts[1].trim());
     const rawLength = raw.length;
     const uInt8Array = new Uint8Array(rawLength);
@@ -37,36 +77,38 @@ export const base64ToBlobUrl = (base64Data) => {
     return URL.createObjectURL(blob);
   } catch (e) {
     console.error("Gagal mengubah base64 ke blob url:", e);
-    return base64Data;
+    return '';
   }
 };
 
 /**
  * Downloads a file safely by converting base64 or remote URL to a Blob URL
  * to prevent browser URL length limits and cross-origin download restrictions.
- * 
+ *
  * @param {string} fileUrl - Data URL, Blob URL, relative or absolute HTTP URL
  * @param {string} fileName - Suggested filename for download
  */
 export const downloadFile = async (fileUrl, fileName) => {
-  if (!fileUrl) return;
+  if (!fileUrl || typeof fileUrl !== 'string') return;
   try {
-    let url = fileUrl;
-    
+    let url = '';
+
     // If it's a URL (http/https or relative path), fetch as blob to force download
-    if (typeof fileUrl === 'string' && (fileUrl.startsWith('http') || fileUrl.startsWith('/'))) {
+    if (/^https?:\/\//i.test(fileUrl) || fileUrl.startsWith('/')) {
       try {
         const response = await fetch(fileUrl);
         if (response.ok) {
           const blob = await response.blob();
           url = URL.createObjectURL(blob);
         }
-      } catch (fetchErr) {
+      } catch {
         url = fileUrl;
       }
-    } else if (typeof fileUrl === 'string') {
+    } else {
       url = base64ToBlobUrl(fileUrl);
     }
+
+    if (!isSafeDownloadUrl(url)) return;
 
     const link = document.createElement('a');
     link.href = url;
@@ -74,13 +116,15 @@ export const downloadFile = async (fileUrl, fileName) => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     if (url !== fileUrl && url.startsWith('blob:')) {
       setTimeout(() => URL.revokeObjectURL(url), 3000);
     }
   } catch (e) {
     console.error("Gagal mendownload file:", e);
-    window.open(fileUrl, '_blank');
+    if (isSafeDownloadUrl(fileUrl)) {
+      window.open(fileUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 };
 

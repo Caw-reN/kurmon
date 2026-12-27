@@ -630,7 +630,12 @@ export async function handleJurnalRoutes(req, res, url, ctx) {
 
   // === ABSENSI KELAS KBM (Sinkronisasi Otomatis Mesin Absensi Hikvision & Izin/Sakit/Alpa) ===
   if (req.method === 'GET' && url.pathname === '/api/kedisiplinan/absensi-kelas') {
-    if (!requireAuthenticated(req, res)) return;
+    const session = requireAuthenticated(req, res);
+    if (!session) return;
+    if (String(session.role || '').trim().toLowerCase() === 'siswa') {
+      send(req, res, 403, { ok: false, error: 'Akses absensi kelas ditolak untuk akun siswa.' });
+      return;
+    }
     try {
       const filterKelas = url.searchParams.get('kelas') || '';
       const filterDate = url.searchParams.get('tanggal') || getSchoolDate();

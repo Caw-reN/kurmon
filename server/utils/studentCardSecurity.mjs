@@ -10,16 +10,22 @@
 
 import crypto from 'node:crypto';
 
-// FIX K-02: Hapus hardcoded fallback secret key dari source code.
-// Jika CARD_SECRET_KEY dan JWT_SECRET tidak diset, log error saat startup
-// tapi jangan crash server — token yang di-generate tidak akan bisa diverifikasi
-// antar-restart, yang lebih aman daripada menggunakan key yang diketahui publik.
-const CARD_SECRET_KEY = process.env.CARD_SECRET_KEY || process.env.JWT_SECRET || null;
-if (!CARD_SECRET_KEY) {
-  console.error('[StudentCard] PERINGATAN KEAMANAN: CARD_SECRET_KEY tidak diset di .env. Token kartu pelajar tidak aman! Tambahkan CARD_SECRET_KEY ke file .env segera.');
+// Lazy key derivation agar .env yang dimuat loadEnvFile() pada startup selalu terbaca
+let _ephemeralFallbackKey = null;
+let _warnedMissingSecret = false;
+
+function getDerivedKey() {
+  const configured = process.env.CARD_SECRET_KEY || process.env.JWT_SECRET || null;
+  if (!configured && !_warnedMissingSecret) {
+    _warnedMissingSecret = true;
+    console.error('[StudentCard] PERINGATAN KEAMANAN: CARD_SECRET_KEY tidak diset di .env. Token kartu pelajar menggunakan kunci sementara per-restart. Tambahkan CARD_SECRET_KEY ke file .env segera.');
+  }
+  if (!configured && !_ephemeralFallbackKey) {
+    _ephemeralFallbackKey = crypto.randomBytes(32).toString('hex');
+  }
+  const effectiveKey = configured || _ephemeralFallbackKey;
+  return crypto.createHash('sha256').update(effectiveKey).digest();
 }
-const _effectiveKey = CARD_SECRET_KEY || crypto.randomBytes(32).toString('hex'); // random per-restart jika tidak diset
-const DERIVED_KEY = crypto.createHash('sha256').update(_effectiveKey).digest();
 
 // FIX F-03: Token expiry — kartu pelajar berlaku maksimal 1 tahun
 const CARD_TOKEN_MAX_AGE_SECONDS = 365 * 24 * 60 * 60; // 1 tahun
@@ -33,7 +39,7 @@ export function generateStudentCardToken(nis) {
   if (!nis) return '';
   const cleanNis = String(nis).trim();
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', DERIVED_KEY, iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getDerivedKey(), iv);
 
   const payload = JSON.stringify({
     nis: cleanNis,
@@ -70,7 +76,7 @@ export function verifyStudentCardToken(token) {
     const tag = combined.subarray(12, 28);
     const encrypted = combined.subarray(28);
 
-    const decipher = crypto.createDecipheriv('aes-256-gcm', DERIVED_KEY, iv);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getDerivedKey(), iv);
     decipher.setAuthTag(tag);
 
     const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');

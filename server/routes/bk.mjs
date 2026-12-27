@@ -463,7 +463,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
           RETURNING *
         `, [
           cleanNis,
-          letter_type || 'Panggilan Orang Tua',
+          String(letter_type || 'Panggilan Orang Tua').replace(/[<>]/g, '').trim().slice(0, 100) || 'Panggilan Orang Tua',
           letter_no || `BK/${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`,
           issue_date && String(issue_date).trim() ? String(issue_date).trim() : todayJakarta(),
           reason || '',
@@ -524,7 +524,7 @@ export async function handleBkRoutes(req, res, url, ctx) {
           RETURNING *
         `, [
           cleanNis,
-          letter_type || null,
+          letter_type ? String(letter_type).replace(/[<>]/g, '').trim().slice(0, 100) : null,
           letter_no || null,
           issue_date && String(issue_date).trim() ? String(issue_date).trim() : null,
           reason !== undefined ? reason : null,

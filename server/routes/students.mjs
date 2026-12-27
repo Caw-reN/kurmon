@@ -114,12 +114,26 @@ export async function handleStudentRoutes(req, res, url, ctx) {
       try {
         await client.query('BEGIN');
         
-        // Fetch existing passwords & photos BEFORE any write (preserve them)
-        const oldDataResult = await client.query("SELECT payload->>'nis' as nis, payload->>'password' as password, payload->>'photo' as photo FROM mst_students WHERE payload IS NOT NULL");
+        // Fetch existing credentials & photos BEFORE any write (preserve them)
+        const oldDataResult = await client.query(
+          "SELECT payload->>'nis' as nis, payload->>'password' as password, payload->'hasChangedPassword' as has_changed, payload->>'passwordChangedAt' as changed_at, payload->'mustChangePassword' as must_change, payload->>'photo' as photo, payload->'isActive' as is_active, payload->>'status' as status FROM mst_students WHERE payload IS NOT NULL"
+        );
         const dbStudentMap = new Map();
         for (const row of oldDataResult.rows) {
-          if (row.nis) dbStudentMap.set(row.nis.toLowerCase().trim(), { password: row.password, photo: row.photo });
+          if (row.nis) {
+            dbStudentMap.set(row.nis.toLowerCase().trim(), {
+              password: row.password,
+              hasChangedPassword: row.has_changed,
+              passwordChangedAt: row.changed_at,
+              mustChangePassword: row.must_change,
+              photo: row.photo,
+              isActive: row.is_active,
+              status: row.status,
+            });
+          }
         }
+        const isStrictAdmin = ['admin', 'superadmin'].includes(sRole) || isSuperOrAdmin;
+        const deactivatedNisList = [];
 
         // Deduplicate dan bangun daftar ID yang akan disimpan
         const uniqueItems = [];
@@ -133,9 +147,24 @@ export async function handleStudentRoutes(req, res, url, ctx) {
           if (!normalizedId || seenIds.has(normalizedId)) continue;
           
           const oldData = dbStudentMap.get(normalizedId);
-          // Restore password lama jika tidak dikirim dari client
-          if (!item.password && oldData?.password) {
+          // Non-admin dilarang mengubah kredensial sandi siswa lewat /api/students/save
+          if (!isStrictAdmin) {
+            if (oldData) {
+              item.password = oldData.password;
+              if (oldData.hasChangedPassword !== null && oldData.hasChangedPassword !== undefined) item.hasChangedPassword = oldData.hasChangedPassword;
+              if (oldData.passwordChangedAt) item.passwordChangedAt = oldData.passwordChangedAt;
+              if (oldData.mustChangePassword !== null && oldData.mustChangePassword !== undefined) item.mustChangePassword = oldData.mustChangePassword;
+            } else {
+              delete item.password;
+              delete item.hasChangedPassword;
+              delete item.passwordChangedAt;
+              delete item.mustChangePassword;
+            }
+          } else if (!item.password && oldData?.password) {
             item.password = oldData.password;
+          }
+          if (item.isActive === false || String(item.status || '').trim().toLowerCase() === 'nonaktif') {
+            deactivatedNisList.push(nis);
           }
           // Restore photo lama jika tidak dikirim dari client
           if (!item.photo && oldData?.photo) {
@@ -180,6 +209,16 @@ export async function handleStudentRoutes(req, res, url, ctx) {
         }
 
         await client.query('COMMIT');
+        // Cabut sesi aktif untuk siswa yang dinonaktifkan atau dihapus
+        if (typeof ctx.revokeSessionsByTarget === 'function') {
+          const incomingSet = new Set(incomingIds);
+          for (const oldNis of dbStudentMap.keys()) {
+            if (!incomingSet.has(oldNis)) deactivatedNisList.push(oldNis);
+          }
+          for (const targetNis of new Set(deactivatedNisList)) {
+            await ctx.revokeSessionsByTarget({ username: String(targetNis) }).catch(() => {});
+          }
+        }
         send(req, res, 200, { ok: true, message: 'Data siswa berhasil disimpan' });
       } catch (e) {
         await client.query('ROLLBACK');
@@ -209,13 +248,18 @@ export async function handleStudentRoutes(req, res, url, ctx) {
       }
 
       const cleanNis = String(nis).trim();
-      const role = String(session?.role || '').trim().toLowerCase();
-      if (role === 'siswa') {
+      const sessionRole = typeof normalizeServerRole === 'function'
+        ? normalizeServerRole(session.role)
+        : String(session?.role || '').trim().toLowerCase();
+      if (sessionRole === 'siswa') {
         const myNis = String(session?.id || session?.username || '').trim();
         if (!myNis || myNis.toLowerCase() !== cleanNis.toLowerCase()) {
           send(req, res, 403, { ok: false, error: 'Siswa hanya dapat memperbarui foto profil milik sendiri.' });
           return true;
         }
+      } else if (!['admin', 'superadmin', 'tu'].includes(sessionRole) && !Boolean(session?.isSuperAdmin) && !Boolean(session?.isAdmin)) {
+        send(req, res, 403, { ok: false, error: 'Hanya Admin dan Tata Usaha yang dapat memperbarui foto siswa lain.' });
+        return true;
       }
       if (photo !== undefined && photo !== null && photo !== '') {
         if (typeof photo !== 'string' || photo.length > 2_000_000) {
@@ -223,8 +267,10 @@ export async function handleStudentRoutes(req, res, url, ctx) {
           return true;
         }
         const trimmedPhoto = photo.trim();
-        if (!trimmedPhoto.startsWith('data:image/') && !trimmedPhoto.startsWith('/') && !/^https?:\/\//i.test(trimmedPhoto)) {
-          send(req, res, 400, { ok: false, error: 'Foto harus berupa gambar atau URL yang valid.' });
+        const isSafeRaster = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(trimmedPhoto);
+        const isLocalStatic = /^\/[a-zA-Z0-9._/-]+$/.test(trimmedPhoto) && !trimmedPhoto.includes('..');
+        if (!isSafeRaster && !isLocalStatic) {
+          send(req, res, 400, { ok: false, error: 'Foto harus berupa gambar JPG/PNG/WebP yang valid.' });
           return true;
         }
       }
@@ -292,9 +338,14 @@ export async function handleStudentRoutes(req, res, url, ctx) {
         for (const [nis, photoBase64] of entries) {
           if (!nis || !photoBase64) continue;
           const cleanNis = String(nis).trim();
-          // Validasi panjang base64 (mencegah upload foto raksasa)
-          if (typeof photoBase64 === 'string' && photoBase64.length > MAX_PHOTO_BASE64_LEN) {
-            console.warn(`[BulkPhotos] Foto untuk NIS ${cleanNis} terlalu besar (${Math.round(photoBase64.length / 1024)}KB base64), dilewati.`);
+          // Validasi format raster & panjang base64 (mencegah upload foto raksasa / SVG / URL eksternal)
+          if (typeof photoBase64 !== 'string' || photoBase64.length > MAX_PHOTO_BASE64_LEN) {
+            console.warn(`[BulkPhotos] Foto untuk NIS ${cleanNis} terlalu besar (${Math.round(String(photoBase64 || '').length / 1024)}KB base64), dilewati.`);
+            continue;
+          }
+          const trimmedBulkPhoto = photoBase64.trim();
+          if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(trimmedBulkPhoto)) {
+            console.warn(`[BulkPhotos] Format foto untuk NIS ${cleanNis} bukan JPG/PNG/WebP, dilewati.`);
             continue;
           }
           const r = await client.query(

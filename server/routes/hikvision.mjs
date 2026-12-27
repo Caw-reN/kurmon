@@ -380,7 +380,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
     }
 
     if (req.method === "GET" && url.pathname === "/api/hikvision/dashboard") {
-      if (!requireAuthenticated(req, res)) return;
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
+      if (String(session.role || '').trim().toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Akses dashboard mesin absensi ditolak untuk akun siswa." });
+      }
       try {
         const todayJkt = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
         global._hikvDashCache = global._hikvDashCache || { time: 0, data: null, date: null };
@@ -613,7 +617,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
     }
 
     if (req.method === "GET" && url.pathname === "/api/hikvision/devices") {
-      if (!requireAuthenticated(req, res)) return;
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
+      if (!isDeviceAdmin(session) && String(session.role || '').trim().toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Akses daftar perangkat absensi ditolak." });
+      }
+      if (!isDeviceAdmin(session)) {
+        return send(req, res, 403, { ok: false, error: "Akses ditolak. Hanya Administrator yang dapat melihat konfigurasi perangkat." });
+      }
       try {
         const [{ rows }, deviceTracker] = await Promise.all([
           dbPool.query("SELECT * FROM hikvision_devices ORDER BY device_type, location, id"),
@@ -728,7 +739,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/hikvision/report") {
-      if (!requireAuthenticated(req, res)) return;
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
+      if (String(session.role || '').trim().toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Akses laporan absensi ditolak untuk akun siswa." });
+      }
       try {
         const startDate = url.searchParams.get("startDate");
         const endDate = url.searchParams.get("endDate");
@@ -1418,10 +1433,34 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
         const roleTag = personType === 'karyawan' ? 'Tata Usaha' : 'Kurikulum';
         const approvedById = isApproverForThisType ? (session.id || 'admin') : null;
         const approvedByName = isApproverForThisType ? `${session.name || session.username || 'Admin'} (${roleTag})` : null;
-        const gdriveUrl = body.gdrive_url || body.fileData || null;
+        const rawAttachment = body.gdrive_url || body.fileData || null;
+        let gdriveUrl = null;
+        if (typeof rawAttachment === 'string' && rawAttachment.trim()) {
+          const trimmedAtt = rawAttachment.trim();
+          const isValidDrive = /^https:\/\/(?:drive|docs)\.google\.com\//i.test(trimmedAtt);
+          const isValidRaster = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(trimmedAtt) && trimmedAtt.length <= 3_000_000;
+          if (!isValidDrive && !isValidRaster) {
+            return send(req, res, 400, { ok: false, error: "Lampiran tidak valid. Gunakan gambar (JPG/PNG/WebP) atau tautan resmi Google Drive." });
+          }
+          gdriveUrl = trimmedAtt;
+        }
 
-        // 1. Hapus record lama pada tanggal tersebut jika ada (agar tidak double/tumpang tindih)
-        await dbPool.query("DELETE FROM guru_attendance_records WHERE teacher_code = $1 AND tanggal = $2", [teacherCode, date]);
+        // 1. Lindungi record yang sudah disetujui agar non-approver tidak bisa menghapusnya
+        if (!isApproverForThisType) {
+          const approvedCheck = await dbPool.query(
+            "SELECT record_id FROM guru_attendance_records WHERE teacher_code = $1 AND tanggal = $2 AND COALESCE(approval_status, 'approved') = 'approved' LIMIT 1",
+            [teacherCode, date]
+          );
+          if (approvedCheck.rowCount > 0) {
+            return send(req, res, 409, { ok: false, error: "Presensi tanggal tersebut sudah disetujui dan tidak dapat ditimpa mandiri." });
+          }
+          await dbPool.query(
+            "DELETE FROM guru_attendance_records WHERE teacher_code = $1 AND tanggal = $2 AND COALESCE(approval_status, 'approved') <> 'approved'",
+            [teacherCode, date]
+          );
+        } else {
+          await dbPool.query("DELETE FROM guru_attendance_records WHERE teacher_code = $1 AND tanggal = $2", [teacherCode, date]);
+        }
 
         // Buat record ID unik
         const recordId = `hik-manual-${teacherCode}-${date}`;
@@ -1660,6 +1699,9 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
     if (req.method === "POST" && url.pathname === "/api/hikvision/guru-permits") {
       const session = requireAuthenticated(req, res);
       if (!session) return;
+      if (String(session.role || '').trim().toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Akses perizinan guru/karyawan ditolak untuk akun siswa." });
+      }
       try {
         const body = await readJsonBody(req);
         const userRole = String(session.role || '').toLowerCase().trim();
@@ -1879,6 +1921,14 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
           }
           if (!canApproveGuru && !canApproveKaryawan && !isSuperAdmin) {
             return send(req, res, 403, { ok: false, error: "Akses ditolak untuk mengubah data izin/sakit." });
+          }
+          const recRows = await dbPool.query("SELECT record_id, person_type FROM guru_attendance_records WHERE record_id = ANY($1::text[])", [ids]);
+          for (const rec of recRows.rows) {
+            const pType = String(rec.person_type || 'guru').toLowerCase();
+            const hasPerm = pType === 'karyawan' ? canApproveKaryawan : canApproveGuru;
+            if (!hasPerm) {
+              return send(req, res, 403, { ok: false, error: `Akses ditolak untuk mengubah data izin/sakit kategori ${pType}.` });
+            }
           }
           const updates = [];
           const params = [ids];
@@ -2171,7 +2221,11 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
     }
 
     if (req.method === "GET" && url.pathname === "/api/hikvision/students") {
-      if (!requireAuthenticated(req, res)) return;
+      const session = requireAuthenticated(req, res);
+      if (!session) return;
+      if (String(session.role || '').trim().toLowerCase() === 'siswa') {
+        return send(req, res, 403, { ok: false, error: "Akses daftar pengguna mesin ditolak untuk akun siswa." });
+      }
       try {
         const personType = url.searchParams.get("type") || "siswa"; // siswa | guru | karyawan | staff(guru+karyawan)
         
@@ -2513,6 +2567,9 @@ export async function handleHikvisionRoutes(req, res, url, ctx) {
 
         const session = getSession(req);
         const roleStr = String(session?.role || '').toLowerCase();
+        if (roleStr === 'siswa') {
+          return send(req, res, 403, { ok: false, error: "Akses matriks laporan kehadiran ditolak untuk akun siswa." });
+        }
         const subroleStr = String(session?.subrole || '').toLowerCase();
         const divisionStr = String(session?.division || '').toLowerCase();
 
