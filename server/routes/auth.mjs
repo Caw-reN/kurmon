@@ -3,6 +3,7 @@ import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 import { hashPassword } from "../../src/utils/auth.js";
 import { authCookieHeader, readAuthCookie } from '../utils/authSessionCookie.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
+import { createPasswordResetOtpStore, maskSecretsInMessage } from '../utils/passwordResetOtp.mjs';
 
 const activeCaptchas = new Map();
 const loginAttempts = new Map();     // keyed by username
@@ -12,6 +13,91 @@ const forgotPasswordAttemptsByIp = new Map(); // keyed by IP — rate-limits for
 
 const FORGOT_PASSWORD_WINDOW_MS = 15 * 60 * 1000;
 const FORGOT_PASSWORD_MAX_ATTEMPTS = 12;
+
+const passwordResetOtp = createPasswordResetOtpStore();
+const RESET_REPLY_WITH_OTP = 'Jika data cocok, kode 6 digit sudah dikirim ke WhatsApp yang terdaftar. Berlaku 10 menit.';
+const RESET_REPLY_MANUAL = 'Jika data cocok, permintaan diteruskan ke Admin. Temui Admin langsung dengan membawa kartu identitas.';
+
+const normalizePhone = (value) => String(value || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
+
+/** Cari akun hanya lewat identifier eksplisit (kode/NIP/NIS), bukan nama. */
+const findResetAccount = async (dbPool, rawUsername) => {
+  const username = String(rawUsername || '').trim().toLowerCase();
+  if (!username) return null;
+  const [teachers, staffs, students] = (await Promise.all([
+    dbPool.query('SELECT payload FROM mst_teachers'),
+    dbPool.query('SELECT payload FROM mst_staffs'),
+    dbPool.query('SELECT payload FROM mst_students'),
+  ])).map(({ rows }) => rows.map(({ payload }) => (typeof payload === 'string' ? JSON.parse(payload) : payload)).filter(Boolean));
+  const same = (value) => String(value || '').trim().toLowerCase() === username;
+
+  let role = 'guru';
+  let person = teachers.find(t => same(t.code));
+  if (!person) { role = 'karyawan'; person = staffs.find(t => same(t.code || t.staff_code) || same(t.nip)); }
+  if (!person) { role = 'siswa'; person = students.find(t => same(t.nis) || same(t.code)); }
+  if (!person) return null;
+  const code = String((role === 'siswa' ? person.nis || person.code : person.code || person.staff_code) || username).trim();
+  return {
+    key: `${role}:${code.toLowerCase()}`,
+    role,
+    username: code,
+    name: person.name || person.nama || code,
+    phone: (role === 'siswa' ? person.wa_ortu || person.phone : person.phone) || '',
+  };
+};
+
+/** Simpan ke antrean admin. Permintaan terverifikasi menggantikan yang belum terverifikasi. */
+const queueResetRequest = async (dbPool, account, verified) => {
+  const request = {
+    id: `${Date.now()}-${randomBytes(4).toString('hex')}`,
+    role: account.role,
+    username: account.username,
+    name: account.name,
+    whatsapp: account.phone,
+    verified,
+    status: 'pending',
+    requestedAt: new Date().toISOString(),
+  };
+  await dbPool.query(`
+    UPDATE app_data
+    SET data = jsonb_set(data::jsonb, '{passwordResetRequests}',
+        jsonb_build_array($1::jsonb) || COALESCE((
+          SELECT jsonb_agg(request ORDER BY position)
+          FROM jsonb_array_elements(COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb)) WITH ORDINALITY AS item(request, position)
+          WHERE NOT (lower(request->>'username') = lower($2) AND request->>'role' = $3 AND request->>'status' = 'pending')
+        ), '[]'::jsonb))::text,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE store_key = 'main_store'
+      AND ($4::boolean OR NOT EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb)) request
+        WHERE lower(request->>'username') = lower($2) AND request->>'role' = $3 AND request->>'status' = 'pending'
+      ))
+  `, [JSON.stringify(request), account.username, account.role, verified]);
+};
+
+/** Kirim OTP ke nomor TERDAFTAR (bukan nomor yang diketik). true bila gateway menerima pesan. */
+const sendResetOtp = async (dbPool, token, account, code) => {
+  const message = `Ada permintaan reset sandi untuk akun sekolah ${account.username}.\nKode verifikasi: ${code}\nBerlaku 10 menit. Jangan berikan kode ini kepada siapa pun, termasuk yang mengaku admin.\nBukan Anda yang meminta? Abaikan pesan ini, sandi Anda tidak berubah.`;
+  let ok = false;
+  let result = {};
+  try {
+    const response = await fetch('https://api.fonnte.com/send', {
+      method: 'POST',
+      headers: { Authorization: token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: normalizePhone(account.phone), message, countryCode: '62' }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    result = await response.json();
+    ok = response.ok && result.status !== false;
+  } catch (err) {
+    result = { error: err.message };
+  }
+  await dbPool.query(
+    'INSERT INTO whatsapp_logs (phone, recipient_name, message, status, trigger_type, response_data) VALUES ($1,$2,$3,$4,$5,$6)',
+    [normalizePhone(account.phone), account.name, maskSecretsInMessage(message), ok ? 'sent' : 'failed', 'reset_password_otp', JSON.stringify(result)],
+  ).catch(err => console.warn('Reset OTP log error:', err.message));
+  return ok;
+};
 
 const checkForgotPasswordRateLimit = (req) => {
   const ip = getClientIp(req);
@@ -1002,76 +1088,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     return true;
   }
 
-  if (req.method === "POST" && url.pathname === "/api/auth/forgot-password-validate") {
-    const rl = checkForgotPasswordRateLimit(req);
-    if (!rl.allowed) {
-      send(req, res, 429, { ok: false, error: "rate_limited", message: `Terlalu banyak percobaan. Silakan coba lagi dalam ${Math.ceil(rl.retryAfterSec / 60)} menit.` });
-      return true;
-    }
-    try {
-      if (!dbPool) throw createDatabaseUnavailableError();
-      const body = await readJsonBody(req, 16_000);
-      const username = String(body.username || "").trim().toLowerCase();
-      const whatsapp = String(body.whatsapp || "").replace(/[^0-9]/g, "").replace(/^0/, "62").replace(/^(\+62)/, "62");
-
-      let userFound = false;
-      let phoneMatch = false;
-      let registeredPhone = "";
-      let targetName = "";
-
-      const [dbTeachers, dbStudents, dbStaffs] = await Promise.all([
-        dbPool.query('SELECT payload FROM mst_teachers'),
-        dbPool.query('SELECT payload FROM mst_students'),
-        dbPool.query('SELECT payload FROM mst_staffs')
-      ]);
-      const teachers = dbTeachers.rows.map(r => r.payload);
-      const students = dbStudents.rows.map(r => r.payload);
-      const staffs = dbStaffs.rows.map(r => r.payload);
-
-      // SEC-B FIX: Hapus matching berdasarkan name — mencegah user enumeration attack.
-      // Penyerang tidak bisa lagi mengonfirmasi apakah seseorang terdaftar hanya dengan mengetik namanya.
-      // Hanya izinkan lookup via identifier eksplisit: code, nip, staff_code, atau nis.
-      let targetItem = teachers.find(t => String(t.code || "").trim().toLowerCase() === username);
-      let foundType = "";
-      if (targetItem) {
-        foundType = "guru";
-      } else {
-        targetItem = staffs.find(t => String(t.code || t.staff_code || "").trim().toLowerCase() === username || String(t.nip || "").trim().toLowerCase() === username);
-        if (targetItem) {
-          foundType = "karyawan";
-        } else {
-          targetItem = students.find(s => String(s.nis || "").trim().toLowerCase() === username || String(s.code || "").trim().toLowerCase() === username);
-          if (targetItem) {
-            foundType = "siswa";
-          }
-        }
-      }
-
-      if (targetItem) {
-        userFound = true;
-        targetName = targetItem.name;
-        if (foundType === "siswa") {
-          registeredPhone = targetItem.wa_ortu || targetItem.phone || "";
-        } else {
-          registeredPhone = targetItem.phone || "";
-        }
-        const normReg = String(registeredPhone).replace(/[^0-9]/g, "").replace(/^0/, "62").replace(/^(\+62)/, "62");
-        phoneMatch = Boolean(normReg && whatsapp) && normReg === whatsapp;
-      }
-
-      if (!userFound || !phoneMatch) {
-        send(req, res, 200, { ok: false, error: "data_mismatch", message: "Data tidak cocok dengan yang terdaftar di sistem!" });
-        return true;
-      }
-
-      send(req, res, 200, { ok: true, name: targetName });
-    } catch (err) {
-      console.error("Forgot validate error:", err);
-      sendDatabaseError(req, res, err);
-    }
-    return true;
-  }
-
   if (req.method === "POST" && url.pathname === "/api/auth/forgot-password-request") {
     const rl = checkForgotPasswordRateLimit(req);
     if (!rl.allowed) {
@@ -1098,84 +1114,50 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         return true;
       }
 
-      const username = String(body.username || "").trim().toLowerCase();
-      const whatsapp = String(body.whatsapp || "").replace(/[^0-9]/g, "").replace(/^0/, "62").replace(/^(\+62)/, "62");
+      const keyRes = await dbPool.query("SELECT api_key FROM api_keys WHERE service_name = 'whatsapp_fonnte' AND is_active = true");
+      const waToken = keyRes.rows[0]?.api_key || '';
 
-      // Load main payload and relational data
-      const payload = await readMainPayload() || {};
-      const [dbTeachers, dbStudents, dbStaffs] = await Promise.all([
-        dbPool.query('SELECT payload FROM mst_teachers'),
-        dbPool.query('SELECT payload FROM mst_students'),
-        dbPool.query('SELECT payload FROM mst_staffs')
-      ]);
-      const teachers = dbTeachers.rows.map(r => r.payload);
-      const students = dbStudents.rows.map(r => r.payload);
-      const staffs = dbStaffs.rows.map(r => r.payload);
+      const candidate = await findResetAccount(dbPool, body.username);
+      const typedPhone = normalizePhone(body.whatsapp);
+      const phoneMatches = Boolean(candidate && typedPhone) && normalizePhone(candidate.phone) === typedPhone;
+      const account = phoneMatches && passwordResetOtp.allowAccount(candidate.key) ? candidate : null;
 
-      let userFound = false;
-      let phoneMatch = false;
-      let registeredPhone = "";
-      let targetItem = null;
-      let foundType = "";
-
-      // SEC-B FIX: Hapus matching by name — konsisten dengan endpoint validate di atas
-      targetItem = teachers.find(t => String(t.code || "").trim().toLowerCase() === username);
-      if (targetItem) {
-        foundType = "guru";
+      // Balasan identik untuk data cocok, tidak cocok, maupun akun yang kena batas.
+      // Pengiriman berjalan di belakang supaya lama respons juga tidak membocorkan hasilnya.
+      if (waToken) {
+        const { id, code } = passwordResetOtp.issue(account);
+        send(req, res, 200, { ok: true, otpRequired: true, challengeId: id, message: RESET_REPLY_WITH_OTP });
+        if (account) {
+          void sendResetOtp(dbPool, waToken, account, code)
+            .then(sent => (sent ? null : queueResetRequest(dbPool, account, false)))
+            .catch(err => console.error('Reset OTP error:', err.message));
+        }
       } else {
-        targetItem = staffs.find(t => String(t.code || t.staff_code || "").trim().toLowerCase() === username || String(t.nip || "").trim().toLowerCase() === username);
-        if (targetItem) {
-          foundType = "karyawan";
-        } else {
-          targetItem = students.find(s => String(s.nis || "").trim().toLowerCase() === username || String(s.code || "").trim().toLowerCase() === username);
-          if (targetItem) {
-            foundType = "siswa";
-          }
+        send(req, res, 200, { ok: true, otpRequired: false, message: RESET_REPLY_MANUAL });
+        if (account) {
+          void queueResetRequest(dbPool, account, false).catch(err => console.error('Reset queue error:', err.message));
         }
       }
-
-      if (targetItem) {
-        userFound = true;
-        if (foundType === "siswa") {
-          registeredPhone = targetItem.wa_ortu || targetItem.phone || "";
-        } else {
-          registeredPhone = targetItem.phone || "";
-        }
-        const normReg = String(registeredPhone).replace(/[^0-9]/g, "").replace(/^0/, "62").replace(/^(\+62)/, "62");
-        phoneMatch = Boolean(normReg && whatsapp) && normReg === whatsapp;
-      }
-
-      if (!userFound || !phoneMatch) {
-        send(req, res, 200, { ok: false, message: "Data tidak cocok dengan yang terdaftar di sistem!" });
-        return true;
-      }
-
-      const pendingReq = {
-        id: Date.now().toString(),
-        role: foundType,
-        username: targetItem.code || targetItem.nis || username,
-        whatsapp: registeredPhone,
-        status: "pending",
-        requestedAt: new Date().toISOString()
-      };
-      await dbPool.query(`
-        UPDATE app_data
-        SET data = jsonb_set(data::jsonb, '{passwordResetRequests}',
-            jsonb_build_array($1::jsonb) || COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb))::text,
-            updated_at = CURRENT_TIMESTAMP
-        WHERE store_key = 'main_store'
-          AND NOT EXISTS (
-            SELECT 1 FROM jsonb_array_elements(COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb)) request
-            WHERE lower(request->>'username') = lower($2) AND request->>'role' = $3 AND request->>'status' = 'pending'
-          )
-      `, [JSON.stringify(pendingReq), pendingReq.username, foundType]);
-      send(req, res, 200, {
-        ok: true,
-        autoApproved: false,
-        message: "Permintaan reset sandi telah dikirim untuk ditinjau Admin."
-      });
     } catch (err) {
       console.error("Forgot password request error:", err);
+      sendDatabaseError(req, res, err);
+    }
+    return true;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/auth/forgot-password-verify") {
+    try {
+      if (!dbPool) throw createDatabaseUnavailableError();
+      const body = await readJsonBody(req, 4_000);
+      const account = passwordResetOtp.verify(body.challengeId, body.code);
+      if (!account) {
+        send(req, res, 200, { ok: false, message: "Kode salah atau sudah kedaluwarsa. Setelah 5 kali salah, minta kode baru." });
+        return true;
+      }
+      await queueResetRequest(dbPool, account, true);
+      send(req, res, 200, { ok: true, message: "Nomor terverifikasi. Permintaan diteruskan ke Admin; sandi sementara dikirim ke WhatsApp ini setelah disetujui." });
+    } catch (err) {
+      console.error("Forgot password verify error:", err);
       sendDatabaseError(req, res, err);
     }
     return true;

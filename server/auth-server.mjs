@@ -16,6 +16,7 @@ import { handleHikvisionRoutes, autoLinkHikvisionStudents, autoLinkHikvisionTeac
 import { handlePushRoutes, initializeWebPush, checkAndSendTeacherScheduleReminders, sendPushNotification } from "./routes/push.mjs";
 import { handleKedisiplinanRoutes } from "./routes/kedisiplinan.mjs";
 import { handleDataRoutes } from "./routes/data.mjs";
+import { maskSecretsInMessage } from './utils/passwordResetOtp.mjs';
 import { handleAuthRoutes } from "./routes/auth.mjs";
 import { handleSettingsRoutes } from "./routes/settings.mjs";
 import { handleJurnalRoutes } from "./routes/jurnal.mjs";
@@ -6377,7 +6378,7 @@ const server = createServer(async (req, res) => {
           responseData = { error: e.message };
         }
         await dbPool.query("INSERT INTO whatsapp_logs (phone, recipient_name, message, status, trigger_type, response_data) VALUES ($1,$2,$3,$4,$5,$6)",
-          [phone, body.recipient_name || "", body.message, status, body.trigger_type || "manual", JSON.stringify(responseData)]);
+          [phone, body.recipient_name || "", maskSecretsInMessage(body.message), status, body.trigger_type || "manual", JSON.stringify(responseData)]);
         await dbPool.query("INSERT INTO audit_logs (user_id, user_name, user_role, action, target_type, detail) VALUES ($1,$2,$3,$4,$5,$6)",
           [session?.id || "system", session?.name || "System", session?.role || "admin", "SEND_WA", "whatsapp", `Kirim WA ke ${phone} (${body.recipient_name || ""}): ${status}`]);
         send(req, res, 200, { ok: status === "sent", status, data: responseData });
@@ -6391,7 +6392,8 @@ const server = createServer(async (req, res) => {
       if (req.method === "GET") {
         try {
           const { rows } = await dbPool.query("SELECT * FROM whatsapp_logs ORDER BY sent_at DESC LIMIT 200");
-          send(req, res, 200, { ok: true, data: rows });
+          // Log lama bisa memuat sandi sementara apa adanya; samarkan saat ditampilkan.
+          send(req, res, 200, { ok: true, data: rows.map(row => ({ ...row, message: maskSecretsInMessage(row.message) })) });
         } catch (err) { sendDatabaseError(req, res, err); }
         return;
       }

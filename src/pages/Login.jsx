@@ -34,6 +34,9 @@ export default function Login({
   const [forgotSuccess, setForgotSuccess] = React.useState(false);
   const [forgotError, setForgotError] = React.useState(null);
   const [forgotMessage, setForgotMessage] = React.useState("");
+  const [otpChallengeId, setOtpChallengeId] = React.useState(""); // terisi = menunggu kode dari WhatsApp
+  const [otpCode, setOtpCode] = React.useState("");
+  const [forgotBusy, setForgotBusy] = React.useState(false);
   const [captchaAnswer, setCaptchaAnswer] = React.useState("");
   // FE-MINOR-C FIX: Tambah deklarasi state captcha yang hilang — sebelumnya
   // captcha.id diakses di handleForgotSubmit tanpa useState yang sesuai → ReferenceError
@@ -86,6 +89,8 @@ export default function Login({
       setForgotError("Harap isi semua kolom termasuk captcha!");
       return;
     }
+    if (forgotBusy) return;
+    setForgotBusy(true);
     try {
       const response = await fetch("/api/auth/forgot-password-request", {
         method: "POST",
@@ -105,15 +110,60 @@ export default function Login({
         return;
       }
       setForgotMessage(data.message);
+      setCaptchaAnswer("");
+      if (data.otpRequired) {
+        setOtpCode("");
+        setOtpChallengeId(data.challengeId);
+        return;
+      }
       setForgotSuccess(true);
       setForgotUsername("");
       setForgotWhatsapp("");
-      setCaptchaAnswer("");
     } catch (err) {
       console.error(err);
       setForgotError("Terjadi kesalahan sistem saat mengirimkan permintaan.");
       fetchCaptcha();
+    } finally {
+      setForgotBusy(false);
     }
+  };
+
+  const handleOtpSubmit = async (e) => {
+    e.preventDefault();
+    if (forgotBusy) return;
+    setForgotError(null);
+    setForgotBusy(true);
+    try {
+      const response = await fetch("/api/auth/forgot-password-verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId: otpChallengeId, code: otpCode })
+      });
+      const data = await response.json();
+      if (!data.ok) {
+        setForgotError(data.message || "Kode belum cocok.");
+        setOtpCode("");
+        return;
+      }
+      setForgotMessage(data.message);
+      setForgotSuccess(true);
+      setOtpChallengeId("");
+      setOtpCode("");
+      setForgotUsername("");
+      setForgotWhatsapp("");
+    } catch (err) {
+      console.error(err);
+      setForgotError("Terjadi kesalahan sistem saat memeriksa kode.");
+    } finally {
+      setForgotBusy(false);
+    }
+  };
+
+  const restartForgot = () => {
+    setOtpChallengeId("");
+    setOtpCode("");
+    setForgotError(null);
+    fetchCaptcha();
   };
 
   const appName = effectiveAppSettings.appName || 'KG2 School';
@@ -160,7 +210,7 @@ export default function Login({
   }, [loginSuccessUser]);
 
   const hello = viewMode === 'forgot'
-    ? 'Tenang, isi data di bawah. Admin akan bantu reset sandimu.'
+    ? (otpChallengeId ? 'Cek WhatsApp-mu, lalu ketik kodenya di sini.' : 'Tenang, isi data di bawah. Admin akan bantu reset sandimu.')
     : errorMood ? 'Hmm, ada yang belum cocok. Coba cek lagi ya.'
     : isLoggingIn ? 'Sebentar, Kara cek kartumu…'
     : focusField === 'password' ? 'Sst… Kara tutup mata dulu. Ketik sandimu ya.'
@@ -255,6 +305,21 @@ export default function Login({
                       </div>
                       <button type="button" className="ka-ghost" onClick={() => { setForgotSuccess(false); setViewMode('login'); }}>Kembali ke login</button>
                     </div>
+                  ) : otpChallengeId ? (
+                    <form onSubmit={handleOtpSubmit} action="javascript:void(0);">
+                      {forgotError ? (
+                        <div className="ka-err" role="alert"><AlertCircle size={15} className="mt-0.5 shrink-0" /><span>{forgotError}</span></div>
+                      ) : (
+                        <p className="ka-note" role="status">{forgotMessage}</p>
+                      )}
+                      <label className="ka-field" htmlFor="forgot-otp">
+                        <span className="ka-label">Kode dari WhatsApp</span>
+                        <span className="ka-input plain"><input id="forgot-otp" className="ka-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required autoFocus value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" /></span>
+                      </label>
+                      <p className="ka-note">Kode tidak masuk? Periksa lagi datanya, atau temui Admin langsung dengan kartu identitas.</p>
+                      <button type="submit" className="ka-go" disabled={forgotBusy || otpCode.length !== 6}><span>{forgotBusy ? 'Memeriksa…' : 'Verifikasi kode'}</span><span className="ka-arr">{forgotBusy ? <span className="ka-spin" /> : icon.arrow}</span></button>
+                      <button type="button" className="ka-ghost" onClick={restartForgot}>Ubah data / minta kode baru</button>
+                    </form>
                   ) : (
                     <form onSubmit={handleForgotSubmit} action="javascript:void(0);">
                       {forgotError && (
@@ -277,7 +342,7 @@ export default function Login({
                         <span className="ka-input">{icon.user}<input type="text" required value={forgotUsername} onChange={(e) => setForgotUsername(e.target.value)} placeholder="Masukkan username atau kode" /></span>
                       </label>
                       <label className="ka-field">
-                        <span className="ka-label">Nomor WhatsApp aktif</span>
+                        <span className="ka-label">Nomor WhatsApp terdaftar</span>
                         <span className="ka-input">{icon.phone}<input type="tel" inputMode="tel" required value={forgotWhatsapp} onChange={(e) => setForgotWhatsapp(e.target.value)} placeholder="Contoh: 08123456789" /></span>
                       </label>
                       <div className="ka-field">
@@ -288,7 +353,7 @@ export default function Login({
                           <button type="button" className="rf" onClick={fetchCaptcha} title="Segarkan captcha" aria-label="Segarkan captcha"><RefreshCw size={15} /></button>
                         </div>
                       </div>
-                      <button type="submit" className="ka-go"><span>Kirim permintaan reset</span><span className="ka-arr">{icon.arrow}</span></button>
+                      <button type="submit" className="ka-go" disabled={forgotBusy}><span>{forgotBusy ? 'Mengirim…' : 'Kirim permintaan reset'}</span><span className="ka-arr">{forgotBusy ? <span className="ka-spin" /> : icon.arrow}</span></button>
                       <button type="button" className="ka-ghost" onClick={() => setViewMode('login')}>Batal, kembali ke login</button>
                     </form>
                   )

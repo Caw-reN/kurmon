@@ -14,6 +14,7 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
   const pending = requests.filter(request => request.status === 'pending');
   const [processingIds, setProcessingIds] = useState(new Set());
   const [issuedPassword, setIssuedPassword] = useState(null);
+  const [confirmingId, setConfirmingId] = useState(null); // permintaan tanpa OTP wajib konfirmasi dua langkah
 
   const findTarget = request => {
     const username = normalize(request.username);
@@ -39,6 +40,11 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
 
   const handleApprove = async request => {
     if (processingIds.has(request.id) || issuedPassword) return;
+    if (request.verified !== true && confirmingId !== request.id) {
+      setConfirmingId(request.id);
+      return;
+    }
+    setConfirmingId(null);
     const target = findTarget(request);
     if (!target) {
       showNotification?.('Akun tidak ditemukan atau identitas tidak unik. Periksa data pengguna sebelum menyetujui.', 'warning');
@@ -110,7 +116,7 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
         <KeyRound size={18} className="text-amber-700" />
         <h3 className="text-sm font-bold">Permintaan lupa sandi {pending.length > 0 && `(${pending.length})`}</h3>
       </div>
-      <p className="mt-1 text-xs text-slate-500">Setujui permintaan setelah memastikan identitas pengguna. Sandi sementara dibuat secara acak.</p>
+      <p className="mt-1 text-xs text-slate-500">Permintaan "WA terverifikasi" dikirim oleh pemegang nomor terdaftar. Yang belum terverifikasi hanya boleh disetujui setelah orangnya ditemui langsung.</p>
       {issuedPassword && <div className="mt-3 rounded-[var(--ui-radius-control)] border border-amber-200 bg-amber-50 p-3 text-xs">
         <p className="font-bold text-amber-900">Sandi sementara {issuedPassword.username} — tampil sampai ditutup</p>
         <p className="mt-1 break-all font-mono text-sm text-slate-900">{issuedPassword.password}</p>
@@ -120,11 +126,17 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
         <div className="mt-4 space-y-2">
           {pending.map(request => <div key={request.id} className="flex flex-col gap-2 rounded-[var(--ui-radius-control)] border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-slate-800">{request.username}</p>
+              <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-800">
+                <span className="truncate">{request.name ? `${request.name} (${request.username})` : request.username}</span>
+                <span className={`rounded-[var(--ui-radius-small)] border px-1.5 py-0.5 text-[10px] font-bold ${request.verified === true ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
+                  {request.verified === true ? 'WA terverifikasi' : 'Belum terverifikasi'}
+                </span>
+              </p>
               <p className="text-[11px] text-slate-500">{request.role || 'Pengguna'} · {request.whatsapp || 'Tanpa WhatsApp'} · {request.requestedAt ? new Date(request.requestedAt).toLocaleString('id-ID') : 'Waktu tidak tersedia'}</p>
+              {confirmingId === request.id && <p className="mt-1 text-[11px] font-semibold text-rose-700">Pemohon belum membuktikan memegang nomor ini. Lanjutkan hanya jika Anda sudah bertemu langsung dan memeriksa identitasnya.</p>}
             </div>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => handleApprove(request)} disabled={processingIds.has(request.id) || Boolean(issuedPassword)}>{processingIds.has(request.id) ? 'Memproses...' : 'Setujui & reset'}</Button>
+              <Button size="sm" onClick={() => handleApprove(request)} disabled={processingIds.has(request.id) || Boolean(issuedPassword)}>{processingIds.has(request.id) ? 'Memproses...' : confirmingId === request.id ? 'Sudah dicek, reset' : 'Setujui & reset'}</Button>
               <Button size="sm" variant="outline" onClick={() => handleReject(request)} disabled={processingIds.has(request.id)}>Tolak</Button>
             </div>
           </div>)}
