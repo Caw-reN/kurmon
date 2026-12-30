@@ -79,7 +79,7 @@ function ringBell() {
  * Bel sekolah live. Kara berjalan di garis waktu sesuai jam sekarang;
  * arahkan, geser, atau pakai tombol panah untuk melihat jam pelajaran lain.
  */
-export default function SchoolBellStrip({ mobile = false }) {
+export default function SchoolBellStrip() {
   const timeSlots = useTimeSlots();
   const { schedule, nextPrayer, retry } = useTodayPrayerSchedule();
   const [now, setNow] = useState(jakartaNow);
@@ -151,12 +151,19 @@ export default function SchoolBellStrip({ mobile = false }) {
   const times = schedule?.data?.times;
 
   return (
-    <div className={`ld-root ld-bell motion-keep${mobile ? ' is-mobile' : ''}`}>
+    <div className="ld-root ld-bell motion-keep">
       <div className="ld-bell-top">
         <WallClock minutes={cur} />
         <div className="ld-bell-info">
           <span className="ld-bell-date">{dayName}, {now.day} {MONTH_NAMES[now.month]} · WIB</span>
-          <span className="ld-bell-now">{label}<small>{detail}</small></span>
+          <div className="ld-bell-status">
+            <span className="ld-bell-now">{label}<small>{detail}</small></span>
+            {segments.length > 0 && (
+              <button type="button" className="ld-bell-ring" aria-label="Bunyikan bel" title="Bunyikan bel" onClick={() => { setSwing((n) => n + 1); ringBell(); }}>
+                <Bell key={swing} className={swing ? 'is-swing' : ''} aria-hidden="true" />
+              </button>
+            )}
+          </div>
           <details className="ld-prayer">
             <summary>
               <Mosque size={15} aria-hidden="true" />
@@ -173,11 +180,6 @@ export default function SchoolBellStrip({ mobile = false }) {
         </div>
       </div>
       {segments.length > 0 && (
-        <details className="ld-bell-details">
-          <summary>Jam KBM</summary>
-          <button type="button" className="ld-bell-ring" aria-label="Bunyikan bel" title="Bunyikan bel" onClick={() => { setSwing((n) => n + 1); ringBell(); }}>
-            <Bell key={swing} className={swing ? 'is-swing' : ''} aria-hidden="true" />
-          </button>
         <div
           ref={trackRef}
           className="ld-day"
@@ -205,12 +207,11 @@ export default function SchoolBellStrip({ mobile = false }) {
           <div className="ld-track-labels" aria-hidden="true">
             <span style={{ left: 0 }}>{fmt(dayStart)}</span>
             {segments.filter((s) => s.rest && pct(s.start) > 8 && pct(s.end) < 92).map((s) => (
-              <span key={`l-${s.start}`} style={{ left: `${(pct(s.start) + pct(s.end)) / 2}%`, transform: 'translateX(-50%)' }}>{s.name}</span>
+              <span key={`l-${s.start}`} className="ld-track-rest" style={{ left: `clamp(60px, ${(pct(s.start) + pct(s.end)) / 2}%, calc(100% - 60px))` }} title={s.name}>{s.name}</span>
             ))}
             <span style={{ left: '100%', transform: 'translateX(-100%)' }}>{fmt(dayEnd)}</span>
           </div>
         </div>
-        </details>
       )}
     </div>
   );

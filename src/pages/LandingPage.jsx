@@ -167,7 +167,7 @@ export default function LandingPage() {
   const { appSettings, featureSettings = {}, setIsLoginModalOpen, setModalViewMode } = useOutletContext();
   const navigate = useNavigate();
 
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [screenWidth, setScreenWidth] = useState(window.innerWidth);
   const [screenHeight, setScreenHeight] = useState(window.innerHeight);
   const isShortScreen = isMobile && (screenHeight <= 750 || screenWidth <= 390);
@@ -1965,7 +1965,6 @@ export default function LandingPage() {
         <div className="landing-mobile-shell relative w-full flex-1 bg-white dark:bg-[#09090B] px-5 pt-1 sm:pt-1.5 pb-[115px] flex flex-col items-center z-30 -mt-[2px]">
           
           <div className="w-full max-w-md mx-auto flex flex-col items-center">
-            {isMobile && <SchoolBellStrip mobile />}
             
             {/* Judul: Layanan Publik */}
             <div className="flex items-center justify-center gap-1.5 pt-2 pb-1 mb-3.5">
