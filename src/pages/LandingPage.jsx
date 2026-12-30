@@ -1213,7 +1213,7 @@ export default function LandingPage() {
     <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] dark:bg-[#09090B] overflow-x-hidden font-sans">
 
       {/* GLOBAL DECORATIVE BACKGROUND (DESKTOP) */}
-      <div className="hidden md:block absolute top-0 left-0 w-full h-[820px] pointer-events-none z-0 overflow-hidden select-none">
+      <div className="motion-keep hidden md:block absolute top-0 left-0 w-full h-[760px] pointer-events-none z-0 overflow-hidden select-none">
         {/* Background Image Sekolah */}
         <img
           {...heroSources}
@@ -2236,7 +2236,7 @@ export default function LandingPage() {
       <div className="hidden md:flex flex-col w-full max-w-[1280px] mx-auto px-5 md:px-12 relative z-10 select-none pt-[88px] lg:pt-[94px] pb-6 lg:pb-8 desktop-layout-wrapper">
 
         {/* TOP ROW: HERO AKADEMIK — teks sambutan + bel sekolah (kiri), kartu login inline (kanan) */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] items-center gap-10 xl:gap-[72px] h-[640px] lg:h-[634px] relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] items-center gap-10 xl:gap-16 h-[592px] lg:h-[586px] relative z-10">
 
           {/* Left Column (Banner / Hero Text) */}
           <div className="flex flex-col justify-center min-h-0 text-left text-white max-w-[640px]">
@@ -2327,7 +2327,7 @@ export default function LandingPage() {
                     ) : service.svgIcon ? (
                       <img src={`/icons/${service.svgIcon}`} alt="" loading="lazy" />
                     ) : (
-                      <IconComp size={30} strokeWidth={2.2} style={{ color: activeColor }} />
+                      <IconComp size={24} strokeWidth={2.2} style={{ color: activeColor }} />
                     )}
                   </span>
                   <span className="min-w-0 w-full">

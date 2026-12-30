@@ -104,7 +104,7 @@ export default function SchoolBellStrip() {
   const pct = (mins) => ((mins - dayStart) / Math.max(1, dayEnd - dayStart)) * 100;
 
   return (
-    <div className="ld-root ld-bell" aria-live="polite">
+    <div className="ld-root ld-bell motion-keep" aria-live="polite">
       <div className="ld-bell-top">
         <span className="ld-bell-clock">{clock}</span>
         <span className="ld-bell-now">{label}<small>{detail}</small></span>

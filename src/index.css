@@ -472,10 +472,12 @@ a[class*="active:scale"]:active {
   }
 }
 
+/* Elemen ber-class .motion-keep (animasi dekoratif landing: langit, Kara, kartu login)
+   tetap bergerak walau perangkat menyalakan "kurangi animasi". */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.motion-keep, .motion-keep *),
+  *:not(.motion-keep, .motion-keep *)::before,
+  *:not(.motion-keep, .motion-keep *)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;

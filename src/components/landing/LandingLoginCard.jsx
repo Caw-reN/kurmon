@@ -128,7 +128,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
   const btnStyle = buttonColor && status !== 'ok' ? { backgroundColor: buttonColor } : undefined;
 
   return (
-    <div className="ld-root ld-login-wrap">
+    <div className="ld-root ld-login-wrap motion-keep">
       <div className={`ld-kara-peek${coverEyes ? ' cover' : ''}${coverEyes && showPassword ? ' peek' : ''}`} aria-hidden="true">
         <div key={swapKey} className={`ld-kara-head${swapKey ? ' swap' : ''}`}>
           <img src={`${MASKOT}${kara}.svg`} alt="" draggable="false" />
