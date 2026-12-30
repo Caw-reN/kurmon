@@ -227,7 +227,7 @@ export default function Login({
     if (!strap || !card || !lanyard) return undefined;
     const fit = () => {
       const desktop = window.matchMedia('(min-width: 900px)').matches;
-      const viewH = window.innerHeight - (desktop ? 36 : 0);
+      const viewH = window.innerHeight - (desktop ? 44 : 0);
       const gap = card.offsetTop - (strap.offsetTop + strap.offsetHeight);
       const want = (viewH - card.offsetHeight) / 2 - lanyard.offsetTop - strap.offsetTop - gap;
       strap.style.height = `${Math.round(Math.min(Math.max(want, desktop ? 40 : 54), 560))}px`;
@@ -281,15 +281,15 @@ export default function Login({
     <div className="ka-page ld-root font-sans dark:bg-[#09090B]" style={uiTheme}>
       <div className="ka-layout">
 
-        {/* Papan tulis interaktif + papan bel (desktop) */}
-        <aside className="ka-aside">
+        {/* Papan tulis interaktif (desktop) */}
+        <div className="ka-aside">
           <LoginWhiteboard>
             <Link to="/" className="ka-brand">
               <img src={resolvedLogoUrl} alt="" onError={(e) => { if (!e.currentTarget.src.endsWith('/logo-kg2.png')) e.currentTarget.src = '/logo-kg2.png'; }} />
               <span><b>{appName}</b><small>{loginBrandTitle}</small></span>
             </Link>
           </LoginWhiteboard>
-        </aside>
+        </div>
 
         <main className="ka-main">
           <div className="ka-topbar">
@@ -481,12 +481,12 @@ export default function Login({
             <span>Tanpa login:</span>
             {quickLinks.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}
           </nav>
-
-          <p className="ka-sub">
-            <Link to="/">← Kembali ke beranda</Link><br />
-            <span>{copyright}</span>
-          </p>
         </main>
+
+        <p className="ka-sub">
+          <Link to="/">← Kembali ke beranda</Link><br />
+          <span>{copyright}</span>
+        </p>
       </div>
     </div>
   );

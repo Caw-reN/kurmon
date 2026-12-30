@@ -54,7 +54,7 @@ function Toy({ className, label, rotate = 0, children }) {
     if (e.button !== 0) return;
     const el = ref.current;
     const s = state.current;
-    const area = el.closest('.ka-aside')?.getBoundingClientRect();
+    const area = (el.closest('.ka-wb-surface') || el.closest('.ka-aside'))?.getBoundingClientRect();
     const rect = el.getBoundingClientRect();
     s.active = true;
     s.sx = e.clientX; s.sy = e.clientY; s.ox = s.x; s.oy = s.y;
@@ -202,6 +202,22 @@ export default function LoginWhiteboard({ children }) {
 
   return (
     <div className={`ka-wb motion-keep${wiping ? ' is-wiping' : ''}`}>
+      <div className="ka-wb-mounts" aria-hidden="true">
+        <span className="ka-wb-mount is-left">
+          <span className="ka-wb-rope" />
+          <span className="ka-wb-ring" />
+          <span className="ka-wb-bracket" />
+        </span>
+        <span className="ka-wb-mount is-right">
+          <span className="ka-wb-rope" />
+          <span className="ka-wb-ring" />
+          <span className="ka-wb-bracket" />
+        </span>
+      </div>
+      <span className="ka-wb-screw is-tl" aria-hidden="true" />
+      <span className="ka-wb-screw is-tr" aria-hidden="true" />
+      <span className="ka-wb-screw is-bl" aria-hidden="true" />
+      <span className="ka-wb-screw is-br" aria-hidden="true" />
       <div className="ka-wb-surface" ref={wrapRef}>
         <canvas
           ref={canvasRef}
@@ -214,8 +230,30 @@ export default function LoginWhiteboard({ children }) {
         />
         {!hasInk && (
           <div className="ka-wb-hint" aria-hidden="true">
-            <b>KG2</b>
-            <span>Jiplak hurufnya, atau gambar bebas.</span>
+            <svg className="ka-wb-doodle" viewBox="0 0 180 56" fill="none">
+              <path
+                d="M14 40 C 34 12, 56 12, 68 32 C 80 50, 102 48, 114 26 C 125 6, 148 12, 164 28"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray="6 7"
+              />
+              <path
+                d="M156 27 L166 29 L162 19"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="ka-wb-hint-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+              <span>Area papan tulis — coba coret-coret di sini</span>
+            </span>
+            <small>Pilih warna spidol di bawah lalu gambar bebas</small>
           </div>
         )}
         <div className="ka-wb-content">{children}</div>

@@ -150,69 +150,76 @@ export default function SchoolBellStrip() {
   const mood = !active ? 'kara-mengantuk' : active.rest ? 'kara-gembira' : 'kara-senyum';
   const times = schedule?.data?.times;
 
+  const shortMonth = MONTH_NAMES[now.month]?.slice(0, 3) || '';
+
   return (
     <div className="ld-root ld-bell motion-keep">
-      <div className="ld-bell-top">
-        <WallClock minutes={cur} />
-        <div className="ld-bell-info">
-          <span className="ld-bell-date">{dayName}, {now.day} {MONTH_NAMES[now.month]} · WIB</span>
-          <div className="ld-bell-status">
-            <span className="ld-bell-now">{label}<small>{detail}</small></span>
+      <WallClock minutes={cur} />
+      <div className="ld-bell-divider" aria-hidden="true" />
+      <div className="ld-bell-main">
+        <div className="ld-bell-head">
+          <div className="ld-bell-meta">
+            <span className="ld-bell-date">{dayName}, {now.day} {shortMonth}</span>
+            <span className="ld-bell-dot" aria-hidden="true">·</span>
+            <span className="ld-bell-now">{label}</span>
+            <span className="ld-bell-detail">{detail}</span>
+          </div>
+          <div className="ld-bell-actions">
+            <details className="ld-prayer">
+              <summary>
+                <Mosque size={13} aria-hidden="true" />
+                <span>{nextPrayer ? `${nextPrayer[1]} ${times[nextPrayer[0]]}` : 'Jadwal salat'}</span>
+              </summary>
+              <div className="ld-prayer-body">
+                {times ? (
+                  <dl>{PRAYERS.map(([key, name]) => times[key] && <div key={key}><dt>{name}</dt><dd>{times[key]}</dd></div>)}</dl>
+                ) : schedule?.error ? (
+                  <button type="button" onClick={retry}>Muat ulang jadwal salat</button>
+                ) : <span role="status">Memuat jadwal salat…</span>}
+              </div>
+            </details>
             {segments.length > 0 && (
               <button type="button" className="ld-bell-ring" aria-label="Bunyikan bel" title="Bunyikan bel" onClick={() => { setSwing((n) => n + 1); ringBell(); }}>
                 <Bell key={swing} className={swing ? 'is-swing' : ''} aria-hidden="true" />
               </button>
             )}
           </div>
-          <details className="ld-prayer">
-            <summary>
-              <Mosque size={15} aria-hidden="true" />
-              {nextPrayer ? `${nextPrayer[1]} ${times[nextPrayer[0]]}` : 'Jadwal salat'}
-            </summary>
-            <div className="ld-prayer-body">
-              {times ? (
-                <dl>{PRAYERS.map(([key, name]) => times[key] && <div key={key}><dt>{name}</dt><dd>{times[key]}</dd></div>)}</dl>
-              ) : schedule?.error ? (
-                <button type="button" onClick={retry}>Muat ulang jadwal salat</button>
-              ) : <span role="status">Memuat jadwal salat…</span>}
+        </div>
+        {segments.length > 0 && (
+          <div
+            ref={trackRef}
+            className="ld-day"
+            role="slider"
+            tabIndex={0}
+            aria-label="Jadwal bel hari ini"
+            aria-valuemin={1}
+            aria-valuemax={segments.length}
+            aria-valuenow={(picked ?? Math.max(0, activeIndex)) + 1}
+            aria-valuetext={`${label}, ${detail}`}
+            onPointerMove={(e) => { if (e.pointerType === 'mouse' || e.buttons) pickAt(e.clientX); }}
+            onPointerDown={(e) => pickAt(e.clientX)}
+            onPointerLeave={() => setPicked(null)}
+            onKeyDown={onKeyDown}
+            onBlur={() => setPicked(null)}
+          >
+            <img className={`ld-walker${active && !active.rest ? ' is-walking' : ''}`} src={`/maskot/05-Ekspresi/${mood}.svg`} alt="" draggable="false" style={{ left: `${pct(cur)}%` }} />
+            <div className="ld-track">
+              {segments.map((s, index) => (
+                <div key={`${s.start}-${s.end}`} className={`ld-seg${s.rest ? ' rest' : ''}${cur >= s.end ? ' done' : ''}${index === activeIndex ? ' now' : ''}${index === picked ? ' on' : ''}`} style={{ flexGrow: s.end - s.start }}>
+                  <span className="ld-seg-fill" style={{ width: index === activeIndex ? `${((cur - s.start) / (s.end - s.start)) * 100}%` : 0 }} />
+                </div>
+              ))}
             </div>
-          </details>
-        </div>
+            <div className="ld-track-labels" aria-hidden="true">
+              <span style={{ left: 0 }}>{fmt(dayStart)}</span>
+              {segments.filter((s) => s.rest && pct(s.start) > 18 && pct(s.end) < 82).map((s) => (
+                <span key={`l-${s.start}`} className="ld-track-rest" style={{ left: `clamp(68px, ${(pct(s.start) + pct(s.end)) / 2}%, calc(100% - 68px))` }} title={s.name}>{s.name}</span>
+              ))}
+              <span style={{ left: '100%', transform: 'translateX(-100%)' }}>{fmt(dayEnd)}</span>
+            </div>
+          </div>
+        )}
       </div>
-      {segments.length > 0 && (
-        <div
-          ref={trackRef}
-          className="ld-day"
-          role="slider"
-          tabIndex={0}
-          aria-label="Jadwal bel hari ini"
-          aria-valuemin={1}
-          aria-valuemax={segments.length}
-          aria-valuenow={(picked ?? Math.max(0, activeIndex)) + 1}
-          aria-valuetext={`${label}, ${detail}`}
-          onPointerMove={(e) => { if (e.pointerType === 'mouse' || e.buttons) pickAt(e.clientX); }}
-          onPointerDown={(e) => pickAt(e.clientX)}
-          onPointerLeave={() => setPicked(null)}
-          onKeyDown={onKeyDown}
-          onBlur={() => setPicked(null)}
-        >
-          <img className={`ld-walker${active && !active.rest ? ' is-walking' : ''}`} src={`/maskot/05-Ekspresi/${mood}.svg`} alt="" draggable="false" style={{ left: `${pct(cur)}%` }} />
-          <div className="ld-track">
-            {segments.map((s, index) => (
-              <div key={`${s.start}-${s.end}`} className={`ld-seg${s.rest ? ' rest' : ''}${cur >= s.end ? ' done' : ''}${index === activeIndex ? ' now' : ''}${index === picked ? ' on' : ''}`} style={{ flexGrow: s.end - s.start }}>
-                <span className="ld-seg-fill" style={{ width: index === activeIndex ? `${((cur - s.start) / (s.end - s.start)) * 100}%` : 0 }} />
-              </div>
-            ))}
-          </div>
-          <div className="ld-track-labels" aria-hidden="true">
-            <span style={{ left: 0 }}>{fmt(dayStart)}</span>
-            {segments.filter((s) => s.rest && pct(s.start) > 8 && pct(s.end) < 92).map((s) => (
-              <span key={`l-${s.start}`} className="ld-track-rest" style={{ left: `clamp(60px, ${(pct(s.start) + pct(s.end)) / 2}%, calc(100% - 60px))` }} title={s.name}>{s.name}</span>
-            ))}
-            <span style={{ left: '100%', transform: 'translateX(-100%)' }}>{fmt(dayEnd)}</span>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

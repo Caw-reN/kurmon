@@ -1487,15 +1487,15 @@ export default function LandingPage() {
             
             {/* Bendera Merah Putih Berkibar di Belakang Pesawat */}
             <div className="relative flex items-center -mr-0.5 animate-flag-wave">
-              <div className="w-4 sm:w-6 h-[1px] bg-white/70" />
+              <div className="w-4 sm:w-6 h-[1px]" style={{ backgroundColor: 'rgba(255,255,255,0.75)' }} />
               <div className="w-7 h-4 sm:w-8 sm:h-4.5 rounded-[2px] overflow-hidden shadow-sm border border-black/15 flex flex-col shrink-0">
-                <div className="h-1/2 w-full bg-red-600" />
-                <div className="h-1/2 w-full bg-white" />
+                <div className="h-1/2 w-full" style={{ backgroundColor: '#dc2626' }} />
+                <div className="h-1/2 w-full" style={{ backgroundColor: '#ffffff' }} />
               </div>
             </div>
 
             {/* Tali Penghubung ke Ekor Pesawat */}
-            <div className="w-2.5 sm:w-3.5 h-[1px] bg-white/80 -mr-0.5" />
+            <div className="w-2.5 sm:w-3.5 h-[1px] -mr-0.5" style={{ backgroundColor: 'rgba(255,255,255,0.85)' }} />
 
             {/* Body Pesawat */}
             <div className="relative shrink-0">
@@ -1510,8 +1510,8 @@ export default function LandingPage() {
 
         {/* 4. KARA NAIK UFO KECIL — terbang acak ke seluruh area banner */}
         <WanderingKaraUfo />
-        {/* Smooth bottom blend into obsidian dark surface in dark mode */}
-        <div className="hidden dark:block absolute bottom-0 inset-x-0 h-36 bg-gradient-to-t from-[#09090B] via-[#09090B]/70 to-transparent pointer-events-none z-20" />
+        {/* Smooth transparent bottom gradient blend in both light and dark modes */}
+        <div className="absolute bottom-0 inset-x-0 h-44 bg-gradient-to-t from-[var(--ui-bg)] via-[var(--ui-bg)]/65 to-transparent dark:from-[#09090B] dark:via-[#09090B]/70 dark:to-transparent pointer-events-none z-20" />
       </div>
       {/* Animasi CSS (keyframes) telah dipindahkan ke index.css agar tidak memicu
           style recalculation tiap render — lihat bagian "LANDING PAGE — ANIMASI LANGIT" di akhir index.css */}
