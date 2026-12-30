@@ -8,6 +8,7 @@ import { getDatabaseSnapshot } from '../utils/dataSource.js';
 import KaraPeek from '../components/landing/KaraPeek.jsx';
 import LoginSuccessOverlay, { firstName } from '../components/landing/LoginSuccessOverlay.jsx';
 import LoginWhiteboard from '../components/landing/LoginWhiteboard.jsx';
+import '../components/landing/lanyardCard.css';
 import '../components/landing/accessCard.css';
 
 export default function Login({ 

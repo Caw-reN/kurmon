@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Phone, RefreshCw, Shield } from '../ui/publicIconComponents.js';
+import { ChevronLeft, ChevronRight } from '../ui/publicIconComponents.js';
 
 const LANE_COUNT = 5;
 const MAX_LIVES = 3;
@@ -35,18 +35,18 @@ function pickNextLane(previousLane) {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-export default function KaraSignalGame({
-  title = 'Sistem Sedang Dalam Pemeliharaan',
-  message = 'Kami sedang memperbarui layanan. Silakan cek kembali beberapa saat lagi.',
-  estimatedEnd = '',
-  contactInfo = '',
-  appName = 'KG2 School',
-  schoolName = 'SMK Karya Guna 2 Bekasi',
-  preview = false,
-  isChecking = false,
-  onCheckStatus,
-  onOpenAdmin,
-}) {
+const PACKET_COLORS = ['#1f7a1a', '#2563eb', '#d97706'];
+
+function SignalMark({ color }) {
+  return (
+    <svg viewBox="0 0 32 26" fill="none" stroke={color} strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M3 9.5C10.5 2.4 21.5 2.4 29 9.5" /><path d="M8.5 15.2c4.3-4 10.7-4 15 0" /><circle cx="16" cy="21.3" r="1.7" fill={color} />
+    </svg>
+  );
+}
+
+/** Mini-game di papan tulis: Kara menangkap sinyal selama pemeliharaan berlangsung. */
+export default function KaraSignalGame({ preview = false }) {
   const [status, setStatus] = useState('idle'); // 'idle' | 'running' | 'gameover'
   const [lane, setLane] = useState(2);
   const [score, setScore] = useState(0);
@@ -78,7 +78,8 @@ export default function KaraSignalGame({
     setFeedback(null);
     setPacket({ lane: pickNextLane(-1), progress: 0, id: Date.now() });
     setStatus('running');
-    rootRef.current?.focus();
+    rootRef.current?.focus({ preventScroll: true });
+    rootRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [preview]);
 
   useEffect(() => {
@@ -141,11 +142,11 @@ export default function KaraSignalGame({
     if (preview) return undefined;
     const handleWindowKeyDown = (event) => {
       const tag = event.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || event.target?.closest?.('dialog[open]')) {
-        return;
-      }
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
       if (status !== 'running') {
+        // Enter/Spasi di tombol atau tautan lain harus tetap menjalankan tombol itu.
+        if (tag === 'BUTTON' || tag === 'A') return;
         if (event.key === ' ' || event.key === 'Enter') {
           event.preventDefault();
           start();
@@ -167,220 +168,78 @@ export default function KaraSignalGame({
   }, [move, preview, start, status]);
 
   const running = status === 'running';
-  const padScore = (value) => String(value).padStart(2, '0');
+  const moodName = running && feedback ? (feedback.type === 'catch' ? 'kara-gembira' : 'kara-kaget') : status === 'gameover' ? 'kara-sedih' : 'kara-senyum';
+  const isRecord = score > 0 && score >= highScore;
 
   const handleStageTap = (event) => {
     if (!running || preview) return;
-    if (event.target?.closest?.('button')) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const clickX = event.clientX - rect.left;
-    move(clickX < rect.width / 2 ? -1 : 1);
+    move(event.clientX - rect.left < rect.width / 2 ? -1 : 1);
   };
 
-  return (
-    <section
-      ref={rootRef}
-      tabIndex={0}
-      aria-label={`${title} - Mini-game Sambung Sinyal`}
-      className={`kara-fullscreen ${preview ? 'kara-fullscreen-preview' : ''} ${running ? 'kara-is-running' : ''} ${feedback?.type === 'miss' ? 'kara-hit-miss' : ''}`}
-      onPointerDown={handleStageTap}
+  const arrow = (delta, label, Icon, atEdge) => (
+    <button
+      type="button"
+      className="mt-key"
+      aria-label={label}
+      disabled={!running || atEdge}
+      onPointerDown={() => move(delta)}
+      onClick={(e) => { if (e.detail === 0) move(delta); }}
     >
-      {/* Full-bleed pixel sky background & stars */}
-      <div className="kara-sky-layer" aria-hidden="true">
-        <div className="kara-starfield" />
-        <div className="kara-pixel-clouds" />
-      </div>
+      <Icon size={20} aria-hidden="true" />
+    </button>
+  );
 
-      {/* Minimal floating HUD inside the game sky */}
-      <div className="kara-hud-bar">
-        <div className="kara-hud-stats" aria-live="polite">
-          <div className="kara-score-group">
-            <span className="kara-hud-label">SKOR</span>
-            <span className="kara-hud-value" aria-label={`Skor ${score}`}>{padScore(score)}</span>
-          </div>
-          <div className="kara-score-group kara-score-hi">
-            <span className="kara-hud-label">HI</span>
-            <span className="kara-hud-value" aria-label={`Rekor ${highScore}`}>{padScore(highScore)}</span>
-          </div>
-          <div className="kara-lives" aria-label={`Sisa nyawa ${lives} dari ${MAX_LIVES}`}>
-            {Array.from({ length: MAX_LIVES }).map((_, idx) => (
-              <span key={idx} className={`kara-life-pip ${idx < lives ? 'is-alive' : 'is-lost'}`} />
-            ))}
-          </div>
-        </div>
+  return (
+    <section ref={rootRef} tabIndex={-1} aria-label="Mini-game Tangkap Sinyal" className={`ka-wb mt-board motion-keep${feedback?.type === 'miss' && running ? ' is-miss' : ''}`}>
+      <div className="ka-wb-surface mt-stage" onPointerDown={handleStageTap}>
+        <div className={`mt-lanes${running ? ' is-active' : ''}`} aria-hidden="true">{Array.from({ length: LANE_COUNT }, (_, i) => <span key={i} className={running && i === lane ? 'is-on' : ''} />)}</div>
 
-        <div className="kara-hud-actions">
-          <button
-            type="button"
-            onClick={onCheckStatus}
-            disabled={preview || isChecking}
-            aria-busy={isChecking}
-            className="kara-hud-btn"
-            title="Cek status server"
-          >
-            <RefreshCw size={14} className={isChecking ? 'motion-safe:animate-spin' : ''} aria-hidden="true" />
-            <span className="kara-hud-btn-label">{isChecking ? 'Cek…' : 'Cek status'}</span>
-          </button>
-          <button
-            type="button"
-            disabled={preview}
-            onClick={onOpenAdmin}
-            className="kara-hud-btn kara-hud-btn-admin"
-            title="Masuk Admin"
-          >
-            <Shield size={14} aria-hidden="true" />
-            <span className="kara-hud-btn-label">Admin</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Centered playable 5-lane stage over full-bleed sky */}
-      <div className="kara-playfield">
-        <div className="kara-lane-guides" aria-hidden="true" />
-
-        {/* Idle / Gameover floating overlay inside the sky (disappears during play) */}
         {!running && (
-          <div className="kara-overlay">
+          <div className="mt-prompt">
             {status === 'idle' ? (
               <>
-                <p className="kara-status-pill">
-                  <span className="kara-status-dot" aria-hidden="true" />
-                  <span>PEMELIHARAAN</span>
-                </p>
-                <h1 id="maintenance-title" className="kara-overlay-title">{title}</h1>
-                <p className="kara-overlay-message">{message}</p>
-                {(estimatedEnd || contactInfo) && (
-                  <div className="kara-overlay-meta">
-                    {estimatedEnd && (
-                      <span className="kara-meta-chip">
-                        <Clock size={13} aria-hidden="true" />
-                        <span>{estimatedEnd}</span>
-                      </span>
-                    )}
-                    {contactInfo && (
-                      <span className="kara-meta-chip">
-                        <Phone size={13} aria-hidden="true" />
-                        <span>{contactInfo}</span>
-                      </span>
-                    )}
-                  </div>
-                )}
+                <h2>Tangkap sinyal</h2>
+                <p>Sambil menunggu, bantu Kara menangkap sinyal yang jatuh.</p>
               </>
             ) : (
               <>
-                <p className="kara-status-pill kara-status-gameover">
-                  <span>SINYAL TERPUTUS</span>
-                </p>
-                <h1 id="maintenance-title" className="kara-overlay-title">Skor {padScore(score)}</h1>
-                <p className="kara-overlay-message">
-                  {score >= highScore && score > 0
-                    ? `Rekor baru! Kara menangkap ${score} paket sinyal.`
-                    : `Kara menangkap ${score} paket sinyal · Rekor ${highScore}.`}
-                </p>
+                <h2>Skor {score}</h2>
+                <p>{isRecord ? 'Rekor baru!' : `Rekormu ${highScore}. Coba lagi?`}</p>
               </>
             )}
-
-            <button type="button" className="kara-start-btn" disabled={preview} onClick={start}>
-              {status === 'gameover' ? 'Main lagi' : 'Mulai main'}
-            </button>
-            <p className="kara-overlay-hint">
-              <span className="kara-desktop-hint">Tekan Spasi untuk mulai · Panah kiri / kanan untuk bergerak</span>
-              <span className="kara-mobile-hint">Ketuk tombol panah atau sisi layar untuk bergerak</span>
-            </p>
+            <button type="button" className="mt-play" disabled={preview} onClick={start}>{status === 'gameover' ? 'Main lagi' : 'Mulai main'}</button>
+            <small className="mt-hint-key">Spasi untuk mulai, panah kiri dan kanan untuk bergerak</small>
+            <small className="mt-hint-tap">Ketuk sisi kiri atau kanan papan untuk bergerak</small>
           </div>
         )}
 
-        {/* Active or idle pixel signal packets */}
-        <div className="kara-entities" aria-hidden="true">
+        <div className="mt-field" aria-hidden="true">
           {running ? (
-            <span
-              key={packet.id}
-              className="kara-packet kara-packet-live"
-              style={{
-                left: laneCenter(packet.lane),
-                top: `${8 + packet.progress * 74}%`,
-              }}
-            />
-          ) : (
-            [0, 2, 4].map((idleLane, idx) => (
-              <span
-                key={idleLane}
-                className="kara-packet kara-packet-idle"
-                style={{
-                  left: laneCenter(idleLane),
-                  top: `${16 + (idx % 2) * 14}%`,
-                }}
-              />
-            ))
-          )}
-
-          {feedback && running && (
-            <span
-              key={`fb-${feedback.id}`}
-              className={`kara-pop ${feedback.type === 'catch' ? 'kara-pop-catch' : 'kara-pop-miss'}`}
-              style={{ left: laneCenter(feedback.lane) }}
-            >
-              {feedback.type === 'catch' ? '+1' : 'MISS'}
+            <span key={packet.id} className="mt-packet" style={{ left: laneCenter(packet.lane), top: `${packet.progress * 100}%` }}>
+              <SignalMark color={PACKET_COLORS[packet.id % PACKET_COLORS.length]} />
             </span>
+          ) : [0, 4].map((idleLane, idx) => (
+            <span key={idleLane} className="mt-packet is-idle" style={{ left: laneCenter(idleLane), top: `${idx ? 74 : 90}%` }}><SignalMark color={PACKET_COLORS[idx]} /></span>
+          ))}
+          {feedback && running && (
+            <span key={`fb-${feedback.id}`} className={`mt-pop is-${feedback.type}`} style={{ left: laneCenter(feedback.lane) }}>{feedback.type === 'catch' ? '+1' : 'Lepas'}</span>
           )}
-
-          <img
-            className={`kara-sprite ${feedback?.type === 'catch' && running ? 'kara-sprite-hop' : ''}`}
-            src="/maskot/kara-pixel-maintenance.png"
-            alt=""
-            width="64"
-            height="54"
-            style={{ left: laneCenter(lane) }}
-          />
         </div>
+        <img key={feedback?.type === 'catch' && running ? `hop-${feedback.id}` : 'kara'} className={`mt-kara${feedback?.type === 'catch' && running ? ' is-hop' : ''}`} src={`/maskot/05-Ekspresi/${moodName}.svg`} alt="" draggable="false" style={{ left: laneCenter(lane) }} />
       </div>
 
-      {/* Full-bleed pixel grass terrain & responsive bottom controls */}
-      <div className="kara-ground-band">
-        <div className="kara-ground-surface" aria-hidden="true" />
-        <div className="kara-ground-dock">
-          <div className="kara-controls">
-            <button
-              type="button"
-              className="kara-ctrl-btn"
-              aria-label="Gerakkan Kara ke kiri"
-              disabled={!running || lane === 0}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                if (running && lane > 0) move(-1);
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (e.detail === 0 && running && lane > 0) move(-1);
-              }}
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-              <span className="kara-mobile-ctrl-label">Kiri</span>
-            </button>
-            <button
-              type="button"
-              className="kara-ctrl-btn"
-              aria-label="Gerakkan Kara ke kanan"
-              disabled={!running || lane === LANE_COUNT - 1}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                if (running && lane < LANE_COUNT - 1) move(1);
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (e.detail === 0 && running && lane < LANE_COUNT - 1) move(1);
-              }}
-            >
-              <span className="kara-mobile-ctrl-label">Kanan</span>
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
-          </div>
-
-          <p className="kara-brand-stamp">
-            <span>{appName}</span>
-            <span aria-hidden="true">·</span>
-            <span>{schoolName}</span>
-          </p>
+      <div className="ka-wb-tray mt-tray">
+        <div className="mt-stats">
+          <span>Skor <b>{score}</b></span>
+          <span>Rekor <b>{highScore}</b></span>
+          <span className="mt-lives" role="img" aria-label={`Sisa kesempatan ${lives} dari ${MAX_LIVES}`}>
+            {Array.from({ length: MAX_LIVES }, (_, i) => <i key={i} className={i < lives ? '' : 'is-lost'} />)}
+          </span>
+        </div>
+        <div className="mt-keys">
+          {arrow(-1, 'Gerakkan Kara ke kiri', ChevronLeft, lane === 0)}
+          {arrow(1, 'Gerakkan Kara ke kanan', ChevronRight, lane === LANE_COUNT - 1)}
         </div>
       </div>
     </section>

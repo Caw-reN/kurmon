@@ -337,7 +337,7 @@ export default function App() {
   }
 
   if (isFatalOffline) {
-    throw new Error(error || "Koneksi ke server utama terputus dan tidak ada data luring (cache) yang tersedia.");
+    throw Object.assign(new Error(error || "Koneksi ke server utama terputus dan tidak ada data luring (cache) yang tersedia."), { code: 'OFFLINE' });
   }
 
   const appSettings = appSettingsFromStore || getDatabaseSnapshot()?.appSettings || {};

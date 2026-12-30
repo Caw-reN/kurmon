@@ -2224,12 +2224,11 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Right Column: kartu login inline dengan Kara mengintip */}
+          {/* Right Column: Kartu Akses yang menggantung dari tepi atas halaman */}
           <div className="hidden lg:flex justify-end">
             <LandingLoginCard
               onForgotPassword={() => setIsLoginModalOpen(true)}
               helpLink={getWaLink()}
-              buttonColor={appSettings.primaryButtonColor || undefined}
             />
           </div>
 

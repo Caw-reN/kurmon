@@ -1,29 +1,48 @@
-import { useEffect, useRef, useState } from 'react';
-import { X } from '../ui/publicIconComponents.js';
+import { useRef, useState } from 'react';
+import { AlertCircle, RefreshCw } from '../ui/publicIconComponents.js';
+import KaraPeek from '../landing/KaraPeek.jsx';
+import { LdIcon } from '../landing/LandingLoginCard.jsx';
+import '../landing/lanyardCard.css';
+import '../landing/accessCard.css';
 import './globalMaintenance.css';
 import { getSchoolName } from '../../utils/schoolIdentity.js';
 import KaraSignalGame from './KaraSignalGame.jsx';
 import { writeSessionUser } from '../../utils/browserSession.js';
 
+/**
+ * Halaman pemeliharaan: kartu lanyard berisi info (atau form masuk admin)
+ * di samping papan tulis dengan mini-game Kara. Tata letak mengikuti lebar
+ * wadahnya, karena juga dipakai sebagai pratinjau di panel admin.
+ */
 export default function GlobalMaintenancePage({ maintenance, appSettings, onAdminLoginSuccess, preview = false }) {
-  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
-  const dialogRef = useRef(null);
-
-  useEffect(() => {
-    if (showLoginModal && !dialogRef.current?.open) dialogRef.current?.showModal();
-  }, [showLoginModal]);
+  const [passwordFocused, setPasswordFocused] = useState(false);
+  const [errorPulse, setErrorPulse] = useState(0);
+  const lanyardRef = useRef(null);
 
   function closeLogin() {
     if (isSubmitting) return;
-    dialogRef.current?.close();
-    setShowLoginModal(false);
+    setShowLogin(false);
     setAdminPassword('');
+    setOtp('');
+    setOtpRequired(false);
     setLoginError('');
+    setPasswordFocused(false);
+  }
+
+  function failLogin(message) {
+    setLoginError(message);
+    setErrorPulse((n) => n + 1);
+    const lanyard = lanyardRef.current;
+    if (!lanyard) return;
+    lanyard.classList.remove('is-error');
+    void lanyard.offsetWidth;
+    lanyard.classList.add('is-error');
   }
 
   const title = maintenance?.title || 'Sistem Sedang Dalam Pemeliharaan';
@@ -32,7 +51,6 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
   const contactInfo = maintenance?.contactInfo || '';
   const schoolName = getSchoolName(appSettings);
   const appName = appSettings?.appName || 'KG2 School';
-  const primaryColor = appSettings?.primaryColor || '#064e3b';
   const Page = preview ? 'div' : 'main';
 
   const handleRefresh = () => {
@@ -47,7 +65,7 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
   const handleAdminLogin = async (e) => {
     e.preventDefault();
     if (!adminUsername || !adminPassword) {
-      setLoginError('Silakan masukkan username dan password admin.');
+      failLogin('Silakan masukkan username dan password admin.');
       return;
     }
     setLoginError('');
@@ -77,110 +95,89 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
         setOtpRequired(true);
       } else {
         setOtp('');
-        setLoginError(data.error || 'Gagal masuk. Pastikan akun memiliki hak akses Administrator.');
+        failLogin(data.error || 'Gagal masuk. Pastikan akun memiliki hak akses Administrator.');
       }
     } catch (err) {
       console.error('Admin login error:', err);
-      setLoginError('Gagal terhubung ke server autentikasi.');
+      failLogin('Gagal terhubung ke server autentikasi.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  return (
-    <Page
-      className={`maintenance-page ${preview ? 'maintenance-preview' : 'min-h-dvh'}`}
-      style={{ '--maintenance-accent': primaryColor }}
-    >
-      <KaraSignalGame
-        title={title}
-        message={message}
-        estimatedEnd={estimatedEnd}
-        contactInfo={contactInfo}
-        appName={appName}
-        schoolName={schoolName}
-        preview={preview}
-        isChecking={isChecking}
-        onCheckStatus={handleRefresh}
-        onOpenAdmin={() => setShowLoginModal(true)}
-      />
+  const karaMood = loginError ? 'kara-kaget' : showLogin ? 'kara-senyum' : 'kara-penasaran';
 
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="maintenance-admin-title"
-        onCancel={(event) => {
-          event.preventDefault();
-          closeLogin();
-        }}
-        className="maintenance-dialog m-auto w-[calc(100%-2rem)] max-w-sm rounded-[var(--ui-radius-card)] p-5 shadow-2xl sm:p-6"
-      >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id="maintenance-admin-title" className="text-lg font-extrabold tracking-tight text-[#e6f4da]">
-            Masuk Admin
-          </h2>
-          <button
-            type="button"
-            onClick={closeLogin}
-            disabled={isSubmitting}
-            aria-label="Tutup dialog"
-            className="rounded-[var(--ui-radius-control)] p-2 text-[#c3d7bf] hover:bg-[#28463a] hover:text-[#e6f4da]"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+  return (
+    <Page className={`ka-scope mt-page${preview ? ' is-preview' : ''}`}>
+      <div className="mt-layout">
+        <div className="mt-side">
+          <div ref={lanyardRef} className="ka-lanyard ka-hang motion-keep">
+            <div className="ka-strap" aria-hidden="true" />
+            <div className="ka-clip" aria-hidden="true" />
+            <div className="ka-card">
+              <span className="ka-slot" aria-hidden="true" />
+              <div className="ka-head">
+                <div className="ka-kind">{showLogin ? 'KARTU ADMIN' : 'PEMBERITAHUAN'}</div>
+                <div className="ka-title">{showLogin ? 'Masuk admin' : 'Pemeliharaan'}</div>
+              </div>
+              <div className="ka-photo">
+                <KaraPeek mood={karaMood} cover={showLogin && passwordFocused && !loginError} fx={loginError ? 'error' : null} fxKey={errorPulse} />
+              </div>
+
+              {showLogin ? (
+                <form className="ka-body" onSubmit={handleAdminLogin} noValidate>
+                  <p className="ka-hello">{otpRequired ? 'Buka aplikasi autentikator, lalu ketik kodenya.' : 'Khusus admin selama pemeliharaan.'}</p>
+                  {loginError && <div className="ka-err" role="alert"><AlertCircle size={15} className="mt-0.5 shrink-0" /><span>{loginError}</span></div>}
+                  {otpRequired ? (
+                    <label className="ka-field">
+                      <span className="ka-label">Kode autentikator</span>
+                      <span className="ka-input plain"><input key="otp" name="otp" className="ka-otp" autoComplete="one-time-code" autoFocus maxLength={12} placeholder="000000" value={otp} onChange={(e) => { setOtp(e.target.value); setLoginError(''); }} /></span>
+                    </label>
+                  ) : (
+                    <>
+                      <label className="ka-field">
+                        <span className="ka-label">Username admin</span>
+                        <span className="ka-input"><LdIcon name="user" className="ka-ic" /><input name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" autoFocus value={adminUsername} onChange={(e) => { setAdminUsername(e.target.value); setLoginError(''); }} /></span>
+                      </label>
+                      <label className="ka-field">
+                        <span className="ka-label">Kata sandi</span>
+                        <span className="ka-input"><LdIcon name="lock" className="ka-ic" /><input name="password" type="password" autoComplete="current-password" value={adminPassword} onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} onChange={(e) => { setAdminPassword(e.target.value); setLoginError(''); }} /></span>
+                      </label>
+                    </>
+                  )}
+                  <button type="submit" className="ka-go" disabled={isSubmitting || (otpRequired && !otp.trim())}>
+                    <span>{isSubmitting ? 'Memeriksa…' : otpRequired ? 'Verifikasi' : 'Masuk'}</span>
+                    <span className="ka-arr">{isSubmitting ? <span className="ka-spin" /> : <LdIcon name="arrow" />}</span>
+                  </button>
+                  <button type="button" className="ka-ghost" onClick={closeLogin} disabled={isSubmitting}>Kembali</button>
+                </form>
+              ) : (
+                <div className="ka-body">
+                  <h1 className="mt-title">{title}</h1>
+                  <p className="mt-message">{message}</p>
+                  {(estimatedEnd || contactInfo) && (
+                    <dl className="mt-facts">
+                      {estimatedEnd && <div><dt>Perkiraan selesai</dt><dd>{estimatedEnd}</dd></div>}
+                      {contactInfo && <div><dt>Kontak</dt><dd>{contactInfo}</dd></div>}
+                    </dl>
+                  )}
+                  <button type="button" className="ka-go" onClick={handleRefresh} disabled={preview || isChecking} aria-busy={isChecking}>
+                    <span>{isChecking ? 'Memeriksa…' : 'Cek apakah sudah selesai'}</span>
+                    <span className="ka-arr">{isChecking ? <span className="ka-spin" /> : <RefreshCw size={18} aria-hidden="true" />}</span>
+                  </button>
+                  <button type="button" className="ka-ghost" onClick={() => setShowLogin(true)} disabled={preview}>Masuk sebagai admin</button>
+                </div>
+              )}
+
+              <div className="ka-foot">
+                <span>{appName} · {schoolName}</span>
+                <span className="ka-barcode" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
         </div>
-        {loginError && (
-          <p role="alert" className="mb-4 rounded-xl border border-rose-400/40 bg-rose-950/70 p-3 text-sm text-rose-200">
-            {loginError}
-          </p>
-        )}
-        <form onSubmit={handleAdminLogin} className="space-y-4">
-          <label className="grid gap-1.5 text-sm font-semibold text-[#c3d7bf]">
-            Username admin
-            <input
-              name="username"
-              autoComplete="username"
-              required
-              value={adminUsername}
-              onChange={(event) => setAdminUsername(event.target.value)}
-              className="rounded-[var(--ui-radius-control)] border border-[#4c6958] bg-[#162d24] px-3 py-2.5 text-[#e6f4da] placeholder:text-[#7c9c87] focus:border-[#d4ec9e] focus:outline-none"
-            />
-          </label>
-          <label className="grid gap-1.5 text-sm font-semibold text-[#c3d7bf]">
-            Kata sandi
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={adminPassword}
-              onChange={(event) => setAdminPassword(event.target.value)}
-              className="rounded-[var(--ui-radius-control)] border border-[#4c6958] bg-[#162d24] px-3 py-2.5 text-[#e6f4da] placeholder:text-[#7c9c87] focus:border-[#d4ec9e] focus:outline-none"
-            />
-          </label>
-          {otpRequired && (
-            <label className="grid gap-1.5 text-sm font-semibold text-[#c3d7bf]">
-              Kode autentikator
-              <input
-                name="otp"
-                autoComplete="one-time-code"
-                required
-                autoFocus
-                maxLength={12}
-                value={otp}
-                onChange={(event) => setOtp(event.target.value)}
-                className="rounded-[var(--ui-radius-control)] border border-[#4c6958] bg-[#162d24] px-3 py-2.5 text-[#e6f4da] placeholder:text-[#7c9c87] focus:border-[#d4ec9e] focus:outline-none"
-              />
-            </label>
-          )}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="kara-dialog-submit w-full rounded-[var(--ui-radius-control)] px-4 py-2.5 text-sm font-extrabold disabled:opacity-60"
-          >
-            {isSubmitting ? 'Memverifikasi…' : 'Masuk ke Panel Admin'}
-          </button>
-        </form>
-      </dialog>
+        <KaraSignalGame preview={preview} />
+      </div>
     </Page>
   );
 }

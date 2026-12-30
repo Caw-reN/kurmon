@@ -1,5 +1,40 @@
 import React from"react";
 import { getDatabaseSnapshot } from"../utils/dataSource.js";
+import './landing/lanyardCard.css';
+import './errorPage.css';
+
+const CHUNK_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+
+const isChunkFailure = (error) => CHUNK_ERROR.test(String(error?.message || '')) || error?.name === 'ChunkLoadError';
+
+/** Kode pendek yang tetap sama untuk error yang sama, agar laporan pengguna bisa dicocokkan dengan log. */
+function errorCode(error) {
+  const text = `${error?.name || ''}:${error?.message || ''}`;
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+  return `KG-${hash.toString(36).toUpperCase().padStart(6, '0').slice(-6)}`;
+}
+
+const VIEWS = {
+  crash: {
+    kind: 'KARTU TERLEPAS', head: 'Ada gangguan', kara: '05-Ekspresi/kara-terkejut',
+    title: 'Halaman ini gagal dibuka',
+    text: 'Muat ulang halaman untuk mencoba lagi. Kalau masih muncul, kirim kode di bawah ke admin.',
+    action: 'Muat ulang',
+  },
+  update: {
+    kind: 'KARTU BARU', head: 'Versi baru', kara: '05-Ekspresi/kara-gembira',
+    title: 'Aplikasi sudah diperbarui',
+    text: 'Halaman ini masih memakai versi lama. Muat ulang untuk membuka versi terbaru.',
+    action: 'Buka versi terbaru',
+  },
+  offline: {
+    kind: 'KARTU AKSES', head: 'Tidak terhubung', kara: '05-Ekspresi/kara-sedih',
+    title: 'Server belum bisa dihubungi',
+    text: 'Periksa koneksi internetmu. Halaman akan dimuat ulang sendiri saat internet tersambung lagi.',
+    action: 'Coba sambungkan lagi',
+  },
+};
 
 /**
  * ErrorBoundary - Mencegah seluruh app blank saat komponen crash.
@@ -21,19 +56,17 @@ export default class ErrorBoundary extends React.Component {
     this.reloadTimeout = setTimeout(() => {
       sessionStorage.removeItem('chunk_failed_reload');
     }, 5000);
+    window.addEventListener('online', this.handleOnline);
   }
 
   componentWillUnmount() {
+    window.removeEventListener('online', this.handleOnline);
     if (this.reloadTimeout) clearTimeout(this.reloadTimeout);
   }
 
   componentDidCatch(error, errorInfo) {
     const errorMsg = String(error?.message || '');
-    const isChunkError = 
-      errorMsg.includes('Failed to fetch dynamically imported module') || 
-      errorMsg.includes('Importing a module script failed') ||
-      errorMsg.includes('error loading dynamically imported module') ||
-      error?.name === 'ChunkLoadError';
+    const isChunkError = isChunkFailure(error);
 
     if (isChunkError) {
       const hasReloaded = sessionStorage.getItem('chunk_failed_reload');
@@ -55,20 +88,26 @@ export default class ErrorBoundary extends React.Component {
           source: 'ErrorBoundary',
           message: `${error?.name || 'Error'}: ${errorMsg || 'Unknown React crash'}`.slice(0, 280),
           route: typeof window !== 'undefined' ? window.location.pathname : '/',
-          stack: String(error?.stack || errorInfo?.componentStack || '').slice(0, 550),
+          stack: `[${errorCode(error)}] ${error?.stack || errorInfo?.componentStack || ''}`.slice(0, 550),
         }),
       }).catch(() => {});
     } catch { /* ignore telemetry failure */ }
   }
 
+  getView() {
+    const { error } = this.state;
+    if (error?.code === 'OFFLINE' || navigator.onLine === false) return 'offline';
+    return isChunkFailure(error) ? 'update' : 'crash';
+  }
+
+  handleOnline = () => {
+    if (this.state.hasError && this.state.error?.code === 'OFFLINE') window.location.reload();
+    else if (this.state.hasError) this.forceUpdate();
+  };
+
   handleReload = () => {
-    const errorMsg = String(this.state.error?.message || '');
-    if (
-      errorMsg.includes('Failed to fetch dynamically imported module') || 
-      errorMsg.includes('Importing a module script failed') ||
-      errorMsg.includes('error loading dynamically imported module') ||
-      errorMsg.includes('Minified React error #310')
-    ) {
+    const { error } = this.state;
+    if (isChunkFailure(error) || String(error?.message || '').includes('Minified React error #310')) {
       this.handleHardReload();
       return;
     }
@@ -76,6 +115,11 @@ export default class ErrorBoundary extends React.Component {
   };
 
   handleHardReload = async () => {
+    // Tanpa koneksi, cache adalah satu-satunya salinan aplikasi: jangan dihapus.
+    if (this.getView() === 'offline') {
+      window.location.reload();
+      return;
+    }
     try {
       // 1. Unregister all service workers so stale chunks are evicted
       if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -109,75 +153,61 @@ export default class ErrorBoundary extends React.Component {
 
     if (this.props.fallback) return this.props.fallback;
 
-    const snapshot = getDatabaseSnapshot();
-    const primaryColor = snapshot?.appSettings?.primaryColor || "#064e3b";
-    const appName = snapshot?.appSettings?.appName || "KG2 School";
-    const isDev = import.meta.env?.DEV;
-
-    const errorMsg = String(this.state.error?.message || '');
-    const isChunkError = 
-      errorMsg.includes('Failed to fetch dynamically imported module') || 
-      errorMsg.includes('Importing a module script failed') ||
-      errorMsg.includes('error loading dynamically imported module');
+    let appName = 'KG2 School';
+    try { appName = getDatabaseSnapshot()?.appSettings?.appName || appName; } catch { /* data lokal rusak: pakai nama bawaan */ }
+    const { error, errorInfo } = this.state;
+    const name = this.getView();
+    const view = VIEWS[name];
+    const isCrash = name === 'crash';
 
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--ui-bg-page, #f8fafc)", fontFamily: '"Plus Jakarta Sans",sans-serif', padding: 24 }}>
-        <div style={{ maxWidth: 480, width: "100%", background: "var(--ui-card-bg, #fff)", borderRadius: 16, padding: "40px 32px", boxShadow: "none", border: "none", textAlign: "center" }}>
-          {/* Mascot Brand Avatar / Illustration */}
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 16 }}>
-            {isChunkError ? (
-              <img 
-                src="/maskot/03-Gerak/kara-berlari.svg" 
-                alt="Kara Pembaruan Sistem" 
-                style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(61,170,55,0.18))" }}
-                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
-              />
-            ) : (
-              <img 
-                src="/maskot/05-Ekspresi/kara-terkejut.svg" 
-                alt="Kara Perlu Perhatian" 
-                style={{ width: 96, height: 96, objectFit: "contain", filter: "drop-shadow(0 4px 12px rgba(244,63,94,0.18))" }}
-                onError={(e) => { e.currentTarget.src = "/maskot/07-Adaptasi/kara-avatar.svg"; }}
-              />
-            )}
+      <main className={`ka-scope er-page er-${name}`}>
+        <div className={`er-rig motion-keep${isCrash ? '' : ' er-hang'}`}>
+          <div className="er-top" aria-hidden="true">
+            <div className="ka-strap" />
+            <div className="ka-clip" />
           </div>
-          <h1 style={{ fontSize: 20, fontWeight: 900, color: "var(--ui-text, #1e293b)", marginBottom: 8, letterSpacing: "-0.5px" }}>
-            {isChunkError ? "Pembaruan Aplikasi Tersedia" : "Halaman Mengalami Kesalahan"}
-          </h1>
-          <p style={{ fontSize: 13, color: "var(--ui-text-muted, #64748b)", fontWeight: 500, lineHeight: 1.6, marginBottom: 24 }}>
-            {isChunkError 
-              ? `Versi baru dari ${appName} telah terpasang di server. Silakan muat ulang halaman untuk memuat fitur terbaru.`
-              : `Terjadi error tak terduga pada halaman ${appName}. Anda dapat mencoba muat ulang atau kembali ke halaman utama.`
-            }
-          </p>
-          <div style={{ background: isChunkError ? "var(--ui-surface-muted, #f8fafc)" : "rgba(244, 63, 94, 0.12)", border: "none", borderRadius: 12, padding: "12px 16px", marginBottom: 24, textAlign: "left" }}>
-            <p style={{ fontSize: 11, fontWeight: 800, color: isChunkError ? "var(--ui-text-muted, #475569)" : "#f43f5e", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
-              {isChunkError ? "Info Sistem" : "Detail Error"}
-            </p>
-            <p style={{ fontSize: 12, color: isChunkError ? "var(--ui-text, #334155)" : "#e11d48", fontWeight: 600, wordBreak: "break-word", margin: 0 }}>
-              {isChunkError ? "Modul versi terbaru siap dimuat ke browser." : (this.state.error?.message || "Unknown error")}
-            </p>
-          </div>
-          {isDev && this.state.errorInfo && (
-            <details style={{ marginBottom: 24, textAlign: "left" }}>
-              <summary style={{ fontSize: 11, color: "var(--ui-text-muted, #94a3b8)", cursor: "pointer", fontWeight: 700 }}>Stack Trace (dev only)</summary>
-              <pre style={{ fontSize: 10, color: "var(--ui-text-muted, #64748b)", background: "var(--ui-surface-muted, #f8fafc)", borderRadius: 8, padding: "8px 12px", overflow: "auto", maxHeight: 160, marginTop: 8, lineHeight: 1.5 }}>
-                {this.state.errorInfo.componentStack}
-              </pre>
-            </details>
-          )}
-          <div style={{ display: "flex", gap: 12, flexDirection: "column" }}>
-            <button onClick={this.handleHardReload} style={{ padding: "12px 24px", background: primaryColor, color: "#fff", border: "none", borderRadius: 8, fontWeight: 800, fontSize: 13, cursor: "pointer", width: "100%", fontFamily: "inherit" }}>
-              Muat Ulang Halaman
-            </button>
-            {!isChunkError && (
-              <button onClick={this.handleReload} style={{ padding: "12px 24px", background: "var(--ui-surface-muted, #f1f5f9)", color: "var(--ui-text, #475569)", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: "pointer", width: "100%", fontFamily: "inherit" }}>
-                Coba Lagi
+          <div className="ka-card" role="alert">
+            <span className="ka-slot" aria-hidden="true" />
+            <div className="ka-head">
+              <div className="ka-kind">{view.kind}</div>
+              <div className="ka-title">{view.head}</div>
+            </div>
+            <img
+              className="er-kara"
+              src={`/maskot/${view.kara}.svg`}
+              alt=""
+              onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+            />
+            <div className="er-body">
+              <h1>{view.title}</h1>
+              <p>{view.text}</p>
+              {isCrash && (
+                <details className="er-code">
+                  <summary><span>Kode laporan</span><b>{errorCode(error)}</b></summary>
+                  <pre>{error?.message || 'Tidak ada keterangan.'}{import.meta.env?.DEV && errorInfo ? `\n${errorInfo.componentStack}` : ''}</pre>
+                </details>
+              )}
+              <button type="button" className="ka-go" onClick={this.handleHardReload}>
+                <span>{view.action}</span>
+                <span className="ka-arr">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3" /><path d="M20 4v7h-7" /></svg>
+                </span>
               </button>
-            )}
+              {isCrash && (
+                <div className="er-alt">
+                  <button type="button" className="ka-ghost" onClick={this.handleReload}>Coba tanpa muat ulang</button>
+                  <a className="ka-ghost" href="/">Ke beranda</a>
+                </div>
+              )}
+            </div>
+            <div className="ka-foot">
+              <span>{appName}</span>
+              <span className="ka-barcode" aria-hidden="true" />
+            </div>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 }

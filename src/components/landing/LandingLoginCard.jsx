@@ -4,6 +4,8 @@ import { writeSessionUser } from '../../utils/browserSession.js';
 import KaraPeek from './KaraPeek.jsx';
 import LoginSuccessOverlay, { firstName } from './LoginSuccessOverlay.jsx';
 import './landingDesktop.css';
+import './lanyardCard.css';
+import './accessCard.css';
 
 const ICON_PATHS = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
@@ -28,14 +30,14 @@ export function LdIcon({ name, className = '' }) {
 // Satu pintu login untuk semua akun: server mengenali peran (siswa/guru/staf) dari ID-nya.
 const ID_FIELD = 'NIS / Kode guru / Username';
 const ID_PLACEHOLDER = 'Contoh: 2324101 atau G-017';
-const LOGIN_SUB = 'Siswa, guru, dan staf masuk lewat sini.';
+const LOGIN_SUB = 'Untuk siswa, guru, dan staf.';
 
 /**
- * Kartu login inline di banner landing desktop. Kara mengintip dari atas kartu:
+ * Kartu login di banner landing desktop, bentuknya sama dengan Kartu Akses di /dashboard. Kara:
  * penasaran saat mengisi ID, menutup mata dengan sayap saat mengisi sandi,
  * kaget saat isian kosong/salah, dan gembira saat berhasil masuk.
  */
-export default function LandingLoginCard({ onForgotPassword, helpLink, buttonColor }) {
+export default function LandingLoginCard({ onForgotPassword, helpLink }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -50,24 +52,24 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
   const [fx, setFx] = useState(null); // null | 'error' | 'success'
   const [welcomeName, setWelcomeName] = useState('');
   const formRef = useRef(null);
+  const cardRef = useRef(null);
   const idRef = useRef(null);
   const pwRef = useRef(null);
-  const changeKara = setKara;
 
   useEffect(() => {
-    // Ulang animasi getar tanpa me-remount form (fokus input tetap terjaga).
-    const form = formRef.current;
-    if (!shakeKey || !form) return;
-    form.classList.remove('shake');
-    void form.offsetWidth;
-    form.classList.add('shake');
+    // Ulang animasi ayun tanpa me-remount form (fokus input tetap terjaga).
+    const lanyard = cardRef.current?.parentElement;
+    if (!shakeKey || !lanyard) return;
+    lanyard.classList.remove('is-error');
+    void lanyard.offsetWidth;
+    lanyard.classList.add('is-error');
   }, [shakeKey]);
 
   const fail = (message, field) => {
     setError(message);
     setErrField(field);
     setCoverEyes(false);
-    changeKara('kara-kaget');
+    setKara('kara-kaget');
     setFx('error');
     setShakeKey((k) => k + 1);
   };
@@ -84,6 +86,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
     setError('');
     setErrField(null);
     setCoverEyes(false);
+    setFx(null);
     setStatus('loading');
     try {
       const result = await loginViaServer({ username: user, password, otp: otpRequired ? otp.trim() : '' });
@@ -91,6 +94,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
         setStatus('idle');
         setOtp('');
         setOtpRequired(true);
+        setKara('kara-senyum');
         return;
       }
       if (result?.code === 'DEFAULT_PASSWORD') {
@@ -108,7 +112,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
       setStatus('ok');
       setFx('success');
       setWelcomeName(firstName(result.user));
-      changeKara('kara-gembira');
+      setKara('kara-gembira');
       // Beri waktu animasi sukses tampil sebelum pindah halaman.
       window.setTimeout(() => {
         window.location.replace(result.user.role === 'siswa' ? '/student' : '/dashboard');
@@ -127,109 +131,115 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
     window.setTimeout(() => {
       const inside = formRef.current?.contains(document.activeElement);
       if (document.activeElement !== pwRef.current) setCoverEyes(false);
-      if (!inside && status === 'idle') changeKara('kara-senyum');
+      if (!inside && status === 'idle') setKara('kara-senyum');
     }, 0);
   };
 
-  const subtitle = status === 'ok' ? 'Mengarahkan ke dashboard…' : LOGIN_SUB;
-  const btnStyle = buttonColor && status !== 'ok' ? { backgroundColor: buttonColor } : undefined;
+  const hello = error || (otpRequired ? 'Buka aplikasi autentikator, lalu ketik kodenya.' : LOGIN_SUB);
 
   return (
-    <div className="ld-root ld-login-wrap motion-keep">
-      <KaraPeek mood={kara} cover={coverEyes} peek={showPassword} fx={fx} fxKey={shakeKey} />
+    <div className="ld-root ka-scope ld-access motion-keep">
+      <div className="ka-lanyard ka-hang">
+        <div className="ka-strap" aria-hidden="true" />
+        <div className="ka-clip" aria-hidden="true" />
+        <div ref={cardRef} className={`ka-card${status === 'ok' ? ' is-success' : ''}`}>
+          <span className="ka-slot" aria-hidden="true" />
+          {status === 'ok' && <LoginSuccessOverlay name={welcomeName} />}
 
-      <form
-        ref={formRef}
-        className="ld-login"
-        onSubmit={handleSubmit}
-        noValidate
-        aria-label="Masuk ke portal sekolah"
-      >
-        <h2 className="ld-st" style={{ '--i': 0 }}>Masuk</h2>
-        <div className="ld-sub ld-st" style={{ '--i': 1 }}><span key={subtitle}>{subtitle}</span></div>
+          <div className="ka-head">
+            <div className="ka-kind">KARTU AKSES</div>
+            <h2 className="ka-title">Masuk KG2 School</h2>
+          </div>
+          <div className="ka-photo">
+            <KaraPeek mood={kara} cover={coverEyes} peek={showPassword} fx={fx} fxKey={shakeKey} />
+          </div>
 
-        <label className={`ld-field ld-st${errField === 'id' ? ' err' : ''}`} style={{ '--i': 2 }}>
-          <span className="ld-label">{ID_FIELD}</span>
-          <span className="ld-box">
-            <LdIcon name="user" />
-            <input
-              ref={idRef}
-              value={username}
-              onChange={(e) => { setUsername(e.target.value); if (errField) { setErrField(null); setError(''); } }}
-              onFocus={() => { setCoverEyes(false); changeKara('kara-penasaran'); }}
-              onBlur={handleBlur}
-              placeholder={ID_PLACEHOLDER}
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck="false"
-              maxLength={80}
-            />
-          </span>
-        </label>
+          <form ref={formRef} onSubmit={handleSubmit} noValidate aria-label="Masuk ke portal sekolah">
+            <div className="ka-body">
+              <p className={`ka-hello${error ? ' is-error' : ''}`} role={error ? 'alert' : undefined}><span key={hello}>{hello}</span></p>
 
-        <label className={`ld-field ld-st${errField === 'pw' ? ' err' : ''}`} style={{ '--i': 3 }}>
-          <span className="ld-label">Kata sandi</span>
-          <span className="ld-box">
-            <LdIcon name="lock" />
-            <input
-              ref={pwRef}
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); if (errField) { setErrField(null); setError(''); } }}
-              onFocus={() => { changeKara('kara-senyum'); setCoverEyes(true); }}
-              onBlur={handleBlur}
-              placeholder="••••••••"
-              autoComplete="current-password"
-              maxLength={128}
-            />
-            <button
-              type="button"
-              className="ld-eye"
-              title={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
-              aria-label={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => setShowPassword((v) => !v)}
-            >
-              <LdIcon name={showPassword ? 'eyeOff' : 'eye'} />
-            </button>
-          </span>
-        </label>
+              {otpRequired ? (
+                <label className="ka-field">
+                  <span className="ka-label">Kode autentikator</span>
+                  <span className="ka-input plain">
+                    <input className="ka-otp" value={otp} onChange={(e) => { setOtp(e.target.value); setError(''); }} placeholder="000000" autoComplete="one-time-code" maxLength={12} autoFocus />
+                  </span>
+                </label>
+              ) : (
+                <>
+                  <label className="ka-field">
+                    <span className="ka-label">{ID_FIELD}</span>
+                    <span className={`ka-input${errField === 'id' ? ' is-error' : ''}`}>
+                      <LdIcon name="user" className="ka-ic" />
+                      <input
+                        ref={idRef}
+                        value={username}
+                        onChange={(e) => { setUsername(e.target.value); if (errField) { setErrField(null); setError(''); } }}
+                        onFocus={() => { setCoverEyes(false); setKara('kara-penasaran'); }}
+                        onBlur={handleBlur}
+                        placeholder={ID_PLACEHOLDER}
+                        aria-invalid={errField === 'id' || undefined}
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck="false"
+                        maxLength={80}
+                      />
+                    </span>
+                  </label>
 
-        {otpRequired && (
-          <label className="ld-field">
-            <span className="ld-label">Kode autentikator</span>
-            <span className="ld-box">
-              <LdIcon name="lock" />
-              <input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="000000" autoComplete="one-time-code" maxLength={12} autoFocus />
-            </span>
-          </label>
-        )}
+                  <label className="ka-field">
+                    <span className="ka-label">Kata sandi</span>
+                    <span className={`ka-input${errField === 'pw' ? ' is-error' : ''}`}>
+                      <LdIcon name="lock" className="ka-ic" />
+                      <input
+                        ref={pwRef}
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => { setPassword(e.target.value); if (errField) { setErrField(null); setError(''); } }}
+                        onFocus={() => { setKara('kara-senyum'); setCoverEyes(true); }}
+                        onBlur={handleBlur}
+                        placeholder="••••••••"
+                        aria-invalid={errField === 'pw' || undefined}
+                        autoComplete="current-password"
+                        maxLength={128}
+                      />
+                      <button
+                        type="button"
+                        className="ka-eye"
+                        title={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                        aria-label={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setShowPassword((v) => !v)}
+                      >
+                        <LdIcon name={showPassword ? 'eyeOff' : 'eye'} />
+                      </button>
+                    </span>
+                  </label>
+                </>
+              )}
 
-        <div className={`ld-msg${error ? ' show' : ''}`} role="alert" aria-live="assertive">{error}</div>
+              <button type="submit" className="ka-go" disabled={status !== 'idle' || (otpRequired && !otp.trim())}>
+                <span>{status === 'loading' ? 'Memeriksa…' : status === 'ok' ? 'Berhasil masuk' : otpRequired ? 'Verifikasi' : 'Masuk'}</span>
+                <span className="ka-arr">{status === 'loading' ? <span className="ka-spin" /> : <LdIcon name={status === 'ok' ? 'check' : 'arrow'} />}</span>
+              </button>
 
-        <button
-          type="submit"
-          className={`ld-btn-login ld-st${status === 'ok' ? ' ok' : ''}`}
-          style={{ '--i': 4, ...btnStyle }}
-          disabled={status !== 'idle'}
-        >
-          {status === 'loading' ? (
-            <><span className="ld-spin" /><span>Memeriksa…</span></>
-          ) : status === 'ok' ? (
-            <><LdIcon name="check" /><span>Berhasil masuk</span></>
-          ) : (
-            <><span>Masuk ke Sistem</span><LdIcon name="arrow" className="ld-arr" /></>
-          )}
-        </button>
+              <div className="ka-row">
+                {otpRequired ? (
+                  <button type="button" className="ka-link" onClick={() => { setOtpRequired(false); setOtp(''); setPassword(''); setError(''); setErrField(null); }}>Kembali</button>
+                ) : (
+                  <button type="button" className="ka-link" onClick={onForgotPassword}>Lupa sandi?</button>
+                )}
+                {helpLink && <a className="ka-link" href={helpLink} target="_blank" rel="noopener noreferrer">Hubungi admin</a>}
+              </div>
+            </div>
+          </form>
 
-        <div className="ld-login-foot ld-st" style={{ '--i': 5 }}>
-          <button type="button" onClick={onForgotPassword}>Lupa sandi?</button>
-          {helpLink && (
-            <a href={helpLink} target="_blank" rel="noopener noreferrer"><LdIcon name="chat" />Hubungi admin</a>
-          )}
+          <div className="ka-foot">
+            <span>SMK Karya Guna 2</span>
+            <span className="ka-barcode" aria-hidden="true" />
+          </div>
         </div>
-        {status === 'ok' && <LoginSuccessOverlay name={welcomeName} />}
-      </form>
+      </div>
     </div>
   );
 }
