@@ -11,10 +11,11 @@ export default function PortalLogin({ appSettings }) {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [successUser, setSuccessUser] = useState(null);
 
   const handleLogin = async (event) => {
     event.preventDefault();
-    if (isLoggingIn) return;
+    if (isLoggingIn || successUser) return;
     if (!username.trim() || !password) {
       setLoginError('Username dan kata sandi wajib diisi.');
       return;
@@ -28,7 +29,11 @@ export default function PortalLogin({ appSettings }) {
         return;
       }
       writeSessionUser(result.user);
-      window.location.replace(result.user.role === 'siswa' ? '/student' : '/dashboard');
+      setSuccessUser(result.user);
+      // Tampilkan animasi sukses sebentar sebelum pindah ke dashboard.
+      window.setTimeout(() => {
+        window.location.replace(result.user.role === 'siswa' ? '/student' : '/dashboard');
+      }, 1500);
     } catch (error) {
       setLoginError(error.status === 401
         ? 'Username atau kata sandi salah. Silakan periksa kembali.'
@@ -47,6 +52,7 @@ export default function PortalLogin({ appSettings }) {
       rememberMe={rememberMe} setRememberMe={setRememberMe}
       handleLogin={handleLogin} isLoggingIn={isLoggingIn} loginError={loginError}
       loginBrandTitle={getSchoolName(appSettings)}
+      loginSuccessUser={successUser}
     />
   );
 }

@@ -9,8 +9,9 @@ const PRELOAD = ['kara-senyum', 'kara-penasaran', 'kara-kaget', 'kara-gembira', 
  * - mood: nama berkas ekspresi di /maskot/05-Ekspresi (tanpa .svg)
  * - cover: sayap menutup mata (saat mengisi kata sandi)
  * - peek: sayap kanan sedikit turun (sandi sedang ditampilkan)
+ * - fx: 'error' (geleng + keringat) | 'success' (lompat + kilau); fxKey mengulang animasinya
  */
-export default function KaraPeek({ mood = 'kara-senyum', cover = false, peek = false, className = '' }) {
+export default function KaraPeek({ mood = 'kara-senyum', cover = false, peek = false, fx = null, fxKey = 0, className = '' }) {
   const [shownMood, setShownMood] = useState(mood);
   const [swapCount, setSwapCount] = useState(0);
   if (shownMood !== mood) {
@@ -25,10 +26,14 @@ export default function KaraPeek({ mood = 'kara-senyum', cover = false, peek = f
 
   return (
     <div className={`ld-kara-peek motion-keep${cover ? ' cover' : ''}${cover && peek ? ' peek' : ''} ${className}`} aria-hidden="true">
-      <div key={swapCount} className={`ld-kara-head${swapCount ? ' swap' : ''}`}>
-        <img src={`${MASKOT}${shownMood}.svg`} alt="" draggable="false" />
-        <span className="ld-wing l" />
-        <span className="ld-wing r" />
+      <div key={`${fx || 'idle'}-${fxKey}`} className={`ld-kara-fx${fx ? ` is-${fx}` : ''}`}>
+        <div key={swapCount} className={`ld-kara-head${swapCount ? ' swap' : ''}`}>
+          <img src={`${MASKOT}${shownMood}.svg`} alt="" draggable="false" />
+          <span className="ld-wing l" />
+          <span className="ld-wing r" />
+        </div>
+        {fx === 'error' && <span className="ld-sweat" />}
+        {fx === 'success' && <><span className="ld-spark" /><span className="ld-spark" /><span className="ld-spark" /><span className="ld-spark" /></>}
       </div>
     </div>
   );

@@ -7,10 +7,12 @@ import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
 import { useDataStore } from '../store/useDataStore.js';
 import { getDatabaseSnapshot } from '../utils/dataSource.js';
 import KaraPeek from '../components/landing/KaraPeek.jsx';
+import LoginSuccessOverlay, { firstName } from '../components/landing/LoginSuccessOverlay.jsx';
+import { getPublicHeroSources } from '../utils/publicBootstrap.js';
 
 export default function Login({ 
   appSettings, username, setUsername, password, setPassword, showPassword, setShowPassword, rememberMe, setRememberMe,
-  handleLogin, isLoggingIn, loginError, uiTheme, loginBrandTitle
+  handleLogin, isLoggingIn, loginError, uiTheme, loginBrandTitle, loginSuccessUser = null
 }) {
   const storeAppSettings = useDataStore((state) => state.appSettings);
   const effectiveAppSettings = {
@@ -40,18 +42,29 @@ export default function Login({
   const [focusField, setFocusField] = React.useState(null);
   const [errorMood, setErrorMood] = React.useState(false);
   const [seenError, setSeenError] = React.useState(loginError);
+  const [errorPulse, setErrorPulse] = React.useState(0);
   if (seenError !== loginError) {
     setSeenError(loginError);
-    if (loginError) setErrorMood(true);
+    if (loginError) { setErrorMood(true); setErrorPulse((n) => n + 1); }
   }
+  const cardRef = React.useRef(null);
+  React.useEffect(() => {
+    // Getarkan kartu tiap kali login gagal (tanpa remount agar fokus input aman).
+    const card = cardRef.current;
+    if (!errorPulse || !card) return;
+    card.classList.remove('ld-shake');
+    void card.offsetWidth;
+    card.classList.add('ld-shake');
+  }, [errorPulse]);
+  const heroSources = getPublicHeroSources(effectiveAppSettings?.heroImage);
   const handleFieldFocus = (event) => {
     const id = event.target?.id;
     setErrorMood(false);
     setFocusField(id === 'portal-password' ? 'password' : id === 'portal-username' ? 'username' : null);
   };
   const handleFieldBlur = () => setFocusField(null);
-  const karaMood = viewMode === 'forgot'
-    ? 'kara-berpikir'
+  const karaMood = loginSuccessUser ? 'kara-gembira'
+    : viewMode === 'forgot' ? 'kara-berpikir'
     : errorMood ? 'kara-kaget'
     : isLoggingIn ? 'kara-gembira'
     : focusField === 'username' ? 'kara-penasaran'
@@ -112,22 +125,42 @@ export default function Login({
     }
   };
 
-  const inputClass = "w-full border border-[var(--ui-border-soft,#e5e5e5)] dark:border-white/10 bg-[var(--ui-surface-muted,#f7f7f7)] dark:bg-[#18181C] py-2.5 px-3.5 text-sm font-medium text-[var(--ui-text,#4b4b4b)] dark:text-zinc-100 placeholder:text-[#afafaf] dark:placeholder:text-zinc-500 transition-colors focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[var(--ui-primary,#58cc02)] hover:border-[#d4d4d4] dark:hover:border-white/20 rounded-lg";
+  const inputClass = "w-full border border-[var(--ui-border-soft,#e5e5e5)] dark:border-white/10 bg-[var(--ui-surface-muted,#f7f7f7)] dark:bg-[#18181C] py-3 md:py-2.5 px-3.5 text-base md:text-sm font-medium text-[var(--ui-text,#4b4b4b)] dark:text-zinc-100 placeholder:text-[#afafaf] dark:placeholder:text-zinc-500 transition-colors focus:outline-none focus:bg-white dark:focus:bg-[#1F1F25] focus:border-[var(--ui-primary,#58cc02)] hover:border-[#d4d4d4] dark:hover:border-white/20 rounded-lg";
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col justify-center items-center p-5 sm:p-8 relative bg-[#f5f7f4] dark:bg-[#09090B] text-[#4b4b4b] dark:text-zinc-100 font-sans overflow-hidden transition-colors"
+      className="ld-root min-h-[100dvh] w-full flex flex-col md:justify-center md:items-center md:p-8 relative bg-white md:bg-[#f5f7f4] dark:bg-[#09090B] text-[#4b4b4b] dark:text-zinc-100 font-sans overflow-x-hidden transition-colors"
       style={uiTheme}
     >
-      <div className="fixed top-4 right-4 z-20">
+      <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-30">
         <ThemeToggleButton size={16} className="w-9 h-9 rounded-xl shadow-xs" />
       </div>
-      <div className="relative w-full max-w-[380px] pt-[64px]">
-      <KaraPeek mood={karaMood} cover={viewMode === 'login' && focusField === 'password' && !errorMood} peek={showPassword} />
-      <div className="w-full bg-white dark:bg-[#111114] border border-slate-200/80 dark:border-white/10 rounded-[var(--ui-radius-card,16px)] p-6 sm:p-8 flex flex-col relative z-10 shadow-[0_18px_50px_-28px_rgba(15,23,42,0.35)] dark:shadow-xl">
 
-        {/* Logo */}
-        <div className="flex justify-center mb-5">
+      {/* MOBILE: hero foto sekolah + identitas, form muncul sebagai sheet di bawahnya */}
+      <div className="md:hidden relative h-[34vh] min-h-[220px] max-h-[320px] w-full overflow-hidden bg-[#0d2a0c] text-white shrink-0">
+        <img {...heroSources} alt="" className="absolute inset-0 w-full h-full object-cover object-[center_35%]" onError={(e) => { e.currentTarget.removeAttribute('srcset'); e.currentTarget.src = '/hero_illustration.jpg'; }} />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(8,22,7,.55) 0%, rgba(8,22,7,.35) 45%, rgba(8,22,7,.85) 100%)' }} />
+        <Link to="/" className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-10 h-9 px-3 rounded-xl bg-black/30 border border-white/20 backdrop-blur-md text-white text-[13px] font-bold inline-flex items-center gap-1.5 no-underline">
+          <span aria-hidden="true">←</span> Beranda
+        </Link>
+        <div className="absolute left-5 right-5 bottom-14 z-10">
+          <div className="flex items-center gap-2.5">
+            <img src={resolvedLogoUrl} alt="" className="w-10 h-10 object-contain drop-shadow" onError={(e) => { if (!e.currentTarget.src.endsWith('/logo-kg2.png')) e.currentTarget.src = '/logo-kg2.png'; }} />
+            <div className="min-w-0">
+              <div className="text-[17px] font-extrabold leading-tight truncate">{effectiveAppSettings.appName || 'KG2 School'}</div>
+              <div className="text-[12px] font-semibold text-white/75 truncate">{loginBrandTitle}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative w-full md:max-w-[380px] -mt-[88px] md:mt-0 pt-[64px] flex-1 md:flex-none flex flex-col z-10">
+      <KaraPeek mood={karaMood} cover={viewMode === 'login' && focusField === 'password' && !errorMood && !loginSuccessUser} peek={showPassword} fx={loginSuccessUser ? 'success' : errorMood ? 'error' : null} fxKey={errorPulse} />
+      <div ref={cardRef} className="w-full flex-1 md:flex-none bg-white dark:bg-[#111114] md:border border-slate-200/80 dark:border-white/10 rounded-t-[24px] md:rounded-[var(--ui-radius-card,16px)] px-6 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:p-8 flex flex-col relative z-10 shadow-[0_-12px_30px_-18px_rgba(0,0,0,0.35)] md:shadow-[0_18px_50px_-28px_rgba(15,23,42,0.35)] dark:shadow-xl">
+        {loginSuccessUser && <LoginSuccessOverlay name={firstName(loginSuccessUser)} />}
+
+        {/* Logo (desktop; di mobile sudah tampil di hero) */}
+        <div className="hidden md:flex justify-center mb-5">
           <img 
             src={resolvedLogoUrl} 
             alt={effectiveAppSettings?.appName || "Logo Sekolah"} 
@@ -141,7 +174,7 @@ export default function Login({
         </div>
 
           {/* Title */}
-          <div className="text-center mb-7">
+          <div className="text-left md:text-center mb-6 md:mb-7 pr-24 md:pr-0">
             <h1 className="text-2xl font-bold text-[#4b4b4b] dark:text-zinc-100 mb-1.5 tracking-tight">
               {viewMode === "forgot" ? "Lupa Kata Sandi" : "Masuk ke Akun"}
             </h1>
@@ -271,7 +304,7 @@ export default function Login({
             /* ── Login Form ──────────────────────────────────────── */
             <>
               {loginError && (
-                <div className="mb-4 flex items-start gap-2 rounded-[var(--ui-radius-control)] border border-rose-100 bg-rose-50 p-3 text-[11px] font-semibold text-rose-600">
+                <div key={errorPulse} role="alert" style={{ animation: 'ldRise .35s cubic-bezier(.2,.9,.3,1) both' }} className="mb-4 flex items-start gap-2 rounded-[var(--ui-radius-control)] border border-rose-100 bg-rose-50 p-3 text-[11px] font-semibold text-rose-600">
                   <AlertCircle size={14} className="mt-0.5 shrink-0 text-rose-500" />
                   <span className="leading-snug">{loginError}</span>
                 </div>

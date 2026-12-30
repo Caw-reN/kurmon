@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loginViaServer } from '../../utils/authApi.js';
 import { writeSessionUser } from '../../utils/browserSession.js';
 import KaraPeek from './KaraPeek.jsx';
+import LoginSuccessOverlay, { firstName } from './LoginSuccessOverlay.jsx';
 import './landingDesktop.css';
 
 const ICON_PATHS = {
@@ -44,6 +45,8 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
   const [kara, setKara] = useState('kara-senyum');
   const [coverEyes, setCoverEyes] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
+  const [fx, setFx] = useState(null); // null | 'error' | 'success'
+  const [welcomeName, setWelcomeName] = useState('');
   const formRef = useRef(null);
   const idRef = useRef(null);
   const pwRef = useRef(null);
@@ -63,6 +66,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
     setErrField(field);
     setCoverEyes(false);
     changeKara('kara-kaget');
+    setFx('error');
     setShakeKey((k) => k + 1);
   };
 
@@ -88,8 +92,13 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
       }
       writeSessionUser(result.user);
       setStatus('ok');
+      setFx('success');
+      setWelcomeName(firstName(result.user));
       changeKara('kara-gembira');
-      window.location.replace(result.user.role === 'siswa' ? '/student' : '/dashboard');
+      // Beri waktu animasi sukses tampil sebelum pindah halaman.
+      window.setTimeout(() => {
+        window.location.replace(result.user.role === 'siswa' ? '/student' : '/dashboard');
+      }, 1500);
     } catch (err) {
       setStatus('idle');
       fail(err?.status === 401
@@ -112,7 +121,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
 
   return (
     <div className="ld-root ld-login-wrap motion-keep">
-      <KaraPeek mood={kara} cover={coverEyes} peek={showPassword} />
+      <KaraPeek mood={kara} cover={coverEyes} peek={showPassword} fx={fx} fxKey={shakeKey} />
 
       <form
         ref={formRef}
@@ -194,6 +203,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
             <a href={helpLink} target="_blank" rel="noopener noreferrer"><LdIcon name="chat" />Hubungi admin</a>
           )}
         </div>
+        {status === 'ok' && <LoginSuccessOverlay name={welcomeName} />}
       </form>
     </div>
   );
