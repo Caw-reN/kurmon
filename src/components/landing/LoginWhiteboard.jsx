@@ -1,14 +1,16 @@
 import React from 'react';
 
 /*
- * Papan tulis mini di panel foto halaman login (desktop).
+ * Papan tulis besar yang mengisi panel kiri halaman login (desktop).
+ * Isi panel (brand, sapaan, judul, papan bel) ditempel di atas papan lewat children;
+ * di mode gelap papan berubah jadi papan kapur.
  * - Kanvas bisa dicoret dengan spidol (4 warna) — murni lokal, tidak disimpan.
  * - Penghapus menyapu papan sampai bersih.
  * - ATK (pensil, penggaris, penjepit, catatan tempel) bisa diseret ke mana saja di panel.
  */
 
 const MARKERS = [
-  { id: 'hitam', label: 'Spidol hitam', color: '#1d2420' },
+  { id: 'hitam', label: 'Spidol hitam', color: '#1d2420', dark: '#f1f3ef', darkLabel: 'Kapur putih' },
   { id: 'hijau', label: 'Spidol hijau', color: '#2e8b27' },
   { id: 'merah', label: 'Spidol merah', color: '#e03131' },
   { id: 'biru', label: 'Spidol biru', color: '#1c7ed6' },
@@ -21,6 +23,18 @@ function jakartaToday() {
   const d = new Date(Date.now() + (7 * 60 + new Date().getTimezoneOffset()) * 60000);
   return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}`;
 }
+
+function useIsDark() {
+  const [dark, setDark] = React.useState(() => document.documentElement.classList.contains('dark'));
+  React.useEffect(() => {
+    const html = document.documentElement;
+    const mo = new MutationObserver(() => setDark(html.classList.contains('dark')));
+    mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+    return () => mo.disconnect();
+  }, []);
+  return dark;
+}
+const inkOf = (m, dark) => (dark && m.dark ? m.dark : m.color);
 
 /* Benda yang bisa diseret di dalam panel (.ka-aside). */
 function Toy({ className, label, rotate = 0, children }) {
@@ -100,7 +114,7 @@ function MarkerSvg({ color }) {
   );
 }
 
-export default function LoginWhiteboard() {
+export default function LoginWhiteboard({ children }) {
   const wrapRef = React.useRef(null);
   const canvasRef = React.useRef(null);
   const draw = React.useRef({ active: false, last: null, mid: null });
@@ -108,6 +122,7 @@ export default function LoginWhiteboard() {
   const [hasInk, setHasInk] = React.useState(false);
   const [wiping, setWiping] = React.useState(false);
   const today = React.useMemo(jakartaToday, []);
+  const dark = useIsDark();
 
   // Ukur ulang kanvas bila panel berubah ukuran, coretan lama tetap dipertahankan.
   React.useEffect(() => {
@@ -139,8 +154,8 @@ export default function LoginWhiteboard() {
   };
   const strokeStyle = (ctx) => {
     const dpr = canvasRef.current.width / canvasRef.current.getBoundingClientRect().width;
-    ctx.strokeStyle = marker.color;
-    ctx.fillStyle = marker.color;
+    ctx.strokeStyle = inkOf(marker, dark);
+    ctx.fillStyle = inkOf(marker, dark);
     ctx.lineWidth = 3.4 * dpr;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -186,75 +201,74 @@ export default function LoginWhiteboard() {
   };
 
   return (
-    <div className="ka-desk motion-keep">
-      <div className={`ka-wb${wiping ? ' is-wiping' : ''}`}>
-        <div className="ka-wb-surface" ref={wrapRef}>
-          {!hasInk && (
-            <div className="ka-wb-hint" aria-hidden="true">
-              <b>Papan coret-coret</b>
-              <span>Pilih spidol, lalu gambar apa saja di sini.</span>
-            </div>
-          )}
-          <canvas
-            ref={canvasRef}
-            className="ka-wb-canvas"
-            style={{ cursor: 'crosshair' }}
-            aria-label="Papan tulis untuk coret-coret"
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
-          />
-          <span className="ka-wb-eraser-sweep" aria-hidden="true" />
-        </div>
-        <div className="ka-wb-tray">
-          <div className="ka-wb-markers" role="radiogroup" aria-label="Warna spidol">
-            {MARKERS.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={marker.id === m.id}
-                aria-label={m.label}
-                className={`ka-marker${marker.id === m.id ? ' is-on' : ''}`}
-                onClick={() => setMarker(m)}
-              >
-                <MarkerSvg color={m.color} />
-              </button>
-            ))}
+    <div className={`ka-wb motion-keep${wiping ? ' is-wiping' : ''}`}>
+      <div className="ka-wb-surface" ref={wrapRef}>
+        <canvas
+          ref={canvasRef}
+          className="ka-wb-canvas"
+          aria-label="Papan tulis untuk coret-coret"
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+        />
+        {!hasInk && (
+          <div className="ka-wb-hint" aria-hidden="true">
+            <b>Papan coret-coret</b>
+            <span>Pilih spidol di bawah, lalu gambar apa saja di sini.</span>
           </div>
-          <button type="button" className="ka-eraser" onClick={wipe} aria-label="Hapus papan">
-            <span>hapus</span>
-          </button>
-        </div>
+        )}
+        <div className="ka-wb-content">{children}</div>
+        <span className="ka-wb-eraser-sweep" aria-hidden="true" />
+
+        <Toy className="ka-toy-note" label="Catatan tempel" rotate={6}>
+          <small>{today}</small>
+          <b>Jangan lupa absen &amp; cek jadwal!</b>
+        </Toy>
+        <Toy className="ka-toy-pencil" label="Pensil" rotate={-24}>
+          <svg viewBox="0 0 132 16" aria-hidden="true">
+            <rect x="0" y="2" width="12" height="12" rx="3" fill="#f59fb0" />
+            <rect x="11" y="2" width="9" height="12" fill="#c9ced3" />
+            <path d="M14 2v12M17 2v12" stroke="#9aa1a8" strokeWidth="1" />
+            <rect x="20" y="2" width="86" height="12" fill="#ffcc2a" />
+            <rect x="20" y="6.5" width="86" height="3" fill="#f0b400" />
+            <path d="M106 2 L124 8 L106 14 Z" fill="#f1d3a6" />
+            <path d="M118 6 L130 8 L118 10 Z" fill="#2b2f33" />
+          </svg>
+        </Toy>
+        <Toy className="ka-toy-ruler" label="Penggaris" rotate={-7}>
+          <span className="ka-ruler-ticks" aria-hidden="true" />
+          <em aria-hidden="true">KG2 · 15 cm</em>
+        </Toy>
+        <Toy className="ka-toy-clip" label="Penjepit kertas" rotate={28}>
+          <svg viewBox="0 0 24 60" aria-hidden="true">
+            <path d="M8 16 V44 a4 4 0 0 0 8 0 V10 a6 6 0 0 0 -12 0 V46 a8 8 0 0 0 16 0 V18" fill="none" stroke="#9aa3ab" strokeWidth="2.6" strokeLinecap="round" />
+          </svg>
+        </Toy>
         <span className="ka-wb-magnet m1" aria-hidden="true" />
         <span className="ka-wb-magnet m2" aria-hidden="true" />
       </div>
 
-      <Toy className="ka-toy-note" label="Catatan tempel" rotate={6}>
-        <small>{today}</small>
-        <b>Jangan lupa absen &amp; cek jadwal!</b>
-      </Toy>
-      <Toy className="ka-toy-pencil" label="Pensil" rotate={-24}>
-        <svg viewBox="0 0 132 16" aria-hidden="true">
-          <rect x="0" y="2" width="12" height="12" rx="3" fill="#f59fb0" />
-          <rect x="11" y="2" width="9" height="12" fill="#c9ced3" />
-          <path d="M14 2v12M17 2v12" stroke="#9aa1a8" strokeWidth="1" />
-          <rect x="20" y="2" width="86" height="12" fill="#ffcc2a" />
-          <rect x="20" y="6.5" width="86" height="3" fill="#f0b400" />
-          <path d="M106 2 L124 8 L106 14 Z" fill="#f1d3a6" />
-          <path d="M118 6 L130 8 L118 10 Z" fill="#2b2f33" />
-        </svg>
-      </Toy>
-      <Toy className="ka-toy-ruler" label="Penggaris" rotate={-7}>
-        <span className="ka-ruler-ticks" aria-hidden="true" />
-        <em aria-hidden="true">KG2 · 15 cm</em>
-      </Toy>
-      <Toy className="ka-toy-clip" label="Penjepit kertas" rotate={28}>
-        <svg viewBox="0 0 24 60" aria-hidden="true">
-          <path d="M8 16 V44 a4 4 0 0 0 8 0 V10 a6 6 0 0 0 -12 0 V46 a8 8 0 0 0 16 0 V18" fill="none" stroke="#c3c9cf" strokeWidth="2.6" strokeLinecap="round" />
-        </svg>
-      </Toy>
+      <div className="ka-wb-tray">
+        <div className="ka-wb-markers" role="radiogroup" aria-label="Warna spidol">
+          {MARKERS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={marker.id === m.id}
+              aria-label={dark && m.darkLabel ? m.darkLabel : m.label}
+              className={`ka-marker${marker.id === m.id ? ' is-on' : ''}`}
+              onClick={() => setMarker(m)}
+            >
+              <MarkerSvg color={inkOf(m, dark)} />
+            </button>
+          ))}
+        </div>
+        <button type="button" className="ka-eraser" onClick={wipe} aria-label="Hapus papan">
+          <span>hapus</span>
+        </button>
+      </div>
     </div>
   );
 }

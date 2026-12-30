@@ -7,9 +7,7 @@ import { useDataStore } from '../store/useDataStore.js';
 import { getDatabaseSnapshot } from '../utils/dataSource.js';
 import KaraPeek from '../components/landing/KaraPeek.jsx';
 import LoginSuccessOverlay, { firstName } from '../components/landing/LoginSuccessOverlay.jsx';
-import { getPublicHeroSources } from '../utils/publicBootstrap.js';
 import SchoolBellStrip from '../components/landing/SchoolBellStrip.jsx';
-import WanderingKaraUfo from '../components/landing/WanderingKaraUfo.jsx';
 import LoginWhiteboard from '../components/landing/LoginWhiteboard.jsx';
 import '../components/landing/accessCard.css';
 
@@ -50,7 +48,6 @@ export default function Login({
     setSeenError(loginError);
     if (loginError) { setErrorMood(true); setErrorPulse((n) => n + 1); }
   }
-  const heroSources = getPublicHeroSources(effectiveAppSettings?.heroImage);
   const handleFieldFocus = (event) => {
     const id = event.target?.id;
     setErrorMood(false);
@@ -202,20 +199,19 @@ export default function Login({
     <div className="ka-page ld-root font-sans dark:bg-[#09090B]" style={uiTheme}>
       <div className="ka-layout">
 
-        {/* Panel foto sekolah + papan bel (desktop) */}
+        {/* Papan tulis interaktif + papan bel (desktop) */}
         <aside className="ka-aside">
-          <img {...heroSources} alt="" onError={(e) => { e.currentTarget.removeAttribute('srcset'); e.currentTarget.src = '/hero_illustration.jpg'; }} />
-          <Link to="/" className="ka-brand">
-            <img src={resolvedLogoUrl} alt="" onError={(e) => { if (!e.currentTarget.src.endsWith('/logo-kg2.png')) e.currentTarget.src = '/logo-kg2.png'; }} />
-            <span><b>{appName}</b><small>{loginBrandTitle}</small></span>
-          </Link>
-          <div className="ka-sky" aria-hidden="true"><WanderingKaraUfo /></div>
-          <LoginWhiteboard />
-          <div>
-            <p className="ka-greet">{greeting}, warga {appName}!</p>
-            <h2>Satu kartu,<br /><span>semua akses.</span></h2>
-            <SchoolBellStrip variant="board" />
-          </div>
+          <LoginWhiteboard>
+            <Link to="/" className="ka-brand">
+              <img src={resolvedLogoUrl} alt="" onError={(e) => { if (!e.currentTarget.src.endsWith('/logo-kg2.png')) e.currentTarget.src = '/logo-kg2.png'; }} />
+              <span><b>{appName}</b><small>{loginBrandTitle}</small></span>
+            </Link>
+            <div className="ka-wb-bottom">
+              <p className="ka-greet">{greeting}, warga {appName}!</p>
+              <h2>Satu kartu,<br /><span>semua akses.</span></h2>
+              <SchoolBellStrip variant="board" />
+            </div>
+          </LoginWhiteboard>
         </aside>
 
         <main className="ka-main">
@@ -228,7 +224,6 @@ export default function Login({
           </div>
 
           <div className="ka-deco" aria-hidden="true"><span className="ka-watermark">KG2</span></div>
-          <div className="ka-rail" aria-hidden="true"><i /><i /></div>
 
           <div ref={lanyardRef} className={`ka-lanyard motion-keep${leaving ? ' is-leaving' : ''}`}>
             <div ref={strapRef} className="ka-strap" aria-hidden="true" />
