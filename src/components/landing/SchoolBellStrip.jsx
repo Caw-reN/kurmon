@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDatabaseSnapshot, subscribeDatabaseSnapshot } from '../../utils/dataSource.js';
 import { buildBellSegments, describeSegment } from './bellSegments.js';
+import { PRAYERS, useTodayPrayerSchedule } from '../common/SchoolPrayerSchedule.jsx';
+import { Bell, Mosque } from '../ui/publicIconComponents.js';
 import './landingDesktop.css';
 
 const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -8,6 +10,25 @@ const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Ju
 
 const pad = (n) => String(n).padStart(2, '0');
 const fmt = (mins) => `${pad(Math.floor(mins / 60))}.${pad(mins % 60)}`;
+const clockNumbers = Array.from({ length: 12 }, (_, index) => {
+  const angle = (index + 1) * Math.PI / 6;
+  return { number: index + 1, left: `${50 + 39 * Math.sin(angle)}%`, top: `${50 - 39 * Math.cos(angle)}%` };
+});
+
+function WallClock({ minutes }) {
+  const seconds = Math.floor((minutes % 1) * 60 + .001);
+  return (
+    <div className="ld-wall-clock" role="img" aria-label={`Pukul ${fmt(Math.floor(minutes))} WIB`}>
+      <div className="ld-clock-face" aria-hidden="true">
+        {clockNumbers.map(({ number, ...style }) => <span key={number} className="ld-clock-number" style={style}>{number}</span>)}
+        <span className="ld-clock-hand hour" style={{ transform: `rotate(${minutes / 2}deg)` }} />
+        <span className="ld-clock-hand minute" style={{ transform: `rotate(${minutes * 6}deg)` }} />
+        <span className="ld-clock-hand second" style={{ transform: `rotate(${seconds * 6}deg)` }} />
+        <span className="ld-clock-pin" />
+      </div>
+    </div>
+  );
+}
 
 /** Waktu sekarang di zona Asia/Jakarta (sekolah), apa pun zona perangkat pengguna. */
 function jakartaNow() {
@@ -58,8 +79,9 @@ function ringBell() {
  * Bel sekolah live. Kara berjalan di garis waktu sesuai jam sekarang;
  * arahkan, geser, atau pakai tombol panah untuk melihat jam pelajaran lain.
  */
-export default function SchoolBellStrip() {
+export default function SchoolBellStrip({ mobile = false }) {
   const timeSlots = useTimeSlots();
+  const { schedule, nextPrayer, retry } = useTodayPrayerSchedule();
   const [now, setNow] = useState(jakartaNow);
   const [picked, setPicked] = useState(null); // indeks segmen yang ditunjuk; null = ikuti jam sekarang
   const [swing, setSwing] = useState(0);
@@ -126,22 +148,36 @@ export default function SchoolBellStrip() {
   }
 
   const mood = !active ? 'kara-mengantuk' : active.rest ? 'kara-gembira' : 'kara-senyum';
-  const wholeMinutes = Math.floor(cur);
-  const seconds = pad(Math.floor((cur - wholeMinutes) * 60 + 0.001));
+  const times = schedule?.data?.times;
 
   return (
-    <div className="ld-root ld-bell motion-keep">
+    <div className={`ld-root ld-bell motion-keep${mobile ? ' is-mobile' : ''}`}>
       <div className="ld-bell-top">
-        <button type="button" className="ld-bell-ring" aria-label="Bunyikan bel" title="Bunyikan bel" onClick={() => { setSwing((n) => n + 1); ringBell(); }}>
-          <svg key={swing} className={swing ? 'is-swing' : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 9a6 6 0 0 1 12 0c0 5.5 2 7 2 7H4s2-1.5 2-7" /><path className="ld-clapper" d="M10.5 20a1.7 1.7 0 0 0 3 0" />
-          </svg>
-        </button>
-        <span className="ld-bell-clock">{fmt(wholeMinutes)}<small>{seconds}</small></span>
-        <span key={`${label}`} className="ld-bell-now">{label}<small>{detail}</small></span>
-        <span className="ld-bell-date">{dayName}<br />{`${now.day} ${MONTH_NAMES[now.month] || ''} ${now.year}`}</span>
+        <WallClock minutes={cur} />
+        <div className="ld-bell-info">
+          <span className="ld-bell-date">{dayName}, {now.day} {MONTH_NAMES[now.month]} · WIB</span>
+          <span className="ld-bell-now">{label}<small>{detail}</small></span>
+          <details className="ld-prayer">
+            <summary>
+              <Mosque size={15} aria-hidden="true" />
+              {nextPrayer ? `${nextPrayer[1]} ${times[nextPrayer[0]]}` : 'Jadwal salat'}
+            </summary>
+            <div className="ld-prayer-body">
+              {times ? (
+                <dl>{PRAYERS.map(([key, name]) => times[key] && <div key={key}><dt>{name}</dt><dd>{times[key]}</dd></div>)}</dl>
+              ) : schedule?.error ? (
+                <button type="button" onClick={retry}>Muat ulang jadwal salat</button>
+              ) : <span role="status">Memuat jadwal salat…</span>}
+            </div>
+          </details>
+        </div>
       </div>
       {segments.length > 0 && (
+        <details className="ld-bell-details">
+          <summary>Jam KBM</summary>
+          <button type="button" className="ld-bell-ring" aria-label="Bunyikan bel" title="Bunyikan bel" onClick={() => { setSwing((n) => n + 1); ringBell(); }}>
+            <Bell key={swing} className={swing ? 'is-swing' : ''} aria-hidden="true" />
+          </button>
         <div
           ref={trackRef}
           className="ld-day"
@@ -174,6 +210,7 @@ export default function SchoolBellStrip() {
             <span style={{ left: '100%', transform: 'translateX(-100%)' }}>{fmt(dayEnd)}</span>
           </div>
         </div>
+        </details>
       )}
     </div>
   );

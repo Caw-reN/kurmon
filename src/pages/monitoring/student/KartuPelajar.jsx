@@ -7,6 +7,7 @@ import './student-card-preview.css';
 import { useAppStore } from '../../../store/useAppStore.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { StudentCard } from '../../admin/pengaturan/KartuPelajar.jsx';
+import LiveCardQr from './LiveCardQr.jsx';
 import { waitForCardQr } from '../../../utils/studentCardToken.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { Button } from '../../../components/ui.jsx';
@@ -545,6 +546,7 @@ const KartuPelajarSiswa = () => {
         {/* Right Column: Status Pengajuan & Informasi Identitas (5 cols) */}
         <div className="space-y-3 lg:col-span-6">
           
+          <LiveCardQr />
           <section aria-label="Data kartu pelajar" className="ui-card bg-white p-3.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">Data Kartu</h3>

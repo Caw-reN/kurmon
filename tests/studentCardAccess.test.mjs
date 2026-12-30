@@ -9,10 +9,19 @@ process.env.CARD_SECRET_KEY = 'unit-test-card-access';
 
 const STUDENT = { nis: '2324101', name: 'Budi', class_name: 'XI TKJ 1', jurusan: 'TKJ', ttl: 'Bekasi, 1 Mei 2009', photo: '/p.jpg', wa_ortu: '0812', nisn: '99', status: 'aktif' };
 
-async function call(path, body, { session = null, student = STUDENT, left = false, approved = false, method = 'POST' } = {}) {
+async function call(path, body, { session = null, student = STUDENT, left = false, approved = false, method = 'POST', scans = new Map() } = {}) {
   let out;
   const dbPool = {
     async query(sql, params) {
+      if (sql.includes('INSERT INTO student_card_scans')) {
+        if (scans.has(params[2])) return { rows: [] };
+        scans.set(params[2], params[3]);
+        return { rows: [{ id: scans.size }] };
+      }
+      if (sql.includes('visit_id =')) return { rows: params[1] && scans.get(params[0]) === params[1] ? [{}] : [] };
+      if (sql.includes('WHERE code_id =')) return { rows: scans.has(params[0]) ? [{}] : [] };
+      if (sql.includes('COUNT(*) OVER')) return { rows: scans.size ? [{ total: scans.size }] : [] };
+      if (sql.includes('COUNT(*)::int AS total')) return { rows: [{ total: scans.size }] };
       if (sql.includes('siswa_keluar')) return { rows: left ? [{}] : [] };
       if (sql.includes('student_card_requests')) return { rows: approved ? [{}] : [] };
       if (sql.includes('ANY(')) return { rows: params[0].filter((n) => n === student?.nis).map((nis) => ({ nis })) };
@@ -29,6 +38,20 @@ async function call(path, body, { session = null, student = STUDENT, left = fals
 }
 const verify = (token, options) => call('/api/student/verify', { token }, options);
 const siswa = (username) => ({ role: 'siswa', username });
+
+test('QR live menerima satu pemindaian, mengganti kode, dan menghitung scan', async () => {
+  const scans = new Map();
+  const options = { session: siswa(STUDENT.nis), method: 'GET', scans };
+  const qr = await call('/api/student/card-live?qr=1', null, options);
+  const scan = visit => call('/api/student/verify', { token: qr.token, visit }, { scans });
+  const result = await Promise.all([scan('first'), scan('second')]);
+  assert.equal(result.filter(item => item.ok).length, 1);
+  assert.equal(result.filter(item => item.code === 'USED').length, 1);
+  assert.equal(result.find(item => item.ok).student.ttl, undefined);
+  const next = await call('/api/student/card-live?qr=1', null, options);
+  assert.notEqual(next.token, qr.token);
+  assert.equal(next.total, 1);
+});
 
 test('scan kartu fisik membuka data ringkas tanpa NIS lengkap, TTL, atau kontak', async () => {
   const res = await verify(generateStudentCardToken('2324101', 'fisik'));

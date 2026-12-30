@@ -1,5 +1,5 @@
 /* Halaman pemeriksaan kartu pelajar: kartu lanyard (lanyardCard.css) + isian (accessCard.css). */
-.vs-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 34px 0 20px; color: var(--ka-text); }
+.vs-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 14px 20px; color: var(--ka-text); }
 .vs-tilt { width: 100%; perspective: 1000px; }
 .vs-tilt .ka-card { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
 .vs-tilt.is-moving .ka-card { transition-duration: .08s; }
@@ -8,18 +8,20 @@
   background: linear-gradient(115deg, transparent 25%, rgba(125, 211, 252, .8) 40%, rgba(253, 224, 71, .9) 50%, rgba(134, 239, 172, .8) 60%, transparent 75%); background-size: 260% 100%; background-position: var(--hx, 50%) 0; }
 .vs-tilt.is-moving .vs-holo { opacity: .8; }
 
-.vs-id { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 16px; padding: 0 20px; }
-.vs-photo { position: relative; z-index: 2; flex-shrink: 0; width: 112px; height: 144px; margin-top: -54px; border-radius: var(--ui-radius-control, 8px); overflow: hidden; background: var(--ka-muted); box-shadow: 0 0 0 4px var(--ka-card), 0 12px 20px -8px rgba(0, 0, 0, .35); display: grid; place-items: center; color: var(--ka-text-3); }
+.vs-verified { display: inline-flex; align-items: center; gap: 6px; margin: 14px 20px 0; padding: 5px 9px; border-radius: 999px; border: 1px solid #36a25c40; background: #36a25c20; color: #166033; font-size: 12px; font-weight: 800; }
+html.dark .vs-verified { color: #a5edb4; }
+.vs-id { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 20px 0; }
+.vs-photo { width: 72px; aspect-ratio: 3 / 4; border-radius: var(--ui-radius-control, 8px); overflow: hidden; background: var(--ka-muted); display: grid; place-items: center; color: var(--ka-text-3); }
 .vs-photo img { width: 100%; height: 100%; object-fit: cover; }
 .vs-photo svg { width: 44px; height: 44px; }
-.vs-who { min-width: 0; padding-top: 16px; }
+.vs-who { min-width: 0; }
 .vs-who h1 { font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .vs-who p { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: var(--ka-text-2); }
 .vs-rows { margin: 16px 20px 0; font-size: 13px; }
 .vs-rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--ka-line); }
 .vs-rows dt { flex-shrink: 0; font-weight: 600; color: var(--ka-text-3); }
 .vs-rows dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.vs-live { display: flex; align-items: center; gap: 9px; margin: 6px 20px 0; padding: 11px 13px; border-radius: var(--ui-radius-control, 8px); background: rgba(61, 170, 55, .12); color: #1f6b1a; font-size: 13px; font-weight: 700; }
+.vs-live { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 6px 20px 0; padding: 9px 10px; border-radius: var(--ui-radius-control, 8px); background: rgba(61, 170, 55, .12); color: #1f6b1a; font-size: 12px; font-weight: 700; }
 html.dark .vs-live { color: #9be495; }
 .vs-live i { width: 9px; height: 9px; border-radius: 50%; background: #22a31b; animation: vsPulse 1.6s ease-out infinite; }
 .vs-live b { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }

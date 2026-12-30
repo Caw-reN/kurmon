@@ -14,6 +14,8 @@ export default function PortalLogin({ appSettings }) {
   const [loginError, setLoginError] = useState('');
   const [otp, setOtp] = useState('');
   const [otpRequired, setOtpRequired] = useState(false);
+  const [trustAvailable, setTrustAvailable] = useState(false);
+  const [trustDevice, setTrustDevice] = useState(false);
   const [successUser, setSuccessUser] = useState(null);
   // Terisi bila login ditahan karena sandi bawaan (dari halaman ini atau kartu login beranda).
   const [defaultPassword, setDefaultPassword] = useState(() => {
@@ -38,10 +40,11 @@ export default function PortalLogin({ appSettings }) {
     setLoginError('');
     setIsLoggingIn(true);
     try {
-      const result = await loginViaServer({ username: username.trim(), password, otp: otpRequired ? otp.trim() : '' });
+      const result = await loginViaServer({ username: username.trim(), password, otp: otpRequired ? otp.trim() : '', trustDevice: trustAvailable && trustDevice });
       if (result?.code === 'OTP_REQUIRED') {
         setOtp('');
         setOtpRequired(true);
+        setTrustAvailable(result.trustAvailable === true);
         return;
       }
       if (result?.code === 'DEFAULT_PASSWORD') {
@@ -78,7 +81,9 @@ export default function PortalLogin({ appSettings }) {
       handleLogin={handleLogin} isLoggingIn={isLoggingIn} loginError={loginError}
       loginBrandTitle={getSchoolName(appSettings)}
       loginSuccessUser={successUser}
-      otpRequired={otpRequired} otp={otp} setOtp={setOtp} onCancelOtp={() => { setOtpRequired(false); setOtp(''); setPassword(''); setLoginError(''); }}
+      otpRequired={otpRequired} otp={otp} setOtp={setOtp}
+      trustDevice={trustDevice} setTrustDevice={trustAvailable ? setTrustDevice : undefined}
+      onCancelOtp={() => { setOtpRequired(false); setOtp(''); setTrustDevice(false); setPassword(''); setLoginError(''); }}
       defaultPassword={defaultPassword} onCloseDefaultPassword={closeDefaultPassword}
     />
   );

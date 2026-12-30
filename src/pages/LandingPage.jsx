@@ -163,18 +163,6 @@ const getProgramSolidStyle = (idx, rawColor) => {
 
 
 
-// Keterangan singkat di bawah nama layanan pada dock desktop: [ID, EN].
-const SERVICE_TAGLINES = {
-  jadwal: ['Per kelas', 'By class'],
-  denah: ['Ruang & lab', 'Rooms & labs'],
-  materi: ['Bahan belajar', 'Learning materials'],
-  kalender: ['Agenda sekolah', 'School agenda'],
-  pkl: ['Mitra industri', 'Industry partners'],
-  struktur: ['Pengurus', 'Organization'],
-  peraturan: ['Tatib & poin', 'Rules & points'],
-  prestasi: ['Galeri juara', 'Hall of fame'],
-};
-
 export default function LandingPage() {
   const { appSettings, featureSettings = {}, setIsLoginModalOpen, setModalViewMode } = useOutletContext();
   const navigate = useNavigate();
@@ -1977,6 +1965,7 @@ export default function LandingPage() {
         <div className="landing-mobile-shell relative w-full flex-1 bg-white dark:bg-[#09090B] px-5 pt-1 sm:pt-1.5 pb-[115px] flex flex-col items-center z-30 -mt-[2px]">
           
           <div className="w-full max-w-md mx-auto flex flex-col items-center">
+            {isMobile && <SchoolBellStrip mobile />}
             
             {/* Judul: Layanan Publik */}
             <div className="flex items-center justify-center gap-1.5 pt-2 pb-1 mb-3.5">
@@ -2209,7 +2198,7 @@ export default function LandingPage() {
               </div>
             )}
 
-            <SchoolBellStrip />
+            {!isMobile && <SchoolBellStrip />}
 
             {/* Layar menengah (tablet): kartu login disembunyikan, ganti tombol masuk. */}
             <div className="lg:hidden mt-6">
@@ -2261,18 +2250,11 @@ export default function LandingPage() {
                   </span>
                   <span className="min-w-0 w-full">
                     <b className="truncate">{service.title}</b>
-                    {SERVICE_TAGLINES[service.id] && <small className="truncate">{t(...SERVICE_TAGLINES[service.id])}</small>}
                   </span>
                 </button>
               );
             })}
           </nav>
-          <div className="ld-dock-note">
-            <span>{t("Semua layanan di atas bisa dibuka tanpa login", "All services above are available without signing in")}</span>
-            {academicServices.length > 1 && (
-              <span>{t("Pintasan: tekan", "Shortcut: press")} <kbd>1</kbd> – <kbd>{Math.min(9, academicServices.length)}</kbd></span>
-            )}
-          </div>
         </div>
 
         {/* MITRA & KERJASAMA (Clean Spacious Borderless Marquee) */}

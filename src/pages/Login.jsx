@@ -15,7 +15,7 @@ export default function Login({
   appSettings, username, setUsername, password, setPassword, showPassword, setShowPassword, rememberMe, setRememberMe,
   handleLogin, isLoggingIn, loginError, uiTheme, loginBrandTitle, loginSuccessUser = null,
   defaultPassword = null, onCloseDefaultPassword,
-  otpRequired = false, otp = '', setOtp, onCancelOtp
+  otpRequired = false, otp = '', setOtp, onCancelOtp, trustDevice = false, setTrustDevice
 }) {
   const storeAppSettings = useDataStore((state) => state.appSettings);
   const effectiveAppSettings = {
@@ -427,6 +427,12 @@ export default function Login({
                       <span className="ka-input plain"><input id="admin-otp" className="ka-otp" type="text" autoComplete="one-time-code" maxLength={12} required autoFocus disabled={isLoggingIn || Boolean(loginSuccessUser)} value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="000000" /></span>
                     </label>
                     <p className="ka-note">Buka aplikasi autentikator di HP. HP hilang? Pakai salah satu kode pemulihan.</p>
+                    {setTrustDevice && (
+                      <label className="ka-note flex items-start gap-2">
+                        <input className="mt-0.5 accent-emerald-700" type="checkbox" checked={trustDevice} onChange={e => setTrustDevice(e.target.checked)} disabled={isLoggingIn} />
+                        Percayai browser pribadi ini selama 14 hari
+                      </label>
+                    )}
                     <button type="submit" className="ka-go" disabled={isLoggingIn || Boolean(loginSuccessUser) || !otp.trim()}><span>{isLoggingIn ? 'Memeriksa…' : 'Verifikasi'}</span><span className="ka-arr">{isLoggingIn ? <span className="ka-spin" /> : icon.arrow}</span></button>
                     <button type="button" className="ka-ghost" onClick={onCancelOtp}>Kembali ke login</button>
                   </form>

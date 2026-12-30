@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { AlertCircle, RefreshCw, Search, User } from '../components/ui/publicIconComponents.js';
+import { AlertCircle, RefreshCw, Search, ShieldCheck, User } from '../components/ui/publicIconComponents.js';
 import KaraPeek from '../components/landing/KaraPeek.jsx';
 import { DEFAULT_SCHOOL_NAME } from '../utils/schoolIdentity.js';
 import '../components/landing/lanyardCard.css';
@@ -19,7 +19,8 @@ function readTokenFromUrl() {
 const FAILURES = {
   SCAN_REQUIRED: { head: 'Scan kartu dulu', title: 'Halaman ini dibuka lewat QR kartu', kara: 'kara-penasaran' },
   OWNER_ONLY: { head: 'Kartu digital', title: 'Hanya untuk pemilik kartu', kara: 'kara-berpikir' },
-  INVALID: { head: 'Kode ditolak', title: 'Kartu ini tidak dikenali', kara: 'kara-kaget' },
+  USED: { head: 'QR sudah berganti', title: 'Scan QR yang terbaru', kara: 'kara-penasaran' },
+  INVALID: { head: 'Bukan kartu asli', title: 'Kartu ini tidak dikenali', kara: 'kara-kaget' },
   EXPIRED: { head: 'Kode ditolak', title: 'Kode kartu kedaluwarsa', kara: 'kara-sedih' },
   INACTIVE: { head: 'Tidak aktif', title: 'Kartu sudah tidak berlaku', kara: 'kara-sedih' },
   NETWORK: { head: 'Belum tersambung', title: 'Kartu belum bisa diperiksa', kara: 'kara-sedih' },
@@ -68,22 +69,27 @@ const Head = ({ kind, title }) => (
   <div className="ka-head"><div className="ka-kind">{kind}</div><div className="ka-title">{title}</div></div>
 );
 
-function StudentView({ student, access }) {
+function StudentView({ student, access, scanCount }) {
   const [photoFailed, setPhotoFailed] = useState(false);
-  const rows = [['Jurusan', student.jurusan], ['NIS', student.nis], ['Tempat, tanggal lahir', student.ttl]].filter(([, value]) => value);
+  const owner = access === 'owner';
+  const rows = [['Kelas', student.kelas], ['Jurusan', student.jurusan], ['NIS', student.nis], ['Tempat, tanggal lahir', student.ttl], ['Total scan', scanCount ? `${scanCount} kali` : '']].filter(([, value]) => value);
   return (
     <>
-      <Head kind="KARTU PELAJAR" title={access === 'owner' ? 'Kartu digitalmu' : 'Siswa aktif'} />
+      <Head kind="KARTU PELAJAR" title={owner ? 'Kartu digitalmu' : 'Validasi kartu'} />
+      <div className="vs-verified"><ShieldCheck size={16} aria-hidden="true" /> Siswa aktif</div>
       <div className="vs-id">
         <div className="vs-photo">
           {student.photo && !photoFailed
             ? <img src={student.photo} alt={`Foto ${student.name}`} onError={() => setPhotoFailed(true)} />
             : <User aria-label="Foto belum ada" />}
         </div>
-        <div className="vs-who"><h1>{student.name || '-'}</h1><p>{student.kelas || '-'}</p></div>
+        <div className="vs-who">
+          <h1>{student.name || 'Nama belum tersedia'}</h1>
+          <p>{DEFAULT_SCHOOL_NAME}</p>
+        </div>
       </div>
       <dl className="vs-rows">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      <LiveCheck label={access === 'owner' ? 'Terdaftar dan aktif' : 'Cocokkan foto dengan orangnya'} />
+      <LiveCheck label={owner ? 'Waktu sekolah · WIB' : 'Cocokkan foto dengan pemegang kartu'} />
     </>
   );
 }
@@ -170,6 +176,7 @@ export default function ValidasiSiswa() {
   const [token, setToken] = useState(readTokenFromUrl);
   const [mode, setMode] = useState(() => (letterNumber && !token ? 'surat' : 'kartu'));
   const [attempt, setAttempt] = useState(0);
+  const visits = useRef({}); // satu id per kode, supaya "Coba lagi" tidak dihitung sebagai scan baru
   const [result, setResult] = useState(null);
 
   // Token langsung dibuang dari alamat: link yang disalin setelah scan tidak bisa dibuka orang lain.
@@ -189,8 +196,9 @@ export default function ValidasiSiswa() {
   useEffect(() => {
     if (mode !== 'kartu') return undefined;
     let active = true;
+    const visit = (visits.current[token] ||= Math.random().toString(36).slice(2) + Date.now().toString(36));
     setResult(null);
-    fetch('/api/student/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
+    fetch('/api/student/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, visit }) })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!active) return;
@@ -214,7 +222,7 @@ export default function ValidasiSiswa() {
                 <div className="ka-body" role="status"><h1 className="vs-title">Mencocokkan kartu dengan data sekolah</h1></div>
               </>
             )
-              : result.student ? <StudentView student={result.student} access={result.access} />
+              : result.student ? <StudentView student={result.student} access={result.access} scanCount={result.scanCount} />
                 : <FailureView failure={result} onRetry={() => setAttempt((n) => n + 1)} onLogin={() => setIsLoginModalOpen?.(true)} />}
         </TiltCard>
       </div>

@@ -3,7 +3,7 @@ import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 import { hashPassword } from "../../src/utils/auth.js";
 import { authCookieHeader, readAuthCookie } from '../utils/authSessionCookie.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
-import { buildOtpAuthUri, consumeAdminCode, createTotpSecret, disableAdminTwoFactor, enableAdminTwoFactor, loadAdminTwoFactor, matchTotpStep } from '../utils/adminTwoFactor.mjs';
+import { adminDeviceCookie, buildOtpAuthUri, canTrustAdminDevice, consumeAdminCode, createAdminDevice, createTotpSecret, disableAdminTwoFactor, enableAdminTwoFactor, isTrustedAdminDevice, loadAdminTwoFactor, matchTotpStep, readAdminDeviceCookie } from '../utils/adminTwoFactor.mjs';
 import { createAccountTicketStore, createPasswordResetOtpStore, isGuessablePassword, maskSecretsInMessage } from '../utils/passwordResetOtp.mjs';
 
 const activeCaptchas = new Map();
@@ -176,10 +176,12 @@ export async function handleAuthRoutes(req, res, url, ctx) {
   } = ctx;
 
   let send = ctx.send;
+  let deviceCookie;
 
   const setAuthCookie = (token, createdAt) => {
     if (!token || !res?.setHeader) return;
-    res.setHeader('Set-Cookie', authCookieHeader(req, token, createdAt));
+    const cookie = authCookieHeader(req, token, createdAt);
+    res.setHeader('Set-Cookie', deviceCookie ? [cookie, deviceCookie] : cookie);
   };
 
   const clearAuthCookie = () => {
@@ -510,17 +512,22 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         if (isValid) {
           if (!await ensureDatabaseReadable(req, res)) return true;
           const twoFactor = await loadAdminTwoFactor(dbPool);
-          if (twoFactor) {
+          const trustAvailable = canTrustAdminDevice(req);
+          if (twoFactor && !(trustAvailable && isTrustedAdminDevice(twoFactor, readAdminDeviceCookie(req), username, payload.adminUser.password))) {
             if (!String(body.otp || '').trim()) {
               // Netral: tidak menghapus hitungan gagal, supaya batas tebakan kode tidak bisa diakali.
-              originalSend(req, res, 200, { ok: false, code: 'OTP_REQUIRED', error: 'Masukkan kode dari aplikasi autentikator.' });
+              originalSend(req, res, 200, { ok: false, code: 'OTP_REQUIRED', trustAvailable, error: 'Masukkan kode dari aplikasi autentikator.' });
               return true;
             }
-            const usedCode = await consumeAdminCode(dbPool, twoFactor, body.otp);
+            const device = trustAvailable && body.trustDevice === true
+              ? createAdminDevice(username, payload.adminUser.password)
+              : null;
+            const usedCode = await consumeAdminCode(dbPool, twoFactor, body.otp, { addDevice: device?.entry });
             if (!usedCode) {
               send(req, res, 401, { ok: false, code: 'OTP_INVALID', error: 'Kode verifikasi salah atau sudah dipakai.' });
               return true;
             }
+            if (usedCode === 'totp' && device) deviceCookie = adminDeviceCookie(device.token);
             if (usedCode === 'recovery') await logAudit(dbPool, { id: username, name: payload.adminUser.name || 'Admin', role: 'admin' }, req, 'LOGIN_RECOVERY_CODE', 'security', 'Admin masuk memakai kode pemulihan');
           }
           const loginIp = clientIp || req.socket?.remoteAddress || 'unknown';
@@ -579,6 +586,8 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           send(req, res, 200, { ok: true, token: authToken, authToken, user: { role: "admin", id: adminUsername, username: adminUsername, name: payload.adminUser.name, isDefaultPassword, hasChangedPassword, authToken } });
           return true;
         }
+        send(req, res, 401, { ok: false, error: 'Username atau kata sandi salah.' });
+        return true;
       }
 
       // Check Maintenance Mode: If active, non-admin users cannot log in
@@ -1935,15 +1944,20 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         send(req, res, 200, { ok: true, recoveryCodes });
         return true;
       }
-      if (action === 'POST disable') {
+      if (action === 'POST disable' || action === 'POST revoke-devices') {
         const state = await loadAdminTwoFactor(dbPool);
         if (state) {
           if (!await verifyPassword(String(body.password || ''), adminUser.password)) return fail('Kata sandi salah.');
-          if (!await consumeAdminCode(dbPool, state, body.code)) return fail('Kode verifikasi salah atau sudah dipakai.');
-          await disableAdminTwoFactor(dbPool);
+          if (!await consumeAdminCode(dbPool, state, body.code, { revokeDevices: true })) return fail('Kode verifikasi salah atau sudah dipakai.');
+          if (action === 'POST disable') await disableAdminTwoFactor(dbPool);
           passwordChangeFailures.delete(failureKey);
-          await logAudit(dbPool, session, req, 'DISABLE_2FA', 'security', 'Verifikasi dua langkah admin dimatikan');
+          if (action === 'POST disable') {
+            await logAudit(dbPool, session, req, 'DISABLE_2FA', 'security', 'Verifikasi dua langkah admin dimatikan');
+          } else {
+            await logAudit(dbPool, session, req, 'REVOKE_TRUSTED_DEVICES', 'security', 'Kepercayaan perangkat admin dicabut');
+          }
         }
+        if (canTrustAdminDevice(req)) res.setHeader?.('Set-Cookie', adminDeviceCookie());
         send(req, res, 200, { ok: true });
         return true;
       }

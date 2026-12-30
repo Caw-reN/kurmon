@@ -44,7 +44,7 @@ import {
   unbanIp,
 } from "./utils/securityAlertMonitor.mjs";
 import { getClientIp as getTrustedClientIp } from "./utils/clientIp.mjs";
-import { handleStudentCardRoutes } from "./routes/studentCard.mjs";
+import { ensureCardScanTable, handleStudentCardRoutes } from "./routes/studentCard.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { getLastHeartbeatSentAt, pushAttendanceRelay, pushDeviceHealthRelay } from "./attendance-relay.mjs";
@@ -1379,6 +1379,7 @@ const initDb = async () => {
       ALTER TABLE student_card_requests ADD COLUMN IF NOT EXISTS proposed_data JSONB DEFAULT '{}'::jsonb;
       ALTER TABLE student_card_requests ADD COLUMN IF NOT EXISTS admin_note TEXT;
     `);
+    await ensureCardScanTable(dbPool);
     // Token QR kartu tidak disimpan di data siswa; bersihkan salinan lama.
     await dbPool.query("UPDATE mst_students SET payload = payload - 'card_token' WHERE payload ? 'card_token'")
       .catch((err) => console.warn('Gagal membersihkan card_token lama:', err.message));

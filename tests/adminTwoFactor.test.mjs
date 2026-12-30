@@ -25,21 +25,27 @@ function server({ teachers = [] } = {}) {
   const dbPool = { query: async (sql, params = []) => {
     if (sql.includes('user_two_factor_auth')) {
       if (sql.includes('SELECT')) return { rows: row ? [row] : [] };
+      if (sql.includes('UPDATE user_two_factor_auth')) {
+        if (row?.secret_key !== params[2]) return { rows: [], rowCount: 0 };
+        row = { is_enabled: true, secret_key: params[0] };
+        return { rows: [], rowCount: 1 };
+      }
       row = sql.includes('DELETE') ? null : { is_enabled: true, secret_key: params[1] };
     }
     if (sql.includes('FROM mst_teachers')) return { rows: teachers.map(payload => ({ payload })) };
     return { rows: [], rowCount: 0 };
   } };
-  return async (path, body, { method = 'POST', fixedIp } = {}) => {
+  return async (path, body, { method = 'POST', fixedIp, headers = {} } = {}) => {
     let out;
-    await handleAuthRoutes({ method, headers: {}, socket: { remoteAddress: fixedIp || `198.51.100.${ip++}` } }, { setHeader() {} }, new URL(`http://localhost${path}`), {
+    let cookies;
+    await handleAuthRoutes({ method, headers, socket: { remoteAddress: fixedIp || `198.51.100.${ip++}` } }, { setHeader(name, value) { if (name === 'Set-Cookie') cookies = value; } }, new URL(`http://localhost${path}`), {
       dbPool, verifyPassword, readJsonBody: async () => body, requireAuthenticated: () => session,
       readMainPayload: async () => ({ adminUser: { username: 'boss', name: 'Boss', password: adminHash, hasChangedPassword: true }, teachers, staffs: [], classes: [] }),
       ensureDatabaseReadable: async () => true, normalizeServerRole: (role, fallback) => role || fallback, logAudit: async () => {},
       createSession: async () => 'tok', sessions: new Map([['tok', { sessionId: 'new' }]]),
       send: (_q, _s, status, payload) => { out = { status, ...payload }; }, sendDatabaseError: (_q, _s, err) => { throw err; }, createDatabaseUnavailableError: () => new Error('db'),
     });
-    return out;
+    return { ...out, cookies };
   };
 }
 
@@ -67,6 +73,31 @@ test('once enabled, the admin password alone no longer signs in', async () => {
   assert.equal((await call('/api/auth/2fa/disable', { password: 'SandiAdminPanjang!1', code: recoveryCodes[0] })).ok, false);
   assert.equal((await call('/api/auth/2fa/disable', { password: 'SandiAdminPanjang!1', code: recoveryCodes[1] })).ok, true);
   assert.equal((await login()).ok, true);
+});
+
+test('a trusted browser requires a valid authenticator code and can be revoked', async () => {
+  const call = server();
+  const password = 'SandiAdminPanjang!1';
+  const { secret } = await call('/api/auth/2fa/setup', { password });
+  const step = Math.floor(Date.now() / 30_000);
+  const setup = await call('/api/auth/2fa/enable', { code: totpAt(secret, step) });
+  const https = { 'x-forwarded-proto': 'https' };
+  const login = (extra, headers = https) => call('/api/auth/login', { username: 'boss', password, ...extra }, { headers });
+  assert.equal((await login({ trustDevice: true })).code, 'OTP_REQUIRED');
+  const trusted = await login({ otp: totpAt(secret, step + 1), trustDevice: true });
+  assert.equal(trusted.ok, true);
+  assert.equal(trusted.cookies.length, 2);
+  const device = trusted.cookies.find(cookie => cookie.startsWith('__Secure-kurmonAdminDevice='));
+  assert.match(device, /Max-Age=1209600; HttpOnly; Secure; SameSite=Strict/);
+  const headers = { ...https, cookie: device.split(';')[0] };
+  assert.equal((await login({}, headers)).ok, true);
+  assert.equal((await login({ password: 'salah' }, headers)).status, 401);
+  const revoked = await call('/api/auth/2fa/revoke-devices', { password, code: setup.recoveryCodes[0] }, { headers });
+  assert.equal(revoked.ok, true);
+  assert.equal((await login({}, headers)).code, 'OTP_REQUIRED');
+  const recovered = await login({ otp: setup.recoveryCodes[1], trustDevice: true });
+  assert.equal(recovered.ok, true);
+  assert.equal(typeof recovered.cookies, 'string');
 });
 
 test('asking for the OTP step does not reset the wrong-code counter', async () => {

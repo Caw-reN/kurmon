@@ -35,10 +35,25 @@ html.dark .ld-root {
 .ld-lead { font-size: 15.5px; line-height: 1.6; color: rgba(255, 255, 255, .84); max-width: 520px; }
 
 /* ---------- Strip bel sekolah ---------- */
-.ld-bell { margin-top: 28px; max-width: 540px; padding: 14px 16px 12px; border-radius: var(--ui-radius-card, 16px); background: rgba(0, 0, 0, .34); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(12px); color: #fff; }
+.ld-bell { margin-top: 20px; width: min(100%, 340px); padding: 10px 12px; border-radius: var(--ui-radius-card, 16px); background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(12px); color: #fff; }
+.ld-bell.is-mobile { margin: 0 0 12px; background: #19372a; }
 .ld-bell-top { display: flex; align-items: center; gap: 14px; }
-.ld-bell-clock { font-size: 26px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.ld-bell-clock small { margin-left: 4px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--ld-accent); }
+.ld-wall-clock { width: 100px; flex: 0 0 auto; aspect-ratio: 1; padding: 4px; border-radius: 10px; background: linear-gradient(145deg,#e6d4aa,#8b7953 48%,#d3c095 80%); box-shadow: 0 4px 10px #0006, inset 0 0 0 1px #f5e8c6a0; }
+.ld-clock-face { position: relative; width: 100%; height: 100%; border-radius: 6px; background: #f1f2ec; color: #1a211c; box-shadow: inset 0 0 7px #2b251854; }
+.ld-clock-number { position: absolute; transform: translate(-50%, -50%); font: 700 12px/1 Georgia, serif; }
+.ld-clock-hand { position: absolute; left: calc(50% - 1px); bottom: 50%; width: 2px; border-radius: 2px 2px 0 0; background: #16211b; transform-origin: center bottom; }
+.ld-clock-hand.hour { height: 24%; width: 3px; }
+.ld-clock-hand.minute { height: 34%; }
+.ld-clock-hand.second { height: 37%; width: 1px; background: #8b422b; }
+.ld-clock-pin { position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; transform: translate(-50%, -50%); border-radius: 100%; background: #312a1e; }
+.ld-bell-info { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.ld-prayer { position: relative; font-size: 12px; }
+.ld-prayer summary, .ld-bell-details summary { cursor: pointer; font-weight: 700; }
+.ld-prayer summary { display: inline-flex; gap: 6px; align-items: center; padding: 4px 8px; border-radius: var(--ui-radius-control, 8px); background: #fff2; color: #fcecbf; }
+.ld-prayer-body { margin-top: 6px; padding: 6px 9px; border: 1px solid #fff3; border-radius: var(--ui-radius-small, 8px); }
+.ld-prayer-body dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.ld-bell-details { margin-top: 6px; font-size: 11px; color: #fff9; }
+.ld-bell-details[open] .ld-bell-ring { margin-top: 6px; width: 30px; height: 30px; }
 .ld-bell-ring { flex-shrink: 0; width: 42px; height: 42px; border: 0; border-radius: var(--ui-radius-control, 8px); background: var(--ld-accent); color: #121a11; display: grid; place-items: center; cursor: pointer; transition: transform .12s, filter .2s; }
 .ld-bell-ring:hover { filter: brightness(1.07); }
 .ld-bell-ring:active { transform: scale(.94); }
@@ -49,7 +64,7 @@ html.dark .ld-root {
 @keyframes ldClapper { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2.5px); } }
 .ld-bell-now { font-size: 14px; font-weight: 700; }
 .ld-bell-now small { display: block; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .68); margin-top: 2px; }
-.ld-bell-date { margin-left: auto; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .68); text-align: right; line-height: 1.4; }
+.ld-bell-date { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, .75); line-height: 1.4; }
 /* Garis waktu satu hari: Kara berjalan di atasnya, segmen membesar saat ditunjuk */
 .ld-day { position: relative; margin-top: 4px; padding-top: 34px; cursor: ew-resize; touch-action: pan-y; outline: 0; border-radius: var(--ui-radius-small, 8px); }
 .ld-day:focus-visible { box-shadow: 0 0 0 2px var(--ld-accent); }
@@ -94,17 +109,12 @@ html.dark .ld-root {
 
 /* ---------- Dock layanan ---------- */
 .ld-dock { display: grid; grid-template-columns: repeat(var(--ld-cols, 8), minmax(0, 1fr)); background: var(--ld-surface); border: 1px solid var(--ld-line); border-radius: var(--ui-radius-card, 16px); padding: 8px; box-shadow: 0 24px 50px -36px rgba(0, 0, 0, .45); }
-.ld-tile { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 16px 6px 14px; border-radius: var(--ui-radius-control, 8px); transition: background .18s; color: var(--ld-text); cursor: pointer; }
-.ld-tile + .ld-tile::before { content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 1px; background: var(--ld-line); transition: opacity .18s; }
+.ld-tile { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 5px; border-radius: var(--ui-radius-control, 8px); transition: background .18s; color: var(--ld-text); cursor: pointer; }
 .ld-tile:hover, .ld-tile:focus-visible { background: var(--ld-tint); outline: none; }
-.ld-tile:hover::before, .ld-tile:hover + .ld-tile::before { opacity: 0; }
-.ld-tile-ic { width: 52px; height: 52px; border-radius: var(--ui-radius-control, 8px); display: grid; place-items: center; background: var(--ld-tint); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), background .18s; }
+.ld-tile-ic { width: 36px; height: 36px; border-radius: var(--ui-radius-control, 8px); display: grid; place-items: center; background: var(--ld-tint); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), background .18s; }
 .ld-tile:hover .ld-tile-ic { transform: translateY(-4px) rotate(-6deg); background: var(--ld-surface); }
-.ld-tile-ic img { width: 30px; height: 30px; object-fit: contain; }
+.ld-tile-ic img { width: 23px; height: 23px; object-fit: contain; }
 .ld-tile b { display: block; font-size: clamp(12.5px, 1vw, 14px); font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
-.ld-tile small { display: block; font-size: clamp(11px, .9vw, 12px); color: var(--ld-text-3); margin-top: 2px; }
-.ld-dock-note { display: flex; justify-content: space-between; margin-top: 10px; padding: 0 8px; font-size: 12.5px; color: var(--ld-text-3); }
-.ld-dock-note kbd { font: 700 11px/1 ui-monospace, monospace; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--ld-line); background: var(--ld-surface); }
 
 /* ---------- Kara naik UFO ---------- */
 .ld-kara-ufo { position: relative; width: 64px; animation: ldKuWobble 2.6s ease-in-out infinite; }

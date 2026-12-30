@@ -1,0 +1,29 @@
+/* QR kartu digital sekali pakai di halaman Kartu Pelajar siswa */
+.lq { padding: 16px; color: var(--ui-text, #0f172a); }
+.lq-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.lq-top h3 { font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+.lq-top p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--ui-text-muted, #64748b); }
+.lq-top img { flex-shrink: 0; width: 56px; height: 52px; object-fit: contain; }
+.lq-top img.is-hop { animation: lqHop .6s cubic-bezier(.3, 1.6, .5, 1) 2; }
+@keyframes lqHop { 40% { transform: translateY(-10px) rotate(-5deg); } }
+.lq-stage { margin-top: 14px; padding: 18px; border-radius: var(--ui-radius-control, 8px); background: linear-gradient(135deg, #0f2e0d, #1f5d1a 70%, #2e8b27); color: #fff; text-align: center; transition: box-shadow .3s; }
+.lq-stage.is-scanned { box-shadow: 0 0 0 4px #ffcc2a; }
+/* Latar QR selalu putih, juga di mode gelap, agar kamera mudah membacanya */
+.lq-code { display: grid; place-items: center; width: min(260px, 100%); aspect-ratio: 1; margin: 0 auto; padding: 10px; border-radius: var(--ui-radius-control, 8px); background: #fff; color: #334155; font-size: 13px; font-weight: 600; }
+.lq-code img { width: 100%; height: 100%; image-rendering: pixelated; animation: lqIn .35s cubic-bezier(.2, .9, .3, 1); }
+@keyframes lqIn { from { opacity: 0; transform: scale(.92); } }
+.lq-state { margin-top: 12px; font-size: 14px; font-weight: 800; }
+.lq-bar { height: 5px; margin: 12px auto 8px; max-width: 260px; border-radius: 5px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.lq-bar span { display: block; height: 100%; background: #ffcc2a; transition: width 1s linear; }
+.lq-stage small { font-size: 12px; font-weight: 600; opacity: .85; font-variant-numeric: tabular-nums; }
+.lq-error { margin-top: 12px; font-size: 13px; font-weight: 600; color: #be123c; }
+html.dark .lq-error { color: #fda4af; }
+.lq-toggle { width: 100%; height: 44px; margin-top: 14px; border: 0; border-radius: var(--ui-radius-control, 8px); background: var(--ui-primary, #2e8b27); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+.lq-toggle:hover { filter: brightness(.94); }
+.lq-log { margin-top: 12px; font-size: 13px; }
+.lq-log summary { display: flex; justify-content: space-between; padding: 8px 0; font-weight: 700; cursor: pointer; list-style: none; }
+.lq-log summary::-webkit-details-marker { display: none; }
+.lq-log p { padding: 4px 0; color: var(--ui-text-muted, #64748b); }
+.lq-log ul { max-height: 220px; overflow-y: auto; }
+.lq-log li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--ui-border-soft, rgba(100, 116, 139, .2)); font-variant-numeric: tabular-nums; }
+.lq-log li span:last-child { text-align: right; color: var(--ui-text-muted, #64748b); }

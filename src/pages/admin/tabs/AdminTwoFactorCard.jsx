@@ -59,6 +59,11 @@ export default function AdminTwoFactorCard({ showNotification }) {
     go('idle');
     showNotification?.('Verifikasi dua langkah dimatikan.', 'success');
   });
+  const revokeDevices = (event) => run(event, async () => {
+    await request('revoke-devices', { password, code });
+    go('idle');
+    showNotification?.('Kepercayaan semua perangkat dicabut.', 'success');
+  });
 
   const passwordField = (
     <label className="block text-xs font-bold text-slate-700">Kata sandi admin saat ini
@@ -88,7 +93,10 @@ export default function AdminTwoFactorCard({ showNotification }) {
           <p className="mt-1 text-xs text-slate-500">Login admin meminta kode 6 digit dari aplikasi autentikator di HP, jadi sandi yang bocor saja tidak cukup.</p>
         </div>
         {step === 'idle' && (status.is_enabled
-          ? <Button size="sm" variant="outline" onClick={() => go('disable')}>Matikan</Button>
+          ? <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => go('revoke')}>Cabut perangkat tepercaya</Button>
+            <Button size="sm" variant="outline" onClick={() => go('disable')}>Matikan</Button>
+          </div>
           : <Button size="sm" onClick={() => go('password')}>Aktifkan</Button>)}
       </div>
 
@@ -120,6 +128,10 @@ export default function AdminTwoFactorCard({ showNotification }) {
       )}
 
       {step === 'disable' && <form onSubmit={disable} className="mt-4 max-w-sm space-y-3">{passwordField}{codeField('Kode autentikator atau kode pemulihan')}{actions('Matikan')}</form>}
+      {step === 'revoke' && <form onSubmit={revokeDevices} className="mt-4 max-w-sm space-y-3">
+        <p className="text-xs text-slate-600">Login berikutnya di semua browser akan meminta kode lagi.</p>
+        {passwordField}{codeField('Kode autentikator atau kode pemulihan')}{actions('Cabut semua')}
+      </form>}
     </section>
   );
 }

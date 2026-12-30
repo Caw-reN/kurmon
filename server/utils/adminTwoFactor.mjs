@@ -7,6 +7,27 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 const ACCOUNT_ID = 'admin:primary';
 const STEP_SECONDS = 30;
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const DEVICE_COOKIE = '__Secure-kurmonAdminDevice';
+export const TRUSTED_DEVICE_SECONDS = 14 * 24 * 60 * 60;
+
+export const canTrustAdminDevice = (req) => Boolean(req.socket?.encrypted || req.headers?.['x-forwarded-proto'] === 'https');
+export const readAdminDeviceCookie = (req) => String(req.headers?.cookie || '').match(/(?:^|;\s*)__Secure-kurmonAdminDevice=([\w-]{43})(?=;|$)/)?.[1] || '';
+export const adminDeviceCookie = (token = '') =>
+  `${DEVICE_COOKIE}=${token}; Path=/api/auth; Max-Age=${token ? TRUSTED_DEVICE_SECONDS : 0}; HttpOnly; Secure; SameSite=Strict`;
+
+const hashDevice = (token, username, passwordHash) =>
+  createHash('sha256').update(JSON.stringify([token, username, passwordHash])).digest('hex');
+
+export function createAdminDevice(username, passwordHash, now = Date.now()) {
+  const token = randomBytes(32).toString('base64url');
+  return { token, entry: { hash: hashDevice(token, username, passwordHash), expires: now + TRUSTED_DEVICE_SECONDS * 1000 } };
+}
+
+export function isTrustedAdminDevice(state, token, username, passwordHash, now = Date.now()) {
+  if (!token) return false;
+  const hash = hashDevice(token, username, passwordHash);
+  return state.devices.some(entry => entry.expires > now && entry.hash === hash);
+}
 
 export const createTotpSecret = () => Array.from(randomBytes(32), byte => BASE32[byte & 31]).join('');
 
@@ -54,7 +75,10 @@ export async function loadAdminTwoFactor(dbPool) {
   const { rows } = await dbPool.query('SELECT is_enabled, secret_key FROM user_two_factor_auth WHERE user_id = $1', [ACCOUNT_ID]);
   if (rows[0]?.is_enabled !== true) return null;
   const data = JSON.parse(rows[0].secret_key);
-  return { secret: data.secret, recovery: data.recovery || [], lastStep: Number(data.lastStep) || 0 };
+  return {
+    secret: data.secret, recovery: data.recovery || [], lastStep: Number(data.lastStep) || 0,
+    devices: Array.isArray(data.devices) ? data.devices : [], storedValue: rows[0].secret_key,
+  };
 }
 
 const save = (dbPool, data) => dbPool.query(`
@@ -71,14 +95,21 @@ export async function enableAdminTwoFactor(dbPool, secret, step) {
 export const disableAdminTwoFactor = (dbPool) => dbPool.query('DELETE FROM user_two_factor_auth WHERE user_id = $1', [ACCOUNT_ID]);
 
 /** Terima kode autentikator atau kode pemulihan; keduanya hanya sekali pakai. */
-export async function consumeAdminCode(dbPool, state, code) {
+export async function consumeAdminCode(dbPool, state, code, { addDevice, revokeDevices = false } = {}) {
   const step = matchTotpStep(state.secret, code, { lastStep: state.lastStep });
-  if (step !== null) {
-    await save(dbPool, { ...state, lastStep: step });
-    return 'totp';
-  }
   const hash = hashRecovery(code);
-  if (!state.recovery.includes(hash)) return null;
-  await save(dbPool, { ...state, recovery: state.recovery.filter(item => item !== hash) });
-  return 'recovery';
+  if (step === null && !state.recovery.includes(hash)) return null;
+  const devices = revokeDevices ? [] : state.devices.filter(entry => entry.expires > Date.now());
+  if (step !== null && addDevice && !revokeDevices) devices.push(addDevice);
+  const next = {
+    secret: state.secret,
+    lastStep: step ?? state.lastStep,
+    recovery: step !== null ? state.recovery : state.recovery.filter(item => item !== hash),
+    devices: devices.slice(-5),
+  };
+  const result = await dbPool.query(
+    'UPDATE user_two_factor_auth SET secret_key = $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 AND is_enabled = TRUE AND secret_key = $3',
+    [JSON.stringify(next), ACCOUNT_ID, state.storedValue],
+  );
+  return result.rowCount === 1 ? (step === null ? 'recovery' : 'totp') : null;
 }

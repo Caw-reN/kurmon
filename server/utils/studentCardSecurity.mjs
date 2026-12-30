@@ -30,19 +30,22 @@ function getDerivedKey() {
 const DAY_SECONDS = 24 * 60 * 60;
 
 /**
- * Dua jenis token:
+ * Tiga jenis token:
+ * - live   : QR di layar HP siswa. Sekali pakai dan berumur pendek, boleh dipindai siapa pun.
  * - fisik  : tercetak di kartu, bisa dibuka siapa pun yang memindainya. Berlaku selama masa sekolah
  *            (siswa nonaktif/keluar tetap ditolak saat verifikasi).
  * - digital: tampil di akun siswa, hanya bisa dibuka oleh siswa pemiliknya yang sedang login.
  * Token lama tanpa jenis dianggap fisik karena sudah terlanjur tercetak, dengan batas 1 tahun seperti semula.
  */
-export const CARD_KIND = { FISIK: 'fisik', DIGITAL: 'digital' };
-const MAX_AGE_SECONDS = { fisik: 4 * 365 * DAY_SECONDS, digital: 30 * DAY_SECONDS, legacy: 365 * DAY_SECONDS };
+export const CARD_KIND = { FISIK: 'fisik', DIGITAL: 'digital', LIVE: 'live' };
+const KIND_BY_CODE = { f: CARD_KIND.FISIK, d: CARD_KIND.DIGITAL, l: CARD_KIND.LIVE };
+export const LIVE_TOKEN_SECONDS = 60;
+const MAX_AGE_SECONDS = { fisik: 4 * 365 * DAY_SECONDS, digital: 30 * DAY_SECONDS, live: LIVE_TOKEN_SECONDS, legacy: 365 * DAY_SECONDS };
 
 /**
  * Menghasilkan token terenkripsi dan terotentikasi (AES-256-GCM) untuk QR Code kartu pelajar.
  * @param {string|number} nis - NIS siswa
- * @param {'fisik'|'digital'} kind - jenis token, lihat CARD_KIND
+ * @param {'fisik'|'digital'|'live'} kind - jenis token, lihat CARD_KIND
  * @returns {string} base64url token
  */
 export function generateStudentCardToken(nis, kind = CARD_KIND.DIGITAL) {
@@ -53,7 +56,8 @@ export function generateStudentCardToken(nis, kind = CARD_KIND.DIGITAL) {
 
   const payload = JSON.stringify({
     nis: cleanNis,
-    k: kind === CARD_KIND.FISIK ? 'f' : 'd',
+    k: kind[0],
+    ...(kind === CARD_KIND.LIVE ? { j: crypto.randomBytes(9).toString('base64url') } : {}),
     iat: Math.floor(Date.now() / 1000)
   });
 
@@ -96,13 +100,15 @@ export function verifyStudentCardToken(token) {
       return { valid: false, error: 'Payload token tidak valid' };
     }
 
-    const kind = data.k === 'd' ? CARD_KIND.DIGITAL : CARD_KIND.FISIK;
+    const kind = data.k ? KIND_BY_CODE[data.k] : CARD_KIND.FISIK;
+    if (!kind) return { valid: false, error: 'Jenis token tidak dikenal' };
     const maxAge = MAX_AGE_SECONDS[data.k ? kind : 'legacy'];
-    if (data.iat && Math.floor(Date.now() / 1000) - data.iat > maxAge) {
-      return { valid: false, expired: true, error: 'Kode kartu sudah kedaluwarsa. Minta kartu baru ke Tata Usaha.' };
+    const age = Math.floor(Date.now() / 1000) - data.iat;
+    if (data.iat && (age > maxAge || (kind === CARD_KIND.LIVE && age >= maxAge))) {
+      return { valid: false, expired: true, kind, error: 'Kode kartu sudah kedaluwarsa. Minta kartu baru ke Tata Usaha.' };
     }
 
-    return { valid: true, nis: String(data.nis), iat: data.iat, kind };
+    return { valid: true, nis: String(data.nis), iat: data.iat, kind, id: data.j || '' };
   } catch (err) {
     // Autentikasi GCM gagal karena token tidak cocok atau dimanipulasi
     return { valid: false, error: 'Tanda tangan digital kartu tidak valid atau telah dimodifikasi' };

@@ -1,3 +1,4 @@
+import CardScanLog from './CardScanLog.jsx';
 import { requestPrintToken, studentCardUrl, waitForCardQr } from '../../../utils/studentCardToken.js';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { 
@@ -1317,6 +1318,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
     { id: 'cetak', label: 'Pilih & Cetak', icon: Printer },
     { id: 'desain', label: 'Desain Kartu', icon: Palette },
     { id: 'pengajuan', label: `Pengajuan (${pendingRequestsCount})`, icon: Clock },
+    { id: 'scan', label: 'Riwayat Scan', icon: Clock },
   ];
 
   return (
@@ -1335,6 +1337,8 @@ export default function KartuPelajar({ students: propStudents = [] }) {
         { label: 'Dipilih untuk cetak', value: selectedStudents.length, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-700' },
         { label: 'Pengajuan menunggu', value: pendingRequestsCount, icon: Clock, tone: 'bg-amber-50 text-amber-700' },
       ]} />
+
+      {activeTab === 'scan' && <CardScanLog />}
 
       {/* ─── TAB 1: PILIH & CETAK ───────────────────────────────────────────── */}
       {activeTab === 'cetak' && (

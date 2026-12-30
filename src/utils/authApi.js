@@ -48,9 +48,9 @@ const requestJson = async (path, options = {}, retries = 2) => {
 export const pingAuthServer = async () => requestJson("/ping", {}, 0);
 const authHeaders = (sessionId) => sessionId ? { 'X-Session-Id': `${sessionId}` } : {};
 
-export const loginViaServer = async ({ username, password, otp }) => requestJson("/login", {
+export const loginViaServer = async ({ username, password, otp, trustDevice }) => requestJson("/login", {
   method: "POST",
-  body: JSON.stringify({ username, password, ...(otp ? { otp } : {}) }),
+  body: JSON.stringify({ username, password, ...(otp ? { otp, trustDevice: trustDevice === true } : {}) }),
 }, 2);
 
 export const changePasswordViaServer = async ({ oldPassword, newPassword, sessionId }) => {
