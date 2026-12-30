@@ -244,7 +244,7 @@ test('frontend UI bug fixes remain intact', () => {
   assert.match(broadcastModal, /superadmin/);
 });
 
-test('teacher and staff default password login works for legacy accounts but never bypasses custom passwords', async () => {
+test('teacher and staff default passwords are recognised but held, and never bypass custom passwords', async () => {
   const attemptLogin = async (username, password, { teachers = [], staffs = [] }) => {
     let status = 0;
     let body = null;
@@ -269,23 +269,24 @@ test('teacher and staff default password login works for legacy accounts but nev
     return { status, body };
   };
 
-  // 1. Legacy staff with empty password can login using own code or '123'
+  // 1. Sandi bawaan dikenali, tetapi tidak membuka sesi
   const emptyStaffByCode = await attemptLogin('K20', 'K20', {
     staffs: [{ code: 'K20', name: 'Staf Uji', role: 'karyawan', password: '' }],
   });
   assert.equal(emptyStaffByCode.status, 200);
-  assert.equal(emptyStaffByCode.body.user.isDefaultPassword, true);
+  assert.equal(emptyStaffByCode.body.code, 'DEFAULT_PASSWORD');
+  assert.equal(emptyStaffByCode.body.user, undefined);
 
   const emptyKepsekBy123 = await attemptLogin('1', '123', {
     teachers: [{ code: '1', name: 'Kepala Sekolah', role: 'kepsek', password: '' }],
   });
-  assert.equal(emptyKepsekBy123.status, 200);
+  assert.equal(emptyKepsekBy123.body.code, 'DEFAULT_PASSWORD');
 
-  // 2. Legacy teacher with default '123' can still login with own code or '123456'
+  // 2. Akun lama bersandi '123' yang masuk dengan kodenya sendiri juga ditahan
   const legacyTeacherByCode = await attemptLogin('19', '19', {
     teachers: [{ code: '19', name: 'Guru Uji', role: 'guru', password: '123' }],
   });
-  assert.equal(legacyTeacherByCode.status, 200);
+  assert.equal(legacyTeacherByCode.body.code, 'DEFAULT_PASSWORD');
 
   // 3. Teacher with custom password CANNOT be bypassed with '123' or own code
   const customBlocked = await attemptLogin('43', '123', {

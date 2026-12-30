@@ -149,7 +149,7 @@ test('CORS denies localhost and LAN origins in production unless explicitly allo
   assert.equal(isAllowedOrigin('http://192.168.1.50:6677', devAllowed, { env: devEnv }), true);
 });
 
-test('2FA status reports unsupported and toggle refuses to falsely enable unimplemented 2FA', async () => {
+test('2FA is only offered to the primary admin account', async () => {
   const makeCtx = (role) => {
     const responses = [];
     const ctx = {
@@ -162,6 +162,7 @@ test('2FA status reports unsupported and toggle refuses to falsely enable unimpl
       sessions: new Map(),
       getSession: () => null,
       getBearerToken: () => '',
+      readMainPayload: async () => ({ adminUser: { username: 'admin-lain', password: 'hash' } }),
     };
     return { ctx, responses };
   };
@@ -177,24 +178,9 @@ test('2FA status reports unsupported and toggle refuses to falsely enable unimpl
   assert.equal(statusRun.responses[0].payload.data.is_enabled, false);
   assert.equal(statusRun.responses[0].payload.data.supported, false);
 
-  const toggleAdmin = makeCtx('admin');
-  await handleAuthRoutes(
-    { method: 'POST', headers: {} },
-    {},
-    new URL('http://localhost/api/auth/2fa/toggle'),
-    toggleAdmin.ctx
-  );
-  assert.equal(toggleAdmin.responses[0].status, 501);
-  assert.equal(toggleAdmin.responses[0].payload.supported, false);
-
-  const toggleGuru = makeCtx('guru');
-  await handleAuthRoutes(
-    { method: 'POST', headers: {} },
-    {},
-    new URL('http://localhost/api/auth/2fa/toggle'),
-    toggleGuru.ctx
-  );
-  assert.equal(toggleGuru.responses[0].status, 403);
+  const setupGuru = makeCtx('guru');
+  await handleAuthRoutes({ method: 'POST', headers: {} }, {}, new URL('http://localhost/api/auth/2fa/setup'), setupGuru.ctx);
+  assert.equal(setupGuru.responses[0].status, 403);
 });
 
 test('change-password rotates the active session token and invalidates old tokens', async () => {

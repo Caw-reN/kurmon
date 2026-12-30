@@ -3,7 +3,8 @@ import { preserveMasterAccountAccess } from '../utils/masterAccountAccess.mjs';
 import { hashPassword } from "../../src/utils/auth.js";
 import { authCookieHeader, readAuthCookie } from '../utils/authSessionCookie.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
-import { createPasswordResetOtpStore, maskSecretsInMessage } from '../utils/passwordResetOtp.mjs';
+import { buildOtpAuthUri, consumeAdminCode, createTotpSecret, disableAdminTwoFactor, enableAdminTwoFactor, loadAdminTwoFactor, matchTotpStep } from '../utils/adminTwoFactor.mjs';
+import { createAccountTicketStore, createPasswordResetOtpStore, isGuessablePassword, maskSecretsInMessage } from '../utils/passwordResetOtp.mjs';
 
 const activeCaptchas = new Map();
 const loginAttempts = new Map();     // keyed by username
@@ -15,6 +16,16 @@ const FORGOT_PASSWORD_WINDOW_MS = 15 * 60 * 1000;
 const FORGOT_PASSWORD_MAX_ATTEMPTS = 12;
 
 const passwordResetOtp = createPasswordResetOtpStore();
+const defaultPasswordTickets = createAccountTicketStore();
+let pendingTwoFactor = null; // pemasangan autentikator yang menunggu konfirmasi kode pertama
+const DEFAULT_PASSWORD_MESSAGE = 'Anda belum pernah mengganti kata sandi dan masih memakai sandi bawaan. Ini meningkatkan risiko kebocoran data. Hubungi Admin atau masukkan nomor yang bisa dihubungi untuk menerima sandi baru.';
+// Sengaja HTTP 200 + ok:false: ini bukan percobaan ilegal, jadi tidak boleh memicu alarm/blokir IP sekolah.
+const defaultPasswordReply = (account) => ({
+  ok: false,
+  code: 'DEFAULT_PASSWORD',
+  error: DEFAULT_PASSWORD_MESSAGE,
+  ticket: account ? defaultPasswordTickets.issue(account) : null,
+});
 const RESET_REPLY_WITH_OTP = 'Jika data cocok, kode 6 digit sudah dikirim ke WhatsApp yang terdaftar. Berlaku 10 menit.';
 const RESET_REPLY_MANUAL = 'Jika data cocok, permintaan diteruskan ke Admin. Temui Admin langsung dengan membawa kartu identitas.';
 
@@ -46,8 +57,12 @@ const findResetAccount = async (dbPool, rawUsername) => {
   };
 };
 
-/** Simpan ke antrean admin. Permintaan terverifikasi menggantikan yang belum terverifikasi. */
-const queueResetRequest = async (dbPool, account, verified) => {
+/**
+ * Simpan ke antrean admin. Permintaan terverifikasi menggantikan yang belum terverifikasi.
+ * Permintaan dengan nomor berbeda untuk akun yang sama sengaja tampil berdampingan supaya admin
+ * melihat ada lebih dari satu orang yang mengaku sebagai pemilik akun.
+ */
+const queueResetRequest = async (dbPool, account, verified, extra = {}) => {
   const request = {
     id: `${Date.now()}-${randomBytes(4).toString('hex')}`,
     role: account.role,
@@ -57,6 +72,7 @@ const queueResetRequest = async (dbPool, account, verified) => {
     verified,
     status: 'pending',
     requestedAt: new Date().toISOString(),
+    ...extra,
   };
   await dbPool.query(`
     UPDATE app_data
@@ -64,15 +80,16 @@ const queueResetRequest = async (dbPool, account, verified) => {
         jsonb_build_array($1::jsonb) || COALESCE((
           SELECT jsonb_agg(request ORDER BY position)
           FROM jsonb_array_elements(COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb)) WITH ORDINALITY AS item(request, position)
-          WHERE NOT (lower(request->>'username') = lower($2) AND request->>'role' = $3 AND request->>'status' = 'pending')
+          WHERE NOT ($4::boolean AND lower(request->>'username') = lower($2) AND request->>'role' = $3 AND request->>'status' = 'pending')
         ), '[]'::jsonb))::text,
         updated_at = CURRENT_TIMESTAMP
     WHERE store_key = 'main_store'
       AND ($4::boolean OR NOT EXISTS (
         SELECT 1 FROM jsonb_array_elements(COALESCE(data::jsonb->'passwordResetRequests', '[]'::jsonb)) request
         WHERE lower(request->>'username') = lower($2) AND request->>'role' = $3 AND request->>'status' = 'pending'
+          AND (request->>'verified' = 'true' OR COALESCE(request->>'whatsapp', '') = $5)
       ))
-  `, [JSON.stringify(request), account.username, account.role, verified]);
+  `, [JSON.stringify(request), account.username, account.role, verified, String(request.whatsapp || '')]);
 };
 
 /** Kirim OTP ke nomor TERDAFTAR (bukan nomor yang diketik). true bila gateway menerima pesan. */
@@ -492,6 +509,20 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         const isValid = await verifyPassword(password, payload.adminUser.password);
         if (isValid) {
           if (!await ensureDatabaseReadable(req, res)) return true;
+          const twoFactor = await loadAdminTwoFactor(dbPool);
+          if (twoFactor) {
+            if (!String(body.otp || '').trim()) {
+              // Netral: tidak menghapus hitungan gagal, supaya batas tebakan kode tidak bisa diakali.
+              originalSend(req, res, 200, { ok: false, code: 'OTP_REQUIRED', error: 'Masukkan kode dari aplikasi autentikator.' });
+              return true;
+            }
+            const usedCode = await consumeAdminCode(dbPool, twoFactor, body.otp);
+            if (!usedCode) {
+              send(req, res, 401, { ok: false, code: 'OTP_INVALID', error: 'Kode verifikasi salah atau sudah dipakai.' });
+              return true;
+            }
+            if (usedCode === 'recovery') await logAudit(dbPool, { id: username, name: payload.adminUser.name || 'Admin', role: 'admin' }, req, 'LOGIN_RECOVERY_CODE', 'security', 'Admin masuk memakai kode pemulihan');
+          }
           const loginIp = clientIp || req.socket?.remoteAddress || 'unknown';
           try {
             const [knownIpRes, totalAdminLoginsRes] = await Promise.all([
@@ -728,6 +759,17 @@ export async function handleAuthRoutes(req, res, url, ctx) {
         }
         if (!await ensureDatabaseReadable(req, res)) return true;
 
+        // Sandi bawaan (kode sendiri, NIP, 123, …) tidak lagi membuka akun: siapa pun yang tahu kode guru bisa menebaknya.
+        if (teacher.hasChangedPassword !== true && isGuessablePassword(password, [userCode, username, teacher.nip])) {
+          const role = isStaffAccount ? 'karyawan' : 'guru';
+          await logAudit(dbPool, { id: userCode, name: teacher.name || 'Pengguna', role }, req, 'LOGIN_DEFAULT_PASSWORD', 'session', `Login ${teacher.name || userCode} ditahan karena masih memakai sandi bawaan`);
+          // originalSend: sandi benar, jadi jangan dihitung gagal login (bisa memblokir IP sekolah).
+          originalSend(req, res, 200, defaultPasswordReply({
+            key: `${role}:${userCode.toLowerCase()}`, role, username: userCode, name: teacher.name || userCode, phone: teacher.phone || '',
+          }));
+          return true;
+        }
+
         let rawRole = teacher.role;
         if (isStaffAccount) {
           const div = String(teacher.division || "").toLowerCase();
@@ -893,6 +935,11 @@ export async function handleAuthRoutes(req, res, url, ctx) {
           const isValid = await verifyPassword(password, dbUser.password);
           if (isValid) {
             const role = normalizeServerRole(dbUser.role);
+            if (role !== 'siswa' && isGuessablePassword(password, [dbUser.username])) {
+              const account = await findResetAccount(dbPool, dbUser.username);
+              originalSend(req, res, 200, defaultPasswordReply(account?.role === 'siswa' ? null : account));
+              return true;
+            }
             try { await dbPool.query("INSERT INTO login_logs (username, role, ip) VALUES ($1, $2, $3)", [dbUser.username, role, req.socket?.remoteAddress || '']); } catch {}
             await logAudit(dbPool, { id: dbUser.username, name: dbUser.name || "Siswa", role }, req, "LOGIN", "session", `Siswa/User (${dbUser.name}) berhasil masuk ke sistem`);
             let hasChangedPassword = dbUser.has_changed_password === true || dbUser.hasChangedPassword === true;
@@ -1140,6 +1187,39 @@ export async function handleAuthRoutes(req, res, url, ctx) {
       }
     } catch (err) {
       console.error("Forgot password request error:", err);
+      sendDatabaseError(req, res, err);
+    }
+    return true;
+  }
+
+  // Pemilik akun bersandi bawaan menitipkan nomor yang bisa dihubungi; sandi baru tetap dikirim oleh Admin.
+  if (req.method === "POST" && url.pathname === "/api/auth/default-password-contact") {
+    try {
+      if (!dbPool) throw createDatabaseUnavailableError();
+      const body = await readJsonBody(req, 4_000);
+      const account = defaultPasswordTickets.get(body.ticket);
+      if (!account) {
+        send(req, res, 200, { ok: false, expired: true, message: "Sesi permintaan sudah habis. Silakan login ulang." });
+        return true;
+      }
+      const phone = normalizePhone(body.whatsapp).replace(/^8/, '628');
+      if (!/^628\d{7,12}$/.test(phone)) {
+        send(req, res, 200, { ok: false, message: "Nomor WhatsApp belum benar. Contoh: 08123456789." });
+        return true;
+      }
+      if (!passwordResetOtp.allowAccount(`contact:${account.key}`)) {
+        send(req, res, 200, { ok: false, message: "Permintaan untuk akun ini sudah beberapa kali dikirim. Coba lagi 1 jam lagi atau temui Admin langsung." });
+        return true;
+      }
+      const registered = normalizePhone(account.phone);
+      const phoneStatus = !registered ? 'unregistered' : registered === phone ? 'match' : 'different';
+      await queueResetRequest(dbPool, { ...account, phone }, phoneStatus === 'match', {
+        reason: 'default_password', phoneStatus, registeredWhatsapp: account.phone || '',
+      });
+      defaultPasswordTickets.consume(body.ticket);
+      send(req, res, 200, { ok: true, message: "Nomor sudah diteruskan ke Admin. Setelah diperiksa, sandi baru dikirim ke nomor itu dan wajib Anda ganti saat login." });
+    } catch (err) {
+      console.error("Default password contact error:", err);
       sendDatabaseError(req, res, err);
     }
     return true;
@@ -1725,8 +1805,8 @@ export async function handleAuthRoutes(req, res, url, ctx) {
             ),
             '{passwordChangedAt}', to_jsonb($3::text)
           )
-          WHERE id = $4
-        `, [hash, JSON.stringify(hasChanged), nowIso, row.id]);
+          WHERE id = $4 OR LOWER(id) = LOWER($4) OR LOWER(COALESCE(NULLIF(payload->>'code', ''), payload->>'staff_code')) = LOWER($5)
+        `, [hash, JSON.stringify(hasChanged), nowIso, row.id, String(p.code || p.staff_code || row.id)]);
         await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'teacher', `Admin mereset kata sandi Guru ${targetName} (${row.id})`);
         for (const alias of new Set([row.id, p.code, p.nip, p.username, userId].filter(Boolean))) {
           await ctx.revokeSessionsByTarget?.({ username: String(alias) }).catch(() => {});
@@ -1750,8 +1830,8 @@ export async function handleAuthRoutes(req, res, url, ctx) {
             ),
             '{passwordChangedAt}', to_jsonb($3::text)
           )
-          WHERE id = $4
-        `, [hash, JSON.stringify(hasChanged), nowIso, row.id]);
+          WHERE id = $4 OR LOWER(id) = LOWER($4) OR LOWER(COALESCE(NULLIF(payload->>'code', ''), payload->>'staff_code')) = LOWER($5)
+        `, [hash, JSON.stringify(hasChanged), nowIso, row.id, String(p.code || p.staff_code || row.id)]);
         await logAudit(dbPool, { id: 'admin', name: session.name || 'Admin', role: 'admin' }, req, 'RESET_PASSWORD', 'staff', `Admin mereset kata sandi Karyawan/Staf ${targetName} (${row.id})`);
         for (const alias of new Set([row.id, p.code, p.staff_code, p.nip, p.username, userId].filter(Boolean))) {
           await ctx.revokeSessionsByTarget?.({ username: String(alias) }).catch(() => {});
@@ -1799,32 +1879,81 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     return true;
   }
 
-  // ── TWO-FACTOR AUTHENTICATION (2FA / OTP) — BELUM DITEGAKKAN DI ALUR LOGIN ──
-  if (req.method === "GET" && url.pathname === "/api/auth/2fa/status") {
+  // ── VERIFIKASI DUA LANGKAH ADMIN UTAMA (aplikasi autentikator) ──
+  if (url.pathname.startsWith('/api/auth/2fa/')) {
     const session = requireAuthenticated(req, res);
     if (!session) return true;
-    // SEC-HARDEN: Jangan laporkan 2FA sebagai aktif sebelum tantangan OTP/TOTP benar-benar ditegakkan di /api/auth/login.
-    send(req, res, 200, {
-      ok: true,
-      data: { is_enabled: false, supported: false, method: 'disabled', phone_number: null }
-    });
-    return true;
-  }
+    const isAdminSession = ['admin', 'superadmin'].includes(normalizeServerRole(session.role));
+    const action = `${req.method} ${url.pathname.slice('/api/auth/2fa/'.length)}`;
+    try {
+      const adminUser = isAdminSession ? (await readMainPayload())?.adminUser : null;
+      const isPrimary = Boolean(adminUser?.password) && String(session.username || '').trim().toLowerCase() === String(adminUser.username || 'admin').trim().toLowerCase();
 
-  if (req.method === "POST" && url.pathname === "/api/auth/2fa/toggle") {
-    const session = requireAuthenticated(req, res);
-    if (!session) return true;
-    const sessionRole = normalizeServerRole(session.role);
-    if (!["admin", "superadmin"].includes(sessionRole)) {
-      send(req, res, 403, { ok: false, error: "Fitur 2FA saat ini hanya tersedia untuk peran Administrator." });
+      if (action === 'GET status') {
+        const state = isPrimary ? await loadAdminTwoFactor(dbPool) : null;
+        send(req, res, 200, { ok: true, data: { is_enabled: Boolean(state), supported: isPrimary, method: 'totp' } });
+        return true;
+      }
+      if (!isPrimary) {
+        send(req, res, 403, { ok: false, error: 'Verifikasi dua langkah hanya tersedia untuk Admin Utama.' });
+        return true;
+      }
+      const failureKey = `2fa:${session.username}`;
+      const failures = passwordChangeFailures.get(failureKey);
+      if (failures && Date.now() - failures.updatedAt > 15 * 60 * 1000) passwordChangeFailures.delete(failureKey);
+      else if (failures?.count >= 5) {
+        send(req, res, 429, { ok: false, error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
+        return true;
+      }
+      const fail = (error) => {
+        passwordChangeFailures.set(failureKey, { count: (passwordChangeFailures.get(failureKey)?.count || 0) + 1, updatedAt: Date.now() });
+        send(req, res, 200, { ok: false, error });
+        return true;
+      };
+      const body = await readJsonBody(req, 4_000);
+
+      if (action === 'POST setup') {
+        if (await loadAdminTwoFactor(dbPool)) {
+          send(req, res, 409, { ok: false, error: 'Verifikasi dua langkah sudah aktif. Matikan dulu untuk mengganti perangkat.' });
+          return true;
+        }
+        if (!await verifyPassword(String(body.password || ''), adminUser.password)) return fail('Kata sandi salah.');
+        const secret = createTotpSecret();
+        pendingTwoFactor = { secret, sessionId: session.sessionId, expires: Date.now() + 10 * 60 * 1000 };
+        send(req, res, 200, { ok: true, secret, uri: buildOtpAuthUri(secret, session.username) });
+        return true;
+      }
+      if (action === 'POST enable') {
+        if (!pendingTwoFactor || pendingTwoFactor.expires < Date.now() || pendingTwoFactor.sessionId !== session.sessionId) {
+          send(req, res, 200, { ok: false, error: 'Sesi pemasangan sudah habis. Ulangi dari awal.' });
+          return true;
+        }
+        const step = matchTotpStep(pendingTwoFactor.secret, body.code);
+        if (step === null) return fail('Kode belum cocok. Pastikan jam di HP diatur otomatis.');
+        const recoveryCodes = await enableAdminTwoFactor(dbPool, pendingTwoFactor.secret, step);
+        pendingTwoFactor = null;
+        passwordChangeFailures.delete(failureKey);
+        await logAudit(dbPool, session, req, 'ENABLE_2FA', 'security', 'Verifikasi dua langkah admin diaktifkan');
+        send(req, res, 200, { ok: true, recoveryCodes });
+        return true;
+      }
+      if (action === 'POST disable') {
+        const state = await loadAdminTwoFactor(dbPool);
+        if (state) {
+          if (!await verifyPassword(String(body.password || ''), adminUser.password)) return fail('Kata sandi salah.');
+          if (!await consumeAdminCode(dbPool, state, body.code)) return fail('Kode verifikasi salah atau sudah dipakai.');
+          await disableAdminTwoFactor(dbPool);
+          passwordChangeFailures.delete(failureKey);
+          await logAudit(dbPool, session, req, 'DISABLE_2FA', 'security', 'Verifikasi dua langkah admin dimatikan');
+        }
+        send(req, res, 200, { ok: true });
+        return true;
+      }
+    } catch (err) {
+      console.error('Admin 2FA error:', err);
+      sendDatabaseError(req, res, err);
       return true;
     }
-    send(req, res, 501, {
-      ok: false,
-      supported: false,
-      error: "Fitur autentikasi dua langkah (2FA) belum diaktifkan pada alur login server."
-    });
-    return true;
   }
 
   return false;

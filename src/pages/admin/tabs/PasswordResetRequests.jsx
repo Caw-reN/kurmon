@@ -7,6 +7,19 @@ import { hashPassword } from '../../../utils/auth.js';
 import { createTemporaryPassword, resetUserPasswordViaServer } from '../../../utils/authApi.js';
 
 const normalize = value => String(value ?? '').trim().toLowerCase();
+const sameAccount = (a, b) => normalize(a.username) === normalize(b.username) && normalize(a.role) === normalize(b.role);
+
+const getTrust = request => {
+  if (request.reason === 'default_password') {
+    if (request.phoneStatus === 'match') return { safe: true, label: 'Nomor cocok dengan data' };
+    return request.phoneStatus === 'different'
+      ? { safe: false, label: 'Nomor beda dari data', warning: `Nomor terdaftar akun ini ${request.registeredWhatsapp}, bukan nomor yang diminta. Bisa jadi orang lain yang tahu kode akunnya.` }
+      : { safe: false, label: 'Nomor belum terdata', warning: 'Akun ini belum punya nomor terdaftar, jadi pemilik nomor belum bisa dipastikan.' };
+  }
+  return request.verified === true
+    ? { safe: true, label: 'WA terverifikasi' }
+    : { safe: false, label: 'Belum terverifikasi', warning: 'Pemohon belum membuktikan memegang nomor ini.' };
+};
 
 export default function PasswordResetRequests({ teachers = [], staffs = [], students = [], setTeachers, setStaffs, setStudents, saveDatabaseNow, currentUser, showNotification }) {
   const requests = useAppStore(state => state.passwordResetRequests) || [];
@@ -40,7 +53,7 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
 
   const handleApprove = async request => {
     if (processingIds.has(request.id) || issuedPassword) return;
-    if (request.verified !== true && confirmingId !== request.id) {
+    if (!getTrust(request).safe && confirmingId !== request.id) {
       setConfirmingId(request.id);
       return;
     }
@@ -64,9 +77,14 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
         ? { ...person, password: hash, hasChangedPassword: false, passwordChangedAt: changedAt }
         : person);
       target.setRecords?.(nextRecords);
-      const nextRequests = requests.map(item => item.id === request.id ? { ...item, status: 'approved' } : item);
+      // Permintaan lain untuk akun yang sama ikut ditutup supaya tidak tersetujui dua kali.
+      const duplicates = pending.filter(item => item.id !== request.id && sameAccount(item, request)).map(item => item.id);
+      const nextRequests = requests.map(item => item.id === request.id
+        ? { ...item, status: 'approved' }
+        : duplicates.includes(item.id) ? { ...item, status: 'rejected' } : item);
       await saveDatabaseNow({ [target.key]: nextRecords, passwordResetRequests: nextRequests }, 'menyetujui reset sandi');
       updateRequest(request.id, { status: 'approved' });
+      duplicates.forEach(id => updateRequest(id, { status: 'rejected' }));
       setIssuedPassword({ username: request.username, password });
 
       const waEnabled = useFiturStore.getState().isFiturAktif('wa_auto_password') ?? true;
@@ -76,7 +94,7 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
           const response = await fetch('/api/whatsapp/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Session-Id': `${currentUser?.sessionId}` },
-            body: JSON.stringify({ phone: request.whatsapp, recipient_name: target.person.name || target.person.nama || request.username, message: `Permintaan reset sandi akun sekolah Anda telah disetujui. Sandi sementara: ${password}. Segera ganti sandi setelah masuk.`, trigger_type: 'reset_password_admin' }),
+            body: JSON.stringify({ phone: request.whatsapp, recipient_name: target.person.name || target.person.nama || request.username, message: `Sandi akun sekolah Anda (${request.username}) sudah diperbarui oleh Admin.\nSandi sementara: ${password}\nSaat login Anda wajib menggantinya. Jangan berikan sandi ini kepada siapa pun.`, trigger_type: 'reset_password_admin' }),
           });
           const result = await response.json();
           waStatus = response.ok && result.ok ? ' Terkirim melalui WhatsApp.' : ' Pengiriman WhatsApp gagal.';
@@ -114,9 +132,9 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
     <section className="rounded-[var(--ui-radius-card)] border border-slate-200/80 bg-white p-4 sm:p-5">
       <div className="flex items-center gap-2 text-slate-800">
         <KeyRound size={18} className="text-amber-700" />
-        <h3 className="text-sm font-bold">Permintaan lupa sandi {pending.length > 0 && `(${pending.length})`}</h3>
+        <h3 className="text-sm font-bold">Permintaan sandi baru {pending.length > 0 && `(${pending.length})`}</h3>
       </div>
-      <p className="mt-1 text-xs text-slate-500">Permintaan "WA terverifikasi" dikirim oleh pemegang nomor terdaftar. Yang belum terverifikasi hanya boleh disetujui setelah orangnya ditemui langsung.</p>
+      <p className="mt-1 text-xs text-slate-500">Label hijau berarti sandi dikirim ke nomor yang memang terdaftar. Label merah hanya boleh disetujui setelah identitas orangnya dipastikan.</p>
       {issuedPassword && <div className="mt-3 rounded-[var(--ui-radius-control)] border border-amber-200 bg-amber-50 p-3 text-xs">
         <p className="font-bold text-amber-900">Sandi sementara {issuedPassword.username} — tampil sampai ditutup</p>
         <p className="mt-1 break-all font-mono text-sm text-slate-900">{issuedPassword.password}</p>
@@ -124,22 +142,27 @@ export default function PasswordResetRequests({ teachers = [], staffs = [], stud
       </div>}
       {pending.length === 0 ? <p className="mt-4 text-xs text-slate-500">Tidak ada permintaan yang menunggu.</p> : (
         <div className="mt-4 space-y-2">
-          {pending.map(request => <div key={request.id} className="flex flex-col gap-2 rounded-[var(--ui-radius-control)] border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+          {pending.map(request => {
+            const trust = getTrust(request);
+            const rivals = pending.filter(item => item.id !== request.id && sameAccount(item, request)).length;
+            return <div key={request.id} className="flex flex-col gap-2 rounded-[var(--ui-radius-control)] border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-800">
                 <span className="truncate">{request.name ? `${request.name} (${request.username})` : request.username}</span>
-                <span className={`rounded-[var(--ui-radius-small)] border px-1.5 py-0.5 text-[10px] font-bold ${request.verified === true ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
-                  {request.verified === true ? 'WA terverifikasi' : 'Belum terverifikasi'}
+                <span className={`rounded-[var(--ui-radius-small)] border px-1.5 py-0.5 text-[10px] font-bold ${trust.safe ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
+                  {trust.label}
                 </span>
               </p>
-              <p className="text-[11px] text-slate-500">{request.role || 'Pengguna'} · {request.whatsapp || 'Tanpa WhatsApp'} · {request.requestedAt ? new Date(request.requestedAt).toLocaleString('id-ID') : 'Waktu tidak tersedia'}</p>
-              {confirmingId === request.id && <p className="mt-1 text-[11px] font-semibold text-rose-700">Pemohon belum membuktikan memegang nomor ini. Lanjutkan hanya jika Anda sudah bertemu langsung dan memeriksa identitasnya.</p>}
+              <p className="text-[11px] text-slate-500">{request.reason === 'default_password' ? 'Sandi bawaan' : 'Lupa sandi'} · {request.role || 'Pengguna'} · {request.whatsapp || 'Tanpa WhatsApp'} · {request.requestedAt ? new Date(request.requestedAt).toLocaleString('id-ID') : 'Waktu tidak tersedia'}</p>
+              {confirmingId === request.id && <p className="mt-1 text-[11px] font-semibold text-rose-700">{trust.warning} Lanjutkan hanya jika Anda sudah memastikan sendiri orangnya.</p>}
+              {rivals > 0 && <p className="mt-1 text-[11px] font-semibold text-rose-700">Ada {rivals} permintaan lain untuk akun ini. Pastikan mana pemilik aslinya.</p>}
             </div>
             <div className="flex gap-2">
               <Button size="sm" onClick={() => handleApprove(request)} disabled={processingIds.has(request.id) || Boolean(issuedPassword)}>{processingIds.has(request.id) ? 'Memproses...' : confirmingId === request.id ? 'Sudah dicek, reset' : 'Setujui & reset'}</Button>
               <Button size="sm" variant="outline" onClick={() => handleReject(request)} disabled={processingIds.has(request.id)}>Tolak</Button>
             </div>
-          </div>)}
+          </div>;
+          })}
         </div>
       )}
     </section>

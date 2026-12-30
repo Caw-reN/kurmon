@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { loginViaServer } from '../../utils/authApi.js';
+import { DEFAULT_PASSWORD_TICKET_KEY, loginViaServer } from '../../utils/authApi.js';
 import { writeSessionUser } from '../../utils/browserSession.js';
 import KaraPeek from './KaraPeek.jsx';
 import LoginSuccessOverlay, { firstName } from './LoginSuccessOverlay.jsx';
@@ -41,6 +41,8 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
   const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState('idle'); // idle | loading | ok
   const [error, setError] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpRequired, setOtpRequired] = useState(false);
   const [errField, setErrField] = useState(null);
   const [kara, setKara] = useState('kara-senyum');
   const [coverEyes, setCoverEyes] = useState(false);
@@ -84,7 +86,19 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
     setCoverEyes(false);
     setStatus('loading');
     try {
-      const result = await loginViaServer({ username: user, password });
+      const result = await loginViaServer({ username: user, password, otp: otpRequired ? otp.trim() : '' });
+      if (result?.code === 'OTP_REQUIRED') {
+        setStatus('idle');
+        setOtp('');
+        setOtpRequired(true);
+        return;
+      }
+      if (result?.code === 'DEFAULT_PASSWORD') {
+        // Penjelasan dan form nomor kontak ada di halaman login penuh.
+        sessionStorage.setItem(DEFAULT_PASSWORD_TICKET_KEY, result.ticket || '');
+        window.location.assign('/dashboard');
+        return;
+      }
       if (!result?.ok || !result.user?.sessionId) {
         setStatus('idle');
         fail('Username atau kata sandi salah.', 'pw');
@@ -101,7 +115,8 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
       }, 1500);
     } catch (err) {
       setStatus('idle');
-      fail(err?.status === 401
+      setOtp('');
+      fail(err?.status === 401 && !otpRequired
         ? 'Username atau kata sandi salah. Silakan periksa kembali.'
         : err?.message || 'Tidak bisa terhubung ke server. Silakan coba lagi.', 'pw');
     }
@@ -179,6 +194,16 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
             </button>
           </span>
         </label>
+
+        {otpRequired && (
+          <label className="ld-field">
+            <span className="ld-label">Kode autentikator</span>
+            <span className="ld-box">
+              <LdIcon name="lock" />
+              <input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="000000" autoComplete="one-time-code" maxLength={12} autoFocus />
+            </span>
+          </label>
+        )}
 
         <div className={`ld-msg${error ? ' show' : ''}`} role="alert" aria-live="assertive">{error}</div>
 

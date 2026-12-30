@@ -593,15 +593,26 @@ export async function handleDataRoutes(req, res, url, ctx) {
           }
         };
 
+        // Data lama bisa menyimpan satu akun dua kali ("K20" dan "k20"). Ambil sandi yang terbaru;
+        // baris kembarnya dibersihkan DELETE di bawah karena semua id baru ditulis huruf kecil.
+        const newestRowById = (rows) => {
+          const map = new Map();
+          for (const r of rows) {
+            const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
+            const key = String(r.id).toLowerCase();
+            const kept = map.get(key);
+            const age = (item) => Date.parse(item?.passwordChangedAt || '') || (item?.password ? 1 : 0);
+            if (!kept || age(p) > age(kept)) map.set(key, p);
+          }
+          return map;
+        };
+
         const pendingSessionRevocations = new Set();
 
         const saveTeachers = async (items) => {
           if (!Array.isArray(items) || items.length === 0) return;
           const existingRes = await client.query("SELECT id, payload FROM mst_teachers");
-          const dbMap = new Map(existingRes.rows.map(r => {
-            const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
-            return [String(r.id).toLowerCase(), p];
-          }));
+          const dbMap = newestRowById(existingRes.rows);
           const incomingIds = [];
           for (const item of items) {
             if (!item) continue;
@@ -619,7 +630,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
           }
           if (incomingIds.length > 0) {
             const placeholders = incomingIds.map((_, i) => `$${i + 1}`).join(', ');
-            await client.query(`DELETE FROM mst_teachers WHERE LOWER(id) NOT IN (${placeholders})`, incomingIds);
+            await client.query(`DELETE FROM mst_teachers WHERE id NOT IN (${placeholders})`, incomingIds);
           }
           for (const target of collectAccountsRequiringRevocation(
             dbMap,
@@ -633,10 +644,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
         const saveStaffs = async (items) => {
           if (!Array.isArray(items) || items.length === 0) return;
           const existingRes = await client.query("SELECT id, payload FROM mst_staffs");
-          const dbMap = new Map(existingRes.rows.map(r => {
-            const p = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
-            return [String(r.id).toLowerCase(), p];
-          }));
+          const dbMap = newestRowById(existingRes.rows);
           const incomingIds = [];
           for (const item of items) {
             if (!item) continue;
@@ -654,7 +662,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
           }
           if (incomingIds.length > 0) {
             const placeholders = incomingIds.map((_, i) => `$${i + 1}`).join(', ');
-            await client.query(`DELETE FROM mst_staffs WHERE LOWER(id) NOT IN (${placeholders})`, incomingIds);
+            await client.query(`DELETE FROM mst_staffs WHERE id NOT IN (${placeholders})`, incomingIds);
           }
           for (const target of collectAccountsRequiringRevocation(
             dbMap,
@@ -774,10 +782,14 @@ export async function handleDataRoutes(req, res, url, ctx) {
 
       // Deteksi anomali penghapusan data massal & eskalasi role ke Admin sebelum/sesudah simpan
       if (typeof ctx.dispatchSecurityAlert === 'function' && fullExistingPayload) {
+        // Hitung akun unik: baris kembar beda huruf besar/kecil bukan penghapusan massal.
+        const countUnique = (items, keys) => (Array.isArray(items)
+          ? new Set(items.map(item => String(keys.map(key => item?.[key]).find(Boolean) || '').trim().toLowerCase()).filter(Boolean)).size
+          : undefined);
         const massEntities = [
           ['siswa', fullExistingPayload.students?.length, payload.students?.length],
-          ['guru', fullExistingPayload.teachers?.length, payload.teachers?.length],
-          ['karyawan', fullExistingPayload.staffs?.length, payload.staffs?.length],
+          ['guru', countUnique(fullExistingPayload.teachers, ['code', 'nip', 'id']), countUnique(payload.teachers, ['code', 'nip', 'id'])],
+          ['karyawan', countUnique(fullExistingPayload.staffs, ['code', 'staff_code', 'nip', 'id']), countUnique(payload.staffs, ['code', 'staff_code', 'nip', 'id'])],
           ['kelas', fullExistingPayload.classes?.length, payload.classes?.length],
           ['mapel', fullExistingPayload.subjects?.length, payload.subjects?.length],
         ];

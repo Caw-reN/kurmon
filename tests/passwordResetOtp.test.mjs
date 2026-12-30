@@ -113,3 +113,52 @@ test('without an active WhatsApp gateway requests are queued as unverified, and 
   assert.equal(h.queued[0].verified, false);
   assert.equal(await h.call('/api/auth/forgot-password-validate', { username: 'G-017', whatsapp: '081234567890' }), false);
 });
+
+test('default-password login gives no session, only a ticket to leave a contact number for the admin', async () => {
+  const { hashPassword } = await import('../src/utils/auth.js');
+  const { verifyPassword } = await import('../src/utils/auth.js');
+  const temporary = await hashPassword('Xk7mPq2RtV9wYz34');
+  const teachers = [
+    { code: 'G-050', nip: '1980', name: 'Guru Lama', role: 'guru', phone: '081200000050', password: await hashPassword('G-050') },
+    { code: 'G-051', name: 'Guru Temp', role: 'guru', password: temporary, hasChangedPassword: false, passwordChangedAt: '2026-01-01' },
+  ];
+  const queued = [];
+  let sessions = 0;
+  const dbPool = { query: async (sql, params) => {
+    if (sql.includes('UPDATE app_data')) queued.push({ request: JSON.parse(params[0]), verified: params[3] });
+    if (sql.includes('FROM mst_teachers')) return { rows: teachers.map(payload => ({ payload })) };
+    return { rows: [], rowCount: 0 };
+  } };
+  const call = async (path, body) => {
+    let out;
+    await handleAuthRoutes({ method: 'POST', headers: {}, socket: { remoteAddress: '203.0.113.200' } }, { setHeader() {} }, new URL(`http://localhost${path}`), {
+      dbPool, verifyPassword, readJsonBody: async () => body, readMainPayload: async () => ({ adminUser: { username: 'admin', password: 'x' }, teachers, staffs: [], classes: [] }),
+      ensureDatabaseReadable: async () => true, normalizeServerRole: (role, fallback) => role || fallback, logAudit: async () => {},
+      createSession: async () => { sessions += 1; return 'tok'; }, sessions: new Map([['tok', { sessionId: 's' }]]),
+      send: (_q, _s, status, payload) => { out = { status, ...payload }; }, sendDatabaseError: (_q, _s, err) => { throw err; }, createDatabaseUnavailableError: () => new Error('db'),
+    });
+    return out;
+  };
+
+  const held = await call('/api/auth/login', { username: 'g-050', password: 'G-050' });
+  assert.equal(held.status, 200, 'must not count as an illegal access attempt');
+  assert.equal(held.code, 'DEFAULT_PASSWORD');
+  assert.equal(held.user, undefined);
+  assert.equal(sessions, 0);
+
+  assert.equal((await call('/api/auth/default-password-contact', { ticket: 'palsu', whatsapp: '081200000050' })).ok, false);
+  assert.equal((await call('/api/auth/default-password-contact', { ticket: held.ticket, whatsapp: '12' })).ok, false);
+  assert.equal((await call('/api/auth/default-password-contact', { ticket: held.ticket, whatsapp: '089911112222' })).ok, true);
+  assert.equal(queued[0].request.phoneStatus, 'different');
+  assert.equal(queued[0].request.registeredWhatsapp, '081200000050');
+  assert.equal(queued[0].verified, false, 'an unknown number is never trusted');
+  assert.equal((await call('/api/auth/default-password-contact', { ticket: held.ticket, whatsapp: '089911112222' })).ok, false, 'ticket is single use');
+
+  const again = await call('/api/auth/login', { username: 'g-050', password: 'G-050' });
+  assert.equal((await call('/api/auth/default-password-contact', { ticket: again.ticket, whatsapp: '0812-0000-0050' })).ok, true);
+  assert.equal(queued[1].verified, true);
+
+  const temp = await call('/api/auth/login', { username: 'g-051', password: 'Xk7mPq2RtV9wYz34' });
+  assert.equal(temp.ok, true);
+  assert.equal(temp.user.mustChangePassword, true);
+});

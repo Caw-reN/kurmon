@@ -2,11 +2,11 @@ import React from 'react';
 
 /*
  * Papan tulis besar yang mengisi panel kiri halaman login (desktop).
- * Isi panel (brand, sapaan, judul, papan bel) ditempel di atas papan lewat children;
+ * Isi panel (brand) ditempel di atas papan lewat children;
  * di mode gelap papan berubah jadi papan kapur.
  * - Kanvas bisa dicoret dengan spidol (4 warna) — murni lokal, tidak disimpan.
  * - Penghapus menyapu papan sampai bersih.
- * - ATK (pensil, penggaris, penjepit, catatan tempel) bisa diseret ke mana saja di panel.
+ * - ATK (pensil, catatan tempel) bisa diseret ke mana saja di panel.
  */
 
 const MARKERS = [
@@ -214,8 +214,8 @@ export default function LoginWhiteboard({ children }) {
         />
         {!hasInk && (
           <div className="ka-wb-hint" aria-hidden="true">
-            <b>Papan coret-coret</b>
-            <span>Pilih spidol di bawah, lalu gambar apa saja di sini.</span>
+            <b>KG2</b>
+            <span>Jiplak hurufnya, atau gambar bebas.</span>
           </div>
         )}
         <div className="ka-wb-content">{children}</div>
@@ -236,17 +236,6 @@ export default function LoginWhiteboard({ children }) {
             <path d="M118 6 L130 8 L118 10 Z" fill="#2b2f33" />
           </svg>
         </Toy>
-        <Toy className="ka-toy-ruler" label="Penggaris" rotate={-7}>
-          <span className="ka-ruler-ticks" aria-hidden="true" />
-          <em aria-hidden="true">KG2 · 15 cm</em>
-        </Toy>
-        <Toy className="ka-toy-clip" label="Penjepit kertas" rotate={28}>
-          <svg viewBox="0 0 24 60" aria-hidden="true">
-            <path d="M8 16 V44 a4 4 0 0 0 8 0 V10 a6 6 0 0 0 -12 0 V46 a8 8 0 0 0 16 0 V18" fill="none" stroke="#9aa3ab" strokeWidth="2.6" strokeLinecap="round" />
-          </svg>
-        </Toy>
-        <span className="ka-wb-magnet m1" aria-hidden="true" />
-        <span className="ka-wb-magnet m2" aria-hidden="true" />
       </div>
 
       <div className="ka-wb-tray">

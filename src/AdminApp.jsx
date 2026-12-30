@@ -2421,6 +2421,8 @@ export default function App() {
   };
 
   /* --- Handler Otentikasi --- */
+  const [loginOtp, setLoginOtp] = useState('');
+  const [loginOtpRequired, setLoginOtpRequired] = useState(false);
   const handleLogin = async e => {
     e?.preventDefault?.();
     if (isLoggingIn) return;
@@ -2434,9 +2436,17 @@ export default function App() {
     try {
       const serverLogin = await loginViaServer({
         username: trimmedUsername,
-        password
+        password,
+        otp: loginOtpRequired ? loginOtp.trim() : ''
       });
+      if (serverLogin?.code === "OTP_REQUIRED") {
+        setLoginOtp('');
+        setLoginOtpRequired(true);
+        return;
+      }
       if (serverLogin?.ok && serverLogin.user?.sessionId) {
+        setLoginOtpRequired(false);
+        setLoginOtp('');
         if (serverLogin.user.role === "admin" && Array.isArray(teachers) && teachers.length > 0) {
           syncAuthSnapshotToServer({
             adminUser,
@@ -2462,14 +2472,14 @@ export default function App() {
         setActiveTab("dashboard");
         return;
       }
-      setLoginError("Username atau Password salah!");
+      setLoginError(serverLogin?.code === "DEFAULT_PASSWORD" ? serverLogin.error : "Username atau Password salah!");
     } catch (error) {
       console.error("FRONTEND: Login Error:", error);
       const isNetworkError = error instanceof TypeError || String(error?.message || "").toLowerCase().includes("fetch");
       if (isNetworkError) {
         setLoginError("Tidak bisa terhubung ke auth server. Pastikan auth server sudah berjalan (npm run auth:server), lalu coba lagi.");
       } else if (error?.status === 401) {
-        setLoginError("Username atau password salah. Silakan periksa kembali.");
+        setLoginError(loginOtpRequired ? error.message : "Username atau password salah. Silakan periksa kembali.");
       } else if (error?.status >= 500) {
         setLoginError("Server bermasalah. Pastikan server aktif dan auth server berjalan.");
       } else {
@@ -4658,6 +4668,8 @@ export default function App() {
           rememberMe={rememberMe} setRememberMe={setRememberMe}
           handleLogin={handleLogin} isLoggingIn={isLoggingIn} loginError={loginError} 
           uiTheme={uiTheme} loginBrandTitle={loginBrandTitle}
+          otpRequired={loginOtpRequired} otp={loginOtp} setOtp={setLoginOtp}
+          onCancelOtp={() => { setLoginOtpRequired(false); setLoginOtp(''); setPassword(''); setLoginError(''); }}
         />
       </Suspense>
     );

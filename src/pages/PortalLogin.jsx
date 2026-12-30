@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DEFAULT_PASSWORD_TICKET_KEY } from '../utils/authApi.js';
 import Login from './Login.jsx';
 import { loginViaServer } from '../utils/authApi.js';
 import { writeSessionUser } from '../utils/browserSession.js';
@@ -11,7 +12,21 @@ export default function PortalLogin({ appSettings }) {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpRequired, setOtpRequired] = useState(false);
   const [successUser, setSuccessUser] = useState(null);
+  // Terisi bila login ditahan karena sandi bawaan (dari halaman ini atau kartu login beranda).
+  const [defaultPassword, setDefaultPassword] = useState(() => {
+    try {
+      const ticket = sessionStorage.getItem(DEFAULT_PASSWORD_TICKET_KEY);
+      return ticket === null ? null : { ticket };
+    } catch { return null; }
+  });
+  const closeDefaultPassword = () => {
+    try { sessionStorage.removeItem(DEFAULT_PASSWORD_TICKET_KEY); } catch { /* Storage may be unavailable. */ }
+    setDefaultPassword(null);
+    setPassword('');
+  };
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -23,7 +38,16 @@ export default function PortalLogin({ appSettings }) {
     setLoginError('');
     setIsLoggingIn(true);
     try {
-      const result = await loginViaServer({ username: username.trim(), password });
+      const result = await loginViaServer({ username: username.trim(), password, otp: otpRequired ? otp.trim() : '' });
+      if (result?.code === 'OTP_REQUIRED') {
+        setOtp('');
+        setOtpRequired(true);
+        return;
+      }
+      if (result?.code === 'DEFAULT_PASSWORD') {
+        setDefaultPassword({ ticket: result.ticket || '' });
+        return;
+      }
       if (!result?.ok || !result.user?.sessionId) {
         setLoginError('Username atau kata sandi salah.');
         return;
@@ -35,7 +59,8 @@ export default function PortalLogin({ appSettings }) {
         window.location.replace(result.user.role === 'siswa' ? '/student' : '/dashboard');
       }, 1500);
     } catch (error) {
-      setLoginError(error.status === 401
+      setOtp('');
+      setLoginError(error.status === 401 && !otpRequired
         ? 'Username atau kata sandi salah. Silakan periksa kembali.'
         : error.message || 'Tidak bisa terhubung ke server. Silakan coba lagi.');
     } finally {
@@ -53,6 +78,8 @@ export default function PortalLogin({ appSettings }) {
       handleLogin={handleLogin} isLoggingIn={isLoggingIn} loginError={loginError}
       loginBrandTitle={getSchoolName(appSettings)}
       loginSuccessUser={successUser}
+      otpRequired={otpRequired} otp={otp} setOtp={setOtp} onCancelOtp={() => { setOtpRequired(false); setOtp(''); setPassword(''); setLoginError(''); }}
+      defaultPassword={defaultPassword} onCloseDefaultPassword={closeDefaultPassword}
     />
   );
 }

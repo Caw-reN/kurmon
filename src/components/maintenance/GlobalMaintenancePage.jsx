@@ -42,6 +42,8 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
     }, 500);
   };
 
+  const [otp, setOtp] = useState('');
+  const [otpRequired, setOtpRequired] = useState(false);
   const handleAdminLogin = async (e) => {
     e.preventDefault();
     if (!adminUsername || !adminPassword) {
@@ -58,6 +60,7 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
           username: adminUsername.trim(),
           password: adminPassword,
           role: 'admin',
+          ...(otpRequired ? { otp: otp.trim() } : {}),
         }),
       });
       const data = await res.json();
@@ -69,7 +72,11 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
         } else {
           window.location.href = '/dashboard';
         }
+      } else if (data.code === 'OTP_REQUIRED') {
+        setOtp('');
+        setOtpRequired(true);
       } else {
+        setOtp('');
         setLoginError(data.error || 'Gagal masuk. Pastikan akun memiliki hak akses Administrator.');
       }
     } catch (err) {
@@ -150,6 +157,21 @@ export default function GlobalMaintenancePage({ maintenance, appSettings, onAdmi
               className="rounded-[var(--ui-radius-control)] border border-[#4c6958] bg-[#162d24] px-3 py-2.5 text-[#e6f4da] placeholder:text-[#7c9c87] focus:border-[#d4ec9e] focus:outline-none"
             />
           </label>
+          {otpRequired && (
+            <label className="grid gap-1.5 text-sm font-semibold text-[#c3d7bf]">
+              Kode autentikator
+              <input
+                name="otp"
+                autoComplete="one-time-code"
+                required
+                autoFocus
+                maxLength={12}
+                value={otp}
+                onChange={(event) => setOtp(event.target.value)}
+                className="rounded-[var(--ui-radius-control)] border border-[#4c6958] bg-[#162d24] px-3 py-2.5 text-[#e6f4da] placeholder:text-[#7c9c87] focus:border-[#d4ec9e] focus:outline-none"
+              />
+            </label>
+          )}
           <button
             type="submit"
             disabled={isSubmitting}

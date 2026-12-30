@@ -20,6 +20,7 @@ const BackupGDrive = lazy(() => import('./BackupGDrive.jsx'));
 const ManajemenAPIKey = lazy(() => import('./ManajemenAPIKey.jsx'));
 const TabLogPassword = lazy(() => import('../tabs/TabLogPassword.jsx'));
 const PasswordResetRequests = lazy(() => import('../tabs/PasswordResetRequests.jsx'));
+const AdminTwoFactorCard = lazy(() => import('../tabs/AdminTwoFactorCard.jsx'));
 const TabKeamanan = lazy(() => import('../tabs/TabKeamanan.jsx'));
 const AuditLog = lazy(() => import('./AuditLog.jsx'));
 
@@ -254,6 +255,7 @@ export default function DashboardKonfigurasiSistem(props) {
               {subTabId === 'keamanan' && (
                 <div className="space-y-6">
                   <TabKeamanan {...props} hideHeader />
+                  {isSuper && <AdminTwoFactorCard showNotification={props.showNotification} />}
                   {isSuper && <PasswordResetRequests {...props} />}
                   {isSuper && <ConfigDisclosure title="Status sandi pengguna" description="Pantau akun dan reset sandi pengguna dari satu tempat." icon={KeyRound} tone="amber" defaultOpen={Boolean(resetTarget)}>
                     <TabLogPassword {...props} hideHeader resetTarget={resetTarget} onResetTargetHandled={() => setResetTarget(null)} />

@@ -68,6 +68,37 @@ export function createPasswordResetOtpStore({ now = () => Date.now() } = {}) {
   return { allowAccount, issue, verify };
 }
 
+export const TICKET_TTL_MS = 15 * 60 * 1000;
+
+/** Tiket singkat untuk pemilik akun yang login-nya ditahan karena masih memakai sandi bawaan. */
+export function createAccountTicketStore({ now = () => Date.now() } = {}) {
+  const tickets = new Map();
+  const get = (id) => {
+    const item = tickets.get(String(id || ''));
+    if (!item || item.expires <= now()) return null;
+    return item.account;
+  };
+  return {
+    issue(account) {
+      for (const [id, item] of tickets) if (item.expires <= now()) tickets.delete(id);
+      while (tickets.size >= MAX_CHALLENGES) tickets.delete(tickets.keys().next().value);
+      const id = randomBytes(24).toString('hex');
+      tickets.set(id, { account, expires: now() + TICKET_TTL_MS });
+      return id;
+    },
+    get,
+    consume(id) { tickets.delete(String(id || '')); },
+  };
+}
+
+/** Sandi bawaan / mudah ditebak: kode akun sendiri, NIP, atau sandi awal umum. */
+export function isGuessablePassword(password, identifiers = []) {
+  const value = String(password || '').trim().toLowerCase();
+  const known = new Set(['123', '123456', 'guru', 'guru123', ...identifiers.map(item => String(item || '').trim().toLowerCase())]);
+  known.delete('');
+  return known.has(value);
+}
+
 /** Samarkan sandi/kode di isi pesan sebelum disimpan atau ditampilkan sebagai log. */
 export function maskSecretsInMessage(message) {
   return String(message ?? '').replace(

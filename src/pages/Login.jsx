@@ -7,13 +7,14 @@ import { useDataStore } from '../store/useDataStore.js';
 import { getDatabaseSnapshot } from '../utils/dataSource.js';
 import KaraPeek from '../components/landing/KaraPeek.jsx';
 import LoginSuccessOverlay, { firstName } from '../components/landing/LoginSuccessOverlay.jsx';
-import SchoolBellStrip from '../components/landing/SchoolBellStrip.jsx';
 import LoginWhiteboard from '../components/landing/LoginWhiteboard.jsx';
 import '../components/landing/accessCard.css';
 
 export default function Login({ 
   appSettings, username, setUsername, password, setPassword, showPassword, setShowPassword, rememberMe, setRememberMe,
-  handleLogin, isLoggingIn, loginError, uiTheme, loginBrandTitle, loginSuccessUser = null
+  handleLogin, isLoggingIn, loginError, uiTheme, loginBrandTitle, loginSuccessUser = null,
+  defaultPassword = null, onCloseDefaultPassword,
+  otpRequired = false, otp = '', setOtp, onCancelOtp
 }) {
   const storeAppSettings = useDataStore((state) => state.appSettings);
   const effectiveAppSettings = {
@@ -37,6 +38,11 @@ export default function Login({
   const [otpChallengeId, setOtpChallengeId] = React.useState(""); // terisi = menunggu kode dari WhatsApp
   const [otpCode, setOtpCode] = React.useState("");
   const [forgotBusy, setForgotBusy] = React.useState(false);
+  // Login ditahan karena sandi bawaan: pemilik akun menitipkan nomor yang bisa dihubungi Admin.
+  const [contactPhoneInput, setContactPhoneInput] = React.useState("");
+  const [contactError, setContactError] = React.useState("");
+  const [contactDone, setContactDone] = React.useState("");
+  const [contactBusy, setContactBusy] = React.useState(false);
   const [captchaAnswer, setCaptchaAnswer] = React.useState("");
   // FE-MINOR-C FIX: Tambah deklarasi state captcha yang hilang — sebelumnya
   // captcha.id diakses di handleForgotSubmit tanpa useState yang sesuai → ReferenceError
@@ -58,6 +64,7 @@ export default function Login({
   };
   const handleFieldBlur = () => setFocusField(null);
   const karaMood = loginSuccessUser ? 'kara-gembira'
+    : defaultPassword ? (contactDone ? 'kara-senyum' : 'kara-kaget')
     : viewMode === 'forgot' ? 'kara-berpikir'
     : errorMood ? 'kara-kaget'
     : isLoggingIn ? 'kara-gembira'
@@ -159,6 +166,34 @@ export default function Login({
     }
   };
 
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    if (contactBusy) return;
+    setContactError("");
+    setContactBusy(true);
+    try {
+      const response = await fetch("/api/auth/default-password-contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket: defaultPassword?.ticket, whatsapp: contactPhoneInput.trim() })
+      });
+      const data = await response.json();
+      if (data.ok) setContactDone(data.message);
+      else setContactError(data.message || data.error || "Permintaan belum terkirim. Coba lagi.");
+    } catch (err) {
+      console.error(err);
+      setContactError("Tidak bisa terhubung ke server. Coba lagi.");
+    } finally {
+      setContactBusy(false);
+    }
+  };
+  const closeContact = () => {
+    setContactPhoneInput("");
+    setContactError("");
+    setContactDone("");
+    onCloseDefaultPassword?.();
+  };
+
   const restartForgot = () => {
     setOtpChallengeId("");
     setOtpCode("");
@@ -209,7 +244,10 @@ export default function Login({
     return () => window.clearTimeout(t);
   }, [loginSuccessUser]);
 
-  const hello = viewMode === 'forgot'
+  const hello = defaultPassword
+    ? (contactDone ? 'Sip, tinggal tunggu kabar dari Admin ya.' : 'Tunggu dulu, akunmu perlu diamankan.')
+    : otpRequired ? 'Satu langkah lagi, cek kode di HP-mu.'
+    : viewMode === 'forgot'
     ? (otpChallengeId ? 'Cek WhatsApp-mu, lalu ketik kodenya di sini.' : 'Tenang, isi data di bawah. Admin akan bantu reset sandimu.')
     : errorMood ? 'Hmm, ada yang belum cocok. Coba cek lagi ya.'
     : isLoggingIn ? 'Sebentar, Kara cek kartumu…'
@@ -225,13 +263,6 @@ export default function Login({
   };
 
   // Sapaan sesuai waktu sekolah (WIB).
-  const greeting = (() => {
-    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
-    if (hour < 11) return 'Selamat pagi';
-    if (hour < 15) return 'Selamat siang';
-    if (hour < 18) return 'Selamat sore';
-    return 'Selamat malam';
-  })();
   const quickLinks = [
     ['/jadwal', 'Jadwal'],
     ['/denah', 'Denah'],
@@ -256,11 +287,6 @@ export default function Login({
               <img src={resolvedLogoUrl} alt="" onError={(e) => { if (!e.currentTarget.src.endsWith('/logo-kg2.png')) e.currentTarget.src = '/logo-kg2.png'; }} />
               <span><b>{appName}</b><small>{loginBrandTitle}</small></span>
             </Link>
-            <div className="ka-wb-bottom">
-              <p className="ka-greet">{greeting}, warga {appName}!</p>
-              <h2>Satu kartu,<br /><span>semua akses.</span></h2>
-              <SchoolBellStrip variant="board" />
-            </div>
           </LoginWhiteboard>
         </aside>
 
@@ -273,7 +299,7 @@ export default function Login({
             </span>
           </div>
 
-          <div className="ka-deco" aria-hidden="true"><span className="ka-watermark">KG2</span></div>
+          <div className="ka-deco" aria-hidden="true" />
 
           <div ref={lanyardRef} className={`ka-lanyard motion-keep${leaving ? ' is-leaving' : ''}`}>
             <div ref={strapRef} className="ka-strap" aria-hidden="true" />
@@ -284,16 +310,49 @@ export default function Login({
 
               <div className="ka-head">
                 <div className="ka-kind">KARTU AKSES</div>
-                <h1 className="ka-title">{viewMode === 'forgot' ? 'Lupa kata sandi' : `Masuk ${appName}`}</h1>
+                <h1 className="ka-title">{defaultPassword ? 'Perbarui sandi' : viewMode === 'forgot' ? 'Lupa kata sandi' : `Masuk ${appName}`}</h1>
               </div>
               <div className="ka-photo">
-                <KaraPeek mood={karaMood} cover={viewMode === 'login' && focusField === 'password' && !errorMood && !loginSuccessUser} peek={showPassword} fx={loginSuccessUser ? 'success' : errorMood ? 'error' : null} fxKey={errorPulse} />
+                <KaraPeek mood={karaMood} cover={viewMode === 'login' && !defaultPassword && focusField === 'password' && !errorMood && !loginSuccessUser} peek={showPassword} fx={loginSuccessUser ? 'success' : errorMood ? 'error' : null} fxKey={errorPulse} />
               </div>
 
               <div className="ka-body">
                 <p className="ka-hello"><span key={hello}>{hello}</span></p>
 
-                {viewMode === 'forgot' ? (
+                {defaultPassword ? (
+                  contactDone ? (
+                    <div className="py-4 flex flex-col items-center gap-3 text-center" role="status">
+                      <CheckCircle2 size={36} className="text-emerald-500" />
+                      <div>
+                        <h3 className="text-sm font-black mb-1">Nomor terkirim ke Admin</h3>
+                        <p className="text-xs leading-relaxed text-[var(--ka-text-3)]">{contactDone}</p>
+                      </div>
+                      <button type="button" className="ka-ghost" onClick={closeContact}>Kembali ke login</button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleContactSubmit} action="javascript:void(0);">
+                      <div className="ka-warn" role="alert">
+                        <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                        <span><b>Anda belum pernah mengganti kata sandi.</b> Akun ini masih memakai sandi bawaan yang mudah ditebak, sehingga data Anda berisiko bocor.</span>
+                      </div>
+                      <p className="ka-note">{defaultPassword.ticket ? 'Hubungi Admin, atau masukkan nomor yang bisa dihubungi. Admin akan mengirim sandi baru ke nomor itu.' : 'Hubungi Admin untuk mendapatkan sandi baru.'}</p>
+                      {contactError && (
+                        <div className="ka-err" role="alert"><AlertCircle size={15} className="mt-0.5 shrink-0" /><span>{contactError}</span></div>
+                      )}
+                      {defaultPassword.ticket && (
+                        <>
+                          <label className="ka-field" htmlFor="contact-phone">
+                            <span className="ka-label">Nomor WhatsApp yang bisa dihubungi</span>
+                            <span className="ka-input">{icon.phone}<input id="contact-phone" type="tel" inputMode="tel" autoComplete="tel" required value={contactPhoneInput} onChange={(e) => setContactPhoneInput(e.target.value)} placeholder="Contoh: 08123456789" /></span>
+                          </label>
+                          <button type="submit" className="ka-go" disabled={contactBusy}><span>{contactBusy ? 'Mengirim…' : 'Minta sandi baru'}</span><span className="ka-arr">{contactBusy ? <span className="ka-spin" /> : icon.arrow}</span></button>
+                        </>
+                      )}
+                      {helpLink && <a className="ka-ghost ka-ghost-link" href={helpLink} target="_blank" rel="noopener noreferrer">Hubungi Admin lewat WhatsApp</a>}
+                      <button type="button" className="ka-ghost" onClick={closeContact}>Kembali ke login</button>
+                    </form>
+                  )
+                ) : viewMode === 'forgot' ? (
                   forgotSuccess ? (
                     <div className="py-4 flex flex-col items-center gap-3 text-center">
                       <CheckCircle2 size={36} className="text-emerald-500" />
@@ -357,6 +416,19 @@ export default function Login({
                       <button type="button" className="ka-ghost" onClick={() => setViewMode('login')}>Batal, kembali ke login</button>
                     </form>
                   )
+                ) : otpRequired ? (
+                  <form onSubmit={handleLogin} action="javascript:void(0);">
+                    {loginError && (
+                      <div key={errorPulse} className="ka-err" role="alert"><AlertCircle size={15} className="mt-0.5 shrink-0" /><span>{loginError}</span></div>
+                    )}
+                    <label className="ka-field" htmlFor="admin-otp">
+                      <span className="ka-label">Kode autentikator</span>
+                      <span className="ka-input plain"><input id="admin-otp" className="ka-otp" type="text" autoComplete="one-time-code" maxLength={12} required autoFocus disabled={isLoggingIn || Boolean(loginSuccessUser)} value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="000000" /></span>
+                    </label>
+                    <p className="ka-note">Buka aplikasi autentikator di HP. HP hilang? Pakai salah satu kode pemulihan.</p>
+                    <button type="submit" className="ka-go" disabled={isLoggingIn || Boolean(loginSuccessUser) || !otp.trim()}><span>{isLoggingIn ? 'Memeriksa…' : 'Verifikasi'}</span><span className="ka-arr">{isLoggingIn ? <span className="ka-spin" /> : icon.arrow}</span></button>
+                    <button type="button" className="ka-ghost" onClick={onCancelOtp}>Kembali ke login</button>
+                  </form>
                 ) : (
                   <form onSubmit={handleLogin} onFocus={handleFieldFocus} onBlur={handleFieldBlur} action="javascript:void(0);">
                     {loginError && (
