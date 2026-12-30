@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   LogIn, UploadCloud, BookOpen, Activity, RefreshCw, 
-  ChevronRight, ChevronLeft, Settings, Download, Compass
+  ChevronRight, ChevronLeft, Settings, Download, Compass, ShieldAlert
 } from '../ui/publicIconComponents.js';
 import useAuthStore from '../../store/monitoring/authStore';
 import { useDataStore } from '../../store/useDataStore';
@@ -10,6 +10,17 @@ import { useDataStore } from '../../store/useDataStore';
 export function getActionMeta(action, detail = '') {
   const act = String(action || '').toUpperCase();
   const det = String(detail || '').toLowerCase();
+
+  // 0. PERINGATAN KEAMANAN (sistem) — jangan sampai tercampur ke kategori file/unduh
+  if (act.startsWith('SECURITY_') || act.includes('INTRUSION')) {
+    return {
+      label: 'KEAMANAN',
+      bg: 'bg-rose-50 text-rose-700 border-rose-200/80',
+      icon: ShieldAlert,
+      color: 'text-rose-600',
+      category: 'keamanan'
+    };
+  }
 
   // 1. LOGIN / LOGOUT
   if (act.includes('LOGIN') || act.includes('MASUK') || det.includes('masuk ke sistem') || det.includes('login')) {

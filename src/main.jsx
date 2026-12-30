@@ -130,9 +130,26 @@ hydrateBrowserSession().finally(() => {
       window.location.reload();
     } catch { /* Storage may be unavailable. */ }
   });
-  createRoot(document.getElementById('root')).render(
+  mountApp();
+});
+
+// Wadah #root bisa hilang bila halaman diubah pihak luar (in-app browser, ekstensi, mode baca).
+// Buat ulang agar aplikasi tetap tampil, dan laporkan sekali untuk diagnosis.
+function mountApp() {
+  if (!document.body) {
+    document.addEventListener('DOMContentLoaded', mountApp, { once: true });
+    return;
+  }
+  let container = document.getElementById('root');
+  if (!container) {
+    reportClientBug('root-missing', 'Elemen #root tidak ditemukan saat mount', `readyState=${document.readyState}; bodyChildren=${document.body.children.length}; ua=${navigator.userAgent.slice(0, 160)}`);
+    container = document.createElement('div');
+    container.id = 'root';
+    document.body.prepend(container);
+  }
+  createRoot(container).render(
     <React.StrictMode>
       <ErrorBoundary><App /></ErrorBoundary>
     </React.StrictMode>,
   );
-});
+}

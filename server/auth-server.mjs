@@ -7396,6 +7396,7 @@ server.listen(PORT, AUTH_BIND_HOST, async () => {
     initTelegramBot(dbPool).catch(err => console.warn('[TelegramBot] Init error:', err.message));
     // Start File Integrity Monitor (deteksi sisipan / modifikasi file tak terduga di server)
     if (process.env.DISABLE_FIM !== '1') {
+      const FIM_DEPLOY_GRACE_MS = 15 * 60_000;
       const fim = createFileIntegrityMonitor({
         rootDir,
         dirs: ['server', 'scripts', 'public', 'dist'],
@@ -7409,7 +7410,7 @@ server.listen(PORT, AUTH_BIND_HOST, async () => {
           if (result.suspicious.length > 0) {
             parts.push(`Indikasi berbahaya: ${result.suspicious.slice(0, 5).map(s => `${s.file} (${s.reason})`).join(', ')}`);
           }
-          dispatchSecurityAlert({
+          const sendAlert = () => dispatchSecurityAlert({
             type: 'fileInjection',
             action: 'SECURITY_FILE_TAMPER',
             level: 'critical',
@@ -7417,6 +7418,15 @@ server.listen(PORT, AUTH_BIND_HOST, async () => {
             detail: parts.join(' | '),
             dedupeKey: `fim:${result.added.join(',')}:${result.modified.join(',')}`,
           });
+          // Tanda webshell → kirim seketika.
+          if (result.suspicious.some((s) => s.reason !== 'NEW_SCRIPT_FILE')) {
+            sendAlert();
+            return;
+          }
+          // Deploy resmi (git merge di VPS) mengubah ./server yang di-mount ke kontainer beberapa menit
+          // sebelum kontainer dibangun ulang & di-restart. Tunda peringatan: bila proses ini sudah diganti
+          // oleh deploy, timer ikut mati dan tidak ada alarm palsu. Masih hidup → perubahan di luar deploy.
+          setTimeout(sendAlert, FIM_DEPLOY_GRACE_MS).unref?.();
         },
       });
       const initial = fim.start();
