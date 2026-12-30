@@ -77,7 +77,7 @@ html.dark .ka-page {
 
 /* ---------- Kolom kanan / layar mobile ---------- */
 .ka-main { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 100dvh; padding: 0 18px max(18px, env(safe-area-inset-bottom)); }
-@media (min-width: 900px) { .ka-main { min-height: 0; padding: 0 12px 12px; justify-content: center; } }
+@media (min-width: 900px) { .ka-main { min-height: 0; padding: 0 12px 12px; justify-content: flex-start; } }
 .ka-topbar { position: absolute; z-index: 5; left: 16px; right: 16px; top: max(14px, env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .ka-topbar > * { pointer-events: auto; }
 .ka-chip { height: 36px; min-width: 36px; padding: 0 12px; border-radius: 12px; background: var(--ka-card); box-shadow: 0 0 0 1px var(--ka-line); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--ka-text); text-decoration: none; }
@@ -99,7 +99,7 @@ html.dark .ka-page {
 .ka-lanyard.is-leaving { animation: kaLift .75s cubic-bezier(.6, -.25, .7, .2) forwards; }
 @keyframes kaLift { 0% { transform: none; } 25% { transform: translateY(14px); } 100% { transform: translateY(-115vh); } }
 
-.ka-strap { position: relative; width: 36px; height: clamp(54px, 11vh, 110px); background: repeating-linear-gradient(180deg, var(--ka-strap) 0 46px, #26781f 46px 48px); overflow: hidden; }
+.ka-strap { position: relative; flex-shrink: 0; width: 36px; height: clamp(54px, 11vh, 110px); transition: height .35s cubic-bezier(.3, 1.2, .5, 1); background: repeating-linear-gradient(180deg, var(--ka-strap) 0 46px, #26781f 46px 48px); overflow: hidden; }
 @media (min-width: 900px) { .ka-strap { height: 64px; } }
 .ka-strap::after { content: "KG2 SCHOOL · KG2 SCHOOL · KG2 SCHOOL · KG2 SCHOOL · KG2 SCHOOL"; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl; font-size: 8px; font-weight: 800; letter-spacing: .28em; color: rgba(255, 255, 255, .55); white-space: nowrap; }
 .ka-clip { position: relative; width: 28px; height: 18px; margin-top: -2px; border-radius: 4px 4px 8px 8px; background: linear-gradient(180deg, #e4e7ea, #a9b0b6); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .15); }
@@ -190,13 +190,12 @@ html.dark .ka-sub a { color: #7fd579; }
   .ka-watermark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: clamp(220px, 24vw, 360px); font-weight: 900; letter-spacing: -.06em; line-height: 1;
     color: transparent; -webkit-text-stroke: 2px rgba(46, 139, 39, .13); user-select: none; white-space: nowrap; }
   /* Rel logam tempat lanyard digantung */
-  .ka-rail { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; width: 190px; height: 12px; margin-top: 54px; padding: 0 8px; border-radius: 999px;
+  .ka-rail { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; width: 190px; height: 12px; margin-top: 30px; flex-shrink: 0; padding: 0 8px; border-radius: 999px;
     background: linear-gradient(180deg, #eef0f2, #b9c0c6); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .45), inset 0 -2px 0 rgba(0, 0, 0, .12); }
   .ka-rail i { width: 6px; height: 6px; border-radius: 50%; background: #8d959c; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .3); }
   .ka-main > .ka-lanyard, .ka-main > .ka-quick, .ka-main > .ka-sub, .ka-main > .ka-topbar { position: relative; z-index: 1; }
   .ka-main > .ka-topbar { position: absolute; z-index: 3; }
   .ka-lanyard { max-width: 400px; margin-top: -4px; }
-  .ka-strap { height: 58px; }
   .ka-title { font-size: 21px; }
   /* Pintasan layanan publik di bawah kartu */
   .ka-quick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 22px; font-size: 12.5px; font-weight: 700; color: var(--ka-text-3); }
@@ -204,3 +203,55 @@ html.dark .ka-sub a { color: #7fd579; }
   .ka-quick a:hover { transform: translateY(-2px); color: var(--ka-strap); box-shadow: 0 0 0 1px rgba(46, 139, 39, .35), 0 8px 16px -10px rgba(46, 139, 39, .5); }
   .ka-main > .ka-sub { margin-top: auto; padding-bottom: 6px; }
 }
+
+/* ==========================================================================
+   Papan tulis + ATK interaktif di panel foto (desktop)
+   ========================================================================== */
+.ka-desk { position: relative; z-index: 2; flex: 1; min-height: 0; display: grid; place-items: center; padding: 18px 0; }
+@media (max-height: 700px) { .ka-desk { display: none; } }
+.ka-wb { position: relative; width: min(420px, 86%); padding: 10px; border-radius: 16px;
+  background: linear-gradient(180deg, #e9ecee, #b8c0c6); box-shadow: 0 26px 46px -24px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.ka-wb-surface { position: relative; height: clamp(150px, 26vh, 240px); border-radius: 9px; overflow: hidden;
+  background: linear-gradient(160deg, #ffffff 0%, #f4f6f5 55%, #eceff0 100%); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .2); }
+.ka-wb-surface::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .7) 42%, transparent 52%); opacity: .55; }
+.ka-wb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.ka-wb-hint { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; color: #8a938c; pointer-events: none; }
+.ka-wb-hint b { font-size: 17px; font-weight: 800; color: #5c665e; letter-spacing: -.01em; }
+.ka-wb-hint span { font-size: 12.5px; font-weight: 600; }
+.ka-wb-hint::after { content: ""; justify-self: center; width: 120px; height: 10px; margin-top: 8px; border-bottom: 2.5px dashed rgba(46, 139, 39, .45); border-radius: 0 0 50% 50%; }
+.ka-wb-eraser-sweep { position: absolute; top: -10%; left: -30%; width: 26%; height: 120%; border-radius: 10px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, #2b3a8c 0 42%, #e9e2cf 42% 100%); box-shadow: 0 10px 20px -8px rgba(0, 0, 0, .4); }
+.ka-wb.is-wiping .ka-wb-eraser-sweep { animation: kaSweep .76s cubic-bezier(.45, 0, .3, 1) both; }
+@keyframes kaSweep { 0% { opacity: 1; transform: translateX(0) rotate(-6deg); } 50% { transform: translateX(260%) rotate(5deg); } 100% { opacity: 1; transform: translateX(520%) rotate(-3deg); } }
+.ka-wb-tray { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 6px 8px; border-radius: 9px; background: rgba(0, 0, 0, .12); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18); }
+.ka-wb-markers { display: flex; gap: 4px; }
+.ka-marker { width: 60px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+.ka-marker svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .25)); }
+.ka-marker:hover { transform: translateY(-2px); }
+.ka-marker.is-on { transform: translateY(-5px) rotate(-4deg); }
+.ka-marker:focus-visible, .ka-eraser:focus-visible { outline: 2px solid var(--ka-yellow); outline-offset: 2px; }
+.ka-eraser { position: relative; width: 74px; height: 26px; border: 0; padding: 0; cursor: pointer; border-radius: 6px; overflow: hidden;
+  background: linear-gradient(90deg, #2b3a8c 0 26%, #efe8d6 26% 100%); box-shadow: 0 3px 0 rgba(0, 0, 0, .22); transition: transform .12s; }
+.ka-eraser span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #6b6352; }
+.ka-eraser:hover { transform: translateY(-2px); }
+.ka-eraser:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0, 0, 0, .22); }
+.ka-wb-magnet { position: absolute; top: 18px; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 3px 5px rgba(0, 0, 0, .35), inset 0 -2px 0 rgba(0, 0, 0, .2); }
+.ka-wb-magnet.m1 { left: 22px; background: #e03131; }
+.ka-wb-magnet.m2 { right: 22px; background: var(--ka-yellow); }
+
+/* ATK yang bisa diseret */
+.ka-toy { position: absolute; z-index: 3; cursor: grab; touch-action: none; user-select: none; transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), filter .2s;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
+.ka-toy.is-drag { cursor: grabbing; transition: none; z-index: 4; filter: drop-shadow(0 18px 14px rgba(0, 0, 0, .4)); }
+.ka-toy svg { display: block; width: 100%; height: 100%; }
+.ka-toy-note { right: 4%; top: 6%; width: 124px; padding: 14px 12px 12px; background: #fff3a8; color: #4a4320; border-radius: 3px 3px 14px 3px; }
+.ka-toy-note::before { content: ""; position: absolute; left: 50%; top: -8px; width: 52px; height: 16px; margin-left: -26px; background: rgba(255, 255, 255, .55); transform: rotate(-3deg); }
+.ka-toy-note small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .04em; opacity: .65; text-transform: uppercase; }
+.ka-toy-note b { display: block; margin-top: 4px; font-size: 13px; font-weight: 800; line-height: 1.25; }
+.ka-toy-pencil { left: 3%; top: 10%; width: 150px; height: 18px; }
+.ka-toy-ruler { left: 6%; bottom: 4%; width: 190px; height: 30px; border-radius: 4px; background: rgba(214, 238, 255, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7); backdrop-filter: blur(2px); }
+.ka-ruler-ticks { position: absolute; left: 6px; right: 6px; top: 0; height: 12px;
+  background: repeating-linear-gradient(90deg, rgba(20, 50, 80, .65) 0 1px, transparent 1px 12px), repeating-linear-gradient(90deg, rgba(20, 50, 80, .4) 0 1px, transparent 1px 6px);
+  background-size: 100% 12px, 100% 7px; background-repeat: no-repeat; }
+.ka-toy-ruler em { position: absolute; right: 10px; bottom: 3px; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: .08em; color: rgba(20, 50, 80, .6); }
+.ka-toy-clip { right: 10%; bottom: 8%; width: 18px; height: 46px; }

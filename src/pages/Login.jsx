@@ -10,6 +10,7 @@ import LoginSuccessOverlay, { firstName } from '../components/landing/LoginSucce
 import { getPublicHeroSources } from '../utils/publicBootstrap.js';
 import SchoolBellStrip from '../components/landing/SchoolBellStrip.jsx';
 import WanderingKaraUfo from '../components/landing/WanderingKaraUfo.jsx';
+import LoginWhiteboard from '../components/landing/LoginWhiteboard.jsx';
 import '../components/landing/accessCard.css';
 
 export default function Login({ 
@@ -133,6 +134,27 @@ export default function Login({
     void el.offsetWidth;
     el.classList.add('is-error');
   }, [errorPulse]);
+  // Panjang tali menyesuaikan tinggi layar supaya kartu selalu tepat di tengah.
+  const strapRef = React.useRef(null);
+  const cardRef = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const strap = strapRef.current;
+    const card = cardRef.current;
+    const lanyard = lanyardRef.current;
+    if (!strap || !card || !lanyard) return undefined;
+    const fit = () => {
+      const desktop = window.matchMedia('(min-width: 900px)').matches;
+      const viewH = window.innerHeight - (desktop ? 36 : 0);
+      const gap = card.offsetTop - (strap.offsetTop + strap.offsetHeight);
+      const want = (viewH - card.offsetHeight) / 2 - lanyard.offsetTop - strap.offsetTop - gap;
+      strap.style.height = `${Math.round(Math.min(Math.max(want, desktop ? 40 : 54), 560))}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(card);
+    window.addEventListener('resize', fit);
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
+  }, []);
   const [leaving, setLeaving] = React.useState(false);
   React.useEffect(() => {
     if (!loginSuccessUser) return undefined;
@@ -188,6 +210,7 @@ export default function Login({
             <span><b>{appName}</b><small>{loginBrandTitle}</small></span>
           </Link>
           <div className="ka-sky" aria-hidden="true"><WanderingKaraUfo /></div>
+          <LoginWhiteboard />
           <div>
             <p className="ka-greet">{greeting}, warga {appName}!</p>
             <h2>Satu kartu,<br /><span>semua akses.</span></h2>
@@ -208,9 +231,9 @@ export default function Login({
           <div className="ka-rail" aria-hidden="true"><i /><i /></div>
 
           <div ref={lanyardRef} className={`ka-lanyard motion-keep${leaving ? ' is-leaving' : ''}`}>
-            <div className="ka-strap" aria-hidden="true" />
+            <div ref={strapRef} className="ka-strap" aria-hidden="true" />
             <div className="ka-clip" aria-hidden="true" />
-            <div className={`ka-card${loginSuccessUser ? ' is-success' : ''}`}>
+            <div ref={cardRef} className={`ka-card${loginSuccessUser ? ' is-success' : ''}`}>
               <span className="ka-slot" aria-hidden="true" />
               {loginSuccessUser && <LoginSuccessOverlay name={firstName(loginSuccessUser)} />}
 
