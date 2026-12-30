@@ -2,13 +2,14 @@ import { useState, useEffect, useMemo } from 'react';
 import { 
   CheckCircle2, XCircle, FileText, RefreshCw, AlertCircle, 
   GitMerge, Building2, Trash2, Check, Settings, Calendar, ArrowRight,
-  BookOpen, PieChart, Printer, Search, FileSpreadsheet
+  BookOpen, PieChart, Printer, Search, FileSpreadsheet, QrCode
 } from '../../../components/ui/publicIconComponents.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
 import { PageHeader, Avatar } from '../../../components/monitoring/ui/index.js';
 import { Button, Modal } from '../../../components/ui.jsx';
-import { buildSuratPengantarHtml, openPrintDocument } from '../../../utils/pklDocuments.js';
+import { openPrintDocument, printSuratPengantar } from '../../../utils/pklDocuments.js';
+import CekQrSurat from './CekQrSurat.jsx';
 
 const getToken = () => {
   try {
@@ -31,6 +32,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
+  const [isQrCheckOpen, setIsQrCheckOpen] = useState(false);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -229,8 +231,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
     try {
       const snapshot = getDatabaseSnapshot() || {};
       const mergedSettings = { ...(snapshot.appSettings || {}), ...(appSettings || {}) };
-      const html = buildSuratPengantarHtml({ surat, appSettings: mergedSettings, pklSettings });
-      await openPrintDocument(html);
+      await printSuratPengantar({ surat, appSettings: mergedSettings, pklSettings });
     } catch (err) {
       showToast(err?.message || 'Gagal membuka pratinjau cetak surat.', 'error');
     }
@@ -337,7 +338,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
 
   const formatStatusSuratLabel = (status) => {
     const s = String(status || 'pending').toLowerCase();
-    if (s === 'stempel_selesai') return 'Selesai (Sah)';
+    if (s === 'stempel_selesai') return 'Sudah distempel';
     if (s === 'acc_hubin') return 'ACC Hubin (Menunggu Cap)';
     if (s === 'ditolak' || s === 'rejected') return 'Ditolak';
     return 'Menunggu ACC';
@@ -568,6 +569,11 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
+          {adminSubTab === 'surat' && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsQrCheckOpen(true)}>
+              <QrCode size={16} /> Cek QR Surat
+            </Button>
+          )}
           <button
             type="button"
             disabled={exporting}
@@ -788,7 +794,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
                                 ? 'bg-rose-50 text-rose-700 border-rose-200'
                                 : 'bg-amber-50 text-amber-700 border-amber-200'
                         }`}>
-                          {isStempel ? 'Selesai (Sah)' : isAcc ? 'Sudah di-ACC' : isRejected ? 'Ditolak' : 'Menunggu ACC'}
+                          {isStempel ? 'Sudah distempel' : isAcc ? 'Sudah di-ACC' : isRejected ? 'Ditolak' : 'Menunggu ACC'}
                         </span>
                       </div>
 
@@ -1012,6 +1018,7 @@ const KelolaAdministrasiPKL = ({ currentUser: propsUser, readOnly, appSettings, 
       )}
 
       {/* Modal ACC & Penerbitan Nomor Surat */}
+      {isQrCheckOpen && <CekQrSurat onClose={() => setIsQrCheckOpen(false)} />}
       {accModal.isOpen && (
         <Modal
           isOpen={accModal.isOpen}

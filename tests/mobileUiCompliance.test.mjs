@@ -114,7 +114,9 @@ test('Landing dark mode, compact weather notice, offline banner, and default-pas
   assert.match(cmdSrc, /role="dialog"/);
 
   const validasiSrc = fs.readFileSync('src/pages/ValidasiSiswa.jsx', 'utf8');
-  assert.match(validasiSrc, /\/api\/pkl\/surat-pengantar\/verify/);
+  assert.match(validasiSrc, /verifyPklLetter\(/);
+  const letterVerification = fs.readFileSync('src/utils/pklLetterVerification.js', 'utf8');
+  assert.match(letterVerification, /\/api\/pkl\/surat-pengantar\/verify/);
   assert.match(validasiSrc, /dark:bg-\[#09090B\]/);
 
   const kepsekSrc = fs.readFileSync('src/components/admin/KepsekExecutiveDashboard.jsx', 'utf8');

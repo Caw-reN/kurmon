@@ -1,3 +1,5 @@
+import { PKL_LETTER_CODE, PKL_LETTER_STATUSES } from '../../src/utils/pklLetterVerification.js';
+
 let kunjunganTableInitialized = false;
 
 export async function handlePklRoutes(req, res, url, ctx) {
@@ -811,20 +813,22 @@ export async function handlePklRoutes(req, res, url, ctx) {
     if (req.method === "GET" && url.pathname === "/api/pkl/surat-pengantar/verify") {
       try {
         const nomor = String(url.searchParams.get("nomor") || "").trim();
-        if (!nomor || nomor.length < 3 || nomor.length > 100) {
-          return send(req, res, 400, { ok: false, error: "Nomor surat pengantar tidak valid." });
+        const kode = url.searchParams.get("kode");
+        if (kode !== null ? !PKL_LETTER_CODE.test(kode) : nomor.length < 3 || nomor.length > 100) {
+          return send(req, res, 400, { ok: false, error: "Kode QR atau nomor surat pengantar tidak valid." });
         }
+        const lookup = kode === null ? "LOWER(TRIM(s.nomor_surat)) = LOWER($1)" : "s.qr_code = $1::uuid";
         const { rows } = await dbPool.query(
           `SELECT s.id, s.nomor_surat, s.status, s.created_at,
                   COALESCE(l.nama_perusahaan, s.pt_name_temp) AS nama_perusahaan,
                   l.alamat AS pt_address
            FROM pkl_surat_pengantar s
            LEFT JOIN pkl_locations l ON s.location_id = l.id
-           WHERE LOWER(TRIM(COALESCE(s.nomor_surat, ''))) = LOWER(TRIM($1))
-             AND COALESCE(s.status, 'pending') IN ('acc_hubin', 'stempel', 'selesai', 'approved')
+           WHERE ${lookup}
+             AND s.status = ANY($2::text[])
            ORDER BY s.id DESC
            LIMIT 1`,
-          [nomor]
+          [kode ?? nomor, PKL_LETTER_STATUSES]
         );
         if (!rows.length) {
           return send(req, res, 404, {
@@ -842,17 +846,19 @@ export async function handlePklRoutes(req, res, url, ctx) {
         );
         const statusLabels = {
           acc_hubin: "Disetujui HUBIN",
-          stempel: "Disetujui & Terstempel Resmi",
-          selesai: "Terverifikasi & Selesai",
-          approved: "Disetujui Resmi",
+          stempel_selesai: "Stempel dicatat oleh HUBIN",
+          stempel: "Stempel dicatat oleh HUBIN",
+          selesai: "Administrasi selesai",
+          approved: "Disetujui HUBIN",
         };
         send(req, res, 200, {
           ok: true,
           verified: true,
+          verified_by: kode === null ? "nomor" : "qr",
           surat: {
             nomor_surat: surat.nomor_surat,
             status: surat.status,
-            status_label: statusLabels[surat.status] || "Disetujui Resmi",
+            status_label: statusLabels[surat.status] || "Tercatat di sekolah",
             nama_perusahaan: surat.nama_perusahaan || "Mitra Industri PKL",
             alamat_perusahaan: surat.pt_address || null,
             jumlah_siswa: membersRes.rows.length,
@@ -927,7 +933,7 @@ export async function handlePklRoutes(req, res, url, ctx) {
         const body = await readJsonBody(req);
         const number = String(body.nomor_surat || "").trim();
         const requestedIndex = body.suratIndex == null ? null : Number(body.suratIndex);
-        if (!number || (requestedIndex !== null && (!Number.isSafeInteger(requestedIndex) || requestedIndex < 1))) {
+        if (number.length < 3 || number.length > 100 || (requestedIndex !== null && (!Number.isSafeInteger(requestedIndex) || requestedIndex < 1))) {
           return send(req, res, 400, { ok: false, error: "Nomor atau indeks surat tidak valid." });
         }
         const client = await dbPool.connect();
@@ -941,12 +947,12 @@ export async function handlePklRoutes(req, res, url, ctx) {
           if (requestedIndex !== null && requestedIndex !== currentIndex) {
             return send(req, res, 409, { ok: false, suratNextIndex: currentIndex, error: "Indeks surat sudah berubah. Buka ulang persetujuan." });
           }
-          const duplicate = await client.query("SELECT 1 FROM pkl_surat_pengantar WHERE nomor_surat = $1 AND id <> $2 LIMIT 1", [number, id]);
+          const duplicate = await client.query("SELECT 1 FROM pkl_surat_pengantar WHERE LOWER(TRIM(nomor_surat)) = LOWER($1) AND id <> $2 LIMIT 1", [number, id]);
           if (duplicate.rowCount) {
             return send(req, res, 409, { ok: false, error: "Nomor surat sudah dipakai. Gunakan nomor lain." });
           }
           const result = await client.query(
-            "UPDATE pkl_surat_pengantar SET status = 'acc_hubin', nomor_surat = $1 WHERE id = $2 AND COALESCE(status, 'pending') = 'pending' RETURNING id",
+            "UPDATE pkl_surat_pengantar SET status = 'acc_hubin', nomor_surat = $1, qr_code = COALESCE(qr_code, gen_random_uuid()) WHERE id = $2 AND COALESCE(status, 'pending') = 'pending' RETURNING id",
             [number, id]
           );
           if (!result.rowCount) {
@@ -976,10 +982,17 @@ export async function handlePklRoutes(req, res, url, ctx) {
       }
       try {
         const result = await dbPool.query(
-          "UPDATE pkl_surat_pengantar SET status = 'stempel_selesai' WHERE id = $1 RETURNING id",
+          `UPDATE pkl_surat_pengantar SET status = 'stempel_selesai'
+           WHERE id = $1 AND status IN ('acc_hubin', 'stempel_selesai')
+             AND NULLIF(TRIM(nomor_surat), '') IS NOT NULL
+           RETURNING id`,
           [id]
         );
-        if (result.rowCount === 0) return send(req, res, 404, { ok: false, error: "Surat pengantar tidak ditemukan." });
+        if (result.rowCount === 0) {
+          const existing = await dbPool.query("SELECT id FROM pkl_surat_pengantar WHERE id = $1", [id]);
+          if (existing.rowCount === 0) return send(req, res, 404, { ok: false, error: "Surat pengantar tidak ditemukan." });
+          return send(req, res, 409, { ok: false, error: "Surat harus disetujui HUBIN dan memiliki nomor sebelum dicatat sebagai distempel." });
+        }
         send(req, res, 200, { ok: true, message: "Validasi Stempel berhasil" });
       } catch (err) { sendDatabaseError(req, res, err); }
       return;

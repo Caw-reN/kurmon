@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { AlertCircle, RefreshCw, Search, ShieldCheck, User } from '../components/ui/publicIconComponents.js';
 import KaraPeek from '../components/landing/KaraPeek.jsx';
 import { DEFAULT_SCHOOL_NAME } from '../utils/schoolIdentity.js';
+import { verifyPklLetter } from '../utils/pklLetterVerification.js';
 import '../components/landing/lanyardCard.css';
 import '../components/landing/accessCard.css';
 import './validasiSiswa.css';
@@ -116,31 +117,32 @@ function FailureView({ failure, onRetry, onLogin }) {
   );
 }
 
-function LetterView({ initialNumber }) {
+function LetterView({ initialNumber, initialCode }) {
   const [number, setNumber] = useState(initialNumber);
   const [busy, setBusy] = useState(false);
   const [letter, setLetter] = useState(null);
   const [error, setError] = useState('');
+  const [fromQr, setFromQr] = useState(false);
 
-  const check = useCallback(async (value) => {
+  const check = useCallback(async (value, code = '') => {
     const clean = String(value || '').trim();
     setLetter(null);
-    if (clean.length < 3) { setError('Isi nomor surat lengkap seperti yang tercetak.'); return; }
+    if (!code && (clean.length < 3 || clean.length > 100)) { setError('Isi nomor surat lengkap seperti yang tercetak.'); return; }
     setError('');
     setBusy(true);
     try {
-      const res = await fetch(`/api/pkl/surat-pengantar/verify?nomor=${encodeURIComponent(clean)}`);
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok && data.surat) setLetter(data.surat);
-      else setError(data.error || 'Nomor surat tidak ditemukan atau belum disetujui.');
-    } catch {
-      setError('Tidak bisa terhubung ke server. Coba lagi.');
+      const surat = await verifyPklLetter({ code, number: clean });
+      setLetter(surat);
+      setNumber(surat.nomor_surat);
+      setFromQr(Boolean(code));
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Tidak bisa terhubung ke server. Coba lagi.' : err.message);
     } finally {
       setBusy(false);
     }
   }, []);
 
-  useEffect(() => { if (initialNumber) check(initialNumber); }, [initialNumber, check]);
+  useEffect(() => { if (initialCode || initialNumber) check(initialNumber, initialCode); }, [initialCode, initialNumber, check]);
 
   const rows = letter ? [
     ['Nomor', letter.nomor_surat], ['Tempat PKL', letter.nama_perusahaan], ['Alamat', letter.alamat_perusahaan],
@@ -149,7 +151,7 @@ function LetterView({ initialNumber }) {
 
   return (
     <>
-      <Head kind="SURAT PKL" title={letter ? 'Surat asli' : 'Cek surat PKL'} />
+      <Head kind="SURAT PKL" title={letter ? (fromQr ? 'QR surat cocok dengan arsip' : 'Surat tercatat') : 'Cek surat PKL'} />
       <div className="ka-photo"><KaraPeek mood={letter ? 'kara-gembira' : error ? 'kara-kaget' : 'kara-penasaran'} /></div>
       <form className="ka-body" onSubmit={(e) => { e.preventDefault(); check(number); }}>
         <p className="ka-hello">Ketik nomor di surat pengantar PKL.</p>
@@ -163,7 +165,9 @@ function LetterView({ initialNumber }) {
       {letter && (
         <div role="status">
           <dl className="vs-rows">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          <LiveCheck label={letter.status_label || 'Surat resmi'} />
+          <LiveCheck label={letter.status_label || 'Tercatat di sekolah'} />
+          <p className="ka-hello">Pencarian ini memeriksa nomor dan status di arsip sekolah.</p>
+          <a className="ka-ghost ka-ghost-link" href="https://tte.komdigi.go.id/" target="_blank" rel="noopener noreferrer">Cek TTE pada PDF di Komdigi</a>
         </div>
       )}
     </>
@@ -173,8 +177,9 @@ function LetterView({ initialNumber }) {
 export default function ValidasiSiswa() {
   const { setIsLoginModalOpen } = useOutletContext() || {};
   const [letterNumber] = useState(() => new URLSearchParams(window.location.search).get('surat') || '');
+  const [letterCode] = useState(() => new URLSearchParams(window.location.search).get('kodeSurat') || '');
   const [token, setToken] = useState(readTokenFromUrl);
-  const [mode, setMode] = useState(() => (letterNumber && !token ? 'surat' : 'kartu'));
+  const [mode, setMode] = useState(() => ((letterCode || letterNumber) && !token ? 'surat' : 'kartu'));
   const [attempt, setAttempt] = useState(0);
   const visits = useRef({}); // satu id per kode, supaya "Coba lagi" tidak dihitung sebagai scan baru
   const [result, setResult] = useState(null);
@@ -214,7 +219,7 @@ export default function ValidasiSiswa() {
         <div className="ka-strap" aria-hidden="true" />
         <div className="ka-clip" aria-hidden="true" />
         <TiltCard>
-          {mode === 'surat' ? <LetterView initialNumber={letterNumber} />
+          {mode === 'surat' ? <LetterView initialNumber={letterNumber} initialCode={letterCode} />
             : !result ? (
               <>
                 <Head kind="KARTU PELAJAR" title="Memeriksa…" />

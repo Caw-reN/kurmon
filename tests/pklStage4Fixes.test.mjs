@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import QRCode from 'qrcode';
 import { handlePklRoutes } from '../server/routes/pkl.mjs';
 import {
   calculatePklGradeSummary,
   buildSuratPengantarHtml,
   buildSertifikatPklHtml,
+  printSuratPengantar,
 } from '../src/utils/pklDocuments.js';
 
 function createMockCtx({ session, body = {}, queryImpl }) {
@@ -211,6 +213,38 @@ test('PKL document utilities compute grades accurately and escape HTML safely', 
   assert.match(certHtml, /SERT\/2026\/001/);
   assert.match(certHtml, /A \(Sangat Baik\)/);
   assert.doesNotMatch(certHtml, /<img src=x>/);
+});
+
+test('cetak surat PKL menyertakan QR arsip dan tempat tanda tangan setelah ACC Hubin', async (t) => {
+  const writes = [];
+  const popup = {
+    document: { open() {}, write: (html) => writes.push(html), close() {}, images: [] },
+    focus() {},
+    print: t.mock.fn(),
+  };
+  globalThis.window = {
+    location: { origin: 'https://sekolah.example' },
+    open: t.mock.fn(() => popup),
+  };
+  t.after(() => { delete globalThis.window; });
+
+  const surat = {
+    status: 'acc_hubin', nomor_surat: '001/PKL/2026', nama_perusahaan: 'Mitra QA',
+    qr_code: '523ab922-05d2-4b50-84bf-abb9489f8364',
+  };
+  const appSettings = { schoolProfile: { kepala_sekolah: 'Kepala Sekolah QA' } };
+  const printing = printSuratPengantar({ surat, appSettings });
+  assert.equal(globalThis.window.open.mock.callCount(), 1);
+  await printing;
+  const url = 'https://sekolah.example/validasi-siswa?kodeSurat=523ab922-05d2-4b50-84bf-abb9489f8364';
+  assert.ok(writes[0].includes(`href="${url}"`));
+  assert.ok(writes[0].includes(await QRCode.toDataURL(url, { margin: 4, width: 480 })));
+  assert.match(writes[0], /class="signature-space"[\s\S]*Kepala Sekolah QA/);
+  assert.match(writes[0], /Hubungan Industri/);
+
+  await printSuratPengantar({ surat: { ...surat, status: 'ditolak' }, appSettings });
+  assert.doesNotMatch(writes[1], /<div class="verification-box">/);
+  assert.equal(popup.print.mock.callCount(), 2);
 });
 
 test('Stage 4 UI components wire Cetak Surat, Tolak Surat, Kunjungan DUDI, and Nilai & Sertifikat cleanly', () => {

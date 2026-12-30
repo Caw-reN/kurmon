@@ -1,5 +1,6 @@
 import { printLetterhead, printPageStyle, waitForPrintImages } from './letterhead.js';
 import { getSchoolName } from './schoolIdentity.js';
+import { PKL_LETTER_CODE, PKL_LETTER_STATUSES, pklLetterUrl } from './pklLetterVerification.js';
 
 const escapeHtml = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -43,7 +44,7 @@ export function calculatePklGradeSummary({ sikap = 0, teknis = 0, laporan = 0 } 
   return { sikap: s, teknis: t, laporan: l, nilaiAkhir, predikat, huruf };
 }
 
-export function buildSuratPengantarHtml({ surat = {}, appSettings = {}, pklSettings = {} }) {
+export function buildSuratPengantarHtml({ surat = {}, appSettings = {}, pklSettings = {}, verification } = {}) {
   const schoolName = getSchoolName(appSettings);
   const profile = appSettings?.schoolProfile || {};
   const city = profile.kota || profile.city || 'Bekasi';
@@ -88,9 +89,12 @@ export function buildSuratPengantarHtml({ surat = {}, appSettings = {}, pklSetti
     .students-table { width: 100%; border-collapse: collapse; margin: 14px 0 18px; font-size: 11pt; }
     .students-table th, .students-table td { border: 1px solid #334155; padding: 6px 8px; }
     .students-table th { background: #f1f5f9; font-weight: 700; text-align: center; }
-    .signature-row { display: flex; justify-content: flex-end; margin-top: 28px; }
-    .signature-box { width: 260px; text-align: left; }
+    .signature-row { display: flex; justify-content: flex-end; gap: 16px; margin-top: 28px; break-inside: avoid; }
+    .signature-box { flex: 1 1 180px; max-width: 260px; text-align: left; }
     .signature-space { height: 68px; }
+    .verification-box { width: 120px; flex: none; text-align: center; font-size: 10pt; line-height: 1.3; }
+    .verification-box a { color: inherit; text-decoration: none; }
+    .verification-box img { display: block; margin: 0 auto 3px; width: 27mm; height: 27mm; }
   </style>
 </head>
 <body>
@@ -147,6 +151,19 @@ export function buildSuratPengantarHtml({ surat = {}, appSettings = {}, pklSetti
   </p>
 
   <div class="signature-row">
+    ${verification ? `
+      <div class="verification-box">
+        <a href="${escapeHtml(verification.url)}">
+          <img src="${escapeHtml(verification.image)}" alt="QR untuk membuka arsip surat PKL sekolah" />
+          Cek arsip surat
+        </a>
+      </div>` : ''}
+    <div class="signature-box">
+      <div>Disiapkan oleh,</div>
+      <div><strong>Hubungan Industri</strong></div>
+      <div class="signature-space"></div>
+      <div>________________________</div>
+    </div>
     <div class="signature-box">
       <div>Mengetahui,</div>
       <div><strong>Kepala ${escapeHtml(schoolName)}</strong></div>
@@ -274,10 +291,29 @@ export function buildSertifikatPklHtml({ student = {}, grade = {}, appSettings =
 </html>`;
 }
 
-export async function openPrintDocument(html) {
+export function printSuratPengantar({ surat, appSettings, pklSettings }) {
+  return openPrintDocument(async () => {
+    let verification;
+    if (PKL_LETTER_STATUSES.includes(surat?.status) && PKL_LETTER_CODE.test(surat?.qr_code || '')) {
+      const url = pklLetterUrl(surat.qr_code, window.location.origin);
+      const { default: QRCode } = await import('qrcode');
+      verification = { url, image: await QRCode.toDataURL(url, { margin: 4, width: 480 }) };
+    }
+    return buildSuratPengantarHtml({ surat, appSettings, pklSettings, verification });
+  });
+}
+
+export async function openPrintDocument(content) {
   const win = window.open('', '_blank', 'width=960,height=720');
   if (!win) {
     throw new Error('Pop-up cetak diblokir browser. Izinkan pop-up untuk mencetak dokumen.');
+  }
+  let html;
+  try {
+    html = typeof content === 'function' ? await content() : content;
+  } catch (error) {
+    win.close();
+    throw error;
   }
   win.document.open();
   win.document.write(html);

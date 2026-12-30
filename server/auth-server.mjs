@@ -1071,10 +1071,19 @@ const initDb = async () => {
         location_id INT REFERENCES pkl_locations(id) ON DELETE SET NULL,
         pt_name_temp VARCHAR(255),
         nomor_surat VARCHAR(100),
+        qr_code UUID,
         status VARCHAR(20) DEFAULT 'pending',
         created_by_nis VARCHAR(50),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
+    `);
+
+    await dbPool.query(`
+      ALTER TABLE pkl_surat_pengantar ADD COLUMN IF NOT EXISTS qr_code UUID;
+      UPDATE pkl_surat_pengantar SET qr_code = gen_random_uuid()
+      WHERE qr_code IS NULL AND NULLIF(TRIM(nomor_surat), '') IS NOT NULL
+        AND status IN ('acc_hubin', 'stempel_selesai', 'stempel', 'selesai', 'approved');
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_pkl_surat_qr_code ON pkl_surat_pengantar(qr_code);
     `);
 
     await dbPool.query(`

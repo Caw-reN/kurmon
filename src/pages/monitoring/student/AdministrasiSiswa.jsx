@@ -5,7 +5,7 @@ import DataStateNotice from '../../../components/monitoring/ui/DataStateNotice.j
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { getDatabaseSnapshot } from '../../../utils/dataSource.js';
-import { buildSuratPengantarHtml, buildSertifikatPklHtml, openPrintDocument } from '../../../utils/pklDocuments.js';
+import { buildSertifikatPklHtml, openPrintDocument, printSuratPengantar } from '../../../utils/pklDocuments.js';
 
 /**
  * AdministrasiSiswa.jsx — Dedicated PKL Administration Portal.
@@ -199,8 +199,7 @@ const AdministrasiSiswa = () => {
   const handlePrintSurat = async (item) => {
     try {
       const snapshot = getDatabaseSnapshot() || {};
-      const html = buildSuratPengantarHtml({ surat: item, appSettings: snapshot.appSettings || {}, pklSettings });
-      await openPrintDocument(html);
+      await printSuratPengantar({ surat: item, appSettings: snapshot.appSettings || {}, pklSettings });
     } catch (err) {
       showToast(err?.message || 'Gagal membuka pratinjau cetak surat.', 'error');
     }
