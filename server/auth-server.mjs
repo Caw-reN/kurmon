@@ -44,7 +44,7 @@ import {
   unbanIp,
 } from "./utils/securityAlertMonitor.mjs";
 import { getClientIp as getTrustedClientIp } from "./utils/clientIp.mjs";
-import { generateStudentCardToken, verifyStudentCardToken } from "./utils/studentCardSecurity.mjs";
+import { handleStudentCardRoutes } from "./routes/studentCard.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { getLastHeartbeatSentAt, pushAttendanceRelay, pushDeviceHealthRelay } from "./attendance-relay.mjs";
@@ -1379,6 +1379,9 @@ const initDb = async () => {
       ALTER TABLE student_card_requests ADD COLUMN IF NOT EXISTS proposed_data JSONB DEFAULT '{}'::jsonb;
       ALTER TABLE student_card_requests ADD COLUMN IF NOT EXISTS admin_note TEXT;
     `);
+    // Token QR kartu tidak disimpan di data siswa; bersihkan salinan lama.
+    await dbPool.query("UPDATE mst_students SET payload = payload - 'card_token' WHERE payload ? 'card_token'")
+      .catch((err) => console.warn('Gagal membersihkan card_token lama:', err.message));
 
     // siswa_keluar
     await dbPool.query(`
@@ -2725,112 +2728,8 @@ const server = createServer(async (req, res) => {
         }
       }
 
-      // === API: VERIFIKASI KARTU PELAJAR (DENGAN ENKRIPSI AES-256-GCM) ===
-      if (req.method === "GET" && url.pathname === "/api/student/verify") {
-        try {
-          const token = url.searchParams.get("v") || url.searchParams.get("token");
-          const rawNis = url.searchParams.get("nis");
-          
-          let targetNis = null;
-          let isEncrypted = false;
-
-          if (token) {
-            const verification = verifyStudentCardToken(token);
-            if (!verification.valid) {
-              return send(req, res, 403, { 
-                ok: false, 
-                tampered: true,
-                message: "Tanda tangan digital kartu tidak sah atau telah dimodifikasi." 
-              });
-            }
-            targetNis = verification.nis;
-            isEncrypted = true;
-          } else if (rawNis) {
-            // Jika ada yang mencoba menebak / mengganti NIS langsung di URL tanpa token terenkripsi:
-            // Tolak akses publik langsung tanpa token untuk mencegah scraping & pengintipan data siswa
-            return send(req, res, 403, {
-              ok: false,
-              tampered: true,
-              message: "Akses Ditolak: Validasi kartu pelajar wajib menggunakan kode verifikasi QR Code terenkripsi resmi."
-            });
-          } else {
-            return send(req, res, 400, { ok: false, message: "Parameter verifikasi tidak lengkap." });
-          }
-
-          const payload = await readMainPayload();
-          let students = payload?.students || [];
-          try {
-            const dbStudents = await dbPool.query('SELECT payload FROM mst_students');
-            if (dbStudents.rows.length > 0) students = dbStudents.rows.map(r => r.payload);
-          } catch(e) {}
-          
-          if (!students || students.length === 0) return send(req, res, 404, { ok: false, message: "Data siswa tidak ditemukan" });
-          
-          const student = students.find(s => String(s.nis) === String(targetNis));
-          if (student) {
-            if (student.isActive === false || String(student.status || '').trim().toLowerCase() === 'nonaktif') {
-              return send(req, res, 404, { ok: false, message: "Kartu pelajar ini sudah tidak aktif." });
-            }
-            // Kembalikan hanya allowlist kolom publik kartu pelajar (tidak mengekspos wa_ortu/nik/nisn/alamat)
-            const safeStudent = {
-              nis: student.nis || '',
-              name: student.name || student.namaSiswa || student.nama || '',
-              namaSiswa: student.namaSiswa || student.name || student.nama || '',
-              class_name: student.class_name || student.kelas || '',
-              kelas: student.kelas || student.class_name || '',
-              major: student.major || student.jurusan || '',
-              jurusan: student.jurusan || student.major || '',
-              ttl: student.ttl || '',
-              photo: student.photo || '',
-              status: student.status || 'aktif',
-            };
-            send(req, res, 200, { 
-              ok: true, 
-              student: safeStudent, 
-              school: payload?.school || {},
-              verified: true,
-              isEncrypted
-            });
-          } else {
-            send(req, res, 404, { ok: false, message: "Siswa tidak ditemukan dalam database resmi sekolah." });
-          }
-        } catch (err) {
-          console.error("Verify Error:", err);
-          sendDatabaseError(req, res, err);
-        }
-        return;
-      }
-
-      // === API: AMBIL TOKEN TERENKRIPSI KARTU SISWA ===
-      // SEC-03 FIX: Tambahkan autentikasi wajib sebelum generate card token.
-      // Tanpa ini, siapapun bisa generate token kartu pelajar dengan NIS sembarang.
-      if (req.method === "GET" && url.pathname === "/api/student/card-token") {
-        const session = requireAuthenticated(req, res);
-        if (!session) return;
-        const nis = url.searchParams.get("nis");
-        if (!nis) return send(req, res, 400, { ok: false, error: "NIS wajib diisi" });
-        const callerRole = normalizeServerRole(session.role);
-        if (callerRole === 'siswa') {
-          const ownNis = String(session.username || session.id || '').trim().toLowerCase();
-          if (!ownNis || ownNis !== String(nis).trim().toLowerCase()) {
-            return send(req, res, 403, { ok: false, error: "Siswa hanya dapat membuat token kartu pelajar miliknya sendiri." });
-          }
-        }
-        // Verifikasi bahwa siswa dengan NIS ini benar-benar ada di database
-        try {
-          const exists = await dbPool.query(
-            "SELECT 1 FROM mst_students WHERE id = $1 OR id = $2 OR payload->>'nis' = $1 LIMIT 1",
-            [String(nis).trim(), String(nis).trim().toLowerCase()]
-          );
-          if (exists.rows.length === 0) {
-            return send(req, res, 404, { ok: false, error: "Siswa dengan NIS tersebut tidak ditemukan." });
-          }
-        } catch (e) {
-          return send(req, res, 500, { ok: false, error: "Gagal memverifikasi NIS." });
-        }
-        const token = generateStudentCardToken(String(nis).trim());
-        return send(req, res, 200, { ok: true, nis, token });
-      }
+      // === API: KARTU PELAJAR (VERIFIKASI & TOKEN QR) ===
+      if (await handleStudentCardRoutes(req, res, url, { dbPool, send, getSession, requireAuthenticated, normalizeServerRole, readJsonBody, sendDatabaseError })) return;
 
     /* /api/data routes removed */
 

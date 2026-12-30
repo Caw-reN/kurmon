@@ -1,3 +1,4 @@
+import { requestPrintToken, studentCardUrl, waitForCardQr } from '../../../utils/studentCardToken.js';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { 
   CreditCard, 
@@ -142,10 +143,12 @@ const formatIndonesianDate = (dateString) => {
 };
 
 // ─── Student Card Render Component ──────────────────────────────────────────
-export function StudentCard({ student, school, config, cardRef, side = 'both', highRes = false }) {
+// qrToken diisi halaman siswa (token digital). Tanpa qrToken, kartu memakai token cetak dari server.
+export function StudentCard({ student, school, config, cardRef, side = 'both', highRes = false, qrToken }) {
   const frontBg = config.front_template || '';
   const backBg = config.back_template || '';
   const [qrCode, setQrCode] = useState("");
+  const [qrFailed, setQrFailed] = useState(false);
   const appClassesRaw = useAppStore(state => state.classes);
   const appClasses = appClassesRaw || [];
 
@@ -184,37 +187,28 @@ export function StudentCard({ student, school, config, cardRef, side = 'both', h
     return expandMajorName(raw || 'Umum');
   };
 
+  const cardNis = student?.nis;
   useEffect(() => {
-    if (!student) return;
+    if (!cardNis || !config.show_barcode) return undefined;
     let isMounted = true;
-    if (config.show_barcode) {
-      import("qrcode").then(async (QRCode) => {
-        const origin = window.location.origin;
-        let token = student.card_token;
-        if (!token && student.nis) {
-          try {
-            const res = await fetch(`/api/student/card-token?nis=${encodeURIComponent(student.nis)}`);
-            const data = await res.json();
-            if (data.ok && data.token) {
-              token = data.token;
-            }
-          } catch (e) {
-            console.error('Gagal mengambil token kartu:', e);
-          }
-        }
-        const qrData = token
-          ? `${origin}/validasi-siswa?v=${encodeURIComponent(token)}`
-          : `${origin}/validasi-siswa?nis=${student.nis}&nama=${encodeURIComponent(student.name || student.namaSiswa || '')}`;
-        const qrSize = highRes ? 400 : 200;
-        QRCode.default.toDataURL(qrData, { margin: 1, width: qrSize })
-          .then(url => {
-            if (isMounted) setQrCode(url);
-          })
-          .catch(console.error);
-      }).catch(console.error);
-    }
+    setQrCode('');
+    setQrFailed(false);
+    (async () => {
+      try {
+        const [{ default: QRCodeLib }, token] = await Promise.all([
+          import("qrcode"),
+          qrToken === undefined ? requestPrintToken(cardNis) : qrToken,
+        ]);
+        if (!token) return;
+        const image = await QRCodeLib.toDataURL(studentCardUrl(token), { margin: 1, width: highRes ? 400 : 200 });
+        if (isMounted) setQrCode(image);
+      } catch (error) {
+        console.error('Gagal membuat QR kartu:', error);
+        if (isMounted) setQrFailed(true);
+      }
+    })();
     return () => { isMounted = false; };
-  }, [student, config.show_barcode, highRes]);
+  }, [cardNis, qrToken, config.show_barcode, highRes]);
 
   const renderFront = (
     <div 
@@ -299,7 +293,7 @@ export function StudentCard({ student, school, config, cardRef, side = 'both', h
           {new Date(student?.updated_at || student?.created_at || new Date()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>
         {config.show_barcode && (
-          <div className={`w-[50%] aspect-square flex items-center justify-center bg-white/70 shadow-xs ${
+          <div data-qr={qrCode ? 'ready' : qrFailed ? 'failed' : 'pending'} className={`w-[50%] aspect-square flex items-center justify-center bg-white/70 shadow-xs ${
             highRes ? 'rounded-xl p-1.5' : 'rounded-[var(--ui-radius-small)] p-0.5'
           }`}>
             {qrCode ? (
@@ -408,6 +402,7 @@ export default function KartuPelajar({ students: propStudents = [] }) {
       const copy = { ...s };
       delete copy.photo;
       delete copy.foto;
+      delete copy.card_token;
       return copy;
     });
   };
@@ -819,7 +814,8 @@ export default function KartuPelajar({ students: propStudents = [] }) {
           throw new Error('Elemen kartu belum selesai dirender, silakan coba beberapa detik lagi');
         }
 
-        // Tunggu semua gambar (foto & QR barcode) selesai dimuat
+        // Tunggu semua QR lalu semua gambar (foto & QR) selesai dimuat
+        await waitForCardQr(container);
         const images = Array.from(container?.querySelectorAll('img') || []);
         if (images.length > 0) {
           await Promise.all(images.map(img => {

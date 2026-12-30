@@ -7,6 +7,7 @@ import './student-card-preview.css';
 import { useAppStore } from '../../../store/useAppStore.js';
 import useAuthStore from '../../../store/monitoring/authStore.js';
 import { StudentCard } from '../../admin/pengaturan/KartuPelajar.jsx';
+import { waitForCardQr } from '../../../utils/studentCardToken.js';
 import { CustomSelect } from '../../../components/CustomSelect.jsx';
 import { Button } from '../../../components/ui.jsx';
 
@@ -32,6 +33,8 @@ const DEFAULT_CARD_CONFIG = {
   front_template: '',
   back_template: '',
 };
+
+const DIGITAL_QR_NOTE = 'QR di kartu ini hanya bisa dibuka akunmu. Ajukan cetak kartu ke Tata Usaha agar bisa dipindai petugas.';
 
 const KartuPelajarSiswa = () => {
   const { user } = useAuthStore();
@@ -69,6 +72,7 @@ const KartuPelajarSiswa = () => {
   const [studentProfile, setStudentProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [isPrintingCard, setIsPrintingCard] = useState(false);
 
 
   // Priority: live master data -> session user -> fallback kosong
@@ -309,14 +313,30 @@ const KartuPelajarSiswa = () => {
     }
   };
 
-  const handlePrintCard = () => {
-    window.print();
+  // Setelah disetujui Tata Usaha, unduhan dan cetakan memakai QR kartu fisik.
+  const hasApprovedRequest = cardRequests.some(r => r.status === 'disetujui' || r.status === 'selesai');
+
+  const handlePrintCard = async () => {
+    if (!hasApprovedRequest) showToast(DIGITAL_QR_NOTE, 'info');
+    // QR cetak hanya dipasang selama mencetak; di layar tetap QR digital milik siswa.
+    setIsPrintingCard(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      await waitForCardQr(cardRef.current);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      window.print();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setIsPrintingCard(false);
+    }
   };
 
   const handleDownloadPDF = async () => {
     setIsDownloadingPdf(true);
-    showToast('Menyiapkan file PDF kartu pelajar...', 'info');
+    showToast(hasApprovedRequest ? 'Menyiapkan file PDF kartu pelajar...' : DIGITAL_QR_NOTE, 'info');
     try {
+      await waitForCardQr(highResCardRef.current);
       const cardElement = highResCardRef.current?.querySelector('.student-card-face') 
         || highResCardRef.current?.querySelector('.student-card-wrapper') 
         || cardRef.current?.querySelector('.student-card-face') 
@@ -370,13 +390,9 @@ const KartuPelajarSiswa = () => {
     foto: studentPhoto,
     ttl: studentTtl,
     jurusan: studentMajor,
-    major: studentMajor,
-    card_token: currentStudent.card_token || user?.card_token
+    major: studentMajor
   };
-
-
-  // Check if there is an approved request
-  const hasApprovedRequest = cardRequests.some(r => r.status === 'disetujui' || r.status === 'selesai');
+  const digitalToken = studentProfile?.card_token || '';
 
   return (
     <div className="w-full min-w-0 space-y-3 sm:space-y-4 font-sans text-slate-800">
@@ -465,6 +481,7 @@ const KartuPelajarSiswa = () => {
               config={cardConfig}
               cardRef={cardRef}
               side={cardSide}
+              qrToken={isPrintingCard && hasApprovedRequest ? undefined : digitalToken}
             />
 
             {/* Hidden High-Res Card Container for 600 DPI PDF Export */}
@@ -486,6 +503,7 @@ const KartuPelajarSiswa = () => {
                 config={cardConfig}
                 side={cardSide}
                 highRes={true}
+                qrToken={hasApprovedRequest ? undefined : digitalToken}
               />
             </div>
 

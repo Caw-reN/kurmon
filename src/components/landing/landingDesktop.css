@@ -36,17 +36,34 @@ html.dark .ld-root {
 
 /* ---------- Strip bel sekolah ---------- */
 .ld-bell { margin-top: 28px; max-width: 540px; padding: 14px 16px 12px; border-radius: var(--ui-radius-card, 16px); background: rgba(0, 0, 0, .34); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(12px); color: #fff; }
-.ld-bell-top { display: flex; align-items: baseline; gap: 14px; }
+.ld-bell-top { display: flex; align-items: center; gap: 14px; }
 .ld-bell-clock { font-size: 26px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.ld-bell-now { font-size: 13px; font-weight: 700; }
+.ld-bell-clock small { margin-left: 4px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--ld-accent); }
+.ld-bell-ring { flex-shrink: 0; width: 42px; height: 42px; border: 0; border-radius: var(--ui-radius-control, 8px); background: var(--ld-accent); color: #121a11; display: grid; place-items: center; cursor: pointer; transition: transform .12s, filter .2s; }
+.ld-bell-ring:hover { filter: brightness(1.07); }
+.ld-bell-ring:active { transform: scale(.94); }
+.ld-bell-ring svg { width: 22px; height: 22px; transform-origin: 50% 12%; }
+.ld-bell-ring svg.is-swing { animation: ldRing 1.1s ease-in-out; }
+.ld-bell-ring svg.is-swing .ld-clapper { animation: ldClapper .28s ease-in-out 4; }
+@keyframes ldRing { 0%, 100% { transform: rotate(0); } 12% { transform: rotate(24deg); } 30% { transform: rotate(-20deg); } 48% { transform: rotate(14deg); } 66% { transform: rotate(-9deg); } 84% { transform: rotate(4deg); } }
+@keyframes ldClapper { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2.5px); } }
+.ld-bell-now { font-size: 14px; font-weight: 700; }
 .ld-bell-now small { display: block; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .68); margin-top: 2px; }
 .ld-bell-date { margin-left: auto; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .68); text-align: right; line-height: 1.4; }
-.ld-track { display: flex; gap: 3px; margin-top: 12px; height: 8px; }
-.ld-seg { position: relative; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
-.ld-seg.rest { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .14) 0 3px, transparent 3px 6px); }
+/* Garis waktu satu hari: Kara berjalan di atasnya, segmen membesar saat ditunjuk */
+.ld-day { position: relative; margin-top: 4px; padding-top: 34px; cursor: ew-resize; touch-action: pan-y; outline: 0; border-radius: var(--ui-radius-small, 8px); }
+.ld-day:focus-visible { box-shadow: 0 0 0 2px var(--ld-accent); }
+.ld-walker { position: absolute; z-index: 2; top: 3px; width: 36px; height: 34px; margin-left: -18px; object-fit: contain; pointer-events: none; transform-origin: 50% 100%; transition: left 1s linear; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)); }
+.ld-walker.is-walking { animation: ldWalk 1.1s ease-in-out infinite; }
+@keyframes ldWalk { 0%, 100% { transform: rotate(-5deg); } 25%, 75% { transform: translateY(-2px); } 50% { transform: rotate(5deg); } }
+.ld-track { display: flex; align-items: center; gap: 3px; height: 18px; }
+.ld-seg { position: relative; flex-basis: 0; height: 10px; border-radius: 4px; background: rgba(255, 255, 255, .2); overflow: hidden; transition: height .18s cubic-bezier(.3, 1.6, .5, 1), background .18s; }
+.ld-seg.rest { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .2) 0 3px, transparent 3px 6px); }
 .ld-seg.done { background: rgba(255, 255, 255, .55); }
-.ld-seg.rest.done { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .45) 0 3px, transparent 3px 6px); }
-.ld-seg-fill { position: absolute; inset: 0 auto 0 0; background: var(--ld-accent); transition: width .6s linear; }
+.ld-seg.rest.done { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .5) 0 3px, transparent 3px 6px); }
+.ld-seg.now { height: 14px; }
+.ld-seg.on { height: 18px; background: #fff; }
+.ld-seg-fill { position: absolute; inset: 0 auto 0 0; background: var(--ld-accent); transition: width 1s linear; }
 .ld-track-labels { position: relative; height: 14px; margin-top: 6px; font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, .58); font-variant-numeric: tabular-nums; }
 .ld-track-labels span { position: absolute; top: 0; white-space: nowrap; }
 

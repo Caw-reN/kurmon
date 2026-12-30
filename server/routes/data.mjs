@@ -2,7 +2,6 @@ import { collectAccountsRequiringRevocation, preserveMasterAccountAccess } from 
 import { normalizeSchoolBranding, normalizeSchoolProfile } from '../../src/utils/schoolIdentity.js';
 import { isDeepStrictEqual } from 'node:util';
 import { parseStoredData, saveKbmScheduleVersion } from '../utils/kbmScheduleHistory.mjs';
-import { generateStudentCardToken } from '../utils/studentCardSecurity.mjs';
 import { compactPublicSettings, getPublicHeroAsset, hasCompactBrandImageUrls, optimizePublicImage, publicBrandImageUrl, publicHeroUrl, readPublicBrandImage, restoreCompactBrandSettings } from '../utils/publicHeroAsset.mjs';
 import { detectAdminRoleEscalation, detectMassDeleteAnomaly } from '../utils/securityAlertMonitor.mjs';
 
@@ -250,8 +249,8 @@ export async function handleDataRoutes(req, res, url, ctx) {
         payload.students = students.rows.map(r => { 
           const p = r.payload; 
           if (p && p.password) delete p.password; 
+          if (p) delete p.card_token; // token QR hanya lewat /api/student/card-tokens
           if (p && p.nis) {
-            p.card_token = generateStudentCardToken(p.nis);
             const ex = exitedMap.get(String(p.nis).trim().toLowerCase());
             if (ex) {
               p.is_mutasi = true;
@@ -325,9 +324,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
       const students = studentsRes.rows.map(r => {
         const p = r.payload;
         if (p && p.password) delete p.password;
-        if (p && p.nis) {
-          try { p.card_token = generateStudentCardToken(p.nis); } catch {}
-        }
+        if (p) delete p.card_token;
         return p;
       });
 
@@ -691,6 +688,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
             if (!normalizedId) continue;
             if (exitedNisSet.has(normalizedId)) continue; // Skip mutated out students!
             const existingPayload = dbMap.get(normalizedId);
+            delete item.card_token;
             if (!['admin', 'superadmin'].includes(_role)) {
               if (existingPayload) {
                 item.password = existingPayload.password;

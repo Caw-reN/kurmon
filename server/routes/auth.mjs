@@ -999,7 +999,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
                 ttl: studentDetail.ttl || "",
                 nisn: studentDetail.nisn || "",
                 gender: studentDetail.gender || "",
-                card_token: studentDetail.card_token || "",
                 isDefaultPassword, 
                 hasChangedPassword, 
                 authToken: token 
@@ -1115,7 +1114,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
                 ttl: latestStudent.ttl || "",
                 nisn: latestStudent.nisn || "",
                 gender: latestStudent.gender || "",
-                card_token: latestStudent.card_token || "",
                 isPklEligible,
                 isDefaultPassword, 
                 hasChangedPassword, 

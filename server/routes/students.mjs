@@ -56,7 +56,7 @@ export async function handleStudentRoutes(req, res, url, ctx) {
       const students = rowsResult.rows.map(r => {
          const p = r.payload;
          if (p && p.password) delete p.password;
-         if (p && p.nis) p.card_token = generateStudentCardToken(p.nis);
+         if (p) delete p.card_token;
          return p;
       });
 
@@ -497,11 +497,10 @@ export async function handleStudentRoutes(req, res, url, ctx) {
       // Hapus password
       if (studentData.password) delete studentData.password;
 
-      // Pastikan token kartu terisi
-      if (studentData.nis && !studentData.card_token) {
-        try {
-          studentData.card_token = generateStudentCardToken(studentData.nis);
-        } catch {}
+      // Token digital hanya untuk siswa pemilik; token cetak diminta terpisah lewat /api/student/card-tokens
+      delete studentData.card_token;
+      if (sessionRole === 'siswa' && studentData.nis) {
+        studentData.card_token = generateStudentCardToken(studentData.nis, 'digital');
       }
 
       // Sertakan data PKL jika ada

@@ -50,9 +50,9 @@ const useAuthStore = create((set, get) => ({
           ttl: d.ttl || current.ttl || '',
           nisn: d.nisn || current.nisn || '',
           gender: d.gender || current.gender || '',
-          card_token: d.card_token || current.card_token || '',
           pkl: d.pkl || current.pkl || null,
         };
+        delete updated.card_token;
         delete updated.authToken;
         delete updated.token;
         writeSessionUser(updated);

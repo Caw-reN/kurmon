@@ -1,408 +1,226 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
-import {
-  Loader2, ShieldCheck, User, CheckCircle2,
-  XCircle, Lock, ShieldAlert, Check, ArrowLeft,
-  FileText, Search, Building2, Users
-} from '../components/ui/publicIconComponents.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
+import { AlertCircle, RefreshCw, Search, User } from '../components/ui/publicIconComponents.js';
+import KaraPeek from '../components/landing/KaraPeek.jsx';
+import { DEFAULT_SCHOOL_NAME } from '../utils/schoolIdentity.js';
+import '../components/landing/lanyardCard.css';
+import '../components/landing/accessCard.css';
+import './validasiSiswa.css';
 
-export default function ValidasiSiswa() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('v') || searchParams.get('token');
-  const rawNis = searchParams.get('nis');
-  const initialSuratNomor = searchParams.get('surat') || '';
+const PATH = '/validasi-siswa';
 
-  const [mode, setMode] = useState(() => (initialSuratNomor && !token && !rawNis ? 'surat' : 'kartu'));
+/** Kartu baru memakai #k=…; ?v= dan ?token= dipertahankan untuk kartu yang sudah tercetak. */
+function readTokenFromUrl() {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  return hash.get('k') || query.get('v') || query.get('token') || '';
+}
 
-  // State Validasi Kartu Pelajar
-  const [status, setStatus] = useState(() => (token || rawNis ? 'loading' : 'invalid'));
-  const [errorMessage, setErrorMessage] = useState('');
-  const [student, setStudent] = useState(null);
-  const [schoolName, setSchoolName] = useState('SMK Karya Guna 2 Bekasi');
-  const [imgLoaded, setImgLoaded] = useState(false);
+const FAILURES = {
+  SCAN_REQUIRED: { head: 'Scan kartu dulu', title: 'Halaman ini dibuka lewat QR kartu', kara: 'kara-penasaran' },
+  OWNER_ONLY: { head: 'Kartu digital', title: 'Hanya untuk pemilik kartu', kara: 'kara-berpikir' },
+  INVALID: { head: 'Kode ditolak', title: 'Kartu ini tidak dikenali', kara: 'kara-kaget' },
+  EXPIRED: { head: 'Kode ditolak', title: 'Kode kartu kedaluwarsa', kara: 'kara-sedih' },
+  INACTIVE: { head: 'Tidak aktif', title: 'Kartu sudah tidak berlaku', kara: 'kara-sedih' },
+  NETWORK: { head: 'Belum tersambung', title: 'Kartu belum bisa diperiksa', kara: 'kara-sedih' },
+};
 
-  // State Verifikasi Surat Pengantar PKL
-  const [suratQuery, setSuratQuery] = useState(initialSuratNomor);
-  const [suratStatus, setSuratStatus] = useState('idle'); // idle | loading | valid | invalid
-  const [suratResult, setSuratResult] = useState(null);
-  const [suratError, setSuratError] = useState('');
+const clock = () => new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
 
+/** Jam berjalan: tangkapan layar halaman ini langsung ketahuan karena jamnya diam. */
+function LiveCheck({ label }) {
+  const [time, setTime] = useState(clock);
   useEffect(() => {
-    if (!token && !rawNis) {
-      setStatus('invalid');
-      setErrorMessage('Link verifikasi kartu belum berisi kode QR terenkripsi. Pindai QR Code pada kartu pelajar atau gunakan tab Verifikasi Surat PKL.');
-      return;
-    }
+    const id = window.setInterval(() => setTime(clock()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return <div className="vs-live"><i aria-hidden="true" /><span>{label}</span><b>{time}</b></div>;
+}
 
-    const fetchValidationData = async () => {
-      setStatus('loading');
-      try {
-        const verifyUrl = token
-          ? `/api/student/verify?v=${encodeURIComponent(token)}`
-          : `/api/student/verify?nis=${encodeURIComponent(rawNis)}`;
+function TiltCard({ children }) {
+  const ref = useRef(null);
+  const onMove = (event) => {
+    const box = ref.current.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    ref.current.classList.add('is-moving');
+    ref.current.style.setProperty('--ry', `${(x - 0.5) * 12}deg`);
+    ref.current.style.setProperty('--rx', `${(0.5 - y) * 9}deg`);
+    ref.current.style.setProperty('--hx', `${100 - x * 100}%`);
+  };
+  const onLeave = () => {
+    ref.current.classList.remove('is-moving');
+    ['--rx', '--ry'].forEach((name) => ref.current.style.setProperty(name, '0deg'));
+  };
+  return (
+    <div ref={ref} className="vs-tilt" onPointerMove={onMove} onPointerLeave={onLeave} onPointerUp={(e) => e.pointerType !== 'mouse' && onLeave()} onPointerCancel={onLeave}>
+      <div className="ka-card">
+        <span className="ka-slot" aria-hidden="true" />
+        <span className="vs-holo" aria-hidden="true" />
+        {children}
+        <div className="ka-foot"><span>{DEFAULT_SCHOOL_NAME}</span><span className="ka-barcode" aria-hidden="true" /></div>
+      </div>
+    </div>
+  );
+}
 
-        const response = await fetch(verifyUrl);
-        const result = await response.json().catch(() => ({}));
+const Head = ({ kind, title }) => (
+  <div className="ka-head"><div className="ka-kind">{kind}</div><div className="ka-title">{title}</div></div>
+);
 
-        if (!response.ok) {
-          if (response.status === 403 || result?.tampered) {
-            setStatus('tampered');
-            setErrorMessage(result?.message || 'Akses ditolak: Mengganti NIS langsung di link dilarang demi keamanan data.');
-          } else if (response.status === 404) {
-            setStatus('invalid');
-            setErrorMessage(result?.message || 'Data kartu pelajar ini tidak terdaftar di sistem sekolah.');
-          } else {
-            setStatus('error');
-            setErrorMessage(result?.message || 'Gagal mengambil data dari server.');
-          }
-          return;
-        }
+function StudentView({ student, access }) {
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const rows = [['Jurusan', student.jurusan], ['NIS', student.nis], ['Tempat, tanggal lahir', student.ttl]].filter(([, value]) => value);
+  return (
+    <>
+      <Head kind="KARTU PELAJAR" title={access === 'owner' ? 'Kartu digitalmu' : 'Siswa aktif'} />
+      <div className="vs-id">
+        <div className="vs-photo">
+          {student.photo && !photoFailed
+            ? <img src={student.photo} alt={`Foto ${student.name}`} onError={() => setPhotoFailed(true)} />
+            : <User aria-label="Foto belum ada" />}
+        </div>
+        <div className="vs-who"><h1>{student.name || '-'}</h1><p>{student.kelas || '-'}</p></div>
+      </div>
+      <dl className="vs-rows">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <LiveCheck label={access === 'owner' ? 'Terdaftar dan aktif' : 'Cocokkan foto dengan orangnya'} />
+    </>
+  );
+}
 
-        if (result.ok && result.student) {
-          if (result.school && result.school.name) {
-            setSchoolName(result.school.name);
-          }
-          setStudent(result.student);
-          setStatus('valid');
-        } else {
-          setStatus('invalid');
-          setErrorMessage(result?.message || 'Data siswa tidak valid.');
-        }
-      } catch (err) {
-        console.error('Validation Error:', err);
-        setStatus('error');
-        setErrorMessage('Terjadi gangguan jaringan saat memverifikasi kartu.');
-      }
-    };
+function FailureView({ failure, onRetry, onLogin }) {
+  const view = FAILURES[failure.code] || FAILURES.NETWORK;
+  const canLogin = failure.code === 'OWNER_ONLY' || failure.code === 'SCAN_REQUIRED';
+  return (
+    <>
+      <Head kind="KARTU PELAJAR" title={view.head} />
+      <div className="ka-photo"><KaraPeek mood={view.kara} /></div>
+      <div className="ka-body" role="alert">
+        <h1 className="vs-title">{view.title}</h1>
+        <p className="vs-text">{failure.message}</p>
+        {view === FAILURES.NETWORK && (
+          <button type="button" className="ka-go" onClick={onRetry}><span>Coba lagi</span><span className="ka-arr"><RefreshCw size={18} aria-hidden="true" /></span></button>
+        )}
+        {canLogin && (
+          <button type="button" className="ka-go" onClick={onLogin}><span>Login siswa</span><span className="ka-arr"><User size={18} aria-hidden="true" /></span></button>
+        )}
+        <Link to="/" className="ka-ghost ka-ghost-link">Ke beranda</Link>
+      </div>
+    </>
+  );
+}
 
-    fetchValidationData();
-  }, [token, rawNis]);
+function LetterView({ initialNumber }) {
+  const [number, setNumber] = useState(initialNumber);
+  const [busy, setBusy] = useState(false);
+  const [letter, setLetter] = useState(null);
+  const [error, setError] = useState('');
 
-  const verifySurat = useCallback(async (nomorValue) => {
-    const cleanNomor = String(nomorValue || '').trim();
-    if (cleanNomor.length < 3) {
-      setSuratStatus('invalid');
-      setSuratResult(null);
-      setSuratError('Masukkan nomor surat pengantar PKL yang lengkap (minimal 3 karakter).');
-      return;
-    }
-    setSuratStatus('loading');
-    setSuratError('');
-    setSuratResult(null);
+  const check = useCallback(async (value) => {
+    const clean = String(value || '').trim();
+    setLetter(null);
+    if (clean.length < 3) { setError('Isi nomor surat lengkap seperti yang tercetak.'); return; }
+    setError('');
+    setBusy(true);
     try {
-      const res = await fetch(`/api/pkl/surat-pengantar/verify?nomor=${encodeURIComponent(cleanNomor)}`);
+      const res = await fetch(`/api/pkl/surat-pengantar/verify?nomor=${encodeURIComponent(clean)}`);
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok && data.surat) {
-        setSuratResult(data.surat);
-        setSuratStatus('valid');
-      } else {
-        setSuratStatus('invalid');
-        setSuratError(data.error || 'Nomor surat pengantar PKL tidak ditemukan atau belum disetujui resmi.');
-      }
+      if (res.ok && data.ok && data.surat) setLetter(data.surat);
+      else setError(data.error || 'Nomor surat tidak ditemukan atau belum disetujui.');
     } catch {
-      setSuratStatus('invalid');
-      setSuratError('Terjadi gangguan jaringan saat memverifikasi nomor surat PKL.');
+      setError('Tidak bisa terhubung ke server. Coba lagi.');
+    } finally {
+      setBusy(false);
     }
   }, []);
 
-  useEffect(() => {
-    if (initialSuratNomor) {
-      setMode('surat');
-      verifySurat(initialSuratNomor);
-    }
-  }, [initialSuratNomor, verifySurat]);
+  useEffect(() => { if (initialNumber) check(initialNumber); }, [initialNumber, check]);
 
-  if (mode === 'kartu' && status === 'loading') {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#09090B] flex flex-col items-center justify-center font-sans text-slate-800 dark:text-zinc-100 p-4">
-        <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center mb-4 shadow-sm">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <h2 className="text-lg font-black text-slate-900 dark:text-zinc-100 tracking-tight">Memverifikasi Tanda Tangan Digital...</h2>
-        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 text-center max-w-sm">
-          Mohon tunggu, sistem sedang memverifikasi keaslian kode kartu pelajar dan mendekripsi data dari server.
-        </p>
-      </div>
-    );
-  }
-
-  const isHeaderGreen = mode === 'kartu'
-    ? status === 'valid'
-    : suratStatus === 'valid' || suratStatus === 'idle' || suratStatus === 'loading';
+  const rows = letter ? [
+    ['Nomor', letter.nomor_surat], ['Tempat PKL', letter.nama_perusahaan], ['Alamat', letter.alamat_perusahaan],
+    ['Peserta', letter.jumlah_siswa ? `${letter.jumlah_siswa} siswa` : ''], ['Kelas', Array.isArray(letter.kelas_list) ? letter.kelas_list.join(', ') : ''],
+  ].filter(([, value]) => value) : [];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#09090B] flex items-center justify-center p-4 font-sans text-slate-800 dark:text-zinc-100">
-      <div className="max-w-md w-full bg-white dark:bg-[#111114] rounded-2xl shadow-xl overflow-hidden border border-slate-200/80 dark:border-white/10 animate-in fade-in zoom-in-95 duration-300">
-
-        {/* Header Banner */}
-        <div className={`p-6 text-white flex flex-col items-center justify-center text-center relative overflow-hidden ${
-          isHeaderGreen ? 'bg-emerald-600' : 'bg-rose-600'
-        }`}>
-          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center mb-2 shadow-inner border border-white/30">
-            {isHeaderGreen ? (
-              <ShieldCheck size={36} className="text-white" strokeWidth={2.2} />
-            ) : (
-              <ShieldAlert size={36} className="text-white" strokeWidth={2.2} />
-            )}
-          </div>
-
-          <h1 className="text-xl font-black uppercase tracking-wider text-white">
-            {mode === 'kartu'
-              ? (status === 'valid' ? 'Kartu Sah & Tervalidasi' : (status === 'tampered' ? 'Verifikasi Ditolak' : 'Pusat Verifikasi Resmi'))
-              : (suratStatus === 'valid' ? 'Surat PKL Sah & Resmi' : suratStatus === 'invalid' ? 'Surat Tidak Ditemukan' : 'Verifikasi Surat PKL')}
-          </h1>
-          <p className="text-white/90 text-xs mt-1 font-medium max-w-xs">
-            {mode === 'kartu'
-              ? (status === 'valid' ? `Identitas Resmi Pelajar ${schoolName}` : `Sistem Pengamanan Data Siswa ${schoolName}`)
-              : `Cek keaslian Surat Pengantar PKL resmi ${schoolName}`}
-          </p>
-
-          {mode === 'kartu' && status === 'valid' && (
-            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 backdrop-blur-md rounded-full border border-white/25 text-[10px] font-extrabold tracking-wide text-white">
-              <Lock size={11} className="text-emerald-200" />
-              <span>Tanda Tangan Digital Terenkripsi AES-256</span>
-            </div>
-          )}
+    <>
+      <Head kind="SURAT PKL" title={letter ? 'Surat asli' : 'Cek surat PKL'} />
+      <div className="ka-photo"><KaraPeek mood={letter ? 'kara-gembira' : error ? 'kara-kaget' : 'kara-penasaran'} /></div>
+      <form className="ka-body" onSubmit={(e) => { e.preventDefault(); check(number); }}>
+        <p className="ka-hello">Ketik nomor di surat pengantar PKL.</p>
+        <label className="ka-field">
+          <span className="ka-label">Nomor surat</span>
+          <span className="ka-input plain"><input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="012/PKL/SMK-KG2/XII/2026" maxLength={120} /></span>
+        </label>
+        {error && <div className="ka-err" role="alert"><AlertCircle size={15} className="mt-0.5 shrink-0" /><span>{error}</span></div>}
+        <button type="submit" className="ka-go" disabled={busy}><span>{busy ? 'Memeriksa…' : 'Cek surat'}</span><span className="ka-arr">{busy ? <span className="ka-spin" /> : <Search size={18} aria-hidden="true" />}</span></button>
+      </form>
+      {letter && (
+        <div role="status">
+          <dl className="vs-rows">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <LiveCheck label={letter.status_label || 'Surat resmi'} />
         </div>
+      )}
+    </>
+  );
+}
 
-        {/* Mode Switcher Tabs */}
-        <div className="px-6 pt-4">
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#18181C] border border-slate-200/70 dark:border-white/10">
-            <button
-              type="button"
-              onClick={() => setMode('kartu')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-extrabold transition-all border-none cursor-pointer ${
-                mode === 'kartu'
-                  ? 'bg-white dark:bg-[#27272C] text-slate-900 dark:text-white shadow-xs'
-                  : 'bg-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-              }`}
-            >
-              <ShieldCheck size={14} />
-              <span>Kartu Pelajar</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('surat')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-extrabold transition-all border-none cursor-pointer ${
-                mode === 'surat'
-                  ? 'bg-white dark:bg-[#27272C] text-slate-900 dark:text-white shadow-xs'
-                  : 'bg-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-              }`}
-            >
-              <FileText size={14} />
-              <span>Surat PKL</span>
-            </button>
-          </div>
-        </div>
+export default function ValidasiSiswa() {
+  const { setIsLoginModalOpen } = useOutletContext() || {};
+  const [letterNumber] = useState(() => new URLSearchParams(window.location.search).get('surat') || '');
+  const [token, setToken] = useState(readTokenFromUrl);
+  const [mode, setMode] = useState(() => (letterNumber && !token ? 'surat' : 'kartu'));
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState(null);
 
-        {/* Content Body */}
-        <div className="p-6 space-y-5">
-          {mode === 'surat' ? (
-            <div className="space-y-4">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  verifySurat(suratQuery);
-                }}
-                className="space-y-2.5"
-              >
-                <label htmlFor="verify-surat-nomor" className="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300">
-                  Nomor Surat Pengantar PKL
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="verify-surat-nomor"
-                    type="text"
-                    value={suratQuery}
-                    onChange={(e) => setSuratQuery(e.target.value)}
-                    placeholder="Contoh: 012/PKL/SMK-KG2/XII/2026"
-                    className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#18181C] px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                  />
-                  <button
-                    type="submit"
-                    disabled={suratStatus === 'loading'}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs font-black border-none cursor-pointer shrink-0 disabled:opacity-60"
-                  >
-                    {suratStatus === 'loading' ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
-                    <span>Cek</span>
-                  </button>
-                </div>
-              </form>
+  // Token langsung dibuang dari alamat: link yang disalin setelah scan tidak bisa dibuka orang lain.
+  useEffect(() => {
+    const takeToken = () => {
+      const next = readTokenFromUrl();
+      if (!next) return;
+      window.history.replaceState(window.history.state, '', PATH);
+      setToken(next);
+      setMode('kartu');
+    };
+    takeToken();
+    window.addEventListener('hashchange', takeToken);
+    return () => window.removeEventListener('hashchange', takeToken);
+  }, []);
 
-              {suratStatus === 'valid' && suratResult && (
-                <div className="space-y-3 animate-in fade-in duration-200">
-                  <div className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 px-3 py-1 rounded-full text-xs font-black border border-emerald-200 dark:border-emerald-500/30">
-                    <CheckCircle2 size={14} />
-                    <span>{suratResult.status_label}</span>
-                  </div>
+  useEffect(() => {
+    if (mode !== 'kartu') return undefined;
+    let active = true;
+    setResult(null);
+    fetch('/api/student/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!active) return;
+        setResult(data.ok && data.student ? data : { code: data.code || 'NETWORK', message: data.message || 'Server sedang bermasalah. Coba beberapa saat lagi.' });
+      })
+      .catch(() => { if (active) setResult({ code: 'NETWORK', message: 'Periksa koneksi internet, lalu coba lagi.' }); });
+    return () => { active = false; };
+  }, [mode, token, attempt]);
 
-                  <div className="bg-slate-50/80 dark:bg-[#18181C] rounded-xl p-4 border border-slate-200/70 dark:border-white/10 space-y-3">
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">Nomor Surat Resmi</span>
-                      <span className="font-mono font-black text-slate-900 dark:text-zinc-100 text-sm block mt-0.5">{suratResult.nomor_surat}</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-200/60 dark:border-white/10 flex items-start gap-2.5">
-                      <Building2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">Mitra Industri / Perusahaan Tujuan</span>
-                        <span className="font-bold text-slate-800 dark:text-zinc-100 text-xs block">{suratResult.nama_perusahaan}</span>
-                        {suratResult.alamat_perusahaan && (
-                          <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5">{suratResult.alamat_perusahaan}</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="pt-2 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200">
-                        <Users size={14} className="text-slate-400" />
-                        <span>{suratResult.jumlah_siswa} Peserta PKL</span>
-                      </div>
-                      {Array.isArray(suratResult.kelas_list) && suratResult.kelas_list.length > 0 && (
-                        <span className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-                          Kelas: {suratResult.kelas_list.join(', ')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {suratStatus === 'invalid' && (
-                <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 p-3.5 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-2.5">
-                  <XCircle size={16} className="shrink-0 mt-0.5" />
-                  <span>{suratError}</span>
-                </div>
-              )}
-
-              {suratStatus === 'idle' && (
-                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed text-center py-2">
-                  Masukkan nomor surat yang tercetak pada Surat Pengantar PKL untuk memverifikasi keaslian dokumen yang diterbitkan oleh HUBIN {schoolName}.
-                </p>
-              )}
-            </div>
-          ) : status === 'valid' && student ? (
-            <>
-              {/* Foto & Status Keaktifan */}
-              <div className="flex flex-col items-center gap-3">
-                <div className="relative w-28 h-36 rounded-xl overflow-hidden bg-slate-100 dark:bg-[#18181C] border-2 border-emerald-300 dark:border-emerald-500/50 shadow-md flex items-center justify-center shrink-0">
-                  {student.photo ? (
-                    <>
-                      <img
-                        src={student.photo}
-                        alt={student.name || student.namaSiswa}
-                        onLoad={() => setImgLoaded(true)}
-                        className={`w-full h-full object-cover transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
-                      />
-                      {!imgLoaded && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-slate-100 dark:bg-[#18181C]">
-                          <Loader2 size={20} className="animate-spin text-emerald-600" />
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-slate-300 dark:text-zinc-600 gap-1 p-2 text-center">
-                      <User size={44} strokeWidth={1.5} />
-                      <span className="text-[9px] font-bold text-slate-400 dark:text-zinc-500 leading-tight">Foto Belum Tersedia</span>
-                    </div>
-                  )}
-
-                  <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
-                    <Check size={12} strokeWidth={3} />
-                  </div>
-                </div>
-
-                <div className="text-center">
-                  <div className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 px-3 py-1 rounded-full text-xs font-black border border-emerald-200 dark:border-emerald-500/30 shadow-2xs">
-                    <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" /> Siswa Aktif &amp; Terdaftar
-                  </div>
-                </div>
-              </div>
-
-              {/* Data Detail Siswa */}
-              <div className="bg-slate-50/80 dark:bg-[#18181C] rounded-xl p-4 border border-slate-200/70 dark:border-white/10 space-y-3">
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">Nama Lengkap</span>
-                  <span className="font-black text-slate-900 dark:text-zinc-100 text-base leading-tight block">
-                    {student.name || student.namaSiswa || '-'}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60 dark:border-white/10">
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">NIS</span>
-                    <span className="font-mono font-extrabold text-slate-800 dark:text-zinc-200 text-xs">
-                      {student.nis || '-'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">Kelas</span>
-                    <span className="font-bold text-slate-800 dark:text-zinc-200 text-xs">
-                      {student.class_name || student.kelas || '-'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-1 border-t border-slate-200/60 dark:border-white/10">
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">Kompetensi Keahlian / Jurusan</span>
-                  <span className="font-bold text-slate-800 dark:text-zinc-200 text-xs block">
-                    {student.major || student.jurusan || '-'}
-                  </span>
-                </div>
-
-                <div className="pt-1 border-t border-slate-200/60 dark:border-white/10">
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider block">Tempat, Tanggal Lahir</span>
-                  <span className="font-semibold text-slate-700 dark:text-zinc-300 text-xs block">
-                    {student.ttl || '-'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-3 bg-emerald-50/60 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/30 rounded-xl text-center">
-                <p className="text-[11px] text-emerald-900 dark:text-emerald-200 font-semibold leading-relaxed">
-                  Kartu pelajar ini adalah identitas resmi dan sah yang dikeluarkan oleh sistem informasi <strong>{schoolName}</strong>.
-                </p>
-              </div>
-            </>
-          ) : (
-            <div className="text-center py-4 space-y-3">
-              <div className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto shadow-2xs">
-                <XCircle size={32} />
-              </div>
-
-              <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">
-                  {status === 'tampered' ? 'Kode Verifikasi Tidak Cocok' : 'Kartu Tidak Terdaftar'}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 leading-relaxed max-w-sm mx-auto">
-                  {errorMessage || 'Tanda tangan digital kartu tidak sah atau telah dimodifikasi secara manual.'}
-                </p>
-              </div>
-
-              {status === 'tampered' && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 rounded-xl text-left space-y-1">
-                  <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-300 font-bold text-xs">
-                    <Lock size={13} className="text-amber-700 dark:text-amber-400 shrink-0" />
-                    <span>Perlindungan Privasi Siswa Aktif</span>
-                  </div>
-                  <p className="text-[11px] text-amber-800/90 dark:text-amber-200/85 leading-relaxed">
-                    Untuk mencegah manipulasi URL dan melindungi privasi data siswa, validasi kartu <strong>hanya dapat dibuka melalui pemindaian QR Code resmi</strong> yang tercetak pada kartu pelajar fisik.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="pt-2">
-            <Link
-              to="/"
-              className="w-full flex justify-center items-center gap-1.5 bg-slate-900 dark:bg-white/10 hover:bg-slate-800 dark:hover:bg-white/15 active:scale-98 text-white rounded-xl transition-all h-10 px-4 text-xs font-black shadow-xs cursor-pointer no-underline"
-            >
-              <ArrowLeft size={14} />
-              <span>Kembali ke Beranda Sekolah</span>
-            </Link>
-          </div>
-        </div>
-
+  return (
+    <div className="ka-scope vs-wrap dark:bg-[#09090B]">
+      <div key={mode} className="ka-lanyard ka-hang motion-keep">
+        <div className="ka-strap" aria-hidden="true" />
+        <div className="ka-clip" aria-hidden="true" />
+        <TiltCard>
+          {mode === 'surat' ? <LetterView initialNumber={letterNumber} />
+            : !result ? (
+              <>
+                <Head kind="KARTU PELAJAR" title="Memeriksa…" />
+                <div className="ka-photo"><KaraPeek mood="kara-penasaran" /></div>
+                <div className="ka-body" role="status"><h1 className="vs-title">Mencocokkan kartu dengan data sekolah</h1></div>
+              </>
+            )
+              : result.student ? <StudentView student={result.student} access={result.access} />
+                : <FailureView failure={result} onRetry={() => setAttempt((n) => n + 1)} onLogin={() => setIsLoginModalOpen?.(true)} />}
+        </TiltCard>
       </div>
+      <button type="button" className="vs-switch" onClick={() => setMode((m) => (m === 'surat' ? 'kartu' : 'surat'))}>
+        {mode === 'surat' ? 'Kembali ke kartu pelajar' : 'Cek surat PKL'}
+      </button>
     </div>
   );
 }
