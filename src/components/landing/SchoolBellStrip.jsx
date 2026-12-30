@@ -60,7 +60,7 @@ function useTimeSlots() {
 }
 
 /** Strip bel sekolah live: jam sekarang, jam pelajaran yang sedang berjalan, dan progres hari ini. */
-export default function SchoolBellStrip() {
+export default function SchoolBellStrip({ variant = 'strip' }) {
   const timeSlots = useTimeSlots();
   const [now, setNow] = useState(jakartaNow);
 
@@ -102,6 +102,29 @@ export default function SchoolBellStrip() {
   const dayStart = segments[0]?.start ?? 0;
   const dayEnd = segments[segments.length - 1]?.end ?? 1;
   const pct = (mins) => ((mins - dayStart) / Math.max(1, dayEnd - dayStart)) * 100;
+
+  if (variant === 'board') {
+    // Gaya papan keberangkatan: angka jam flip + segmen hari ini.
+    const digits = clock.replace('.', '').split('');
+    return (
+      <div className="ka-board motion-keep" aria-live="polite">
+        <div className="ka-board-top"><span>BEL SEKOLAH · {dayName.toUpperCase()}</span><span className="ka-live"><i />LIVE</span></div>
+        <div className="ka-board-row">
+          <div className="ka-flip" aria-label={`Pukul ${clock}`}>
+            <span>{digits[0]}</span><span>{digits[1]}</span><em>:</em><span>{digits[2]}</span><span>{digits[3]}</span>
+          </div>
+          <div className="ka-board-now"><b>{label}</b><small>{detail}</small></div>
+        </div>
+        {segments.length > 0 && (
+          <div className="ka-board-seg" aria-hidden="true">
+            {segments.map((s) => (
+              <i key={`${s.start}-${s.end}`} className={`${s.rest ? 'r' : ''}${cur >= s.end ? ' d' : ''}${cur >= s.start && cur < s.end ? ' a' : ''}`} style={{ flexGrow: s.end - s.start }} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="ld-root ld-bell motion-keep" aria-live="polite">
