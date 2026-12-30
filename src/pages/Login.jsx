@@ -6,6 +6,7 @@ import { CustomSelect } from '../components/CustomSelect.jsx';
 import ThemeToggleButton from '../components/ui/ThemeToggleButton.jsx';
 import { useDataStore } from '../store/useDataStore.js';
 import { getDatabaseSnapshot } from '../utils/dataSource.js';
+import KaraPeek from '../components/landing/KaraPeek.jsx';
 
 export default function Login({ 
   appSettings, username, setUsername, password, setPassword, showPassword, setShowPassword, rememberMe, setRememberMe,
@@ -34,6 +35,27 @@ export default function Login({
   // FE-MINOR-C FIX: Tambah deklarasi state captcha yang hilang — sebelumnya
   // captcha.id diakses di handleForgotSubmit tanpa useState yang sesuai → ReferenceError
   const [captcha, setCaptcha] = React.useState({ id: '', question: '' });
+
+  // Ekspresi Kara mengikuti isian: penasaran saat isi ID, tutup mata saat isi sandi, kaget saat gagal.
+  const [focusField, setFocusField] = React.useState(null);
+  const [errorMood, setErrorMood] = React.useState(false);
+  const [seenError, setSeenError] = React.useState(loginError);
+  if (seenError !== loginError) {
+    setSeenError(loginError);
+    if (loginError) setErrorMood(true);
+  }
+  const handleFieldFocus = (event) => {
+    const id = event.target?.id;
+    setErrorMood(false);
+    setFocusField(id === 'portal-password' ? 'password' : id === 'portal-username' ? 'username' : null);
+  };
+  const handleFieldBlur = () => setFocusField(null);
+  const karaMood = viewMode === 'forgot'
+    ? 'kara-berpikir'
+    : errorMood ? 'kara-kaget'
+    : isLoggingIn ? 'kara-gembira'
+    : focusField === 'username' ? 'kara-penasaran'
+    : 'kara-senyum';
   
   const fetchCaptcha = async () => {
     try {
@@ -94,13 +116,15 @@ export default function Login({
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col justify-center items-center p-5 sm:p-8 relative bg-white dark:bg-[#09090B] text-[#4b4b4b] dark:text-zinc-100 font-sans overflow-hidden transition-colors"
+      className="min-h-screen w-full flex flex-col justify-center items-center p-5 sm:p-8 relative bg-[#f5f7f4] dark:bg-[#09090B] text-[#4b4b4b] dark:text-zinc-100 font-sans overflow-hidden transition-colors"
       style={uiTheme}
     >
       <div className="fixed top-4 right-4 z-20">
         <ThemeToggleButton size={16} className="w-9 h-9 rounded-xl shadow-xs" />
       </div>
-      <div className="w-full max-w-[380px] bg-white dark:bg-[#111114] dark:border dark:border-white/10 rounded-xl p-6 sm:p-8 flex flex-col relative z-10 shadow-none dark:shadow-xl">
+      <div className="relative w-full max-w-[380px] pt-[64px]">
+      <KaraPeek mood={karaMood} cover={viewMode === 'login' && focusField === 'password' && !errorMood} peek={showPassword} />
+      <div className="w-full bg-white dark:bg-[#111114] border border-slate-200/80 dark:border-white/10 rounded-[var(--ui-radius-card,16px)] p-6 sm:p-8 flex flex-col relative z-10 shadow-[0_18px_50px_-28px_rgba(15,23,42,0.35)] dark:shadow-xl">
 
         {/* Logo */}
         <div className="flex justify-center mb-5">
@@ -253,7 +277,7 @@ export default function Login({
                 </div>
               )}
 
-              <form onSubmit={handleLogin} action="javascript:void(0);" className="space-y-4">
+              <form onSubmit={handleLogin} onFocus={handleFieldFocus} onBlur={handleFieldBlur} action="javascript:void(0);" className="space-y-4">
                 <div>
                   <label htmlFor="portal-username" className="mb-1.5 block text-[11px] font-black text-slate-600 uppercase tracking-wider">
                     Username / Kode Guru <span className="text-rose-500 normal-case">*</span>
@@ -291,6 +315,7 @@ export default function Login({
                     />
                     <button
                       type="button"
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer border-none bg-transparent text-slate-400 hover:text-slate-600 transition-colors flex items-center justify-center"
                     >
@@ -367,6 +392,7 @@ export default function Login({
             </p>
           </div>
         </div>
+      </div>
     </div>
   );
 }

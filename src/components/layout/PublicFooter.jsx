@@ -52,143 +52,107 @@ export default function PublicFooter({
     appSettings?.address ||
     null;
 
+  const contactPhone = appSettings?.contactPhone || '';
+  const phoneDigits = String(contactPhone).replace(/\D/g, '');
+  const waNumber = phoneDigits.startsWith('0') ? `62${phoneDigits.slice(1)}` : phoneDigits;
+
+  const copyright = (() => {
+    const ft = (appSettings?.footerText || '').trim();
+    if (ft) {
+      if (/^\d{4}$/.test(ft)) return `© ${ft} ${schoolName}`;
+      return <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(ft) }} />;
+    }
+    const desc = (appSettings?.footerDescription || '').trim();
+    if (desc && !desc.includes('Inkscod')) return <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(desc) }} />;
+    return `© ${new Date().getFullYear()} ${schoolName}`;
+  })();
+
+  const linkCls = 'group inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-600 dark:text-zinc-400 hover:text-[var(--ui-primary)] dark:hover:text-white transition-colors no-underline bg-transparent border-none p-0 cursor-pointer text-left';
+  const headCls = 'text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-zinc-500 mb-3';
+  const services = [
+    ['/jadwal', t('Jadwal Pelajaran', 'Class Schedule')],
+    ['/materi-ajar', t('Materi Ajar', 'Teaching Materials')],
+    ['/kalender', t('Kalender Sekolah', 'School Calendar')],
+    ['/pkl-locations', t('Lokasi PKL', 'Internship Locations')],
+    ['/prestasi', t('Prestasi Siswa', 'Student Achievements')],
+  ];
+
   return (
-    <footer className="landing-footer hidden md:block w-full bg-[#f6f8f5] dark:bg-[#0C0C0F] border-t border-slate-200/70 dark:border-white/10 py-12 lg:py-14 select-none relative z-10 text-left print:hidden">
-      <div className="max-w-[1400px] mx-auto px-6 md:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-10">
-          
-          {/* Column 1: Brand & Addresses (6 cols) */}
-          <div className="md:col-span-6 lg:col-span-6 flex flex-col text-left">
+    <footer className="landing-footer hidden md:block w-full bg-white dark:bg-[#0C0C0F] border-t border-slate-200/80 dark:border-white/10 select-none relative z-10 text-left print:hidden">
+      <div className="max-w-[1280px] mx-auto px-5 md:px-12">
+        <div className="grid grid-cols-12 gap-10 py-12">
+
+          {/* Identitas sekolah */}
+          <div className="col-span-12 lg:col-span-5">
             <div className="flex items-center gap-3">
               {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="w-10 h-10 object-contain rounded-[8px]" />
+                <img src={logoUrl} alt="Logo" className="w-11 h-11 object-contain" />
               ) : (
-                <div 
-                  className="w-10 h-10 rounded-[8px] flex items-center justify-center text-white font-black text-lg shadow-2xs shrink-0"
-                  style={{ backgroundColor: primaryColor || '#3DAA37' }}
-                >
+                <div className="w-11 h-11 rounded-[var(--ui-radius-control,8px)] flex items-center justify-center text-white font-black text-lg shrink-0" style={{ backgroundColor: primaryColor }}>
                   {logoText}
                 </div>
               )}
-              <div className="flex flex-col text-left">
-                <div className="flex items-baseline">
-                  <span 
-                    className="font-black text-lg lg:text-xl tracking-tight leading-none text-[#2E8B27] dark:text-[#3DAA37]"
-                  >
-                    {appName}
-                  </span>
-                  <span className="font-black text-lg lg:text-xl leading-none ml-0.5 text-[#3DAA37] dark:text-[#FFCC2A]">
-                    .
-                  </span>
-                </div>
-                <span className="text-slate-500 text-[10.5px] lg:text-[11px] font-bold uppercase tracking-wider mt-1">
-                  {schoolName.toUpperCase()}
-                </span>
+              <div className="min-w-0">
+                <div className="text-[17px] font-extrabold tracking-tight leading-tight text-slate-900 dark:text-zinc-100">{schoolName}</div>
+                <div className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-0.5">{appName} · {t('Portal akademik sekolah', 'School academic portal')}</div>
               </div>
             </div>
+            <div className="mt-4 text-[13px] leading-relaxed text-slate-500 dark:text-zinc-400 max-w-[420px] whitespace-pre-line">
+              {addressText || 'Jl. Karang Satria No. 503, Duren Jaya, Bekasi Timur, Kota Bekasi.'}
+            </div>
+          </div>
 
-            <div className="mt-4 text-slate-500 text-xs font-medium leading-relaxed max-w-md">
-              {addressText ? (
-                <div className="whitespace-pre-line">{addressText}</div>
-              ) : (
-                <>
-                  <p>Kampus A: Jl. Karang Satria No. 503, Duren Jaya,</p>
-                  <p>Bekasi Timur, Kota Bekasi.</p>
-                  <p className="mt-1">Kampus B: Jl. Kusuma Barat XI, Duren Jaya, Bekasi Timur.</p>
-                </>
+          {/* Layanan */}
+          <nav className="col-span-4 lg:col-span-2" aria-label={t('Layanan', 'Services')}>
+            <h4 className={headCls}>{t('Layanan', 'Services')}</h4>
+            <ul className="flex flex-col gap-2.5 list-none p-0 m-0">
+              {services.map(([to, label]) => (
+                <li key={to}><Link to={to} className={linkCls}>{label}</Link></li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Kontak */}
+          <div className="col-span-4 lg:col-span-3">
+            <h4 className={headCls}>{t('Kontak', 'Contact')}</h4>
+            <ul className="flex flex-col gap-2.5 list-none p-0 m-0">
+              <li><a href={`mailto:${contactEmail}`} className={linkCls}>{contactEmail}</a></li>
+              {waNumber && (
+                <li>
+                  <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className={linkCls}>
+                    WhatsApp {contactPhone}
+                    <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400 group-hover:text-current" />
+                  </a>
+                </li>
               )}
-            </div>
+              <li>
+                <button type="button" onClick={() => setShowPublicHelp && setShowPublicHelp(true)} className={linkCls}>
+                  {t('Pusat bantuan', 'Help center')}
+                </button>
+              </li>
+            </ul>
           </div>
 
-          {/* Column 2: Jelajahi Portal (3 cols) */}
-          <div className="md:col-span-3 lg:col-span-3 flex flex-col text-left">
-            <h4 className="text-xs font-black uppercase tracking-wider mb-3.5 text-[#2E8B27] dark:text-[#3DAA37]">
-              {t("Jelajahi Portal", "Explore Portal")}
-            </h4>
-            <div className="flex flex-col gap-2.5 text-xs font-medium text-slate-600">
-              <Link to="/jadwal" className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600">
-                <span>{t("Jadwal Pelajaran", "Class Schedule")}</span>
-                <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400" />
-              </Link>
-              <Link to="/materi-ajar" className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600">
-                <span>{t("Materi Ajar", "Teaching Materials")}</span>
-                <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400" />
-              </Link>
-              <Link to="/kalender" className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600">
-                <span>{t("Kalender Sekolah", "School Calendar")}</span>
-                <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400" />
-              </Link>
-              <Link to="/pkl-locations" className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600">
-                <span>{t("Lokasi PKL", "Internship Locations")}</span>
-                <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400" />
-              </Link>
-              <Link to="/prestasi" className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600">
-                <span>{t("Prestasi Siswa", "Student Achievements")}</span>
-                <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400" />
-              </Link>
-            </div>
+          {/* Akses portal */}
+          <div className="col-span-4 lg:col-span-2">
+            <h4 className={headCls}>{t('Portal', 'Portal')}</h4>
+            <p className="text-[13px] leading-relaxed text-slate-500 dark:text-zinc-400 mb-3">
+              {t('Siswa, guru, dan staf masuk dengan akun sekolah.', 'Students and staff sign in with a school account.')}
+            </p>
+            <button
+              type="button"
+              onClick={() => { if (setIsLoginModalOpen) setIsLoginModalOpen(true); else window.location.href = '/dashboard'; }}
+              className="h-9 px-4 rounded-[var(--ui-radius-control,8px)] text-white text-[13px] font-bold border-none cursor-pointer transition-[filter] hover:brightness-95"
+              style={{ backgroundColor: appSettings?.primaryButtonColor || primaryColor }}
+            >
+              {t('Masuk portal', 'Sign in')}
+            </button>
           </div>
-
-          {/* Column 3: Tetap Terhubung (3 cols) */}
-          <div className="md:col-span-3 lg:col-span-3 flex flex-col text-left">
-            <h4 className="text-xs font-black uppercase tracking-wider mb-3.5 text-[#2E8B27] dark:text-[#3DAA37]">
-              {t("Tetap Terhubung", "Stay Connected")}
-            </h4>
-            <div className="flex flex-col gap-2.5 text-xs font-medium text-slate-600">
-              <a 
-                href={`mailto:${contactEmail}`} 
-                className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600"
-              >
-                <span>{contactEmail}</span>
-                <ArrowUpRight size={12} strokeWidth={2.4} className="text-slate-400" />
-              </a>
-              <button 
-                type="button" 
-                onClick={() => {
-                  if (setIsLoginModalOpen) {
-                    setIsLoginModalOpen(true);
-                  } else {
-                    window.location.href = "/dashboard";
-                  }
-                }}
-                className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600 bg-transparent border-none p-0 cursor-pointer font-medium text-xs text-left"
-              >
-                <span>{t("Sistem akademik sekolah", "School academic system")}</span>
-                
-              </button>
-              <button 
-                type="button" 
-                onClick={() => setShowPublicHelp && setShowPublicHelp(true)}
-                className="hover:text-[var(--ui-primary)] transition-colors flex items-center gap-1.5 no-underline text-slate-600 bg-transparent border-none p-0 cursor-pointer font-medium text-xs text-left"
-              >
-                <span>{t("Pusat bantuan", "Help center")}</span>
-              </button>
-            </div>
-          </div>
-
         </div>
 
-        {/* Bottom Copyright Row */}
-        <div className="w-full border-t border-[#dde3d9] dark:border-white/10 mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-slate-500 dark:text-zinc-400">
-          <p>
-            {(() => {
-              const ft = (appSettings?.footerText || "").trim();
-              if (ft) {
-                if (/^\d{4}$/.test(ft)) {
-                  return `© ${ft} ${schoolName}`;
-                }
-                return <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(ft) }} />;
-              }
-              const desc = (appSettings?.footerDescription || "").trim();
-              if (desc && !desc.includes('Inkscod')) {
-                return <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(desc) }} />;
-              }
-              return `© ${new Date().getFullYear()} ${schoolName}`;
-            })()}
-          </p>
-          <div className="text-slate-500 text-xs font-medium">
-            {t("Pratinjau antarmuka · Data akademik tersedia di sistem asli", "Interface preview · Academic data available in original system")}
-          </div>
+        <div className="border-t border-slate-200/80 dark:border-white/10 py-5 flex items-center justify-between gap-4 text-xs font-medium text-slate-500 dark:text-zinc-500">
+          <p className="m-0">{copyright}</p>
+          <p className="m-0">{appName}</p>
         </div>
       </div>
     </footer>

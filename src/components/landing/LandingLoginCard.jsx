@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { loginViaServer } from '../../utils/authApi.js';
 import { writeSessionUser } from '../../utils/browserSession.js';
+import KaraPeek from './KaraPeek.jsx';
 import './landingDesktop.css';
-
-const MASKOT = '/maskot/05-Ekspresi/';
-const KARA_IMAGES = ['kara-senyum', 'kara-penasaran', 'kara-kaget', 'kara-gembira'];
 
 const ICON_PATHS = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
@@ -26,10 +24,10 @@ export function LdIcon({ name, className = '' }) {
   );
 }
 
-const TABS = [
-  { key: 'siswa', label: 'Siswa', icon: 'cap', field: 'NIS', placeholder: 'Contoh: 2324101', sub: 'Masuk pakai NIS dan kata sandimu.' },
-  { key: 'guru', label: 'Guru & Staf', icon: 'brief', field: 'Kode guru / NIP', placeholder: 'Contoh: G-017', sub: 'Masuk pakai kode guru, NIP, atau username staf.' },
-];
+// Satu pintu login untuk semua akun: server mengenali peran (siswa/guru/staf) dari ID-nya.
+const ID_FIELD = 'NIS / Kode guru / Username';
+const ID_PLACEHOLDER = 'Contoh: 2324101 atau G-017';
+const LOGIN_SUB = 'Siswa, guru, dan staf masuk lewat sini.';
 
 /**
  * Kartu login inline di banner landing desktop. Kara mengintip dari atas kartu:
@@ -37,7 +35,6 @@ const TABS = [
  * kaget saat isian kosong/salah, dan gembira saat berhasil masuk.
  */
 export default function LandingLoginCard({ onForgotPassword, helpLink, buttonColor }) {
-  const [tab, setTab] = useState(0);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -47,24 +44,10 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
   const [kara, setKara] = useState('kara-senyum');
   const [coverEyes, setCoverEyes] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
-  const [swapKey, setSwapKey] = useState(0);
   const formRef = useRef(null);
   const idRef = useRef(null);
   const pwRef = useRef(null);
-  const active = TABS[tab];
-
-  useEffect(() => {
-    // Muat semua ekspresi lebih awal agar pergantian wajah Kara tidak berkedip.
-    KARA_IMAGES.forEach((name) => { const img = new Image(); img.src = `${MASKOT}${name}.svg`; });
-  }, []);
-
-  const karaRef = useRef('kara-senyum');
-  const changeKara = (name) => {
-    if (karaRef.current === name) return;
-    karaRef.current = name;
-    setKara(name);
-    setSwapKey((k) => k + 1);
-  };
+  const changeKara = setKara;
 
   useEffect(() => {
     // Ulang animasi getar tanpa me-remount form (fokus input tetap terjaga).
@@ -88,7 +71,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
     if (status !== 'idle') return;
     const user = username.trim();
     if (!user || !password) {
-      fail(`${!user ? active.field : 'Kata sandi'} wajib diisi.`, !user ? 'id' : 'pw');
+      fail(`${!user ? 'NIS / kode / username' : 'Kata sandi'} wajib diisi.`, !user ? 'id' : 'pw');
       (!user ? idRef : pwRef).current?.focus();
       return;
     }
@@ -124,18 +107,12 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
     }, 0);
   };
 
-  const subtitle = status === 'ok' ? 'Mengarahkan ke dashboard…' : active.sub;
+  const subtitle = status === 'ok' ? 'Mengarahkan ke dashboard…' : LOGIN_SUB;
   const btnStyle = buttonColor && status !== 'ok' ? { backgroundColor: buttonColor } : undefined;
 
   return (
     <div className="ld-root ld-login-wrap motion-keep">
-      <div className={`ld-kara-peek${coverEyes ? ' cover' : ''}${coverEyes && showPassword ? ' peek' : ''}`} aria-hidden="true">
-        <div key={swapKey} className={`ld-kara-head${swapKey ? ' swap' : ''}`}>
-          <img src={`${MASKOT}${kara}.svg`} alt="" draggable="false" />
-          <span className="ld-wing l" />
-          <span className="ld-wing r" />
-        </div>
-      </div>
+      <KaraPeek mood={kara} cover={coverEyes} peek={showPassword} />
 
       <form
         ref={formRef}
@@ -147,24 +124,8 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
         <h2 className="ld-st" style={{ '--i': 0 }}>Masuk</h2>
         <div className="ld-sub ld-st" style={{ '--i': 1 }}><span key={subtitle}>{subtitle}</span></div>
 
-        <div className="ld-tabs ld-st" style={{ '--i': 2 }} role="tablist" aria-label="Jenis akun" data-i={tab}>
-          <span className="ld-pill" />
-          {TABS.map((item, index) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === index}
-              className={tab === index ? 'on' : ''}
-              onClick={() => { setTab(index); setError(''); setErrField(null); idRef.current?.focus(); }}
-            >
-              <LdIcon name={item.icon} />{item.label}
-            </button>
-          ))}
-        </div>
-
-        <label className={`ld-field ld-st${errField === 'id' ? ' err' : ''}`} style={{ '--i': 3 }}>
-          <span className="ld-label"><em key={active.field}>{active.field}</em></span>
+        <label className={`ld-field ld-st${errField === 'id' ? ' err' : ''}`} style={{ '--i': 2 }}>
+          <span className="ld-label">{ID_FIELD}</span>
           <span className="ld-box">
             <LdIcon name="user" />
             <input
@@ -173,7 +134,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
               onChange={(e) => { setUsername(e.target.value); if (errField) { setErrField(null); setError(''); } }}
               onFocus={() => { setCoverEyes(false); changeKara('kara-penasaran'); }}
               onBlur={handleBlur}
-              placeholder={active.placeholder}
+              placeholder={ID_PLACEHOLDER}
               autoComplete="username"
               autoCapitalize="none"
               spellCheck="false"
@@ -182,7 +143,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
           </span>
         </label>
 
-        <label className={`ld-field ld-st${errField === 'pw' ? ' err' : ''}`} style={{ '--i': 4 }}>
+        <label className={`ld-field ld-st${errField === 'pw' ? ' err' : ''}`} style={{ '--i': 3 }}>
           <span className="ld-label">Kata sandi</span>
           <span className="ld-box">
             <LdIcon name="lock" />
@@ -215,7 +176,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
         <button
           type="submit"
           className={`ld-btn-login ld-st${status === 'ok' ? ' ok' : ''}`}
-          style={{ '--i': 5, ...btnStyle }}
+          style={{ '--i': 4, ...btnStyle }}
           disabled={status !== 'idle'}
         >
           {status === 'loading' ? (
@@ -227,7 +188,7 @@ export default function LandingLoginCard({ onForgotPassword, helpLink, buttonCol
           )}
         </button>
 
-        <div className="ld-login-foot ld-st" style={{ '--i': 6 }}>
+        <div className="ld-login-foot ld-st" style={{ '--i': 5 }}>
           <button type="button" onClick={onForgotPassword}>Lupa sandi?</button>
           {helpLink && (
             <a href={helpLink} target="_blank" rel="noopener noreferrer"><LdIcon name="chat" />Hubungi admin</a>

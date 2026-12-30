@@ -14,6 +14,8 @@ import { getSchoolLocation } from '../utils/schoolLocation.js';
 import { getPublicHeroSources } from '../utils/publicBootstrap.js';
 import LandingLoginCard from '../components/landing/LandingLoginCard.jsx';
 import SchoolBellStrip from '../components/landing/SchoolBellStrip.jsx';
+import WeatherCanvas from '../components/landing/WeatherCanvas.jsx';
+import WanderingKaraUfo from '../components/landing/WanderingKaraUfo.jsx';
 
 
 
@@ -1290,71 +1292,15 @@ export default function LandingPage() {
           </div>
         )}
 
-        {/* 2. Hujan Ringan (Gerimis Sejuk Desktop) */}
-        {weatherCondition === 'hujan_ringan' && (
+        {/* 2–4. Hujan ringan, hujan lebat & badai petir: satu canvas (tetes berlapis, angin, percikan, petir bercabang) */}
+        {(weatherCondition === 'hujan_ringan' || weatherCondition === 'hujan_lebat' || weatherCondition === 'badai') && (
           <div className="absolute inset-0 z-5 pointer-events-none overflow-hidden select-none">
-            {[...Array(20)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-[1.2px] h-7 bg-sky-100/50 rotate-[8deg] animate-rain-light"
-                style={{
-                  left: `${(i * 5) + (i % 3)}%`,
-                  top: '-35px',
-                  animationDuration: `${0.80 + ((i % 5) * 0.08)}s`,
-                  animationDelay: `-${(i % 7) * 0.14}s`
-                }}
-              />
-            ))}
-            <div className="absolute bottom-0 inset-x-0 h-10 bg-white/10 blur-sm" />
-          </div>
-        )}
-
-        {/* 3. Hujan Lebat (Guyuran Deras & Kabut Splash Desktop) */}
-        {weatherCondition === 'hujan_lebat' && (
-          <div className="absolute inset-0 z-5 pointer-events-none overflow-hidden select-none">
-            {[...Array(38)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-[1.8px] h-12 bg-sky-100/65 rotate-[15deg] animate-rain-heavy"
-                style={{
-                  left: `${(i * 2.7) + (i % 3)}%`,
-                  top: '-50px',
-                  animationDuration: `${0.34 + ((i % 5) * 0.04)}s`,
-                  animationDelay: `-${(i % 9) * 0.07}s`
-                }}
-              />
-            ))}
-            <div className="absolute bottom-0 inset-x-0 h-20 bg-white/15 blur-md animate-splash-mist" />
-          </div>
-        )}
-
-        {/* 4. Badai Petir (Hujan Angin Kencang, Kilatan Petir & Sambaran Listrik Desktop) */}
-        {weatherCondition === 'badai' && (
-          <div className="absolute inset-0 z-5 pointer-events-none overflow-hidden select-none">
-            {/* Kilatan Petir Menyala di Langit */}
-            <div className="absolute inset-0 bg-sky-100/40 mix-blend-screen pointer-events-none animate-lightning-flash" />
-
-            {/* Sambaran Garis Kilat Petir */}
-            <div className="absolute top-4 right-1/4 w-32 h-44 pointer-events-none animate-lightning-bolt">
-              <svg viewBox="0 0 100 160" className="w-full h-full stroke-white fill-none drop-shadow-[0_0_14px_rgba(255,255,255,0.95)]" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M50 0 L32 60 L58 65 L28 135 L62 82 L38 78 Z" fill="rgba(255,255,255,0.9)" />
-              </svg>
-            </div>
-
-            {/* Tetesan Hujan Badai Miring & Cepat */}
-            {[...Array(46)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-[2.2px] h-16 bg-sky-50/75 rotate-[22deg] animate-rain-storm"
-                style={{
-                  left: `${(i * 2.3) + (i % 4)}%`,
-                  top: '-60px',
-                  animationDuration: `${0.26 + ((i % 5) * 0.03)}s`,
-                  animationDelay: `-${(i % 8) * 0.06}s`
-                }}
-              />
-            ))}
-            <div className="absolute bottom-0 inset-x-0 h-24 bg-white/20 blur-lg animate-splash-mist" />
+            {/* Kabut hujan tipis: langit jauh memudar, bawah lebih berkabut */}
+            <div
+              className="absolute inset-0"
+              style={{ background: `linear-gradient(180deg, rgba(148,163,184,${weatherCondition === 'hujan_ringan' ? 0.08 : 0.14}) 0%, transparent 40%, rgba(203,213,225,${weatherCondition === 'hujan_ringan' ? 0.06 : 0.12}) 100%)` }}
+            />
+            <WeatherCanvas condition={weatherCondition} />
           </div>
         )}
 
@@ -1572,26 +1518,10 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* 4. KARA NAIK PIRING TERBANG UFO (Melayang dengan kubah kaca & sorot neon) */}
-          <div className="absolute top-60 left-0 animate-ufo-fly">
-            <div className="ld-kara-ufo">
-              <div className="ld-ku-dome">
-                <img src="/maskot/05-Ekspresi/kara-gembira.svg" alt="" draggable="false" />
-                <span className="ld-ku-shine" />
-              </div>
-              <svg className="ld-ku-saucer animate-ufo-glow" viewBox="0 0 120 40" aria-hidden="true">
-                <ellipse cx="60" cy="22" rx="58" ry="14" fill="#475569" />
-                <ellipse cx="60" cy="18" rx="52" ry="10" fill="#94a3b8" />
-                <ellipse cx="60" cy="15" rx="40" ry="5" fill="#cbd5e1" />
-                <ellipse cx="60" cy="27" rx="30" ry="6" fill="#334155" />
-                {[[16, 22, 3.2, '#22c55e'], [34, 27, 3.4, '#38bdf8'], [60, 29, 3.6, '#ec4899'], [86, 27, 3.4, '#38bdf8'], [104, 22, 3.2, '#22c55e']].map(([cx, cy, r, fill], i) => (
-                  <circle key={cx} className="ld-ku-l" style={{ animationDelay: `${i * 0.15}s` }} cx={cx} cy={cy} r={r} fill={fill} />
-                ))}
-              </svg>
-              <div className="ld-ku-beam" />
-            </div>
-          </div>
         </div>
+
+        {/* 4. KARA NAIK UFO KECIL — terbang acak ke seluruh area banner */}
+        <WanderingKaraUfo />
         {/* Smooth bottom blend into obsidian dark surface in dark mode */}
         <div className="hidden dark:block absolute bottom-0 inset-x-0 h-36 bg-gradient-to-t from-[#09090B] via-[#09090B]/70 to-transparent pointer-events-none z-20" />
       </div>
