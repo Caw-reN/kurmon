@@ -9,6 +9,7 @@ import KaraPeek from '../components/landing/KaraPeek.jsx';
 import LoginSuccessOverlay, { firstName } from '../components/landing/LoginSuccessOverlay.jsx';
 import { getPublicHeroSources } from '../utils/publicBootstrap.js';
 import SchoolBellStrip from '../components/landing/SchoolBellStrip.jsx';
+import WanderingKaraUfo from '../components/landing/WanderingKaraUfo.jsx';
 import '../components/landing/accessCard.css';
 
 export default function Login({ 
@@ -154,6 +155,21 @@ export default function Login({
     arrow: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>,
   };
 
+  // Sapaan sesuai waktu sekolah (WIB).
+  const greeting = (() => {
+    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+    if (hour < 11) return 'Selamat pagi';
+    if (hour < 15) return 'Selamat siang';
+    if (hour < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  })();
+  const quickLinks = [
+    ['/jadwal', 'Jadwal'],
+    ['/denah', 'Denah'],
+    ['/kalender', 'Kalender'],
+    ['/materi-ajar', 'Materi'],
+  ];
+
   const copyright = (() => {
     const ft = (appSettings?.footerText || '').trim();
     if (ft) return /^\d{4}$/.test(ft) ? `© ${ft} ${loginBrandTitle}` : ft;
@@ -171,7 +187,9 @@ export default function Login({
             <img src={resolvedLogoUrl} alt="" onError={(e) => { if (!e.currentTarget.src.endsWith('/logo-kg2.png')) e.currentTarget.src = '/logo-kg2.png'; }} />
             <span><b>{appName}</b><small>{loginBrandTitle}</small></span>
           </Link>
+          <div className="ka-sky" aria-hidden="true"><WanderingKaraUfo /></div>
           <div>
+            <p className="ka-greet">{greeting}, warga {appName}!</p>
             <h2>Satu kartu,<br /><span>semua akses.</span></h2>
             <SchoolBellStrip variant="board" />
           </div>
@@ -185,6 +203,9 @@ export default function Login({
               <ThemeToggleButton size={16} className="w-9 h-9 rounded-xl shadow-xs" />
             </span>
           </div>
+
+          <div className="ka-deco" aria-hidden="true"><span className="ka-watermark">KG2</span></div>
+          <div className="ka-rail" aria-hidden="true"><i /><i /></div>
 
           <div ref={lanyardRef} className={`ka-lanyard motion-keep${leaving ? ' is-leaving' : ''}`}>
             <div className="ka-strap" aria-hidden="true" />
@@ -293,6 +314,11 @@ export default function Login({
               </div>
             </div>
           </div>
+
+          <nav className="ka-quick" aria-label="Layanan tanpa login">
+            <span>Tanpa login:</span>
+            {quickLinks.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}
+          </nav>
 
           <p className="ka-sub">
             <Link to="/">← Kembali ke beranda</Link><br />

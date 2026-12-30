@@ -167,3 +167,40 @@ html.dark .ka-link { color: #7fd579; }
 .ka-sub a { color: var(--ka-strap); font-weight: 800; text-decoration: none; }
 html.dark .ka-sub a { color: #7fd579; }
 @media (min-width: 900px) { .ka-sub { margin-top: 18px; } }
+
+/* ==========================================================================
+   Desktop: panel foto lebih hidup + area kartu berdekorasi
+   ========================================================================== */
+.ka-sky { position: absolute !important; inset: 0; z-index: 1 !important; pointer-events: none; }
+.ka-greet { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2); backdrop-filter: blur(8px); font-size: 13px; font-weight: 700; }
+.ka-greet::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ka-yellow); box-shadow: 0 0 0 4px rgba(255, 204, 42, .25); }
+.ka-aside .ka-brand, .ka-aside > div:last-child { position: relative; z-index: 2; }
+
+.ka-deco, .ka-rail, .ka-quick { display: none; }
+@media (min-width: 900px) {
+  .ka-main { overflow: hidden; border-radius: 28px; }
+  /* Latar area kartu: glow hijau lembut + titik-titik halus */
+  .ka-deco { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(520px 420px at 50% 46%, rgba(61, 170, 55, .16), transparent 70%),
+      radial-gradient(circle, rgba(18, 26, 17, .08) 1px, transparent 1.5px) 0 0 / 22px 22px; }
+  html.dark .ka-deco { background:
+      radial-gradient(520px 420px at 50% 46%, rgba(61, 170, 55, .18), transparent 70%),
+      radial-gradient(circle, rgba(255, 255, 255, .06) 1px, transparent 1.5px) 0 0 / 22px 22px; }
+  .ka-watermark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: clamp(220px, 24vw, 360px); font-weight: 900; letter-spacing: -.06em; line-height: 1;
+    color: transparent; -webkit-text-stroke: 2px rgba(46, 139, 39, .13); user-select: none; white-space: nowrap; }
+  /* Rel logam tempat lanyard digantung */
+  .ka-rail { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; width: 190px; height: 12px; margin-top: 54px; padding: 0 8px; border-radius: 999px;
+    background: linear-gradient(180deg, #eef0f2, #b9c0c6); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .45), inset 0 -2px 0 rgba(0, 0, 0, .12); }
+  .ka-rail i { width: 6px; height: 6px; border-radius: 50%; background: #8d959c; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .3); }
+  .ka-main > .ka-lanyard, .ka-main > .ka-quick, .ka-main > .ka-sub, .ka-main > .ka-topbar { position: relative; z-index: 1; }
+  .ka-main > .ka-topbar { position: absolute; z-index: 3; }
+  .ka-lanyard { max-width: 400px; margin-top: -4px; }
+  .ka-strap { height: 58px; }
+  .ka-title { font-size: 21px; }
+  /* Pintasan layanan publik di bawah kartu */
+  .ka-quick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 22px; font-size: 12.5px; font-weight: 700; color: var(--ka-text-3); }
+  .ka-quick a { height: 32px; padding: 0 13px; border-radius: 999px; display: inline-flex; align-items: center; background: var(--ka-card); box-shadow: 0 0 0 1px var(--ka-line); color: var(--ka-text-2); text-decoration: none; transition: transform .15s, box-shadow .15s, color .15s; }
+  .ka-quick a:hover { transform: translateY(-2px); color: var(--ka-strap); box-shadow: 0 0 0 1px rgba(46, 139, 39, .35), 0 8px 16px -10px rgba(46, 139, 39, .5); }
+  .ka-main > .ka-sub { margin-top: auto; padding-bottom: 6px; }
+}
