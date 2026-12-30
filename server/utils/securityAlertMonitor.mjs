@@ -465,11 +465,17 @@ export function getRecentSecurityEvents(limit = 20) {
   return _recentSecurityEvents.slice(0, limit);
 }
 
+const BENIGN_UNAUTHORIZED_ROUTES = new Set(['GET /api/auth/session']);
+
 export function evaluateUnauthorizedAccess({ ip, pathname, method, statusCode, session }) {
   if (statusCode !== 401 && statusCode !== 403) return null;
   const cleanIp = String(ip || 'unknown').trim();
   const role = String(session?.role || '').trim().toLowerCase();
   const pathStr = String(pathname || '');
+
+  // 401 dari cek sesi itu normal: setiap pengunjung yang belum login dan membuka
+  // /dashboard memicunya. Jangan dihitung sebagai percobaan akses ilegal.
+  if (statusCode === 401 && BENIGN_UNAUTHORIZED_ROUTES.has(`${String(method || '').toUpperCase()} ${pathStr}`)) return null;
 
   // Immediate alert if a logged-in student probes high-privilege admin/staff endpoints
   if (statusCode === 403 && role === 'siswa') {

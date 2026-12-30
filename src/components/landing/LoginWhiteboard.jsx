@@ -63,7 +63,7 @@ function Toy({ className, label, rotate = 0, children }) {
       minX: s.x + (area.left - rect.left) + 6, maxX: s.x + (area.right - rect.right) - 6,
       minY: s.y + (area.top - rect.top) + 6, maxY: s.y + (area.bottom - rect.bottom) - 6,
     };
-    el.setPointerCapture(e.pointerId);
+    try { el.setPointerCapture(e.pointerId); } catch { /* pointer sudah dilepas */ }
     el.classList.add('is-drag');
     apply(true);
   };
@@ -163,7 +163,7 @@ export default function LoginWhiteboard({ children }) {
 
   const onDown = (e) => {
     if (e.button !== 0 || wiping) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer sudah dilepas */ }
     const p = point(e);
     const ctx = canvasRef.current.getContext('2d');
     strokeStyle(ctx);

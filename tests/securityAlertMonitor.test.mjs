@@ -109,6 +109,14 @@ test('evaluateUnauthorizedAccess immediately alerts on student privilege probe a
   assert.equal(burstAlert?.rule, 'UNAUTHORIZED_BURST');
 });
 
+test('evaluateUnauthorizedAccess ignores logged-out session checks', () => {
+  let alert = null;
+  for (let i = 0; i < 15; i++) {
+    alert = evaluateUnauthorizedAccess({ ip: '203.0.113.9', pathname: '/api/auth/session', method: 'GET', statusCode: 401, session: null }) || alert;
+  }
+  assert.equal(alert, null);
+});
+
 test('shouldAlertUniqueBug deduplicates repeated signatures and allows distinct new bugs', () => {
   const sigA = `test-bug-a-${Date.now()}`;
   const sigB = `test-bug-b-${Date.now()}`;
