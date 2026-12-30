@@ -21,6 +21,22 @@ function canSaveSystemData(session, normalizedRole) {
     subrole.startsWith('waka') || normalizedRole.startsWith('custom_') || rawRole.startsWith('custom_');
 }
 
+// Bel sekolah di landing hanya butuh label jam & status istirahat per hari.
+function compactPublicTimeSlots(timeSlots) {
+  if (!timeSlots || typeof timeSlots !== 'object') return {};
+  const out = {};
+  for (const [day, slots] of Object.entries(timeSlots)) {
+    if (!Array.isArray(slots)) continue;
+    out[day] = slots.slice(0, 24).map((slot) => ({
+      label: String(slot?.label || '').slice(0, 20),
+      isBreak: Boolean(slot?.isBreak),
+      jpCount: Math.max(0, Math.min(12, Number(slot?.jpCount) || 0)),
+      labelBreak: String(slot?.labelBreak || '').slice(0, 40),
+    }));
+  }
+  return out;
+}
+
 export async function handleDataRoutes(req, res, url, ctx) {
   const {
     dbPool,
@@ -107,7 +123,7 @@ export async function handleDataRoutes(req, res, url, ctx) {
         const safe = toPublicPayload({ appSettings: payload.appSettings, featureSettings: payload.featureSettings });
         send(req, res, 200, {
           ok: true,
-          payload: { appSettings: compactPublicSettings(safe.appSettings), featureSettings: safe.featureSettings, schoolProfile },
+          payload: { appSettings: compactPublicSettings(safe.appSettings), featureSettings: safe.featureSettings, schoolProfile, timeSlots: compactPublicTimeSlots(payload.timeSlots) },
         });
         return true;
       }

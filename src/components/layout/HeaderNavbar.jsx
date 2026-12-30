@@ -26,7 +26,7 @@ const YoutubeIcon = ({ size = 14, className = "" }) => (
   </svg>
 );
 
-export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolProfile, onPanduanClick, weatherWidget }) {
+export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolProfile, onPanduanClick, weatherWidget, containerClassName = 'max-w-[1600px] md:px-10' }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
@@ -314,7 +314,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
             borderBottomColor: 'rgba(255, 255, 255, 0.15)'
           }}
         >
-          <div className="max-w-[1600px] mx-auto px-5 md:px-10 flex items-center justify-between">
+          <div className={`${containerClassName} mx-auto px-5 flex items-center justify-between`}>
             <span className="tracking-wider uppercase font-mono font-bold text-white">
               {appSettings?.topRibbonLeftText || schoolName.toUpperCase()}
             </span>
@@ -332,7 +332,7 @@ export default function HeaderNavbar({ setIsLoginModalOpen, appSettings, schoolP
               : 'bg-white/95 dark:bg-[#0C0C0F]/95 backdrop-blur-xl border-b border-slate-200/90 dark:border-white/10 shadow-2xs'
           }`}
         >
-          <div className={`max-w-[1600px] mx-auto px-3.5 sm:px-5 md:px-10 flex items-center justify-between gap-2 transition-all duration-300 ${
+          <div className={`${containerClassName} mx-auto px-3.5 sm:px-5 flex items-center justify-between gap-2 transition-all duration-300 ${
             scrolled ? 'h-[50px] sm:h-[52px]' : 'h-[54px] sm:h-[56px]'
           }`}>
             {/* Kiri: Logo Kotak Hijau & Teks Brand */}

@@ -12,6 +12,8 @@ import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss.js';
 import { classifySchoolWeather, isWeatherDetailsFresh } from '../utils/schoolWeather.js';
 import { getSchoolLocation } from '../utils/schoolLocation.js';
 import { getPublicHeroSources } from '../utils/publicBootstrap.js';
+import LandingLoginCard from '../components/landing/LandingLoginCard.jsx';
+import SchoolBellStrip from '../components/landing/SchoolBellStrip.jsx';
 
 
 
@@ -158,6 +160,18 @@ const getProgramSolidStyle = (idx, rawColor) => {
 };
 
 
+
+// Keterangan singkat di bawah nama layanan pada dock desktop: [ID, EN].
+const SERVICE_TAGLINES = {
+  jadwal: ['Per kelas', 'By class'],
+  denah: ['Ruang & lab', 'Rooms & labs'],
+  materi: ['Bahan belajar', 'Learning materials'],
+  kalender: ['Agenda sekolah', 'School agenda'],
+  pkl: ['Mitra industri', 'Industry partners'],
+  struktur: ['Pengurus', 'Organization'],
+  peraturan: ['Tatib & poin', 'Rules & points'],
+  prestasi: ['Galeri juara', 'Hall of fame'],
+};
 
 export default function LandingPage() {
   const { appSettings, featureSettings = {}, setIsLoginModalOpen, setModalViewMode } = useOutletContext();
@@ -1154,6 +1168,41 @@ export default function LandingPage() {
   };
 
   const heroSources = getPublicHeroSources(appSettings?.heroImage);
+
+  const schoolDisplayName = appSettings?.schoolName || appSettings?.schoolProfile?.school_name || 'SMK Karya Guna 2 Bekasi';
+  // Judul hero: nama aplikasi di dalam judul diberi warna aksen ("Selamat datang di KG2 School").
+  const heroTitleParts = (() => {
+    const title = appSettings.heroTitle || t("Selamat datang di ", "Welcome to ") + (appSettings.appName || 'KG2 School');
+    const name = appSettings.appName || '';
+    const at = name ? title.toLowerCase().lastIndexOf(name.toLowerCase()) : -1;
+    if (at < 0) return { before: title };
+    return { before: title.slice(0, at), highlight: title.slice(at, at + name.length), after: title.slice(at + name.length) };
+  })();
+
+  const openAcademicService = (service) => {
+    if (service.isPdfRules) setShowRulesModal(true);
+    else if (service.path) navigate(service.path);
+  };
+
+  // Pintasan keyboard desktop: tombol 1–9 membuka layanan sesuai urutan dock.
+  const serviceShortcutRef = useRef(null);
+  serviceShortcutRef.current = { services: academicServices, open: openAcademicService, blocked: showRulesModal || showPublicGuide || showPublicHelp || isWeatherModalOpen };
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || window.innerWidth < 768) return;
+      const target = event.target;
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      const current = serviceShortcutRef.current;
+      if (!current || current.blocked || !/^[1-9]$/.test(event.key)) return;
+      const service = current.services[Number(event.key) - 1];
+      if (!service) return;
+      event.preventDefault();
+      current.open(service);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const fallbackHero = ({ currentTarget }) => {
     if (currentTarget.getAttribute('src') === '/hero_illustration.jpg') return;
     currentTarget.removeAttribute('srcset');
@@ -1164,7 +1213,7 @@ export default function LandingPage() {
     <div className="relative flex flex-col min-h-screen w-full bg-[var(--ui-bg)] dark:bg-[#09090B] overflow-x-hidden font-sans">
 
       {/* GLOBAL DECORATIVE BACKGROUND (DESKTOP) */}
-      <div className="hidden md:block absolute top-0 left-0 w-full h-[620px] lg:h-[680px] pointer-events-none z-0 overflow-hidden select-none">
+      <div className="hidden md:block absolute top-0 left-0 w-full h-[820px] pointer-events-none z-0 overflow-hidden select-none">
         {/* Background Image Sekolah */}
         <img
           {...heroSources}
@@ -1194,6 +1243,12 @@ export default function LandingPage() {
                 ? 'rgba(234, 88, 12, 0.25)'
                 : 'rgba(0, 0, 0, 0.35)'
           }}
+        />
+
+        {/* Gradasi kiri gelap: teks hero & kartu login tetap terbaca, foto tetap terlihat di kanan. */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: 'linear-gradient(90deg, rgba(8,22,7,.86) 0%, rgba(8,22,7,.66) 36%, rgba(8,22,7,.12) 62%, rgba(8,22,7,.2) 100%), linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 22%)' }}
         />
 
         {/* ── EFEK SPESIFIK CUACA DESKTOP REALISTIS & DETAIL ── */}
@@ -1366,8 +1421,9 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* ── LIVING SKY LAYER (DESKTOP): Kawanan Burung, Kawanan Kelelawar, 1 Pesawat & 1 Roket Bergantian ── */}
-        <div className="absolute inset-0 z-12 pointer-events-none overflow-hidden select-none">
+        {/* ── LIVING SKY LAYER (DESKTOP): Kawanan Burung, Kawanan Kelelawar, 1 Pesawat & 1 Roket Bergantian ──
+            Jalur terbang digeser ke area foto (kanan) agar tidak tertutup teks hero & kartu login. */}
+        <div className="absolute inset-y-0 left-[34%] w-[900px] z-12 pointer-events-none overflow-hidden select-none">
           {/* 1. KAWANAN BURUNG (Pagi/Siang/Panas/Cerah/Hujan - Variasi Ketinggian: Belakang & Bawah) */}
           {weatherCondition !== 'malam' && weatherCondition !== 'badai' && (
             <div className="absolute inset-0 pointer-events-none">
@@ -1406,7 +1462,7 @@ export default function LandingPage() {
               </div>
 
               {/* Kawanan 2: 4 Burung Melintas di Area Bawah (Arah Berlawanan) */}
-              <div className="absolute top-80 right-0 animate-flock-west">
+              <div className="absolute top-80 left-0 animate-flock-west">
                 <div className="relative">
                   <div className="absolute top-0 left-0">
                     <svg viewBox="0 0 32 18" className="w-7.5 h-4 sm:w-8.5 sm:h-4.5 fill-slate-800 drop-shadow-md animate-bird-wing" style={{ animationDuration: '0.3s' }}>
@@ -1437,7 +1493,7 @@ export default function LandingPage() {
           {(weatherCondition === 'malam' || weatherCondition === 'badai') && (
             <div className="absolute inset-0 pointer-events-none">
               {/* Swarm 1: 4 Kelelawar Melintas di Area Tengah */}
-              <div className="absolute top-48 right-0 animate-swarm-west">
+              <div className="absolute top-48 left-0 animate-swarm-west">
                 <div className="relative">
                   <div className="absolute top-0 left-0">
                     <svg viewBox="0 0 34 20" className="w-8 h-5 sm:w-9 sm:h-5.5 fill-slate-950 drop-shadow-md animate-bat-wing">
@@ -1516,22 +1572,24 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* 4. PIRING TERBANG UFO (Melayang di Area Bawah dengan Sorot Neon) */}
-          <div className="absolute top-64 right-0 animate-ufo-fly flex flex-col items-center">
-            <div className="relative">
-              <svg viewBox="0 0 48 24" className="w-8 sm:w-9 h-4.5 drop-shadow-lg animate-ufo-glow">
-                <ellipse cx="24" cy="9" rx="9" ry="5.5" fill="#38bdf8" fillOpacity="0.85" />
-                <ellipse cx="22" cy="7.5" rx="4" ry="2" fill="#ffffff" fillOpacity="0.7" />
-                <ellipse cx="24" cy="14" rx="22" ry="5.5" fill="#475569" />
-                <ellipse cx="24" cy="13" rx="19" ry="4" fill="#94a3b8" />
-                <circle cx="9" cy="14" r="1.3" fill="#22c55e" />
-                <circle cx="16" cy="15.5" r="1.5" fill="#38bdf8" />
-                <circle cx="24" cy="16" r="1.7" fill="#ec4899" />
-                <circle cx="32" cy="15.5" r="1.5" fill="#38bdf8" />
-                <circle cx="39" cy="14" r="1.3" fill="#22c55e" />
+          {/* 4. KARA NAIK PIRING TERBANG UFO (Melayang dengan kubah kaca & sorot neon) */}
+          <div className="absolute top-60 left-0 animate-ufo-fly">
+            <div className="ld-kara-ufo">
+              <div className="ld-ku-dome">
+                <img src="/maskot/05-Ekspresi/kara-gembira.svg" alt="" draggable="false" />
+                <span className="ld-ku-shine" />
+              </div>
+              <svg className="ld-ku-saucer animate-ufo-glow" viewBox="0 0 120 40" aria-hidden="true">
+                <ellipse cx="60" cy="22" rx="58" ry="14" fill="#475569" />
+                <ellipse cx="60" cy="18" rx="52" ry="10" fill="#94a3b8" />
+                <ellipse cx="60" cy="15" rx="40" ry="5" fill="#cbd5e1" />
+                <ellipse cx="60" cy="27" rx="30" ry="6" fill="#334155" />
+                {[[16, 22, 3.2, '#22c55e'], [34, 27, 3.4, '#38bdf8'], [60, 29, 3.6, '#ec4899'], [86, 27, 3.4, '#38bdf8'], [104, 22, 3.2, '#22c55e']].map(([cx, cy, r, fill], i) => (
+                  <circle key={cx} className="ld-ku-l" style={{ animationDelay: `${i * 0.15}s` }} cx={cx} cy={cy} r={r} fill={fill} />
+                ))}
               </svg>
+              <div className="ld-ku-beam" />
             </div>
-            <div className="w-10 sm:w-12 h-12 -mt-1 bg-sky-400/20 blur-[1px] [clip-path:polygon(30%_0%,70%_0%,100%_100%,0%_100%)] animate-pulse" />
           </div>
         </div>
         {/* Smooth bottom blend into obsidian dark surface in dark mode */}
@@ -1547,6 +1605,7 @@ export default function LandingPage() {
         <HeaderNavbar
           setIsLoginModalOpen={setIsLoginModalOpen}
           appSettings={appSettings}
+          containerClassName="max-w-[1280px] md:px-12"
           onPanduanClick={() => setShowPublicGuide(true)}
           weatherWidget={{
             condition: weatherCondition,
@@ -2174,61 +2233,33 @@ export default function LandingPage() {
       </div>
 
       {/* DESKTOP VIEW RESPONSIVE NATURAL WRAPPER */}
-      <div className="hidden md:flex flex-col w-full max-w-[1600px] mx-auto px-5 md:px-10 relative z-10 select-none pt-[88px] lg:pt-[94px] pb-6 lg:pb-8 desktop-layout-wrapper">
+      <div className="hidden md:flex flex-col w-full max-w-[1280px] mx-auto px-5 md:px-12 relative z-10 select-none pt-[88px] lg:pt-[94px] pb-6 lg:pb-8 desktop-layout-wrapper">
 
-        {/* TOP ROW: HERO AKADEMIK */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10 lg:gap-14 pt-8 md:pt-14 lg:pt-20 pb-20 md:pb-28 lg:pb-36 min-h-0 relative z-10">
+        {/* TOP ROW: HERO AKADEMIK — teks sambutan + bel sekolah (kiri), kartu login inline (kanan) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] items-center gap-10 xl:gap-[72px] h-[640px] lg:h-[634px] relative z-10">
 
           {/* Left Column (Banner / Hero Text) */}
-          <div className="flex-1 flex flex-col justify-center min-h-0 text-left max-w-[620px]">
-            {/* Top Tag */}
-            {appSettings.heroBadgeText && (
-              <div className="flex flex-wrap items-center gap-2.5 mb-4">
-                <div 
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl shadow-xs backdrop-blur-md"
-                  style={{
-                    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '12px'
-                  }}
-                >
-                  <span 
-                    className="w-2 h-2 rounded-full animate-pulse shrink-0" 
-                    style={{ backgroundColor: accentColor || '#a3e635' }} 
-                  />
-                  <span 
-                    className="text-[11px] font-black tracking-wider uppercase font-mono text-emerald-300"
-                  >
-                    {appSettings.heroBadgeText}
-                  </span>
-                </div>
-              </div>
-            )}
+          <div className="flex flex-col justify-center min-h-0 text-left text-white max-w-[640px]">
+            <div className="ld-root ld-school-line">{schoolDisplayName}</div>
 
             {/* Main Headline */}
-            <h1 
-              className="text-3xl sm:text-4xl lg:text-[48px] xl:text-[52px] font-black tracking-tight leading-[1.12] drop-shadow-sm"
+            <h1
+              className="ld-root ld-title drop-shadow-sm"
               style={{ color: appSettings.heroTitleColor || '#ffffff' }}
             >
-              {appSettings.heroTitle ? (
-                appSettings.heroTitle
-              ) : (
+              {heroTitleParts.highlight ? (
                 <>
-                  {t("Aktivitas akademik,", "Academic activities,")}
-                  <span 
-                    className="block mt-1 drop-shadow-sm" 
-                    style={{ color: appSettings.heroHighlightColor || accentColor || '#a3e635' }}
-                  >
-                    {t("lebih terarah.", "more focused.")}
-                  </span>
+                  {heroTitleParts.before}
+                  <span style={accentColor ? { color: accentColor } : undefined}>{heroTitleParts.highlight}</span>
+                  {heroTitleParts.after}
                 </>
-              )}
+              ) : heroTitleParts.before}
             </h1>
 
             {/* Subtitle */}
-            <p 
-              className="text-sm sm:text-base lg:text-[15px] font-medium mt-4 mb-7 max-w-[540px] leading-relaxed drop-shadow-xs"
-              style={{ color: appSettings.heroSubtitleColor || '#e2e8f0' }}
+            <p
+              className="ld-root ld-lead drop-shadow-xs"
+              style={appSettings.heroSubtitleColor ? { color: appSettings.heroSubtitleColor } : undefined}
             >
               {appSettings.heroSubtitle && appSettings.heroSubtitle !== "Sistem informasi terpadu guru dan siswa untuk jadwal, denah, hingga materi ajar."
                 ? cleanText(appSettings.heroSubtitle)
@@ -2236,7 +2267,7 @@ export default function LandingPage() {
             </p>
 
             {isRainyWeather && !isRainAlertDismissed && (
-              <div className="mb-4">
+              <div className="mt-6 max-w-[600px]">
                 <WeatherNotice
                   variant="hero"
                   condition={liveWeather}
@@ -2248,168 +2279,70 @@ export default function LandingPage() {
               </div>
             )}
 
-            {/* Two Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3.5">
-              <button 
-                type="button"
-                onClick={() => setIsLoginModalOpen(true)} 
-                className="h-11 px-6 rounded-xl text-white text-sm font-black flex items-center gap-2 shadow-md hover:shadow-lg hover:scale-[1.02] transition-all active:scale-95 cursor-pointer border-none"
-                style={{ backgroundColor: appSettings.primaryButtonColor || primaryColor || '#064e3b' }}
-              >
-                <span>{t("Masuk ke Sistem", "Sign In to Portal")}</span>
-                
-              </button>
+            <SchoolBellStrip />
 
+            {/* Layar menengah (tablet): kartu login disembunyikan, ganti tombol masuk. */}
+            <div className="lg:hidden mt-6">
               <button
                 type="button"
-                onClick={() => {
-                  const el = document.getElementById('layanan-akademik');
-                  if (el) {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                }}
-                className="h-11 px-6 rounded-xl bg-white/90 dark:bg-zinc-900/85 hover:bg-white dark:hover:bg-zinc-800 text-slate-900 dark:text-zinc-100 border border-white/60 dark:border-white/15 text-sm font-bold flex items-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer backdrop-blur-md"
+                onClick={() => setIsLoginModalOpen(true)}
+                className="h-11 px-6 rounded-xl text-white text-sm font-black inline-flex items-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer border-none"
+                style={{ backgroundColor: appSettings.primaryButtonColor || primaryColor || '#2e8b27' }}
               >
-                <span>{t("Lihat Layanan", "Explore Services")}</span>
-                
+                {t("Masuk ke Sistem", "Sign In to Portal")}
               </button>
             </div>
+          </div>
 
-            {/* Micro Note: Akses Publik */}
-            <div className="flex items-center gap-2.5 mt-5">
-              <span 
-                className="text-[11px] font-black px-2.5 py-0.5 rounded-lg shadow-xs font-mono backdrop-blur-md"
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                  color: '#ffffff'
-                }}
-              >
-                {t("Akses publik", "Public access")}
-              </span>
-              <span className="text-xs font-medium text-slate-200 drop-shadow-xs">
-                {t("Informasi umum dapat dibuka melalui menu layanan.", "General information can be accessed via the services menu.")}
-              </span>
-            </div>
+          {/* Right Column: kartu login inline dengan Kara mengintip */}
+          <div className="hidden lg:flex justify-end">
+            <LandingLoginCard
+              onForgotPassword={() => setIsLoginModalOpen(true)}
+              helpLink={getWaLink()}
+              buttonColor={appSettings.primaryButtonColor || undefined}
+            />
           </div>
 
         </div>
 
-        {/* LAYANAN AKADEMIK SECTION */}
-        <div id="layanan-akademik" className="shrink-0 mb-3.5 lg:mb-4 middle-layanan-section relative z-10 w-full scroll-mt-28">
-          {/* 1. KARTU BESAR LAYANAN AKADEMIK (SPLIT DESKTOP DENGAN KARTU DI KANAN MENGISI RUANG KOSONG) */}
-          <div className="relative z-10 w-full rounded-[var(--ui-radius-card)] border border-slate-200/90 bg-white p-5 text-left shadow-xs sm:p-6 lg:flex lg:min-h-[164px] lg:items-center lg:px-8 lg:py-7">
-            <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:gap-7">
-              
-              {/* Kolom Kiri: Judul & Subtitle */}
-              <div className="w-full lg:w-56 xl:w-64 lg:shrink-0">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
-                    {t("Layanan akademik", "Academic Services")}
-                  </h2>
-                  <p className="mt-1 max-w-[220px] text-xs leading-snug text-slate-500">
-                    {t("Pilih layanan untuk melanjutkan aktivitasmu.", "Select a service to continue your activities.")}
-                  </p>
-                </div>
-              </div>
-
-              {/* Kolom Kanan: Kartu Layanan Otomatis 1 Baris di Desktop */}
-              <div className="w-full min-w-0 lg:flex-1">
-                {/* Grid Layanan: Otomatis Tepat 1 Baris di Layar Lebar (Ikon & Judul Bersih Tanpa Panah / Deskripsi) */}
-                <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8 lg:gap-1.5">
-                  {academicServices.map((service) => {
-                    const IconComp = service.icon;
-                    const activeColor = service.customColor || service.defaultColor;
-
-                    return (
-                      <button
-                        key={service.id}
-                        type="button"
-                        aria-label={service.title}
-                        onClick={() => {
-                          if (service.isPdfRules) {
-                            setShowRulesModal(true);
-                          } else if (service.path) {
-                            navigate(service.path);
-                          }
-                        }}
-                        className="group flex min-h-[76px] flex-col items-center justify-center rounded-[var(--ui-radius-control)] px-1.5 py-2 text-center transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)]"
-                      >
-                        {/* Ikon Layanan Berwarna */}
-                        <div 
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] transition-transform duration-200 group-hover:scale-105"
-                          style={{ 
-                            backgroundColor: hexToRgba(activeColor, 0.08),
-                            border: `1.5px solid ${hexToRgba(activeColor, 0.16)}`
-                          }}
-                        >
-                          {service.customIcon ? (
-                            <img src={service.customIcon} alt="" className="w-5 h-5 sm:w-5.5 sm:h-5.5 xl:w-6 xl:h-6 object-contain" />
-                          ) : service.svgIcon ? (
-                            <img src={`/icons/${service.svgIcon}`} alt="" className="w-5 h-5 sm:w-5.5 sm:h-5.5 xl:w-6 xl:h-6 object-contain" />
-                          ) : (
-                            <IconComp size={20} strokeWidth={2.2} style={{ color: activeColor }} />
-                          )}
-                        </div>
-
-                        {/* Judul Layanan Saja */}
-                        <span className="mt-1.5 w-full text-center text-xs font-semibold leading-snug text-slate-800 transition-colors group-hover:text-[var(--ui-primary)]">
-                          {service.title}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </div>
-
-        {/* JURUSAN / PROGRAM KEAHLIAN UNGGULAN (CLEAN MINIMALIST CARDS) */}
-        <div className="shrink-0 mb-6 lg:mb-8 bottom-jurusan-section relative z-10">
-          {/* 4 Clean Modern Cards Grid: Exactly 4 in 1 row */}
-          <div className="grid grid-cols-4 gap-3.5 lg:gap-4.5 w-full">
-            {[1, 2, 3, 4].map((idx) => {
-              const name = appSettings[`partner${idx}`];
-              if (!name) return null;
-
-              const iconStr = appSettings[`partnerIcon${idx}`] || "book";
-              const IconComponent = ICON_MAP[iconStr] || HelpCircle;
-              const imageSrc = appSettings[`partnerImage${idx}`];
-              const rawColor = appSettings[`partnerColor${idx}`];
-              const desc = appSettings[`partnerDesc${idx}`];
-
-              const styleInfo = getProgramSolidStyle(idx, rawColor);
-
+        {/* LAYANAN AKADEMIK SECTION — dock menumpuk di tepi bawah banner */}
+        <div id="layanan-akademik" className="ld-root shrink-0 mb-10 lg:mb-12 relative z-10 w-full scroll-mt-28">
+          <nav className="ld-dock" aria-label={t("Layanan publik", "Public services")} style={{ '--ld-cols': academicServices.length || 8 }}>
+            {academicServices.map((service, index) => {
+              const IconComp = service.icon;
+              const activeColor = service.customColor || service.defaultColor;
               return (
-                <div 
-                  key={idx} 
-                  className="group relative rounded-2xl p-3 sm:p-3.5 lg:p-4 bg-white border border-slate-200/80 hover:border-slate-300 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-3 lg:gap-3.5 h-[80px] lg:h-[88px] w-full overflow-hidden cursor-pointer select-none text-slate-800 text-left"
+                <button
+                  key={service.id}
+                  type="button"
+                  className="ld-tile"
+                  title={service.title}
+                  aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
+                  style={{ '--ld-tint': hexToRgba(service.defaultColor || activeColor, 0.12) }}
+                  onClick={() => openAcademicService(service)}
                 >
-                  {/* Sisi Kiri: Logo Jurusan */}
-                  <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-xl bg-slate-50/90 border border-slate-200/70 p-1.5 flex items-center justify-center shrink-0 shadow-2xs group-hover:bg-white group-hover:border-slate-300 group-hover:scale-105 transition-all duration-300">
-                    {imageSrc ? (
-                      <img src={imageSrc} alt={name} loading="lazy" className="w-full h-full object-contain" />
+                  <span className="ld-tile-ic">
+                    {service.customIcon ? (
+                      <img src={service.customIcon} alt="" loading="lazy" />
+                    ) : service.svgIcon ? (
+                      <img src={`/icons/${service.svgIcon}`} alt="" loading="lazy" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center" style={{ color: styleInfo.color }}>
-                        <IconComponent size={20} strokeWidth={2.2} />
-                      </div>
+                      <IconComp size={30} strokeWidth={2.2} style={{ color: activeColor }} />
                     )}
-                  </div>
-
-                  {/* Sisi Kanan: Teks Judul & Subtitle */}
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-xs lg:text-[13px] font-black text-slate-900 tracking-tight leading-snug uppercase group-hover:text-[var(--ui-primary)] transition-colors truncate">
-                      {name}
-                    </h3>
-                    <p className="text-[10px] lg:text-[11px] font-semibold text-slate-400 group-hover:text-slate-500 mt-0.5 truncate transition-colors">
-                      {desc || styleInfo.tagline}
-                    </p>
-                  </div>
-                </div>
+                  </span>
+                  <span className="min-w-0 w-full">
+                    <b className="truncate">{service.title}</b>
+                    {SERVICE_TAGLINES[service.id] && <small className="truncate">{t(...SERVICE_TAGLINES[service.id])}</small>}
+                  </span>
+                </button>
               );
             })}
+          </nav>
+          <div className="ld-dock-note">
+            <span>{t("Semua layanan di atas bisa dibuka tanpa login", "All services above are available without signing in")}</span>
+            {academicServices.length > 1 && (
+              <span>{t("Pintasan: tekan", "Shortcut: press")} <kbd>1</kbd> – <kbd>{Math.min(9, academicServices.length)}</kbd></span>
+            )}
           </div>
         </div>
 
@@ -2442,38 +2375,6 @@ export default function LandingPage() {
             </div>
           </div>
         )}
-
-        {/* BANNER KESULITAN MENGAKSES SISTEM? (BANTUAN) - PINDAH KE BAWAH DI ATAS FOOTER */}
-        <div id="bantuan" className="shrink-0 mb-8 lg:mb-10 w-full relative z-10 text-left scroll-mt-28">
-          <div 
-            className="text-white rounded-3xl p-6 sm:p-8 lg:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-md w-full overflow-hidden"
-            style={{ 
-              backgroundColor: appSettings.supportBannerBgColor || (primaryColor ? `color-mix(in srgb, ${primaryColor} 82%, #000000)` : '#153f32') 
-            }}
-          >
-            <div>
-              <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">
-                {appSettings.helpBannerTitle || t("Kesulitan mengakses sistem?", "Trouble accessing the system?")}
-              </h3>
-              <p className="text-xs sm:text-sm font-semibold text-white/90 mt-1.5 leading-relaxed">
-                {appSettings.helpBannerSubtitle || t("Baca panduan layanan atau hubungi sekolah untuk bantuan akun.", "Read service guides or contact school admin for account assistance.")}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowPublicHelp(true)}
-              className="h-11 px-6 rounded-xl font-black text-sm flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer border-none shrink-0"
-              style={{
-                backgroundColor: appSettings.actionButtonColor || accentColor || '#a3e635',
-                color: primaryColor ? `color-mix(in srgb, ${primaryColor} 90%, #000000)` : '#153f32'
-              }}
-            >
-              <span>{appSettings.helpBannerButtonText || t("Panduan & Bantuan", "Guide & Support")}</span>
-              
-            </button>
-          </div>
-        </div>
 
       </div>
 
