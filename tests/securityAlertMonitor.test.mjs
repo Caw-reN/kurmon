@@ -250,12 +250,22 @@ test('migratePlaintextPasswordsToPbkdf2 hashes only plaintext rows without touch
   assert.deepEqual(updated, [{ id: '19', hash: 'pbkdf2-sha256:100000:salt:123' }]);
 });
 
-test('nginx.conf blocks dotfiles, dangerous extensions, hides server tokens, and enables strict HSTS', () => {
+test('nginx.conf blocks dotfiles, dangerous extensions, hides server tokens, restores Cloudflare real IP, and enables strict HSTS', () => {
   const nginx = fs.readFileSync('nginx.conf', 'utf8');
   assert.match(nginx, /server_tokens\s+off;/);
   assert.match(nginx, /max-age=31536000;\s*includeSubDomains/);
   assert.match(nginx, /location\s+~\s+\/\\\.\(\?!well-known\)/);
   assert.match(nginx, /php\\d\?\|phtml\|phar/);
+  assert.match(nginx, /real_ip_header\s+CF-Connecting-IP;/);
+});
+
+test('recordAttackStrike never auto-bans private Docker/proxy gateway IPs', () => {
+  const gatewayIp = '172.18.0.1';
+  unbanIp(gatewayIp);
+  for (let i = 0; i < 5; i++) {
+    recordAttackStrike({ ip: gatewayIp, rule: 'XSS_SCRIPT_TAG', pathname: '/api/auth/login' });
+  }
+  assert.equal(isIpBanned(gatewayIp), null);
 });
 
 test('banned IPs persist cleanly to app_data and restore unexpired entries on startup', async () => {

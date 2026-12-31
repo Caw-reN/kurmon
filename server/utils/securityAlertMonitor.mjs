@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { isPrivateOrLoopbackIp } from './clientIp.mjs';
 
 const SQLI_PATTERNS = [
   { name: 'UNION_SELECT', re: /\bunion\s+(?:all\s+)?select\b/i },
@@ -377,7 +378,7 @@ export function recordAttackStrike({ ip, rule = 'ATTACK', pathname = '', allowLo
     }
   }
 
-  const canBan = allowLoopbackBan || !isLoopbackIp(cleanIp);
+  const canBan = allowLoopbackBan || (!isLoopbackIp(cleanIp) && !isPrivateOrLoopbackIp(cleanIp));
   if (canBan && bucket.count >= AUTO_BAN_THRESHOLD) {
     const alreadyBanned = Boolean(isIpBanned(cleanIp));
     const entry = {
