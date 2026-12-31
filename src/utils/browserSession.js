@@ -72,6 +72,7 @@ export async function hydrateBrowserSession(pathname = window.location.pathname)
     });
     if ([401, 403].includes(res.status)) {
       clearBrowserSession(cached?.sessionId);
+      unsubscribeBrowserPush(null, false).catch(() => {});
       return;
     }
     if (!res.ok) return;
@@ -89,7 +90,33 @@ export async function hydrateBrowserSession(pathname = window.location.pathname)
   }
 }
 
+async function unsubscribeBrowserPush(sessionId = null, notifyServer = false) {
+  try {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration?.pushManager) return;
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) return;
+    if (notifyServer && subscription.endpoint) {
+      await fetch('/api/push/unsubscribe', {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(3000),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sessionId ? { 'X-Session-Id': sessionId } : {}),
+        },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+      }).catch(() => {});
+    }
+    await subscription.unsubscribe().catch(() => {});
+  } catch {
+    // Best-effort cleanup; never block logout or session sync
+  }
+}
+
 export async function revokeBrowserSession(sessionId = readSessionUser()?.sessionId) {
+  await unsubscribeBrowserPush(sessionId, true);
   const response = await fetch('/api/auth/logout', {
     method: 'POST',
     credentials: 'same-origin',
