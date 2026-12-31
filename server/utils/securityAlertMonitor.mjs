@@ -12,6 +12,14 @@ const SQLI_PATTERNS = [
   { name: 'COMMENT_INJECTION', re: /'\s*;\s*--|\bcast\s*\([^)]*\bas\s+int\b.*--/i },
 ];
 
+const XSS_PATTERNS = [
+  { name: 'XSS_SCRIPT_TAG', re: /<\s*\/?\s*script\b/i },
+  { name: 'XSS_EVENT_HANDLER', re: /<\s*[a-z][a-z0-9-]*\b[^>]*\bon(?:error|load|click|mouseover|focus|blur|input|submit|toggle|animationstart|pointerover)\s*=/i },
+  { name: 'XSS_EMBED_TAG', re: /<\s*(?:iframe|object|embed|applet|base|meta)\b[^>]*>/i },
+  { name: 'XSS_SVG_TAG', re: /<\s*svg\b[^>]*(?:onload|onerror|<script|href\s*=\s*['"]?\s*javascript:)/i },
+  { name: 'XSS_JS_PROTOCOL', re: /\b(?:javascript|vbscript)\s*:/i },
+];
+
 const PROBE_PATH_PATTERNS = [
   { name: 'PATH_TRAVERSAL', re: /(?:^|[/\\])\.\.(?:[/\\]|$)/ },
   { name: 'ENV_OR_GIT_PROBE', re: /(?:^|\/)\.(?:env(?:\.[a-z0-9_-]+)?|git(?:\/|$)|htaccess|htpasswd|aws|ssh)(?:\/|$)/i },
@@ -81,6 +89,25 @@ export function detectSqlInjection(value) {
   return null;
 }
 
+export function detectXssPayload(value) {
+  if (typeof value !== 'string') return null;
+  if (value.length < 5) return null;
+  if (value.startsWith('data:image/') || value.startsWith('data:application/pdf') || value.startsWith('data:application/vnd')) {
+    return null;
+  }
+  const sample = value.length > 4000 ? value.slice(0, 4000) : value;
+  for (const { name, re } of XSS_PATTERNS) {
+    if (re.test(sample)) {
+      return {
+        category: 'xssInjection',
+        rule: name,
+        snippet: sample.replace(/\s+/g, ' ').slice(0, 140),
+      };
+    }
+  }
+  return null;
+}
+
 export function detectPathOrScannerProbe(rawUrl, pathname = '') {
   const decodedRaw = safeDecodeUrl(rawUrl || pathname);
   const decodedPath = safeDecodeUrl(pathname || rawUrl).split('?')[0];
@@ -93,12 +120,14 @@ export function detectPathOrScannerProbe(rawUrl, pathname = '') {
       };
     }
   }
-  // Also inspect query string for SQLi
+  // Also inspect query string for SQLi & XSS
   const qIndex = decodedRaw.indexOf('?');
   if (qIndex >= 0) {
     const queryStr = decodedRaw.slice(qIndex + 1);
     const sqli = detectSqlInjection(queryStr);
     if (sqli) return sqli;
+    const xss = detectXssPayload(queryStr);
+    if (xss) return xss;
   }
   return null;
 }
@@ -185,6 +214,8 @@ export function inspectBodyThreats(body, pathname = '') {
       if (!HTML_EXEMPT_KEYS.has(lowerKey) && !node.startsWith('data:')) {
         const sqli = detectSqlInjection(node);
         if (sqli) return { ...sqli, field: parentKey || 'body' };
+        const xss = detectXssPayload(node);
+        if (xss) return { ...xss, field: parentKey || 'body' };
       }
       return null;
     }

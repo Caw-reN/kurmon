@@ -2099,8 +2099,16 @@ const readJsonBody = (req, maxBytes = MAX_JSON_BODY_BYTES) => new Promise((resol
         const threat = inspectBodyThreats(parsed, pathname);
         if (threat) {
           const session = getSession(req);
-          const action = threat.category === 'sqlInjection' ? 'SECURITY_SQLI_DETECTED' : 'SECURITY_FILE_INJECTION';
-          const label = threat.category === 'sqlInjection' ? 'Percobaan SQL Injection di payload' : 'Sisipan file / payload berbahaya';
+          const action = threat.category === 'sqlInjection'
+            ? 'SECURITY_SQLI_DETECTED'
+            : threat.category === 'xssInjection'
+            ? 'SECURITY_XSS_DETECTED'
+            : 'SECURITY_FILE_INJECTION';
+          const label = threat.category === 'sqlInjection'
+            ? 'Percobaan SQL Injection di payload'
+            : threat.category === 'xssInjection'
+            ? 'Percobaan XSS / HTML Injection di payload'
+            : 'Sisipan file / payload berbahaya';
           dispatchSecurityAlert({
             type: threat.category,
             action,
@@ -2476,9 +2484,15 @@ const server = createServer(async (req, res) => {
   const urlThreat = detectPathOrScannerProbe(req.url || "/", url.pathname);
   if (urlThreat) {
     const session = getSession(req);
-    const action = urlThreat.category === 'sqlInjection' ? 'SECURITY_SQLI_DETECTED' : 'SECURITY_PROBE_DETECTED';
+    const action = urlThreat.category === 'sqlInjection'
+      ? 'SECURITY_SQLI_DETECTED'
+      : urlThreat.category === 'xssInjection'
+      ? 'SECURITY_XSS_DETECTED'
+      : 'SECURITY_PROBE_DETECTED';
     const label = urlThreat.category === 'sqlInjection'
       ? 'Serangan SQL Injection pada URL/Query terdeteksi & diblokir!'
+      : urlThreat.category === 'xssInjection'
+      ? 'Serangan XSS / HTML Injection pada URL/Query terdeteksi & diblokir!'
       : 'Percobaan pemindaian celah / path traversal terdeteksi & diblokir!';
     dispatchSecurityAlert({
       type: urlThreat.category,
@@ -2578,7 +2592,7 @@ const server = createServer(async (req, res) => {
             dbPool.query(
               `SELECT user_name, action, detail, created_at FROM audit_logs
                WHERE action IN (
-                 'SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+                 'SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
                  'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN',
                  'SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION','ADMIN_NEW_IP_LOGIN',
                  'NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG','ACCOUNT_LOCKED','IP_BANNED'
@@ -2589,7 +2603,7 @@ const server = createServer(async (req, res) => {
               `SELECT COUNT(*)::int AS cnt FROM audit_logs
                WHERE created_at >= NOW() - INTERVAL '24 hours'
                  AND action IN (
-                   'SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+                   'SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
                    'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN',
                    'SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION','ADMIN_NEW_IP_LOGIN',
                    'NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG','ACCOUNT_LOCKED','IP_BANNED'
@@ -7165,7 +7179,7 @@ cron.schedule('0 16 * * *', async () => {
         dbPool.query(
           `SELECT COUNT(*)::int AS cnt FROM audit_logs
            WHERE created_at >= NOW() - INTERVAL '24 hours'
-             AND action IN ('SECURITY_SQLI_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION','SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN','SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION')`
+             AND action IN ('SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION','SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN','SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION')`
         ),
         dbPool.query(
           `SELECT COUNT(*)::int AS cnt FROM audit_logs

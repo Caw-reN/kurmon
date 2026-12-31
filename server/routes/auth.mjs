@@ -361,9 +361,28 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     const body = await readJsonBody(req, 16_000);
     const username = String(body.username || "").trim().toLowerCase();
     const password = String(body.password || "");
+    const safeLogUsername = username.replace(/[<>"'`\r\n;]/g, '').slice(0, 64) || 'unknown';
+    const clientIp = getClientIp(req);
+
+    // Tolak karakter injeksi HTML/SQL pada username sebelum menyentuh DB atau mencemari audit_logs
+    if (username.length > 80 || /[<>"'`;\\]|--|\/\*/.test(username)) {
+      const ipAtt = loginAttemptsByIp.get(clientIp) || { count: 0, lockUntil: 0 };
+      ipAtt.count += 1;
+      if (ipAtt.count >= 20) {
+        ipAtt.lockUntil = Date.now() + 30 * 60 * 1000;
+        ipAtt.count = 0;
+      }
+      loginAttemptsByIp.set(clientIp, ipAtt);
+      if (logAudit) {
+        logAudit(dbPool, { id: clientIp, name: `IP-${clientIp}`, role: 'security' }, req, 'SECURITY_PROBE_DETECTED', 'security', `Karakter injeksi ditolak pada username login (${safeLogUsername}). IP: ${clientIp}`).catch(() => {});
+      }
+      send(req, res, 400, { ok: false, error: 'Format username tidak valid.' });
+      return true;
+    }
+
     // Hanya log di non-production untuk menghindari username terekspos di log produksi
     if (process.env.NODE_ENV !== 'production') {
-      console.log(`Login attempt: user='${username}'`);
+      console.log(`Login attempt: user='${safeLogUsername}'`);
     }
 
     const now = Date.now();
@@ -378,7 +397,6 @@ export async function handleAuthRoutes(req, res, url, ctx) {
     }
 
     // IP-based rate limiting (blocks enumeration across many usernames from one IP)
-    const clientIp = getClientIp(req);
     const ipAttempts = loginAttemptsByIp.get(clientIp) || { count: 0, lockUntil: 0 };
     if (ipAttempts.lockUntil > now) {
       const remainingMin = Math.ceil((ipAttempts.lockUntil - now) / 60000);
@@ -419,12 +437,12 @@ export async function handleAuthRoutes(req, res, url, ctx) {
 
           // Audit Log Account Locked
           if (logAudit) {
-            logAudit(dbPool, { id: username, name: username, role: 'unknown' }, req, 'ACCOUNT_LOCKED', 'auth', `Percobaan login gagal 5x berturut-turut. Akun dikunci 15 menit. IP: ${clientIp}`).catch(()=>{});
+            logAudit(dbPool, { id: safeLogUsername, name: safeLogUsername, role: 'unknown' }, req, 'ACCOUNT_LOCKED', 'auth', `Percobaan login gagal 5x berturut-turut. Akun dikunci 15 menit. IP: ${clientIp}`).catch(()=>{});
           }
         } else {
           // Audit Log Failed Login Attempt
           if (logAudit) {
-            logAudit(dbPool, { id: username, name: username, role: 'unknown' }, req, 'FAILED_LOGIN', 'auth', `Percobaan login gagal (${att.count}/5) untuk akun: ${username}. IP: ${clientIp}`).catch(()=>{});
+            logAudit(dbPool, { id: safeLogUsername, name: safeLogUsername, role: 'unknown' }, req, 'FAILED_LOGIN', 'auth', `Percobaan login gagal (${att.count}/5) untuk akun: ${safeLogUsername}. IP: ${clientIp}`).catch(()=>{});
           }
         }
         loginAttempts.set(username, att);

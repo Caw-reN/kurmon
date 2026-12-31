@@ -9,6 +9,7 @@ import {
   detectMassDeleteAnomaly,
   detectPathOrScannerProbe,
   detectSqlInjection,
+  detectXssPayload,
   evaluateUnauthorizedAccess,
   getBannedIps,
   inspectBodyThreats,
@@ -83,6 +84,20 @@ test('inspectBodyThreats blocks dangerous uploads, webshells, and SVG XSS while 
   // Legitimate PNG upload and normal form submission pass
   const safePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   assert.equal(inspectBodyThreats({ fileName: 'surat_sakit.png', fileData: safePng, note: 'Demam tinggi' }), null);
+});
+
+test('detectXssPayload and inspectBodyThreats catch XSS probes in login payloads and query strings without false positives', () => {
+  assert.equal(detectXssPayload('<script>alert(1)</script>')?.rule, 'XSS_SCRIPT_TAG');
+  assert.equal(detectXssPayload('<img src=x onerror=alert(1)>')?.rule, 'XSS_EVENT_HANDLER');
+  assert.equal(detectXssPayload('javascript:alert(document.cookie)')?.rule, 'XSS_JS_PROTOCOL');
+  assert.equal(inspectBodyThreats({ username: '<img src=x onerror=alert(1)>', password: '123' }, '/api/auth/login')?.category, 'xssInjection');
+  assert.equal(inspectBodyThreats({ username: '<script>alert(1)</script>', password: '123' }, '/api/auth/login')?.rule, 'XSS_SCRIPT_TAG');
+  assert.equal(detectPathOrScannerProbe('/api/auth/login?next=%3Cscript%3Ealert(1)%3C/script%3E', '/api/auth/login')?.category, 'xssInjection');
+
+  // Benign school text must not trigger false positives
+  assert.equal(detectXssPayload('Ahmad Fahrul Abidin, S.Kom'), null);
+  assert.equal(detectXssPayload('Nilai > 80 dan < 100 untuk kelas XI TKJ 2'), null);
+  assert.equal(inspectBodyThreats({ username: '252610001', note: 'Izin sakit demam' }, '/api/auth/login'), null);
 });
 
 test('evaluateUnauthorizedAccess immediately alerts on student privilege probe and IP 403 bursts', () => {
