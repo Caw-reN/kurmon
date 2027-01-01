@@ -2187,7 +2187,11 @@ const send = (req, res, statusCode, payload) => {
           dedupeKey: `${alert.rule}:${getRequestIp(req)}:${pathname}`,
         });
       }
-    } else if (statusCode >= 500 && !req?.__bugAlertSent) {
+    } else if (
+      statusCode >= 500 &&
+      !req?.__bugAlertSent &&
+      !(statusCode === 503 && (payload?.isMaintenance || pathname === '/api/settings/school-prayer-times' || pathname === '/api/settings/school-weather'))
+    ) {
       req.__bugAlertSent = true;
       const errText = String(payload?.error || payload?.message || `HTTP ${statusCode}`);
       const sig = `be:${req?.method}:${pathname}:${errText.slice(0, 80)}`;

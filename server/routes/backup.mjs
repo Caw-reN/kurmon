@@ -12,15 +12,15 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { fileURLToPath } from 'url';
+import { BACKUP_DIR } from '../auto-backup.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const BACKUP_DIR = path.join(__dirname, '..', 'backups');
-
-// Pastikan direktori backup ada
-if (!fs.existsSync(BACKUP_DIR)) {
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+// Pastikan direktori backup writable tersedia
+try {
+  if (!fs.existsSync(BACKUP_DIR)) {
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn(`[BackupRoute] Gagal memastikan direktori ${BACKUP_DIR}:`, err.message);
 }
 
 const checksumCache = new Map();

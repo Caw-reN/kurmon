@@ -24,11 +24,18 @@ const PG_DATABASE = process.env.PG_DATABASE || "school_system_db";
 const PG_HOST = process.env.PG_HOST || "127.0.0.1";
 const PG_PORT = process.env.PG_PORT || "5432";
 
-export const BACKUP_DIR = path.join(__dirname, "backups");
+// Simpan backup di /app/data/backups (writable volume di Docker; /app/server di-mount read-only untuk keamanan FIM)
+export const BACKUP_DIR = process.env.BACKUP_DIR
+  ? path.resolve(process.env.BACKUP_DIR)
+  : path.resolve(__dirname, "../data/backups");
 
-// Ensure backup dir exists
-if (!fs.existsSync(BACKUP_DIR)) {
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+// Ensure backup dir exists (aman meski dijalankan di environment read-only tertentu)
+try {
+  if (!fs.existsSync(BACKUP_DIR)) {
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  }
+} catch (mkdirErr) {
+  console.warn(`[AutoBackup] Tidak dapat membuat direktori ${BACKUP_DIR}:`, mkdirErr.message);
 }
 
 let _dbPool = null;
@@ -59,6 +66,9 @@ function formatBytes(bytes) {
  */
 export async function runBackupJson({ directory = BACKUP_DIR } = {}) {
   if (!_dbPool) throw new Error("Database pool belum diinisialisasi.");
+  if (!fs.existsSync(directory)) {
+    fs.mkdirSync(directory, { recursive: true });
+  }
 
   const dateStr = new Date().toISOString().replace(/[:.]/g, "-");
   const fileName = `backup_${PG_DATABASE}_${dateStr}.json.gz`;

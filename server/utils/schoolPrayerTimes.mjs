@@ -21,10 +21,18 @@ export async function getSchoolPrayerTimes(payload, now = new Date(), day = 'tod
     const fetchTimetable = async path => {
       const url = new URL(`https://api.aladhan.com/v1/${path}`);
       url.search = new URLSearchParams({ latitude, longitude, method: '20', timezonestring: TIME_ZONE });
-      const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
-      if (!response.ok) throw new Error('Prayer timetable provider unavailable');
-      const { data } = await response.json();
-      return data;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+          if (!response.ok) throw new Error('Prayer timetable provider unavailable');
+          const { data } = await response.json();
+          return data;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('Prayer timetable provider unavailable');
     };
     const parseDay = (data, date) => {
       const apiDate = date.split('-').reverse().join('-');
