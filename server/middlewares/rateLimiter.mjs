@@ -1,7 +1,7 @@
 // SEC-09 FIX: Rate limiter dengan PostgreSQL-backed persistence untuk blocked IPs.
 // In-memory Map digunakan sebagai cache cepat (L1). Blocked IPs disimpan ke DB (L2)
 // agar tidak hilang saat server restart. Fallback graceful ke in-memory jika DB tidak tersedia.
-import { getClientIp } from '../utils/clientIp.mjs';
+import { getClientIp, isPrivateOrLoopbackIp } from '../utils/clientIp.mjs';
 
 const requestCounts = new Map();
 const BLOCKED_IPS = new Map();
@@ -15,8 +15,7 @@ const LOGIN_BLOCK_DURATION_MS = 15 * 60 * 1000; // 15 menit blokir untuk login
 const loginBlockedIPs = new Map();
 const MAX_LOGIN_ATTEMPTS = 25; // max 25 percobaan login per menit per IP
 
-const isLoopbackIp = (ip) =>
-  ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip === 'localhost';
+const isLoopbackIp = (ip) => isPrivateOrLoopbackIp(ip);
 
 // Database pool — di-inject oleh auth-server.mjs setelah DB init
 let _dbPool = null;

@@ -21,10 +21,18 @@ const XSS_PATTERNS = [
   { name: 'XSS_JS_PROTOCOL', re: /\b(?:javascript|vbscript)\s*:/i },
 ];
 
+const CMD_OR_TEMPLATE_PATTERNS = [
+  { name: 'JNDI_INJECTION', re: /\$\{\s*(?:jndi|ldap|rmi|dns)\s*:/i },
+  { name: 'CMD_INJECTION', re: /(?:;\s*|\|\s*|&&\s*|\$\(\s*|`)(\/bin\/(?:ba)?sh|cat\s+\/etc\/|whoami\b|curl\s+https?:|wget\s+https?:|nc\s+-e|powershell\b|cmd\.exe\b)/i },
+  { name: 'SSTI_PROBE', re: /\{\{\s*\d+\s*[*+]\s*\d+\s*\}\}|\$\{\s*\d+\s*[*+]\s*\d+\s*\}/ },
+];
+
+const SCANNER_UA_RE = /\b(?:sqlmap|nikto|nuclei|acunetix|nessus|masscan|zgrab|gobuster|dirbuster|ffuf|wpscan|hydra|havij|openvas|netsparker|burpcollaborator)\b/i;
+
 const PROBE_PATH_PATTERNS = [
   { name: 'PATH_TRAVERSAL', re: /(?:^|[/\\])\.\.(?:[/\\]|$)/ },
-  { name: 'ENV_OR_GIT_PROBE', re: /(?:^|\/)\.(?:env(?:\.[a-z0-9_-]+)?|git(?:\/|$)|htaccess|htpasswd|aws|ssh)(?:\/|$)/i },
-  { name: 'CMS_OR_ADMIN_SCANNER', re: /(?:^|\/)(?:wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin|phpinfo(?:\.php)?|shell\.php|c99\.php|r57\.php)(?:\/|$|\?)/i },
+  { name: 'ENV_OR_GIT_PROBE', re: /(?:^|\/)\.(?:env(?:\.[a-z0-9_-]+)?|git(?:\/|$)|htaccess|htpasswd|aws|ssh|ds_store)(?:\/|$)/i },
+  { name: 'CMS_OR_ADMIN_SCANNER', re: /(?:^|\/)(?:wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc(?:\.php)?|phpmyadmin|pma|adminer|cgi-bin|phpinfo(?:\.php)?|shell\.php|c99\.php|r57\.php|actuator|vendor\/phpunit|telescope|server-status|solr|eval-stdin\.php|config\.json|backup\.zip|database\.sql|dump\.sql)(?:\/|$|\?)/i },
   { name: 'SYSTEM_FILE_PROBE', re: /(?:\/etc\/passwd|\/etc\/shadow|\/proc\/self|win\.ini|boot\.ini)/i },
   { name: 'SERVER_SCRIPT_EXT', re: /\.(?:php\d?|phtml|phar|asp|aspx|jsp|jspx|cgi)(?:$|\?|\/)/i },
 ];
@@ -109,6 +117,36 @@ export function detectXssPayload(value) {
   return null;
 }
 
+export function detectCommandOrTemplateInjection(value) {
+  if (typeof value !== 'string') return null;
+  if (value.length < 5) return null;
+  if (value.startsWith('data:image/') || value.startsWith('data:application/pdf') || value.startsWith('data:application/vnd')) {
+    return null;
+  }
+  const sample = value.length > 4000 ? value.slice(0, 4000) : value;
+  for (const { name, re } of CMD_OR_TEMPLATE_PATTERNS) {
+    if (re.test(sample)) {
+      return {
+        category: 'cmdInjection',
+        rule: name,
+        snippet: sample.replace(/\s+/g, ' ').slice(0, 140),
+      };
+    }
+  }
+  return null;
+}
+
+export function detectScannerUserAgent(userAgent) {
+  if (typeof userAgent !== 'string' || !userAgent.trim()) return null;
+  const match = userAgent.match(SCANNER_UA_RE);
+  if (!match) return null;
+  return {
+    category: 'intrusionAlert',
+    rule: 'SCANNER_USER_AGENT',
+    snippet: userAgent.replace(/\s+/g, ' ').slice(0, 120),
+  };
+}
+
 export function detectPathOrScannerProbe(rawUrl, pathname = '') {
   const decodedRaw = safeDecodeUrl(rawUrl || pathname);
   const decodedPath = safeDecodeUrl(pathname || rawUrl).split('?')[0];
@@ -121,7 +159,7 @@ export function detectPathOrScannerProbe(rawUrl, pathname = '') {
       };
     }
   }
-  // Also inspect query string for SQLi & XSS
+  // Also inspect query string for SQLi, XSS, and Command/Template injection
   const qIndex = decodedRaw.indexOf('?');
   if (qIndex >= 0) {
     const queryStr = decodedRaw.slice(qIndex + 1);
@@ -129,6 +167,8 @@ export function detectPathOrScannerProbe(rawUrl, pathname = '') {
     if (sqli) return sqli;
     const xss = detectXssPayload(queryStr);
     if (xss) return xss;
+    const cmd = detectCommandOrTemplateInjection(queryStr);
+    if (cmd) return cmd;
   }
   return null;
 }
@@ -217,6 +257,8 @@ export function inspectBodyThreats(body, pathname = '') {
         if (sqli) return { ...sqli, field: parentKey || 'body' };
         const xss = detectXssPayload(node);
         if (xss) return { ...xss, field: parentKey || 'body' };
+        const cmd = detectCommandOrTemplateInjection(node);
+        if (cmd) return { ...cmd, field: parentKey || 'body' };
       }
       return null;
     }
@@ -253,7 +295,17 @@ const BUG_COOLDOWN_MS = 10 * 60_000;
 const _unauthBuckets = new Map();
 const _attackStrikes = new Map();
 const _bannedIps = new Map();
+const _banHistory24h = new Map();
 const _bugFingerprints = new Map();
+const HIGH_SEVERITY_STRIKE_RULES = new Set([
+  'WEBSHELL_IN_UPLOAD',
+  'WEBSHELL_PAYLOAD',
+  'STACKED_DDL_DML',
+  'TIME_BLIND_SQLI',
+  'SCHEMA_EXTRACT',
+  'CMD_INJECTION',
+  'JNDI_INJECTION',
+]);
 const _recentSecurityEvents = [];
 const MAX_RECENT_EVENTS = 50;
 
@@ -301,6 +353,7 @@ export function unbanIp(ip) {
   const existed = _bannedIps.delete(cleanIp);
   _attackStrikes.delete(cleanIp);
   _unauthBuckets.delete(cleanIp);
+  _banHistory24h.delete(cleanIp);
   return existed;
 }
 
@@ -368,7 +421,8 @@ export function recordAttackStrike({ ip, rule = 'ATTACK', pathname = '', allowLo
     bucket = { windowStart: now, count: 0, rules: new Set(), paths: new Set() };
     _attackStrikes.set(cleanIp, bucket);
   }
-  bucket.count++;
+  const strikeWeight = HIGH_SEVERITY_STRIKE_RULES.has(String(rule || '')) ? 2 : 1;
+  bucket.count += strikeWeight;
   bucket.rules.add(String(rule || 'ATTACK'));
   if (pathname && bucket.paths.size < 10) bucket.paths.add(String(pathname));
 
@@ -381,12 +435,31 @@ export function recordAttackStrike({ ip, rule = 'ATTACK', pathname = '', allowLo
   const canBan = allowLoopbackBan || (!isLoopbackIp(cleanIp) && !isPrivateOrLoopbackIp(cleanIp));
   if (canBan && bucket.count >= AUTO_BAN_THRESHOLD) {
     const alreadyBanned = Boolean(isIpBanned(cleanIp));
+    // Eskalasi durasi blokir untuk IP residivis dalam 24 jam: 45 menit -> 4 jam -> 24 jam
+    let banCount = 1;
+    const prevHist = _banHistory24h.get(cleanIp);
+    if (!alreadyBanned) {
+      if (prevHist && now - prevHist.firstAt < 24 * 3600_000) {
+        banCount = prevHist.count + 1;
+        prevHist.count = banCount;
+      } else {
+        _banHistory24h.set(cleanIp, { count: 1, firstAt: now });
+      }
+      if (_banHistory24h.size > 1000) {
+        for (const [k, v] of _banHistory24h.entries()) {
+          if (now - v.firstAt >= 24 * 3600_000) _banHistory24h.delete(k);
+        }
+      }
+    } else if (prevHist) {
+      banCount = prevHist.count;
+    }
+    const banDurationMs = banCount >= 3 ? 24 * 3600_000 : banCount === 2 ? 4 * 3600_000 : AUTO_BAN_DURATION_MS;
     const entry = {
       ip: cleanIp,
       reason: Array.from(bucket.rules).join(', '),
       strikes: bucket.count,
       bannedAt: now,
-      expiresAt: now + AUTO_BAN_DURATION_MS,
+      expiresAt: now + banDurationMs,
     };
     _bannedIps.set(cleanIp, entry);
     return {

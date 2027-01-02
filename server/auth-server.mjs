@@ -30,6 +30,7 @@ import { initTelegramBot, handleTelegramBotRoutes, sendTelegramAlert, reloadTele
 import {
   createFileIntegrityMonitor,
   detectPathOrScannerProbe,
+  detectScannerUserAgent,
   evaluateUnauthorizedAccess,
   getBannedIps,
   getRecentSecurityEvents,
@@ -2095,43 +2096,45 @@ const readJsonBody = (req, maxBytes = MAX_JSON_BODY_BYTES) => new Promise((resol
     try {
       const parsed = JSON.parse(raw);
       const pathname = req.__pathname || '';
-      if (pathname !== '/api/monitoring/client-error') {
-        const threat = inspectBodyThreats(parsed, pathname);
-        if (threat) {
-          const session = getSession(req);
-          const action = threat.category === 'sqlInjection'
-            ? 'SECURITY_SQLI_DETECTED'
-            : threat.category === 'xssInjection'
-            ? 'SECURITY_XSS_DETECTED'
-            : 'SECURITY_FILE_INJECTION';
-          const label = threat.category === 'sqlInjection'
-            ? 'Percobaan SQL Injection di payload'
-            : threat.category === 'xssInjection'
-            ? 'Percobaan XSS / HTML Injection di payload'
-            : 'Sisipan file / payload berbahaya';
-          dispatchSecurityAlert({
-            type: threat.category,
-            action,
-            level: 'critical',
-            message: `${label} terdeteksi & diblokir!\nRule: ${threat.rule}\nField: ${threat.field || 'body'}\nCuplikan: ${threat.snippet}`,
-            req,
-            session,
-            detail: `${threat.rule} (${threat.field || 'body'}): ${threat.snippet}`,
-            dedupeKey: `${threat.rule}:${getRequestIp(req)}:${pathname}`,
+      const threat = inspectBodyThreats(parsed, pathname);
+      if (threat) {
+        const session = getSession(req);
+        const action = threat.category === 'sqlInjection'
+          ? 'SECURITY_SQLI_DETECTED'
+          : threat.category === 'xssInjection'
+          ? 'SECURITY_XSS_DETECTED'
+          : threat.category === 'cmdInjection'
+          ? 'SECURITY_INJECTION_DETECTED'
+          : 'SECURITY_FILE_INJECTION';
+        const label = threat.category === 'sqlInjection'
+          ? 'Percobaan SQL Injection di payload'
+          : threat.category === 'xssInjection'
+          ? 'Percobaan XSS / HTML Injection di payload'
+          : threat.category === 'cmdInjection'
+          ? 'Percobaan Command / Template / JNDI Injection di payload'
+          : 'Sisipan file / payload berbahaya';
+        dispatchSecurityAlert({
+          type: threat.category,
+          action,
+          level: 'critical',
+          message: `${label} terdeteksi & diblokir!\nRule: ${threat.rule}\nField: ${threat.field || 'body'}\nCuplikan: ${threat.snippet}`,
+          req,
+          session,
+          detail: `${threat.rule} (${threat.field || 'body'}): ${threat.snippet}`,
+          dedupeKey: `${threat.rule}:${getRequestIp(req)}:${pathname}`,
+        });
+        applyAttackStrikeAndMaybeBan({ ip: getRequestIp(req), rule: threat.rule, pathname, req, session });
+        if (req.__res && !req.__res.headersSent && !req.__res.writableEnded) {
+          send(req, req.__res, 403, {
+            ok: false,
+            error: "Permintaan ditolak karena terdeteksi pola keamanan berbahaya.",
+            code: threat.rule,
           });
-          applyAttackStrikeAndMaybeBan({ ip: getRequestIp(req), rule: threat.rule, pathname, req, session });
-          if (req.__res && !req.__res.headersSent && !req.__res.writableEnded) {
-            send(req, req.__res, 403, {
-              ok: false,
-              error: "Permintaan ditolak karena terdeteksi pola keamanan berbahaya.",
-              code: threat.rule,
-            });
-          }
-          const secErr = new Error("Permintaan ditolak karena terdeteksi pola keamanan berbahaya.");
-          secErr.statusCode = 403;
-          secErr.isSecurityBlock = true;
-          return rejectBody(secErr);
         }
+        const secErr = new Error("Permintaan ditolak karena terdeteksi pola keamanan berbahaya.");
+        secErr.statusCode = 403;
+        secErr.isSecurityBlock = true;
+        return rejectBody(secErr);
       }
       resolveBody(parsed);
     } catch (error) {
@@ -2484,19 +2487,26 @@ const server = createServer(async (req, res) => {
     });
   }
 
-  // Real-time URL/Query Threat Guard (SQLi, Path Traversal, Scanner / Webshell Probe)
-  const urlThreat = detectPathOrScannerProbe(req.url || "/", url.pathname);
+  // Real-time Scanner User-Agent & URL/Query Threat Guard (SQLi, XSS, CMD/JNDI, Path Traversal, Scanner Probe)
+  const uaThreat = detectScannerUserAgent(req.headers['user-agent']);
+  const urlThreat = uaThreat || detectPathOrScannerProbe(req.url || "/", url.pathname);
   if (urlThreat) {
     const session = getSession(req);
     const action = urlThreat.category === 'sqlInjection'
       ? 'SECURITY_SQLI_DETECTED'
       : urlThreat.category === 'xssInjection'
       ? 'SECURITY_XSS_DETECTED'
+      : urlThreat.category === 'cmdInjection'
+      ? 'SECURITY_INJECTION_DETECTED'
       : 'SECURITY_PROBE_DETECTED';
     const label = urlThreat.category === 'sqlInjection'
       ? 'Serangan SQL Injection pada URL/Query terdeteksi & diblokir!'
       : urlThreat.category === 'xssInjection'
       ? 'Serangan XSS / HTML Injection pada URL/Query terdeteksi & diblokir!'
+      : urlThreat.category === 'cmdInjection'
+      ? 'Serangan Command / Template / JNDI Injection pada URL/Query terdeteksi & diblokir!'
+      : urlThreat.rule === 'SCANNER_USER_AGENT'
+      ? 'Scanner kerentanan otomatis terdeteksi & diblokir!'
       : 'Percobaan pemindaian celah / path traversal terdeteksi & diblokir!';
     dispatchSecurityAlert({
       type: urlThreat.category,
@@ -2532,9 +2542,24 @@ const server = createServer(async (req, res) => {
   }
 
   try {
-      // ── Frontend Crash / New Bug Reporter (Rate-limited per IP & global) ──
+      // ── Frontend Crash / New Bug Reporter (Same-Origin/Auth + Noise Filter + Rate-limited) ──
       if (req.method === 'POST' && url.pathname === '/api/monitoring/client-error') {
         try {
+          const session = getSession(req);
+          const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+          const originOrRef = String(req.headers.origin || req.headers.referer || '').trim();
+          let sameOriginOk = Boolean(session);
+          if (!sameOriginOk && originOrRef && reqHost) {
+            try {
+              sameOriginOk = new URL(originOrRef).host.toLowerCase() === reqHost;
+            } catch {
+              sameOriginOk = false;
+            }
+          }
+          if (!sameOriginOk) {
+            return send(req, res, 403, { ok: false, error: 'Pelaporan error hanya diterima dari halaman aplikasi.' });
+          }
+
           const nowMs = Date.now();
           const reporterIp = getRequestIp(req);
           global._clientErrorIpBuckets = global._clientErrorIpBuckets || new Map();
@@ -2559,12 +2584,15 @@ const server = createServer(async (req, res) => {
           const body = await readJsonBody(req, 16_000);
           const msg = String(body?.message || '').trim().slice(0, 300);
           if (!msg) return send(req, res, 400, { ok: false, error: 'Pesan error kosong.' });
+          // Saring noise jaringan / cache chunk lama agar tidak membanjiri Telegram
+          if (/ResizeObserver loop|ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed|AbortError|Load failed|NetworkError when attempting to fetch/i.test(msg)) {
+            return send(req, res, 200, { ok: true, ignored: true });
+          }
           const route = String(body?.route || '/').trim().slice(0, 160);
           const stack = String(body?.stack || body?.componentStack || '').trim().slice(0, 600);
           const source = String(body?.source || 'ErrorBoundary').trim().slice(0, 40);
           const sig = `fe:${route}:${msg.slice(0, 100)}`;
           if (shouldAlertUniqueBug(sig)) {
-            const session = getSession(req);
             dispatchSecurityAlert({
               type: 'newBug',
               action: 'FRONTEND_RUNTIME_BUG',
@@ -2596,7 +2624,7 @@ const server = createServer(async (req, res) => {
             dbPool.query(
               `SELECT user_name, action, detail, created_at FROM audit_logs
                WHERE action IN (
-                 'SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+                 'SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_INJECTION_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
                  'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN',
                  'SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION','ADMIN_NEW_IP_LOGIN',
                  'NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG','ACCOUNT_LOCKED','IP_BANNED'
@@ -2607,7 +2635,7 @@ const server = createServer(async (req, res) => {
               `SELECT COUNT(*)::int AS cnt FROM audit_logs
                WHERE created_at >= NOW() - INTERVAL '24 hours'
                  AND action IN (
-                   'SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
+                   'SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_INJECTION_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION',
                    'SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN',
                    'SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION','ADMIN_NEW_IP_LOGIN',
                    'NEW_SERVER_BUG','FRONTEND_RUNTIME_BUG','ACCOUNT_LOCKED','IP_BANNED'
@@ -7183,7 +7211,7 @@ cron.schedule('0 16 * * *', async () => {
         dbPool.query(
           `SELECT COUNT(*)::int AS cnt FROM audit_logs
            WHERE created_at >= NOW() - INTERVAL '24 hours'
-             AND action IN ('SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION','SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN','SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION')`
+             AND action IN ('SECURITY_SQLI_DETECTED','SECURITY_XSS_DETECTED','SECURITY_INJECTION_DETECTED','SECURITY_PROBE_DETECTED','SECURITY_FILE_INJECTION','SECURITY_FILE_TAMPER','SECURITY_INTRUSION','SECURITY_IP_AUTOBAN','SECURITY_MASS_DELETE','SECURITY_ROLE_ESCALATION')`
         ),
         dbPool.query(
           `SELECT COUNT(*)::int AS cnt FROM audit_logs
